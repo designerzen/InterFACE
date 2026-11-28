@@ -19,8 +19,10 @@ const pugConfig = require('../.pugrc.js')
 
 test('root routing uses saved choice, browser preference, parent language and English fallback', () => {
 	for (const [saved, languages, expected] of [
-		['en-GB', ['en-US'], '/en/gb/'], [null, ['fr-FR', 'en-US'], '/en/us/'],
-		[null, ['en-AU', 'en-US'], '/en/'], [null, ['fr-FR'], '/en/'], ['../../other', ['en-GB'], '/en/gb/'],
+		['en-GB', ['en-US'], '/en/gb/'], [null, ['de-DE', 'en-US'], '/en/us/'],
+		[null, ['en-AU', 'en-US'], '/en/'], [null, ['de-DE'], '/en/'], ['../../other', ['en-GB'], '/en/gb/'],
+		[null, ['fr-CA', 'en-US'], '/fr/'], [null, ['es-MX'], '/es/'], [null, ['pt-BR'], '/pt/'],
+		['pt', ['fr-FR'], '/pt/'],
 	]) {
 		let redirected
 		const environment = {location:{pathname:'/', href:'https://interface.place/?room=shared#pair=offer', search:'?room=shared', hash:'#pair=offer', replace:url => {redirected = url}}, navigator:{languages}, localStorage:{getItem:key => {assert.equal(key, LOCALE_PREFERENCE_KEY); return saved}}}
@@ -44,8 +46,11 @@ test('Pug renders locale catalogues into HTML before any client JavaScript runs'
 		const html = pug.renderFile(`source${locale.path}index.pug`, {...pugConfig, ...pugConfig.locals, basedir:resolve('source')})
 		const dom = new JSDOM(html)
 		assert.equal(dom.window.document.documentElement.lang, locale.code)
-		assert.equal(dom.window.document.querySelector('#button-start').value, 'Begin')
-		assert.equal(dom.window.document.querySelector('meta[name=description]').content.includes(locale.code === 'en-US' ? 'colorful' : 'colourful'), true)
+		const t = catalogue.createTranslator(locale.code)
+		assert.equal(dom.window.document.querySelector('#button-start').value, t('onboarding.begin'))
+		assert.equal(dom.window.document.querySelector('meta[name=description]').content, t('page.description'))
+		assert.ok(dom.window.document.querySelector('p.warning').textContent.includes(t('intro.warning')))
+		assert.ok(dom.window.document.querySelector('.alert-accept-requests').textContent.includes(t('onboarding.cameraPermission')))
 		assert.equal(dom.window.document.querySelectorAll('[data-language-menu]').length, 1)
 		assert.ok(!html.includes("t('intro."))
 		dom.window.close()
@@ -59,10 +64,39 @@ test('Pug renders locale catalogues into HTML before any client JavaScript runs'
 test('root fallback contains native language links and no instrument application entry', () => {
 	const html = pug.renderFile('source/root.pug', {...pugConfig.locals})
 	const dom = new JSDOM(html)
-	assert.equal(dom.window.document.querySelectorAll('nav a').length, 3)
+	assert.equal(dom.window.document.querySelectorAll('nav a').length, registry.locales.filter(locale => locale.enabled).length)
 	assert.equal(dom.window.document.querySelector('script[type=module]').getAttribute('src'), 'locales/root-router.js')
 	assert.equal(dom.window.document.querySelector('#app'), null)
 	dom.window.close()
+})
+
+test('French, Spanish and Portuguese guides translate copy while preserving challenge behaviour', async () => {
+	const englishInstructions = JSON.parse(await readFile('static/locales/en/instructions.json', 'utf8'))
+	const englishDirections = JSON.parse(await readFile('static/locales/en/directions.json', 'utf8'))
+	const copyFields = ['title', 'message', 'hint', 'encouragement', 'congratulation', 'retryMessage']
+	for (const code of ['fr', 'es', 'pt']) {
+		const instructions = JSON.parse(await readFile(`static/locales/${code}/instructions.json`, 'utf8'))
+		const directions = JSON.parse(await readFile(`static/locales/${code}/directions.json`, 'utf8'))
+		assert.notEqual(directions.complete.message, englishDirections.complete.message)
+		for (const mode of ['basic', 'advanced']) {
+			assert.equal(instructions[mode].default.length, englishInstructions[mode].default.length)
+			instructions[mode].default.forEach((text, index) => {
+				assert.ok(text.trim())
+				assert.notEqual(text, englishInstructions[mode].default[index])
+			})
+			assert.equal(directions[mode].default.length, englishDirections[mode].default.length)
+			directions[mode].default.forEach((challenge, index) => {
+				const original = englishDirections[mode].default[index]
+				for (const field of copyFields) {
+					assert.ok(challenge[field].trim())
+					assert.notEqual(challenge[field], original[field])
+				}
+				const behaviour = item => Object.fromEntries(Object.entries(item).filter(([key]) => !copyFields.includes(key)))
+				assert.deepEqual(behaviour(challenge), behaviour(original))
+			})
+		}
+		assert.equal(instructions.quickStart.length, englishInstructions.quickStart.length)
+	}
 })
 
 test('offline resource discovery handles unquoted optimized HTML and the shared root base', () => {
@@ -89,10 +123,11 @@ test('new languages scaffold as drafts, regional catalogues inherit, and missing
 	const directory = await mkdtemp(join(tmpdir(), 'photosynth-catalogues-'))
 	try {
 		await mkdir(join(directory, 'source/locales/messages'), {recursive:true})
-		await writeFile(join(directory, 'source/locales/registry.json'), JSON.stringify(registry))
-		const entries = registry.locales.map(locale => `source${locale.path}index.pug`)
+		const seed = {...registry, locales:registry.locales.filter(locale => locale.code.startsWith('en'))}
+		await writeFile(join(directory, 'source/locales/registry.json'), JSON.stringify(seed))
+		const entries = seed.locales.map(locale => `source${locale.path}index.pug`)
 		await writeFile(join(directory, 'package.json'), JSON.stringify({targets:{web:{source:entries}}}))
-		for (const locale of registry.locales) {
+		for (const locale of seed.locales) {
 			await writeFile(join(directory, 'source/locales/messages', `${locale.code}.json`), await readFile(`source/locales/messages/${locale.code}.json`))
 			await mkdir(join(directory, `source${locale.path}`), {recursive:true})
 			await writeFile(join(directory, `source${locale.path}index.pug`), 'extends ../index.pug')

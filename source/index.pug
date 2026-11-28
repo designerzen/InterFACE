@@ -33,7 +33,8 @@ block header
 		//- In Javascript we show this if the user already has this installed
 		p(data-summary hidden).returning-client= t('intro.returning')
 	
-		p Use your motions and emotions to make music! The <strong>original</strong> mood-controlled musical instrument! 
+		p
+			= t('intro.tagline')
 			a.link-to-external(href="https://photosynth.lol")= t('intro.learnMore')
 			|  #{t('intro.or')}
 			a.link-to-requirements(href="#requirements-test" onclick="document.getElementById('requirements-test').open = true")= t('intro.requirementsLink')
@@ -47,11 +48,8 @@ block header
 		small Improving human-machine relationships. Made with love by <a class="link-designerzen link-secret" href="https://designerzen.com" rel="noopener noreferrer" target="_blank">designer<wbr>zen</a>. 
 		
 	p.warning 
-		strong Warning : 
-		| Please be 
-		em very careful 
-		| if you are photo<wbr>sensitive. 
-		| Contains flashing lights.
+		strong= t('intro.warningTitle')
+		|  #{t('intro.warning')}
 
 
 	

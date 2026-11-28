@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 ¡Has hecho TODAS las caras! ¡Sigue tocando para crear más música! 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 ¡Una gran sonrisa!",
+        "message": "¡Tu turno! 👉 ¡Sonríe de oreja a oreja!",
+        "hint": "Levanta bien las mejillas, como si acabaras de recibir un regalo 🎁",
+        "encouragement": "¡Hasta una sonrisa pequeñita cuenta! 🙂",
+        "congratulation": "😀 ¡Bien! ¡Una sonrisa genial!",
+        "points": 10,
+        "retryMessage": "¡No pasa nada! 👋 Probemos otra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 ¡Di «Oh»!",
+        "message": "¡Tu turno! 👉 ¡Pon la boca redonda como una O!",
+        "hint": "Imagina que acabas de ver un perro en monopatín 🐶🛹",
+        "encouragement": "Haz un pequeño círculo con la boca ⭕",
+        "congratulation": "😮 ¡Oh! ¡Genial!",
+        "points": 12,
+        "retryMessage": "🎲 ¡Probemos una cara nueva!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 ¡Labios de pez!",
+        "message": "¡Tu turno! 👉 ¡Saca los labios como un pez!",
+        "hint": "Junta los labios y empújalos hacia delante 🐟",
+        "encouragement": "¡Glu, glu! Tú puedes 🐠",
+        "congratulation": "😘 ¡Muac! ¡Fantástico!",
+        "points": 12,
+        "retryMessage": "🙈 ¡Qué difícil! ¡Siguiente!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 ¡Un guiño!",
+        "message": "¡Tu turno! 👉 ¡Cierra solo un ojo!",
+        "hint": "Mantén un ojo abierto y cierra el otro. Cualquiera de los dos vale 👁️",
+        "encouragement": "¡Guiñar cuesta! Prueba despacito 😉",
+        "congratulation": "😉 ¡Guiño secreto detectado!",
+        "points": 15,
+        "retryMessage": "😜 ¡Guiñar es difícil! Probemos otra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 ¡Saca la lengua!",
+        "message": "¡Tu turno! 👉 ¡Saca la lengua!",
+        "hint": "Deja que asome solo la punta de la lengua 👅",
+        "encouragement": "¡Haz todas las muecas que quieras! 🤪",
+        "congratulation": "😛 ¡Je, je! ¡Qué cara más graciosa!",
+        "points": 15,
+        "retryMessage": "🎲 ¡Probemos una cara nueva!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 ¡Cara de estatua!",
+        "message": "¡Tu turno! 👉 ¡Quédate inmóvil como una estatua!",
+        "hint": "¡Sin sonreír! Mantén la cara quieta y tranquila 🗿",
+        "encouragement": "Chist… no te muevas 🤫",
+        "congratulation": "😐 ¡Una estatua perfecta!",
+        "points": 10,
+        "retryMessage": "🙈 ¡Qué difícil! ¡Siguiente!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 ¡Una gran sonrisa!",
+        "message": "¡Tu turno! 👉 ¡Sonríe de oreja a oreja!",
+        "hint": "Levanta bien las mejillas, como si acabaras de recibir un regalo 🎁",
+        "encouragement": "¡Hasta una sonrisa pequeñita cuenta! 🙂",
+        "congratulation": "😀 ¡Bien! ¡Una sonrisa genial!",
+        "points": 10,
+        "retryMessage": "¡No pasa nada! 👋 Probemos otra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 ¡Di «Oh»!",
+        "message": "¡Tu turno! 👉 ¡Pon la boca redonda como una O!",
+        "hint": "Imagina que acabas de ver un perro en monopatín 🐶🛹",
+        "encouragement": "Haz un pequeño círculo con la boca ⭕",
+        "congratulation": "😮 ¡Oh! ¡Genial!",
+        "points": 12,
+        "retryMessage": "🎲 ¡Probemos una cara nueva!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 ¡Labios de pez!",
+        "message": "¡Tu turno! 👉 ¡Saca los labios como un pez!",
+        "hint": "Junta los labios y empújalos hacia delante 🐟",
+        "encouragement": "¡Glu, glu! Tú puedes 🐠",
+        "congratulation": "😘 ¡Muac! ¡Fantástico!",
+        "points": 12,
+        "retryMessage": "🙈 ¡Qué difícil! ¡Siguiente!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 ¡Un guiño!",
+        "message": "¡Tu turno! 👉 ¡Cierra solo un ojo!",
+        "hint": "Mantén un ojo abierto y cierra el otro. Cualquiera de los dos vale 👁️",
+        "encouragement": "¡Guiñar cuesta! Prueba despacito 😉",
+        "congratulation": "😉 ¡Guiño secreto detectado!",
+        "points": 15,
+        "retryMessage": "😜 ¡Guiñar es difícil! Probemos otra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 ¡Saca la lengua!",
+        "message": "¡Tu turno! 👉 ¡Saca la lengua!",
+        "hint": "Deja que asome solo la punta de la lengua 👅",
+        "encouragement": "¡Haz todas las muecas que quieras! 🤪",
+        "congratulation": "😛 ¡Je, je! ¡Qué cara más graciosa!",
+        "points": 15,
+        "retryMessage": "🎲 ¡Probemos una cara nueva!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 ¡Cara de estatua!",
+        "message": "¡Tu turno! 👉 ¡Quédate inmóvil como una estatua!",
+        "hint": "¡Sin sonreír! Mantén la cara quieta y tranquila 🗿",
+        "encouragement": "Chist… no te muevas 🤫",
+        "congratulation": "😐 ¡Una estatua perfecta!",
+        "points": 10,
+        "retryMessage": "🙈 ¡Qué difícil! ¡Siguiente!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 ¡Una ceja arriba!",
+        "message": "¡Tu turno! 👉 ¡Levanta solo una ceja!",
+        "hint": "Pon cara de detective ante una pista misteriosa 🔍",
+        "encouragement": "¡Esta es muy difícil! Puedes saltarla si quieres 😊",
+        "congratulation": "🤨 ¡Hmm! ¡Gran cara de detective!",
+        "points": 18,
+        "retryMessage": "🕵️ ¡Caso cerrado! ¡Siguiente cara!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 ¡Ojos grandes!",
+        "message": "¡Tu turno! 👉 ¡Abre los ojos MUCHÍSIMO!",
+        "hint": "Imagina que acabas de ver una tarta GIGANTE 🎂",
+        "encouragement": "¡Ojos bien abiertos! 👀",
+        "congratulation": "😳 ¡Guau! ¡Qué ojos tan grandes!",
+        "points": 18,
+        "retryMessage": "¡No pasa nada! 👋 Probemos otra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 ¡Sonrisa pícara!",
+        "message": "¡Tu turno! 👉 ¡Sonríe solo con un lado de la boca!",
+        "hint": "Levanta una comisura, como si supieras un secreto 🤫",
+        "encouragement": "¡Una sonrisita de lado sirve! 😏",
+        "congratulation": "😏 ¡Qué picardía! ¡Genial!",
+        "points": 18,
+        "retryMessage": "🎲 ¡Probemos una cara nueva!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

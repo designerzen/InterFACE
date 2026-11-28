@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 Fizeste TODAS as caras! Continua a tocar para criar mais música! 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Um grande sorriso!",
+        "message": "É a tua vez! 👉 Faz um grande sorriso feliz!",
+        "hint": "Levanta bem as bochechas, como se tivesses acabado de receber um presente 🎁",
+        "encouragement": "Até um sorriso pequenino conta! 🙂",
+        "congratulation": "😀 Boa! Grande sorriso!",
+        "points": 10,
+        "retryMessage": "Não faz mal! 👋 Vamos experimentar outra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Faz «Oh»!",
+        "message": "É a tua vez! 👉 Faz uma boca redonda como um O!",
+        "hint": "Imagina que acabaste de ver um cão num skate 🐶🛹",
+        "encouragement": "Faz um pequeno círculo com a boca ⭕",
+        "congratulation": "😮 Oh! Excelente!",
+        "points": 12,
+        "retryMessage": "🎲 Vamos experimentar uma cara nova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Lábios de peixe!",
+        "message": "É a tua vez! 👉 Põe os lábios para fora como um peixe!",
+        "hint": "Junta os lábios e empurra-os para a frente 🐟",
+        "encouragement": "Blu, blu! Tu consegues 🐠",
+        "congratulation": "😘 Chuac! Fantástico!",
+        "points": 12,
+        "retryMessage": "🙈 Esta é difícil! Próxima!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Pisca o olho!",
+        "message": "É a tua vez! 👉 Fecha só um olho!",
+        "hint": "Mantém um olho aberto e fecha o outro. Qualquer um serve 👁️",
+        "encouragement": "Piscar o olho é difícil! Experimenta devagar 😉",
+        "congratulation": "😉 Piscadela secreta detetada!",
+        "points": 15,
+        "retryMessage": "😜 Piscar o olho é difícil! Vamos tentar outra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Língua de fora!",
+        "message": "É a tua vez! 👉 Deita a língua de fora!",
+        "hint": "Deixa aparecer só a pontinha da língua 👅",
+        "encouragement": "Faz as caretas que quiseres! 🤪",
+        "congratulation": "😛 Hi hi! Que cara divertida!",
+        "points": 15,
+        "retryMessage": "🎲 Vamos experimentar uma cara nova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Cara de estátua!",
+        "message": "É a tua vez! 👉 Fica imóvel como uma estátua!",
+        "hint": "Sem sorrir! Mantém o rosto quieto e tranquilo 🗿",
+        "encouragement": "Chiu… fica muito quieto 🤫",
+        "congratulation": "😐 Uma estátua perfeita!",
+        "points": 10,
+        "retryMessage": "🙈 Esta é difícil! Próxima!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Um grande sorriso!",
+        "message": "É a tua vez! 👉 Faz um grande sorriso feliz!",
+        "hint": "Levanta bem as bochechas, como se tivesses acabado de receber um presente 🎁",
+        "encouragement": "Até um sorriso pequenino conta! 🙂",
+        "congratulation": "😀 Boa! Grande sorriso!",
+        "points": 10,
+        "retryMessage": "Não faz mal! 👋 Vamos experimentar outra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Faz «Oh»!",
+        "message": "É a tua vez! 👉 Faz uma boca redonda como um O!",
+        "hint": "Imagina que acabaste de ver um cão num skate 🐶🛹",
+        "encouragement": "Faz um pequeno círculo com a boca ⭕",
+        "congratulation": "😮 Oh! Excelente!",
+        "points": 12,
+        "retryMessage": "🎲 Vamos experimentar uma cara nova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Lábios de peixe!",
+        "message": "É a tua vez! 👉 Põe os lábios para fora como um peixe!",
+        "hint": "Junta os lábios e empurra-os para a frente 🐟",
+        "encouragement": "Blu, blu! Tu consegues 🐠",
+        "congratulation": "😘 Chuac! Fantástico!",
+        "points": 12,
+        "retryMessage": "🙈 Esta é difícil! Próxima!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Pisca o olho!",
+        "message": "É a tua vez! 👉 Fecha só um olho!",
+        "hint": "Mantém um olho aberto e fecha o outro. Qualquer um serve 👁️",
+        "encouragement": "Piscar o olho é difícil! Experimenta devagar 😉",
+        "congratulation": "😉 Piscadela secreta detetada!",
+        "points": 15,
+        "retryMessage": "😜 Piscar o olho é difícil! Vamos tentar outra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Língua de fora!",
+        "message": "É a tua vez! 👉 Deita a língua de fora!",
+        "hint": "Deixa aparecer só a pontinha da língua 👅",
+        "encouragement": "Faz as caretas que quiseres! 🤪",
+        "congratulation": "😛 Hi hi! Que cara divertida!",
+        "points": 15,
+        "retryMessage": "🎲 Vamos experimentar uma cara nova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Cara de estátua!",
+        "message": "É a tua vez! 👉 Fica imóvel como uma estátua!",
+        "hint": "Sem sorrir! Mantém o rosto quieto e tranquilo 🗿",
+        "encouragement": "Chiu… fica muito quieto 🤫",
+        "congratulation": "😐 Uma estátua perfeita!",
+        "points": 10,
+        "retryMessage": "🙈 Esta é difícil! Próxima!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 Uma sobrancelha levantada!",
+        "message": "É a tua vez! 👉 Levanta só uma sobrancelha!",
+        "hint": "Faz cara de detetive perante uma pista misteriosa 🔍",
+        "encouragement": "Esta é muito difícil! Podes passar à frente se quiseres 😊",
+        "congratulation": "🤨 Hmm! Grande cara de detetive!",
+        "points": 18,
+        "retryMessage": "🕵️ Caso encerrado! Próxima cara!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 Olhos grandes!",
+        "message": "É a tua vez! 👉 Abre MUITO os olhos!",
+        "hint": "Imagina que acabaste de ver um bolo GIGANTE 🎂",
+        "encouragement": "Olhos bem abertos! 👀",
+        "congratulation": "😳 Uau! Que olhos enormes!",
+        "points": 18,
+        "retryMessage": "Não faz mal! 👋 Vamos experimentar outra cara.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 Sorriso maroto!",
+        "message": "É a tua vez! 👉 Sorri só com um lado da boca!",
+        "hint": "Levanta um canto da boca, como se soubesses um segredo 🤫",
+        "encouragement": "Um sorrisinho de lado serve! 😏",
+        "congratulation": "😏 Que ar maroto! Muito bem!",
+        "points": 18,
+        "retryMessage": "🎲 Vamos experimentar uma cara nova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}
