@@ -467,10 +467,12 @@ checkPlatformUpdates().catch(error => {
 
 // Kludge: prevent back from leaving site
 navigation.onnavigate = (event) => {
-	// Let the browser handle downloads and navigations the SPA cannot intercept.
+	// Each language is a separate baked document. Only intercept changes within
+	// the current page, so a different pathname loads its actual HTML.
 	// Intercepting a download turns it into an in-page navigation and prevents
 	// the file from reaching the user's download manager.
-	if (!event.canIntercept || ('downloadRequest' in event && event.downloadRequest !== null)) {
+	if (!event.canIntercept || ('downloadRequest' in event && event.downloadRequest !== null)
+		|| new URL(event.destination.url).pathname !== window.location.pathname) {
 		return
 	}
 	event.intercept({
