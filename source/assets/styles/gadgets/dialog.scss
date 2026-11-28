@@ -360,6 +360,7 @@ dialog#pwa-updates[open] > form{
 		:is(h1,h2){ font-size: 1.3em; }
 		ul{ padding-left: calc(2 * var(--pad)); margin: 0; }
 		img, svg, header, nav, footer{ display: none; }
+		&:empty{ display: none; }
 	}
 
 	.update-actions{
