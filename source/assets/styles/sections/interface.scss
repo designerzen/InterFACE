@@ -762,6 +762,9 @@
 	}
 
 	#desktop-branding-launcher{
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		box-sizing: border-box;
 		position: fixed;
 		top: var(--pad);
@@ -770,7 +773,7 @@
 		width: var(--loader-size-small, 64px);
 		height: var(--loader-size-small, 64px);
 		min-width: 0;
-		padding: calc(var(--loader-size-small, 64px) * 0.16);
+		padding: calc(var(--loader-size-small, 64px) * 0.14);
 		border: 0;
 		border-radius: 50%;
 		background: rgba(0, 0, 0, 0.2);
@@ -780,7 +783,7 @@
 		cursor: pointer;
 
 		&::before, &::after{ display: none; }
-		svg{ display: block; width: 100%; height: 100%; }
+		svg{ display: block; flex: none; width: 100%; height: auto; }
 		&:hover{ background: rgba(255, 255, 255, 0.35); }
 		&:focus-visible{ outline: 3px solid var(--shade-yellow); outline-offset: 3px; }
 	}
@@ -832,7 +835,7 @@
 			width: 100%;
 			align-self: start;
 			margin: 0;
-			padding-top: calc(var(--loader-size-small, 64px) + 2 * var(--pad));
+			padding-top: var(--pad);
 		}
 
 		#app-frame{
