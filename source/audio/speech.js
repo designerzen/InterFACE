@@ -28,13 +28,14 @@ const getVoices = async () => new Promise( (resolve,reject) => {
   const timeoutId = setTimeout(() => finish(window.speechSynthesis.getVoices()), TIME_OUT)
 })
 
-const getSpecificVoice = async (lang = "en-US", name ="Zira") =>{
-  const voices = await getVoices()
-  const filtered = voices.filter( voice => {
-    // first we check to see if the language is the same...
-    return (voice.lang === lang && voice.name.indexOf(name) > -1 )
-  })
-  return filtered.length < 1 ? voices : filtered
+export const selectSpeechVoice = (voices, lang, name) => {
+  const locale = lang.toLowerCase()
+  const language = locale.split('-')[0]
+  return voices.find(voice => voice.lang.toLowerCase() === locale && (!name || voice.name.includes(name)))
+    ?? voices.find(voice => voice.lang.toLowerCase() === locale)
+    ?? voices.find(voice => voice.lang.toLowerCase().split('-')[0] === language)
+    ?? voices.find(voice => voice.default)
+    ?? voices[0]
 }
 
 const thingsBeingSaid = new Set()
@@ -51,7 +52,7 @@ let speechGeneration = 0
 export const say = async (text, interupt=true, volume=1, rate=1, pitch=1, lang=(globalThis.document?.documentElement?.lang || 'en-GB'), name=undefined ) =>{
 	const generation = speechGeneration
 	if (!isSpeechSynthesSupported) throw new Error("Speech tech not available")
-	const voices = (lang && name) ? await getSpecificVoice(lang, name) : await getVoices()
+	const voices = await getVoices()
 	if (generation !== speechGeneration) return
   	return new Promise( (resolve,reject)=>{
 
@@ -64,7 +65,7 @@ export const say = async (text, interupt=true, volume=1, rate=1, pitch=1, lang=(
 			// now pause whilst we attempt to list...
 			const talk = () => {
 
-				const person = voices[0]
+				const person = selectSpeechVoice(voices, lang, name)
 				const speech = new SpeechSynthesisUtterance()
 
 				speech.lang = lang

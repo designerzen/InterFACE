@@ -11,6 +11,13 @@ block preload
 	
 block header 
 	
+	nav(data-locale-navigation aria-label="Language")
+		a(data-locale-link href="/en/" lang="en") English
+		|  ·
+		a(data-locale-link href="/en/gb/" lang="en-GB") English (United Kingdom)
+		|  ·
+		a(data-locale-link href="/en/us/" lang="en-US") English (United States)
+
 	a#hero(href="#button-start-label" onclick="document.querySelector(this.getAttribute('href')).scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})") Jump straight to the app
 		include /assets/diagrams/hero.svg 
 

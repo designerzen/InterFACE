@@ -1,5 +1,6 @@
 import { VERSION } from './version'
 import { getPathRoomId } from './network/room-url.js'
+import { ENGLISH_LOCALES, getPathLocale } from './locales/english.js'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { clientsClaim, setCacheNameDetails } from 'workbox-core'
 import { ExpirationPlugin } from 'workbox-expiration'
@@ -132,6 +133,14 @@ const pageStrategy = new NetworkFirst({
 registerRoute(
 	({ request, url }) => request.mode === 'navigate' && (getPathRoomId(url.pathname) || url.pathname === '/room/'),
 	async () => (await matchPrecache('room/index.html')) || Response.error(),
+)
+
+registerRoute(
+	({ request, url }) => request.mode === 'navigate' && Boolean(getPathLocale(url.pathname)),
+	async ({ url }) => {
+		const locale = ENGLISH_LOCALES.find(locale => locale.code === getPathLocale(url.pathname))
+		return (await matchPrecache(`${locale.path.slice(1)}index.html`)) || Response.error()
+	},
 )
 
 registerRoute(

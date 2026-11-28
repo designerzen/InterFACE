@@ -52,6 +52,7 @@
 				"actions/parcel-resolver-audiobus.cjs",
 				"actions/offline.mjs",
 				"actions/room-pages.mjs",
+				"actions/locale-pages.mjs",
 				"package.json",
 				".parcelrc",
 				".pugrc.js",

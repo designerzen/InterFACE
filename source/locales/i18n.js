@@ -1,4 +1,12 @@
+import { resolveEnglishLocale } from './english.js'
+
 export const trimLocaleCode = locale => locale.split(/-|_/)[0]
+
+export const getAppLocale = () => resolveEnglishLocale({
+	pathname:globalThis.location?.pathname,
+	pageLocale:globalThis.document?.documentElement?.dataset.locale,
+	languages:getBrowserLocales(),
+})
 
 export const getBrowserLocales = (options = {}) => {
 	
@@ -8,10 +16,10 @@ export const getBrowserLocales = (options = {}) => {
 	}
 
 	const settings = Object.assign( {}, defaultOptions, options )
-	const browserLocales = navigator.languages === undefined ? [navigator.language] : navigator.languages
+	const browserLocales = globalThis.navigator?.languages ?? [globalThis.navigator?.language].filter(Boolean)
   
 	// we could assume english here but hey
-	if (!browserLocales) 
+	if (!browserLocales?.length)
 	{
 	  return settings.fallback ? [settings.fallback] : undefined
 	}

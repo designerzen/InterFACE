@@ -8,7 +8,8 @@
 import { VERSION } from './version.js'
 import { getReferer, getRefererHostname, forceSecure, getEditionFromURL } from './utils/location-handler.js'
 import { setLoadProgress } from './dom/load-progress.js'
-import { getBrowserLocales } from './locales/i18n.js'
+import { getAppLocale } from './locales/i18n.js'
+import { setupLocaleNavigation } from './locales/navigation.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
 import { showChangelog, installOrUpdate, uninstall } from './pwa/installation.js'
 import { showError } from './dom/errors.js'
@@ -41,6 +42,9 @@ const LTD = HOST.split('.').pop()
 
 const IS_DEVELOPMENT_MODE = process.env.NODE_ENV === "development"
 const body = document.documentElement
+const language = getAppLocale()
+body.lang = language
+setupLocaleNavigation()
 const debugMode = IS_DEVELOPMENT_MODE || new URLSearchParams(window.location.search).has("debug")
 
 // if on http flip to https and exit (should be handled by headers)
@@ -122,13 +126,6 @@ const start = async () => {
 	const validOptionKeys = Object.keys(defaultOptions)
 	// favour global options over domain options
 	Object.keys(globalOptions).forEach(key => validOptionKeys.indexOf(key) > -1 ? defaultOptions[key] = globalOptions[key] : null)
-
-	// determine the language to use
-	const languages = getBrowserLocales()
-
-	// we only want the first part before any hyphens
-	// NB. we *only* have en right now so show that
-	const language = (languages[0] || 'en-GB').split('-')[0]
 
 	// and the start time for metrics
 	let startLoadTime = Date.now()
