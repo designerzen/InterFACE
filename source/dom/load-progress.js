@@ -61,7 +61,7 @@ export const setLoadProgress = (progress, message, complete=false) => {
 	const percentage = progress * 100
 	const rounded = parseInt(percentage)
 	const hasProgressed = loadMeter !== rounded
-	const RATE = 1
+	const RATE = Math.max(1, Math.ceil(Math.abs(rounded - loadMeter) * 0.35))
 	const now = Date.now()
 	const isReady = complete && progress >= 1
 

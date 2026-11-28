@@ -6,11 +6,12 @@ import { pathToFileURL } from 'node:url'
 import {
 	APP_PROTOCOL_ORIGIN,
 	APP_PROTOCOL_SCHEME,
+	getCacheControlForPath,
 	getMimeTypeForPath,
 	resolveSafeChildPath,
 } from './protocol-utils.ts'
 
-export { APP_PROTOCOL_ORIGIN, APP_PROTOCOL_SCHEME, getMimeTypeForPath, resolveSafeChildPath }
+export { APP_PROTOCOL_ORIGIN, APP_PROTOCOL_SCHEME, getCacheControlForPath, getMimeTypeForPath, resolveSafeChildPath }
 
 export const getAppProtocolSchemes = (): Electron.CustomScheme[] => [
 	{
@@ -26,13 +27,23 @@ export const getAppProtocolSchemes = (): Electron.CustomScheme[] => [
 ]
 
 const serveLocalFile = async (filePath: string): Promise<Response> => {
+	const headers = {
+		'Content-Type': getMimeTypeForPath(filePath),
+		'Cache-Control': getCacheControlForPath(filePath),
+	}
+	try {
+		const upstream = await net.fetch(pathToFileURL(filePath).href)
+		if (upstream.ok) {
+			return new Response(upstream.body, {
+				status: upstream.status,
+				headers,
+			})
+		}
+	} catch {}
 	const data = await fsp.readFile(filePath)
 	return new Response(data, {
 		status: 200,
-		headers: {
-			'Content-Type': getMimeTypeForPath(filePath),
-			'Cache-Control': 'no-cache',
-		},
+		headers,
 	})
 }
 

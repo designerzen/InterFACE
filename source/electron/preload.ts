@@ -21,18 +21,22 @@ ipcRenderer.on('electron:port', (event, meta) => {
 	}, '*', [port])
 })
 
-const isServiceAvailable = (service: string): boolean =>
-	ipcRenderer.sendSync('service:is-available', service) === true
-
 const requestServicePort = (service: string, channel: string, token: string): void => {
 	ipcRenderer.send('service:open-port', { service, channel, token })
 }
 
-const midiAvailable = ipcRenderer.sendSync('midi:is-available') === true
-const hardwareAvailable = isServiceAvailable('hardware')
-const storageAvailable = isServiceAvailable('storage')
-const aiAvailable = isServiceAvailable('ai')
-const networkAvailable = isServiceAvailable('network')
+const capabilities = (ipcRenderer.sendSync('electron:get-capabilities') ?? {}) as {
+	midi?: boolean
+	hardware?: boolean
+	storage?: boolean
+	ai?: boolean
+	network?: boolean
+}
+const midiAvailable = capabilities.midi === true
+const hardwareAvailable = capabilities.hardware === true
+const storageAvailable = capabilities.storage === true
+const aiAvailable = capabilities.ai === true
+const networkAvailable = capabilities.network === true
 
 const electronAPI = Object.freeze({
 	apiVersion: 2,

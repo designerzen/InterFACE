@@ -36,6 +36,20 @@ export const getMimeTypeForPath = (filePath: string): string => {
 	return MIME_TYPES[ext] ?? 'application/octet-stream'
 }
 
+const IMMUTABLE_CACHE_EXTENSIONS = new Set([
+	'.js', '.mjs', '.cjs', '.css', '.wasm', '.task', '.tflite', '.bin',
+	'.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico',
+	'.woff', '.woff2', '.ttf',
+	'.mp3', '.ogg', '.wav', '.webm', '.mp4', '.zip', '.json',
+])
+
+export const getCacheControlForPath = (filePath: string): string => {
+	const ext = path.extname(filePath).toLowerCase()
+	if (ext === '.html' || ext === '.webmanifest') return 'no-cache'
+	if (IMMUTABLE_CACHE_EXTENSIONS.has(ext)) return 'public, max-age=31536000, immutable'
+	return 'public, max-age=3600'
+}
+
 export const resolveSafeChildPath = (rootDir: string, requestPath: string): string | null => {
 	let decoded: string
 	try {

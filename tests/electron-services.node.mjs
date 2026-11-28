@@ -9,7 +9,7 @@ import WebSocket from 'ws'
 import { createNodeDirectoryHandle } from '../source/electron/services/storage-fs.ts'
 import { createSessionStore } from '../source/storage/session-store.js'
 import { encodeSessionEvents } from '../source/storage/session-format.js'
-import { getMimeTypeForPath, resolveSafeChildPath } from '../source/electron/services/protocol-utils.ts'
+import { getCacheControlForPath, getMimeTypeForPath, resolveSafeChildPath } from '../source/electron/services/protocol-utils.ts'
 import { matchesSerialFilters, NativeSerialManager } from '../source/electron/services/serial-backend.ts'
 import { createBackingMelodyService } from '../source/electron/services/ai-worker.ts'
 import { createLanTimingService } from '../source/electron/services/lan-timing-worker.ts'
@@ -21,6 +21,9 @@ test('protocol-utils resolves safe child paths and rejects traversal', () => {
 	assert.equal(resolveSafeChildPath(root, '/../../etc/passwd'), null)
 	assert.equal(getMimeTypeForPath('vision.wasm'), 'application/wasm')
 	assert.equal(getMimeTypeForPath('face_landmarker.task'), 'application/octet-stream')
+	assert.equal(getCacheControlForPath('app.html'), 'no-cache')
+	assert.match(getCacheControlForPath('vision.wasm'), /immutable/)
+	assert.match(getCacheControlForPath('face_landmarker.task'), /immutable/)
 })
 
 test('storage-fs + createSessionStore persists, reads, exports MIDI, and removes a session', async () => {
