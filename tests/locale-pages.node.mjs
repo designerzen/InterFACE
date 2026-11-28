@@ -21,9 +21,9 @@ test('explicit locale routes override browser preferences and retain regions', (
 			assert.equal(resolveEnglishLocale({pathname:path, languages:['fr-FR', 'en-US']}), locale.code)
 		}
 	}
-	assert.equal(resolveEnglishLocale({languages:['fr-FR', 'en-US']}), 'en-US')
+	assert.equal(resolveEnglishLocale({languages:['fr-FR', 'en-US']}), 'fr')
 	assert.equal(resolveEnglishLocale({languages:['en-AU', 'en-US']}), 'en')
-	assert.equal(resolveEnglishLocale({languages:['fr-FR']}), 'en')
+	assert.equal(resolveEnglishLocale({languages:['de-DE']}), 'en')
 	assert.equal(resolveEnglishLocale({pageLocale:'en-GB', languages:['en-US']}), 'en-GB')
 	for (const path of ['/en/gb/extra', '/english/', '/en/zz/']) assert.equal(getPathLocale(path), null)
 })
@@ -147,20 +147,20 @@ test('guide regionalisation preserves activity behaviour and identifiers', () =>
 	assert.deepEqual(output.basic.blocks, data.basic.blocks)
 })
 
-test('build writes all three indexes, manifests and regional guides', async () => {
+test('build writes all enabled indexes, manifests and regional guides', async () => {
 	const directory = await mkdtemp(join(tmpdir(), 'photosynth-locales-'))
 	try {
 		await mkdir(join(directory, 'locales/en'), {recursive:true})
 		await writeFile(join(directory, 'index.html'), index)
 		await writeFile(join(directory, 'root.html'), '<html><head></head><body>Language router</body></html>')
-		for (const locale of ENGLISH_LOCALES) {
+		for (const locale of registry.locales.filter(locale => locale.enabled)) {
 			await mkdir(join(directory, locale.path.slice(1)), {recursive:true})
 			await writeFile(join(directory, locale.path.slice(1), 'index.html'), index)
 		}
 		await writeFile(join(directory, 'manifest.webmanifest'), JSON.stringify(manifest))
 		await writeFile(join(directory, 'locales/en/instructions.json'), JSON.stringify({basic:['Centre your face']}))
 		await buildLocalePages(directory)
-		for (const locale of ENGLISH_LOCALES) {
+		for (const locale of registry.locales.filter(locale => locale.enabled)) {
 			const html = await readFile(join(directory, locale.path.slice(1), 'index.html'), 'utf8')
 			assert.ok(html.includes(`lang="${locale.code}"`))
 		}

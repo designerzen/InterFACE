@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 Tu as réussi TOUTES les expressions ! Continue à jouer pour faire encore plus de musique ! 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Un grand sourire !",
+        "message": "À toi ! 👉 Fais un grand sourire joyeux !",
+        "hint": "Remonte bien les joues, comme si tu venais de recevoir un cadeau 🎁",
+        "encouragement": "Même un tout petit sourire compte ! 🙂",
+        "congratulation": "😀 Bravo ! Super sourire !",
+        "points": 10,
+        "retryMessage": "Pas de souci ! 👋 Essayons une autre expression.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Fais « Oh » !",
+        "message": "À toi ! 👉 Arrondis la bouche comme un O !",
+        "hint": "Imagine que tu viens de voir un chien sur un skateboard 🐶🛹",
+        "encouragement": "Fais un petit cercle avec ta bouche ⭕",
+        "congratulation": "😮 Oh ! Génial !",
+        "points": 12,
+        "retryMessage": "🎲 Essayons une nouvelle expression !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Une bouche de poisson !",
+        "message": "À toi ! 👉 Avance les lèvres comme un poisson !",
+        "hint": "Serre les lèvres et pousse-les vers l’avant 🐟",
+        "encouragement": "Bloup bloup ! Tu peux le faire 🐠",
+        "congratulation": "😘 Smack ! Fantastique !",
+        "points": 12,
+        "retryMessage": "🙈 Pas facile ! Au suivant !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Un clin d’œil !",
+        "message": "À toi ! 👉 Ferme un seul œil !",
+        "hint": "Garde un œil ouvert et ferme l’autre. Choisis celui que tu veux 👁️",
+        "encouragement": "Les clins d’œil, c’est difficile ! Essaie doucement 😉",
+        "congratulation": "😉 Clin d’œil secret repéré !",
+        "points": 15,
+        "retryMessage": "😜 Pas facile de faire un clin d’œil ! Essayons autre chose.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Tire la langue !",
+        "message": "À toi ! 👉 Tire la langue !",
+        "hint": "Fais juste dépasser le bout de ta langue 👅",
+        "encouragement": "Fais autant de grimaces que tu veux ! 🤪",
+        "congratulation": "😛 Hi hi ! Quelle drôle de tête !",
+        "points": 15,
+        "retryMessage": "🎲 Essayons une nouvelle expression !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Une tête de statue !",
+        "message": "À toi ! 👉 Reste immobile comme une statue !",
+        "hint": "Sans sourire ! Garde le visage calme et immobile 🗿",
+        "encouragement": "Chut… ne bouge plus 🤫",
+        "congratulation": "😐 Une statue parfaite !",
+        "points": 10,
+        "retryMessage": "🙈 Pas facile ! Au suivant !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Un grand sourire !",
+        "message": "À toi ! 👉 Fais un grand sourire joyeux !",
+        "hint": "Remonte bien les joues, comme si tu venais de recevoir un cadeau 🎁",
+        "encouragement": "Même un tout petit sourire compte ! 🙂",
+        "congratulation": "😀 Bravo ! Super sourire !",
+        "points": 10,
+        "retryMessage": "Pas de souci ! 👋 Essayons une autre expression.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Fais « Oh » !",
+        "message": "À toi ! 👉 Arrondis la bouche comme un O !",
+        "hint": "Imagine que tu viens de voir un chien sur un skateboard 🐶🛹",
+        "encouragement": "Fais un petit cercle avec ta bouche ⭕",
+        "congratulation": "😮 Oh ! Génial !",
+        "points": 12,
+        "retryMessage": "🎲 Essayons une nouvelle expression !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Une bouche de poisson !",
+        "message": "À toi ! 👉 Avance les lèvres comme un poisson !",
+        "hint": "Serre les lèvres et pousse-les vers l’avant 🐟",
+        "encouragement": "Bloup bloup ! Tu peux le faire 🐠",
+        "congratulation": "😘 Smack ! Fantastique !",
+        "points": 12,
+        "retryMessage": "🙈 Pas facile ! Au suivant !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Un clin d’œil !",
+        "message": "À toi ! 👉 Ferme un seul œil !",
+        "hint": "Garde un œil ouvert et ferme l’autre. Choisis celui que tu veux 👁️",
+        "encouragement": "Les clins d’œil, c’est difficile ! Essaie doucement 😉",
+        "congratulation": "😉 Clin d’œil secret repéré !",
+        "points": 15,
+        "retryMessage": "😜 Pas facile de faire un clin d’œil ! Essayons autre chose.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Tire la langue !",
+        "message": "À toi ! 👉 Tire la langue !",
+        "hint": "Fais juste dépasser le bout de ta langue 👅",
+        "encouragement": "Fais autant de grimaces que tu veux ! 🤪",
+        "congratulation": "😛 Hi hi ! Quelle drôle de tête !",
+        "points": 15,
+        "retryMessage": "🎲 Essayons une nouvelle expression !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Une tête de statue !",
+        "message": "À toi ! 👉 Reste immobile comme une statue !",
+        "hint": "Sans sourire ! Garde le visage calme et immobile 🗿",
+        "encouragement": "Chut… ne bouge plus 🤫",
+        "congratulation": "😐 Une statue parfaite !",
+        "points": 10,
+        "retryMessage": "🙈 Pas facile ! Au suivant !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 Lève un sourcil !",
+        "message": "À toi ! 👉 Lève un seul sourcil !",
+        "hint": "Prends l’air d’un détective devant un indice mystérieux 🔍",
+        "encouragement": "C’est très difficile ! Tu peux passer si tu veux 😊",
+        "congratulation": "🤨 Hmm ! Super tête de détective !",
+        "points": 18,
+        "retryMessage": "🕵️ Affaire classée ! Au suivant !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 De grands yeux !",
+        "message": "À toi ! 👉 Ouvre les yeux EN GRAND !",
+        "hint": "Imagine que tu viens de voir un gâteau GÉANT 🎂",
+        "encouragement": "Les yeux bien ouverts ! 👀",
+        "congratulation": "😳 Waouh ! Quels grands yeux !",
+        "points": 18,
+        "retryMessage": "Pas de souci ! 👋 Essayons une autre expression.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 Un sourire malicieux !",
+        "message": "À toi ! 👉 Souris d’un seul côté de la bouche !",
+        "hint": "Relève un coin de la bouche, comme si tu connaissais un secret 🤫",
+        "encouragement": "Un tout petit sourire de côté suffit ! 😏",
+        "congratulation": "😏 Quel air malicieux ! Bravo !",
+        "points": 18,
+        "retryMessage": "🎲 Essayons une nouvelle expression !",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

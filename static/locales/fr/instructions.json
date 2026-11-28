@@ -1,0 +1,67 @@
+{
+  "basic": {
+    "default": [
+      "😀 Ton visage fait de la musique !",
+      "🔊 Monte le son !",
+      "📷 Installe-toi là où la caméra peut te voir.",
+      "😮 Ouvre la bouche pour produire un son !",
+      "😱 Ouvre-la GRAND pour jouer FORT !",
+      "↕️ Bouge la tête pour trouver de nouvelles notes !",
+      "⭐ Imite le visage à l’écran pour gagner des points !",
+      "🎯 Chaque visage rapporte des points une seule fois. Réussis-les tous !",
+      "🙈 Trop difficile ? Passe au suivant et continue à jouer !",
+      "🐢 Prends ton temps et amuse-toi.",
+      "🥁 Envie de batterie ? Active « Beats » !",
+      "🎛️ Ouvre « Drum Pattern » pour choisir un nouveau rythme !",
+      "🙌 Active « Performance » et la batterie t’imite !",
+      "🤖 Désactive « Performance » et la batterie joue toute seule !"
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      "😀 Ton visage fait de la musique !",
+      "🔊 Monte le son !",
+      "📷 Installe-toi là où la caméra peut te voir.",
+      "😮 Ouvre la bouche pour produire un son !",
+      "😱 Ouvre-la GRAND pour jouer FORT !",
+      "↕️ Bouge la tête pour trouver de nouvelles notes !",
+      "😊 ➡️ 😯 Essaie un sourire, puis fais une bouche en O !",
+      "🎶 Tu as trouvé un son amusant ? Rejoue-le !",
+      "⭐ Imite le visage à l’écran pour gagner des points !",
+      "⏳ Garde cette expression un instant.",
+      "👫 Tu joues avec des amis ? Tout le monde gagne des points !",
+      "🎯 Chaque visage rapporte des points une seule fois. Réussis-les tous !",
+      "🔁 Encore le même visage ? C’est au tour de ton ami !",
+      "🙈 Trop difficile ? Passe au suivant et continue à jouer !",
+      "🐢 Prends ton temps et amuse-toi.",
+      "🥁 Envie de batterie ? Active « Beats » !",
+      "👂 Joue avec la batterie, ou arrête-toi pour l’écouter.",
+      "🎛️ Ouvre « Drum Pattern » pour choisir un nouveau rythme !",
+      "🙌 Active « Performance » et la batterie t’imite !",
+      "📈 Un crescendo devient de plus en plus fort ! Essaie « Crescendo Build » !",
+      "🪘 Un roulement, c’est plein de coups rapides : brrrrrr ! Essaie « Snare Roll Build » !",
+      "🤩 Ouvre grand la bouche pour de GROS coups de batterie !",
+      "🤖 Désactive « Performance » et la batterie joue toute seule !",
+      "🌉 Un pont est un passage surprenant au milieu d’un morceau. Essaie « Bridge Break » !",
+      "🔇 Un breakdown calme la musique avant son retour. Essaie « Breakdown & Return » !",
+      "💥 Un drop, c’est le retour de la musique en force. Essaie « Drop & Impact » pour un GROS BOUM !",
+      "👑 Entre amis, la batterie suit le joueur principal.",
+      "🙆 Bouge la tête pour ajouter des roulements !",
+      "⚡ « Rapid Hits » ajoute des coups de batterie très rapides !",
+      "🔀 Tu peux changer « Drum Pattern » à tout moment !",
+      "📱 Scanne le code QR en haut à droite pour jouer sur un autre appareil !"
+    ],
+    "blocks": []
+  },
+  "quickStart": [
+    "😀 Ton visage fait de la musique !",
+    "🔊 Monte le son !",
+    "📷 Installe-toi là où la caméra peut te voir.",
+    "😮 Ouvre la bouche pour produire un son !",
+    "😱 Ouvre-la GRAND pour jouer FORT !",
+    "↕️ Bouge la tête pour trouver de nouvelles notes !",
+    "🎶 Tu as trouvé un son amusant ? Rejoue-le !",
+    "💡 La caméra ne te voit pas ? Allume une lumière !"
+  ]
+}
