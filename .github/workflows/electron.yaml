@@ -307,8 +307,19 @@ jobs:
       - name: Build website and desktop web application
         run: pnpm run build
 
+      - name: Install the production test browser
+        run: pnpm exec playwright install --with-deps chrome
+
       - name: Check production app startup
-        run: pnpm exec node tests/production-startup.node.mjs
+        run: pnpm run test:production
+
+      - name: Upload startup failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-production-startup-diagnostics
+          path: test-results/production-startup/
+          if-no-files-found: ignore
 
       - name: Add Electron update manifests
         uses: actions/download-artifact@v8

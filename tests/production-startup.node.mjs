@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -7,11 +7,12 @@ import { chromium } from 'playwright'
 const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
 await readFile(resolve(root, 'app.html'))
 const origin = 'https://photosynth.test'
+const viewports = [[2000, 1200], [1366, 768], [1024, 768], [800, 600], [390, 844], [320, 480]]
 const speechWorker = (await readdir(root)).find(file => /^kokoro\.worker\..*\.js$/.test(file))
 assert(speechWorker, 'Speech worker was not built')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' }
 const browser = await chromium.launch({
-	channel: process.env.PLAYWRIGHT_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome'),
+	channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
 	headless: true,
 	args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'],
 })
@@ -46,7 +47,12 @@ try {
 			if (holdBootstrap) {
 				await page.waitForFunction(() => document.querySelector('#intro') && getComputedStyle(document.body).display === 'grid')
 				assert.equal(await page.evaluate(() => document.documentElement.classList.contains('desktop')), true, 'Desktop layout must apply before the app modules load')
-				assert((await page.locator('#intro').boundingBox()).height < 220, 'First paint shows the full-height website hero')
+				for (const [width, height] of viewports) {
+					await page.setViewportSize({ width, height })
+					assert.equal(await page.locator('#intro').boundingBox(), null, `First paint shows the website hero at ${width}×${height} before it becomes dialog content`)
+					assert.equal(await page.evaluate(() => getComputedStyle(document.body).gridTemplateColumns.split(' ').length), 1, `First paint has an implicit grid column at ${width}×${height}`)
+				}
+				await page.setViewportSize({ width: 1280, height: 900 })
 				holdBootstrap = false
 				bootstrapGate.resolve()
 				await page.waitForLoadState('domcontentloaded')
@@ -64,14 +70,21 @@ try {
 			}), `${origin}/${speechWorker}`)
 			await page.waitForFunction(() => document.documentElement.classList.contains('player-selection'), null, { timeout: 120000 })
 			if (entry === 'app.html') {
-				for (const [width, height] of [[2000, 1200], [1366, 768], [1024, 768], [800, 600], [390, 844], [320, 480]]) {
+				assert.equal(await page.locator('#intro').count(), 0, 'Desktop header was not moved into the branding dialog')
+				assert.equal(await page.locator('#desktop-branding').isVisible(), false, 'Branding dialog must start closed')
+				await page.locator('#desktop-branding-launcher').click()
+				assert.equal(await page.locator('#desktop-branding').evaluate(dialog => dialog.open), true)
+				assert.equal(await page.locator('#desktop-branding-content .logo').isVisible(), true)
+				await page.getByRole('button', { name: 'Close PhotoSYNTH dialog', exact: true }).click()
+				assert.equal(await page.locator('#desktop-branding').isVisible(), false)
+				for (const [width, height] of viewports) {
 					await page.setViewportSize({ width, height })
 					const layout = await page.evaluate(() => {
 						const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON()
 						return {
 							width: document.documentElement.clientWidth,
 							columns: getComputedStyle(document.body).gridTemplateColumns.split(' ').length,
-							header: rect('#intro'), form: rect('#onboard'), start: rect('#button-start-label'),
+							launcher: rect('#desktop-branding-launcher'), form: rect('#onboard'), start: rect('#button-start-label'),
 							websiteSectionsHidden: ['#contact', '#integration', '#supported-by', '#affiliates'].every(selector => getComputedStyle(document.querySelector(selector)).display === 'none'),
 							playerLabels: [...document.querySelectorAll('#player-selector label:not([hidden])')].map(label => {
 								const range = document.createRange()
@@ -82,10 +95,10 @@ try {
 					})
 					assert.equal(layout.columns, 1, 'Desktop has an implicit grid column')
 					assert(layout.websiteSectionsHidden, 'Website sections leaked into the desktop layout')
-					for (const name of ['header', 'form', 'start']) {
+					for (const name of ['launcher', 'form', 'start']) {
 						assert(layout[name].left >= -1 && layout[name].right <= layout.width + 1, `${name} is clipped at ${width}px`)
 					}
-					assert(layout.header.height < 220, 'Desktop retained the full-height website hero')
+					assert(layout.launcher.height <= 88, 'Desktop branding launcher is oversized')
 					assert(layout.form.width <= 673, 'Desktop setup grows without a bound')
 					for (const { bounds, text, color } of layout.playerLabels) {
 						assert(!color.endsWith(', 0)'), `Player label is transparent at ${width}px`)
@@ -94,7 +107,7 @@ try {
 					if (width >= 1024) assert(layout.start.bottom <= height, `Start is below the fold at ${width}×${height}`)
 				}
 				await page.setViewportSize({ width: 1280, height: 900 })
-				console.log('PASS: app.html has compact first paint and unclipped desktop onboarding from 320px to 2000px')
+				console.log('PASS: app.html hides the hero before bootstrap, opens its branding dialog and has unclipped desktop onboarding from 320px to 2000px')
 			}
 			await page.locator('label[for=toggle-music-factory]').click()
 			assert.equal(await page.locator('#toggle-music-factory').isChecked(), true)
@@ -110,7 +123,28 @@ try {
 			assert.deepEqual(missing, [], `${entry}: missing production assets`)
 			console.log(`PASS: ${entry} loads its production bundles, onboarding, music factory, speech worker, motion capture model and live camera`)
 		} catch (error) {
-			console.error(JSON.stringify({ entry, errors, messages, missing, classes: await page.evaluate(() => document.documentElement.className) }, null, 2))
+			const diagnostics = { entry, error: error.stack, errors, messages, missing, state: await page.evaluate(() => {
+				const layout = selector => {
+					const element = document.querySelector(selector)
+					return element ? { bounds: element.getBoundingClientRect().toJSON(), display: getComputedStyle(element).display } : null
+				}
+				return {
+					classes: document.documentElement.className,
+					viewport: { width: innerWidth, height: innerHeight },
+					layout: Object.fromEntries(['body', '#intro', '#desktop-branding', '#desktop-branding-launcher', '#onboard', '#button-start-label'].map(selector => [selector, layout(selector)])),
+					videos: [...document.querySelectorAll('video')].map(video => ({
+						id: video.id, width: video.videoWidth, height: video.videoHeight, readyState: video.readyState, paused: video.paused,
+						tracks: video.srcObject?.getVideoTracks().map(track => ({ label: track.label, readyState: track.readyState, enabled: track.enabled })),
+					})),
+				}
+			}).catch(() => null) }
+			console.error(JSON.stringify(diagnostics, null, 2))
+			const artifacts = resolve('test-results/production-startup')
+			await mkdir(artifacts, { recursive: true })
+			await Promise.allSettled([
+				writeFile(resolve(artifacts, `${entry}.json`), JSON.stringify(diagnostics, null, 2)),
+				page.screenshot({ path: resolve(artifacts, `${entry}.png`), fullPage: true, timeout: 10000 }),
+			])
 			throw error
 		} finally {
 			bootstrapGate.resolve()

@@ -750,6 +750,12 @@
 
 // ELECTRON App
 .interface.desktop{
+	// The shared header becomes dialog content once the desktop module loads.
+	// Keep it out of the page grid before that module has run, too.
+	#intro{
+		display: none;
+	}
+
 	#nav-main ul{
 		justify-content: flex-start;
 		gap: var(--pad);
