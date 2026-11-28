@@ -189,31 +189,19 @@ vec3 sceneColour(vec2 p, float kind) {
   float shade = 0.5 + 0.5 * sin(q.y * 4.0 + twist * 2.0);
   return mix(dark, mix(warm, bright, shade), ribbon * 0.50);
 }
-vec4 bandStops(float t, vec3 c1, vec3 c2, vec3 c3) {
-  if (t < 0.10) return vec4(c1, 1.0);
-  if (t < 0.105) return vec4(mix(c1, c2, (t - 0.10) / 0.005), 1.0);
-  if (t < 0.19) return vec4(c2, 1.0);
-  if (t < 0.195) return vec4(c2, 1.0 - (t - 0.19) / 0.005);
-  if (t < 0.805) return vec4(0.0);
-  if (t < 0.81) return vec4(c2, (t - 0.805) / 0.005);
-  if (t < 0.895) return vec4(c2, 1.0);
-  if (t < 0.90) return vec4(mix(c2, c3, (t - 0.895) / 0.005), 1.0);
-  return vec4(c3, 1.0);
+vec3 cubes(vec2 p) {
+  // Two staggered hexagon centres form a regular isometric lattice. Work in
+  // pixel coordinates so every shared edge keeps its 30-degree slope.
+  float width = max(tileScale, 1.0);
+  vec2 repeatSize = vec2(width, width * 1.7320508);
+  vec2 a = mod(p + repeatSize * 0.5, repeatSize) - repeatSize * 0.5;
+  vec2 b = mod(p, repeatSize) - repeatSize * 0.5;
+  vec2 local = dot(a, a) < dot(b, b) ? a : b;
+  // All three faces meet at the same vertex. A fixed light direction makes
+  // the top brightest, the left face mid-tone and the right face darkest.
+  if (local.y < -abs(local.x) * 0.5773503) return cssC2;
+  return local.x < 0.0 ? cssC1 : cssC3;
 }
-vec4 diagonalLayer(vec2 p, vec2 tile, float angle, vec2 position, vec3 c1, vec3 c2, vec3 c3) {
-  vec2 local = fract((p - position) / tile) * tile - tile * 0.5;
-  vec2 direction = vec2(sin(angle), -cos(angle));
-  float gradientLength = abs(tile.x * direction.x) + abs(tile.y * direction.y);
-  float t = dot(local, direction) / gradientLength + 0.5;
-  return bandStops(clamp(t, 0.0, 1.0), c1, c2, c3);
-}
-vec4 conicLayer(vec2 p, vec2 tile, vec2 position, vec3 colour, float cssStart) {
-  vec2 local = fract((p - position) / tile) - vec2(0.375, 0.5);
-  float standardStart = cssStart - 1.5707963;
-  float turn = fract((atan(local.y, local.x) - standardStart) / 6.2831853);
-  return vec4(colour, smoothstep(0.745, 0.755, turn));
-}
-vec4 over(vec4 under, vec4 top) { return vec4(mix(under.rgb, top.rgb, top.a), 1.0); }
 void main() {
   vec2 uv = gl_FragCoord.xy / resolution;
   vec2 pixel = vec2(uv.x, 1.0 - uv.y) * viewport;
@@ -227,20 +215,12 @@ void main() {
       gl_FragColor = vec4(sceneColour(p, effect), 1.0);
       return;
     }
-    vec2 tile = vec2(tileScale, tileScale * 0.6666667);
-    vec2 vertical = fract((p - vec2(tile.x, 0.0)) / tile);
-    vec3 verticalColour = cssC3;
-    verticalColour = mix(verticalColour, cssC1, step(0.38, vertical.x));
-    verticalColour = mix(verticalColour, cssC3, step(0.50, vertical.x));
-    verticalColour = mix(verticalColour, cssC1, step(0.62, vertical.x));
-    vec4 colour = vec4(verticalColour, 1.0);
-    colour = over(colour, conicLayer(p, tile, vec2(tile.x * 0.5, 0.0), cssC3, -1.5708));
-    colour = over(colour, conicLayer(p, tile, vec2(tile.x * 0.125, 0.0), cssC1, -1.5708));
-    colour = over(colour, diagonalLayer(p, tile, 0.6109, vec2(tile.x * 0.5, tileScale), cssC1, cssC2, cssC3));
-    colour = over(colour, diagonalLayer(p, tile, 0.6109, vec2(tile.x, 0.0), cssC1, cssC2, cssC3));
-    colour = over(colour, diagonalLayer(p, tile, 2.5307, vec2(tile.x * 0.5, tileScale), cssC1, cssC2, cssC3));
-    colour = over(colour, diagonalLayer(p, tile, 2.5307, vec2(tile.x, 0.0), cssC1, cssC2, cssC3));
-    gl_FragColor = colour;
+    // Supersample the shared edges at the actual framebuffer pixel size.
+    vec2 sampleStep = viewport / resolution * 0.25;
+    vec3 colour = cubes(p + sampleStep) + cubes(p - sampleStep);
+    colour += cubes(p + vec2(sampleStep.x, -sampleStep.y));
+    colour += cubes(p + vec2(-sampleStep.x, sampleStep.y));
+    gl_FragColor = vec4(colour * 0.25, 1.0);
     return;
   }
   // The loading wallpaper is always the camera. Contrast gradients belong to CSS.
