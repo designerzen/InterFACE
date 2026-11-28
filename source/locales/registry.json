@@ -7,6 +7,10 @@
     { "code": "en-US", "path": "/en/us/", "label": "English (United States)", "dir": "ltr", "parent": "en", "enabled": true },
     { "code": "fr", "path": "/fr/", "label": "Français", "dir": "ltr", "enabled": true },
     { "code": "es", "path": "/es/", "label": "Español", "dir": "ltr", "enabled": true },
-    { "code": "pt", "path": "/pt/", "label": "Português", "dir": "ltr", "enabled": true }
+    { "code": "pt", "path": "/pt/", "label": "Português", "dir": "ltr", "enabled": true },
+    { "code": "de", "path": "/de/", "label": "Deutsch", "dir": "ltr", "enabled": true },
+    { "code": "it", "path": "/it/", "label": "Italiano", "dir": "ltr", "enabled": true },
+    { "code": "ja", "path": "/ja/", "label": "日本語", "dir": "ltr", "enabled": true },
+    { "code": "zh", "path": "/zh/", "label": "简体中文", "dir": "ltr", "enabled": true }
   ]
 }

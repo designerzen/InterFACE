@@ -1,0 +1,67 @@
+{
+  "basic": {
+    "default": [
+      "😀 Il tuo viso fa musica!",
+      "🔊 Alza il volume!",
+      "📷 Siediti dove la videocamera può vederti.",
+      "😮 Apri la bocca per produrre un suono!",
+      "😱 Aprila TANTO per suonare FORTE!",
+      "↕️ Muovi la testa per trovare nuove note!",
+      "⭐ Imita la faccia sullo schermo per vincere punti!",
+      "🎯 Ogni faccia dà punti una sola volta. Provale tutte!",
+      "🙈 Troppo difficile? Salta e continua a suonare!",
+      "🐢 Senza fretta! Vai piano e divertiti.",
+      "🥁 Vuoi la batteria? Attiva «Beats»!",
+      "🎛️ Apri «Drum Pattern» per scegliere un nuovo ritmo!",
+      "🙌 Attiva «Performance» e la batteria ti imiterà!",
+      "🤖 Disattiva «Performance» e la batteria suonerà da sola!"
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      "😀 Il tuo viso fa musica!",
+      "🔊 Alza il volume!",
+      "📷 Siediti dove la videocamera può vederti.",
+      "😮 Apri la bocca per produrre un suono!",
+      "😱 Aprila TANTO per suonare FORTE!",
+      "↕️ Muovi la testa per trovare nuove note!",
+      "😊 ➡️ 😯 Prova un sorriso, poi una bocca a O!",
+      "🎶 Hai trovato un suono divertente? Suonalo ancora!",
+      "⭐ Imita la faccia sullo schermo per vincere punti!",
+      "⏳ Mantieni l’espressione per un momento.",
+      "👫 Suoni con gli amici? Tutti vincono punti!",
+      "🎯 Ogni faccia dà punti una sola volta. Provale tutte!",
+      "🔁 Ancora la stessa faccia? Ora tocca al tuo amico!",
+      "🙈 Troppo difficile? Salta e continua a suonare!",
+      "🐢 Senza fretta! Vai piano e divertiti.",
+      "🥁 Vuoi la batteria? Attiva «Beats»!",
+      "👂 Suona insieme alla batteria, oppure fermati e ascolta.",
+      "🎛️ Apri «Drum Pattern» per scegliere un nuovo ritmo!",
+      "🙌 Attiva «Performance» e la batteria ti imiterà!",
+      "📈 Un crescendo diventa sempre più forte! Prova «Crescendo Build»!",
+      "🪘 Un rullo è fatto di tanti colpi veloci: brrrrrr! Prova «Snare Roll Build»!",
+      "🤩 Apri bene la bocca per colpi di batteria FORTISSIMI!",
+      "🤖 Disattiva «Performance» e la batteria suonerà da sola!",
+      "🌉 Un bridge è una parte a sorpresa nel mezzo di una canzone. Prova «Bridge Break»!",
+      "🔇 Un breakdown abbassa l’intensità, poi la musica ritorna. Prova «Breakdown & Return»!",
+      "💥 Un drop è il ritorno della musica con tutta la sua forza. Prova «Drop & Impact» per un GRANDE BUM!",
+      "👑 Con gli amici, la batteria segue il giocatore principale.",
+      "🙆 Muovi la testa per aggiungere rulli di batteria!",
+      "⚡ «Rapid Hits» aggiunge colpi di batteria velocissimi!",
+      "🔀 Puoi cambiare «Drum Pattern» quando vuoi!",
+      "📱 Scansiona il codice QR in alto a destra per suonare su un altro dispositivo!"
+    ],
+    "blocks": []
+  },
+  "quickStart": [
+    "😀 Il tuo viso fa musica!",
+    "🔊 Alza il volume!",
+    "📷 Siediti dove la videocamera può vederti.",
+    "😮 Apri la bocca per produrre un suono!",
+    "😱 Aprila TANTO per suonare FORTE!",
+    "↕️ Muovi la testa per trovare nuove note!",
+    "🎶 Hai trovato un suono divertente? Suonalo ancora!",
+    "💡 La videocamera non ti vede? Accendi una luce!"
+  ]
+}

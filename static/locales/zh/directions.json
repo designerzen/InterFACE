@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 你完成了所有表情！继续演奏，创作更多音乐吧！ 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 大大的微笑！",
+        "message": "轮到你啦！ 👉 开心地露出一个大大的微笑！",
+        "hint": "把脸颊抬高，就像刚收到礼物一样 🎁",
+        "encouragement": "小小的微笑也算哦！ 🙂",
+        "congratulation": "😀 太棒了！笑得真好！",
+        "points": 10,
+        "retryMessage": "没关系！ 👋 我们换个表情试试。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 说“哦”！",
+        "message": "轮到你啦！ 👉 把嘴巴变成圆圆的O形！",
+        "hint": "想象你刚看到一只狗在玩滑板 🐶🛹",
+        "encouragement": "用嘴巴画一个小圆圈 ⭕",
+        "congratulation": "😮 哦！真棒！",
+        "points": 12,
+        "retryMessage": "🎲 来试试新的表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 小鱼嘴！",
+        "message": "轮到你啦！ 👉 像小鱼一样把嘴唇向前撅！",
+        "hint": "把嘴唇合拢，再向前推 🐟",
+        "encouragement": "咕噜咕噜！你一定能做到 🐠",
+        "congratulation": "😘 啵！太棒了！",
+        "points": 12,
+        "retryMessage": "🙈 这个有点难！下一个！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 眨一只眼！",
+        "message": "轮到你啦！ 👉 只闭上一只眼睛！",
+        "hint": "一只眼睛睁开，另一只闭上。哪只都可以 👁️",
+        "encouragement": "眨一只眼有点难！慢慢试试 😉",
+        "congratulation": "😉 发现秘密眨眼了！",
+        "points": 15,
+        "retryMessage": "😜 眨一只眼真难！我们换个表情。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 调皮地吐舌头！",
+        "message": "轮到你啦！ 👉 把舌头伸出来！",
+        "hint": "只要让舌尖露出来一点点就好 👅",
+        "encouragement": "想做多搞怪的表情都可以！ 🤪",
+        "congratulation": "😛 嘻嘻！真有趣！",
+        "points": 15,
+        "retryMessage": "🎲 来试试新的表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 雕像脸！",
+        "message": "轮到你啦！ 👉 像雕像一样不动！",
+        "hint": "别笑哦！让脸保持平静，一动不动 🗿",
+        "encouragement": "嘘……保持不动 🤫",
+        "congratulation": "😐 完美的雕像！",
+        "points": 10,
+        "retryMessage": "🙈 这个有点难！下一个！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 大大的微笑！",
+        "message": "轮到你啦！ 👉 开心地露出一个大大的微笑！",
+        "hint": "把脸颊抬高，就像刚收到礼物一样 🎁",
+        "encouragement": "小小的微笑也算哦！ 🙂",
+        "congratulation": "😀 太棒了！笑得真好！",
+        "points": 10,
+        "retryMessage": "没关系！ 👋 我们换个表情试试。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 说“哦”！",
+        "message": "轮到你啦！ 👉 把嘴巴变成圆圆的O形！",
+        "hint": "想象你刚看到一只狗在玩滑板 🐶🛹",
+        "encouragement": "用嘴巴画一个小圆圈 ⭕",
+        "congratulation": "😮 哦！真棒！",
+        "points": 12,
+        "retryMessage": "🎲 来试试新的表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 小鱼嘴！",
+        "message": "轮到你啦！ 👉 像小鱼一样把嘴唇向前撅！",
+        "hint": "把嘴唇合拢，再向前推 🐟",
+        "encouragement": "咕噜咕噜！你一定能做到 🐠",
+        "congratulation": "😘 啵！太棒了！",
+        "points": 12,
+        "retryMessage": "🙈 这个有点难！下一个！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 眨一只眼！",
+        "message": "轮到你啦！ 👉 只闭上一只眼睛！",
+        "hint": "一只眼睛睁开，另一只闭上。哪只都可以 👁️",
+        "encouragement": "眨一只眼有点难！慢慢试试 😉",
+        "congratulation": "😉 发现秘密眨眼了！",
+        "points": 15,
+        "retryMessage": "😜 眨一只眼真难！我们换个表情。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 调皮地吐舌头！",
+        "message": "轮到你啦！ 👉 把舌头伸出来！",
+        "hint": "只要让舌尖露出来一点点就好 👅",
+        "encouragement": "想做多搞怪的表情都可以！ 🤪",
+        "congratulation": "😛 嘻嘻！真有趣！",
+        "points": 15,
+        "retryMessage": "🎲 来试试新的表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 雕像脸！",
+        "message": "轮到你啦！ 👉 像雕像一样不动！",
+        "hint": "别笑哦！让脸保持平静，一动不动 🗿",
+        "encouragement": "嘘……保持不动 🤫",
+        "congratulation": "😐 完美的雕像！",
+        "points": 10,
+        "retryMessage": "🙈 这个有点难！下一个！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 抬起一边眉毛！",
+        "message": "轮到你啦！ 👉 只抬起一边眉毛！",
+        "hint": "像侦探发现了神秘线索一样 🔍",
+        "encouragement": "这个特别难！想跳过也可以哦 😊",
+        "congratulation": "🤨 嗯！很棒的侦探表情！",
+        "points": 18,
+        "retryMessage": "🕵️ 破案啦！下一个表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 大眼睛！",
+        "message": "轮到你啦！ 👉 把眼睛睁得大大的！",
+        "hint": "想象你刚看到了一个巨大的蛋糕 🎂",
+        "encouragement": "把眼睛睁大！ 👀",
+        "congratulation": "😳 哇！好大的眼睛！",
+        "points": 18,
+        "retryMessage": "没关系！ 👋 我们换个表情试试。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 调皮的微笑！",
+        "message": "轮到你啦！ 👉 只用一边嘴角微笑！",
+        "hint": "抬起一边嘴角，就像你知道一个秘密 🤫",
+        "encouragement": "小小的单边微笑也可以！ 😏",
+        "congratulation": "😏 真调皮！太棒了！",
+        "points": 18,
+        "retryMessage": "🎲 来试试新的表情！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

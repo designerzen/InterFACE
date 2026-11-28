@@ -1,0 +1,67 @@
+{
+  "basic": {
+    "default": [
+      "😀 Dein Gesicht macht Musik!",
+      "🔊 Dreh den Ton auf!",
+      "📷 Setz dich so hin, dass die Kamera dich sehen kann.",
+      "😮 Öffne den Mund, um einen Ton zu spielen!",
+      "😱 Mach ihn GANZ WEIT auf, damit es LAUT wird!",
+      "↕️ Bewege den Kopf, um neue Noten zu finden!",
+      "⭐ Mach das Gesicht auf dem Bildschirm nach und sammle Punkte!",
+      "🎯 Jedes Gesicht gibt nur einmal Punkte. Schaffst du alle?",
+      "🙈 Zu schwierig? Überspring es und spiel weiter!",
+      "🐢 Keine Eile! Lass dir Zeit und hab Spaß.",
+      "🥁 Lust auf Schlagzeug? Schalte „Beats“ ein!",
+      "🎛️ Öffne „Drum Pattern“ und wähle einen neuen Rhythmus!",
+      "🙌 Schalte „Performance“ ein und das Schlagzeug macht DICH nach!",
+      "🤖 Schalte „Performance“ aus und das Schlagzeug spielt von allein!"
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      "😀 Dein Gesicht macht Musik!",
+      "🔊 Dreh den Ton auf!",
+      "📷 Setz dich so hin, dass die Kamera dich sehen kann.",
+      "😮 Öffne den Mund, um einen Ton zu spielen!",
+      "😱 Mach ihn GANZ WEIT auf, damit es LAUT wird!",
+      "↕️ Bewege den Kopf, um neue Noten zu finden!",
+      "😊 ➡️ 😯 Erst lächeln, dann einen O-Mund machen!",
+      "🎶 Einen lustigen Klang gefunden? Spiel ihn noch mal!",
+      "⭐ Mach das Gesicht auf dem Bildschirm nach und sammle Punkte!",
+      "⏳ Halte den Gesichtsausdruck einen Moment lang.",
+      "👫 Spielst du mit Freunden? Alle sammeln Punkte!",
+      "🎯 Jedes Gesicht gibt nur einmal Punkte. Schaffst du alle?",
+      "🔁 Noch mal dasselbe Gesicht? Jetzt ist dein Freund dran!",
+      "🙈 Zu schwierig? Überspring es und spiel weiter!",
+      "🐢 Keine Eile! Lass dir Zeit und hab Spaß.",
+      "🥁 Lust auf Schlagzeug? Schalte „Beats“ ein!",
+      "👂 Spiel zum Schlagzeug oder halte inne und hör zu.",
+      "🎛️ Öffne „Drum Pattern“ und wähle einen neuen Rhythmus!",
+      "🙌 Schalte „Performance“ ein und das Schlagzeug macht DICH nach!",
+      "📈 Ein Crescendo wird immer lauter! Probiere „Crescendo Build“!",
+      "🪘 Ein Trommelwirbel sind viele schnelle Schläge: brrrrrr! Probiere „Snare Roll Build“!",
+      "🤩 Öffne den Mund weit für KRÄFTIGE Trommelschläge!",
+      "🤖 Schalte „Performance“ aus und das Schlagzeug spielt von allein!",
+      "🌉 Eine Bridge ist ein überraschender Mittelteil im Lied. Probiere „Bridge Break“!",
+      "🔇 Bei einem Breakdown wird es ruhig, dann kommt die Musik zurück. Probiere „Breakdown & Return“!",
+      "💥 Bei einem Drop kommt die Musik mit voller Kraft zurück. Probiere „Drop & Impact“ für einen GROSSEN KNALL!",
+      "👑 Mit Freunden folgt das Schlagzeug dem Hauptspieler.",
+      "🙆 Bewege den Kopf für zusätzliche Trommelwirbel!",
+      "⚡ „Rapid Hits“ macht das Schlagzeug superschnell!",
+      "🔀 Du kannst „Drum Pattern“ jederzeit ändern!",
+      "📱 Scanne den QR-Code oben rechts, um auf einem anderen Gerät zu spielen!"
+    ],
+    "blocks": []
+  },
+  "quickStart": [
+    "😀 Dein Gesicht macht Musik!",
+    "🔊 Dreh den Ton auf!",
+    "📷 Setz dich so hin, dass die Kamera dich sehen kann.",
+    "😮 Öffne den Mund, um einen Ton zu spielen!",
+    "😱 Mach ihn GANZ WEIT auf, damit es LAUT wird!",
+    "↕️ Bewege den Kopf, um neue Noten zu finden!",
+    "🎶 Einen lustigen Klang gefunden? Spiel ihn noch mal!",
+    "💡 Die Kamera sieht dich nicht? Mach ein Licht an!"
+  ]
+}

@@ -114,7 +114,11 @@
 				"source/en/us/index.pug",
 				"source/fr/index.pug",
 				"source/es/index.pug",
-				"source/pt/index.pug"
+				"source/pt/index.pug",
+				"source/de/index.pug",
+				"source/it/index.pug",
+				"source/ja/index.pug",
+				"source/zh/index.pug"
 			],
 			"distDir": "./releases/web/",
 			"publicUrl": "./",
