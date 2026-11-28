@@ -42,10 +42,7 @@ export const createLocalePage = (index, locale) => {
 	const manifest = head.querySelector('link[rel="manifest"]')
 	manifest?.setAttribute('href', `${locale.path}manifest.webmanifest`)
 	for (const link of page.querySelectorAll('a[href="/room/shared"]')) link.setAttribute('href', `${locale.path}?room=shared`)
-	const links = ENGLISH_LOCALES.map(entry => `<a data-locale-link href="${entry.path}" lang="${entry.code}"${entry.code === locale.code ? ' aria-current="page"' : ''}>${entry.label}</a>`).join(' · ')
-	const navigation = page.querySelector('[data-locale-navigation]')
-	if (navigation) navigation.set_content(links)
-	else page.querySelector('body').insertAdjacentHTML('beforeend', `<nav data-locale-navigation aria-label="Language">${links}</nav>`)
+	for (const navigation of page.querySelectorAll('[data-locale-navigation]')) navigation.remove()
 	page.querySelector('body').insertAdjacentHTML('beforeend', `<script>(${setupLocaleNavigation.toString()})()</script>`)
 	return page.toString()
 }
