@@ -130,54 +130,39 @@ dialog#fund(aria-labelledby="fund-title")
 				button#fund-help-tab.tab(type="button" role="tab" aria-controls="fund-help" aria-selected="false" tabindex="-1") Help
 				button#fund-credits-tab.tab(type="button" role="tab" aria-controls="fund-credits" aria-selected="false" tabindex="-1") Credits
 			#fund-support.tabs-panel(role="tabpanel" aria-labelledby="fund-support-tab" tabindex="0")
-				p.
-					Install it to your device
+				section.fund-install
+					h6 Install it to your device
+					p Add PhotoSYNTH to your home screen or desktop to launch it like an app, even when you are offline.
+					button.button-install.button-push.text-always(hidden type="button" aria-label="Install this application to your homescreen") Install
 
-				label(for="install-pwa" hidden) Install this app
-				//- button.button-install( hidden type="button" aria-label="Install this application to your homescreen") Install
-
-				aside
+				aside.fund
 					h6 Help support this project!
-					p.
-						If you enjoy this software and want to help it continue to grow, please consider donating some money via Patreon or Paypal!
+					p If you enjoy this software and want to help it continue to grow, please consider donating via Patreon or PayPal.
 
-					ul.fund.icon-list
-						li: a.paypal(href="https://www.paypal.com/donate/?hosted_button_id=RHGJDTPJQ77F4/" rel="noopener noreferrer" target="_blank") Donate via Paypal
-						li: a.patreon(href="https://www.patreon.com/designerzen" rel="noopener noreferrer" target="_blank") Fund this project on Patreon
-						li: a.designerzen(href="https://www.designerzen.com/" rel="noopener noreferrer" target="_blank") Contact Developer Zen
-						//- li
-							form(action="https://www.paypal.com/donate" method="post" target="_top")
-								input(type="hidden" name="hosted_button_id" value="RHGJDTPJQ77F4")
-								input(type="image" src="./assets/logos/paypal.svg" border="0" name="submit" title="PayPal - The safer, easier way to pay online!" alt="Donate with PayPal button")
-								//- input(type="image" src="https://www.paypalobjects.com/en_GB/i/btn/btn_donate_SM.gif" border="0" name="submit" title="PayPal - The safer, easier way to pay online!" alt="Donate with PayPal button")
-								<img alt="" border="0" src="https://www.paypal.com/en_GB/i/scr/pixel.gif" width="1" height="1" />
+					ul.support-links
+						li: a.support-paypal(href="https://www.paypal.com/donate/?hosted_button_id=RHGJDTPJQ77F4" rel="noopener noreferrer" target="_blank")
+							strong Donate via PayPal
+							span One-off or monthly
+						li: a.support-patreon(href="https://www.patreon.com/designerzen" rel="noopener noreferrer" target="_blank")
+							strong Fund on Patreon
+							span Ongoing support
+						li: a.support-designerzen(href="https://www.designerzen.com/" rel="noopener noreferrer" target="_blank")
+							strong Contact Developer Zen
+							span designerzen.com
 
-
-				//- ul.associates.icon-list
-				//- 	li: a.drakemusic(href="https://www.drakemusic.org/technology/dmlab-community/" rel="noopener noreferrer" target="_blank") Drake Music
-				//- 	li: a.aotf(href="https://audienceofthefuture.live/interface/" rel="noopener noreferrer" target="_blank") Audience of the Future
-				//- 	li: a.tensorflow(href="https://www.tensorflow.com/" rel="noopener noreferrer" target="_blank") TensorFlow
-				//-
-
-				//- ul.supporters.icon-list
-				//- 	li: a.sxsw(href="https://www.sxsw.com/" rel="noopener noreferrer" target="_blank") SXSW
-				//- 	li: a.mmf(href="https://www.makermusicfestival.com/" rel="noopener noreferrer" target="_blank") Maker Music Festival
-
-				ul.links
-					li: a.link-copyright(href="copyright.pug" rel="noopener noreferrer" target="_blank") Copyright
-					li: a.link-licenses(href="licenses.pug" rel="noopener noreferrer" target="_blank") Licenses
-					li: a.github(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank") Sources
-					li: a(href="roadmap.pug" rel="noopener noreferrer" target="_blank") Roadmap
-					li: a.contact(href="https://designerzen.com" rel="noopener noreferrer" target="_blank") Contact Creator
-
-					//- li(hidden): a.tests(href="tests.pug" target="_blank") Tests
+				nav.links(aria-label="Project links")
+					a.link-copyright(href="copyright.pug" rel="noopener noreferrer" target="_blank") Copyright
+					a.link-licenses(href="licenses.pug" rel="noopener noreferrer" target="_blank") Licenses
+					a.github(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank") Sources
+					a(href="roadmap.pug" rel="noopener noreferrer" target="_blank") Roadmap
+					a.contact(href="https://designerzen.com" rel="noopener noreferrer" target="_blank") Contact Creator
 
 			#fund-help.tabs-panel(role="tabpanel" aria-labelledby="fund-help-tab" tabindex="0" hidden)
 				include help-content.pug
 			#fund-credits.tabs-panel(role="tabpanel" aria-labelledby="fund-credits-tab" tabindex="0" hidden)
 				include credits-content.pug
-				ul.links
-					li: a(href="credits.pug" target="_blank") Credits
+				nav.links(aria-label="Credits")
+					a(href="credits.pug" target="_blank") Full credits
 		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" aria-label="Close dialog")
 
 
