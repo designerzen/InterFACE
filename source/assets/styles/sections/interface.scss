@@ -833,13 +833,22 @@
 		#app{
 			min-width: 0;
 			width: 100%;
-			align-self: start;
+			align-self: stretch;
+			display: flex;
+			flex-direction: column;
 			margin: 0;
 			padding-top: var(--pad);
 		}
 
 		#app-frame{
 			min-height: 0;
+			flex: 1;
+		}
+
+		#onboard{
+			flex: 1;
+			align-items: stretch;
+			grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1.5fr) 0 1rem auto;
 		}
 
 		#foot{
