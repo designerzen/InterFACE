@@ -43,6 +43,10 @@ export const createLocalePage = (index, locale) => {
 	manifest?.setAttribute('href', `${locale.path}manifest.webmanifest`)
 	for (const link of page.querySelectorAll('a[href="/room/shared"]')) link.setAttribute('href', `${locale.path}?room=shared`)
 	for (const navigation of page.querySelectorAll('[data-locale-navigation]')) navigation.remove()
+	for (const link of page.querySelectorAll('[data-locale-link]')) {
+		if (link.getAttribute('lang') === locale.code) link.setAttribute('aria-current', 'page')
+		else link.removeAttribute('aria-current')
+	}
 	page.querySelector('body').insertAdjacentHTML('beforeend', `<script>(${setupLocaleNavigation.toString()})()</script>`)
 	return page.toString()
 }
