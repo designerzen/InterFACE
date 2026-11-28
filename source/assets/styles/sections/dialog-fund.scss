@@ -101,9 +101,9 @@
 			&:hover, &:focus-visible { background: #fff; transform: translateY(-2px); }
 			&:focus-visible { outline: 2px solid var(--shade-orange); outline-offset: 2px; }
 		}
-		.support-paypal { --logo: url(assets/logos/paypal.svg); }
-		.support-patreon { --logo: url(assets/logos/patreon.svg); }
-		.support-designerzen { --logo: url(assets/logos/designerzen.svg); }
+		.support-paypal { --logo: url(/source/assets/logos/paypal.svg); }
+		.support-patreon { --logo: url(/source/assets/logos/patreon.svg); }
+		.support-designerzen { --logo: url(/source/assets/logos/designerzen.svg); }
 	}
 
 	.links {
