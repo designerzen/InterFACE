@@ -272,21 +272,13 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
 
-  pages:
-    name: Publish website and update feed
+  pages-build:
+    name: Build website and update feed
     needs: [prepare, release]
     runs-on: ubuntu-latest
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       actions: read
       contents: read
-      pages: write
-      id-token: write
 
     steps:
       - name: Check out repository
@@ -330,6 +322,22 @@ jobs:
           name: github-pages
           path: releases/web
 
+  pages:
+    name: Publish website and update feed
+    needs: pages-build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
