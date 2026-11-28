@@ -1,5 +1,5 @@
 // Top section that contains the header text and loader
-#intro {
+:is(#intro, #desktop-branding-content) {
 
 	--multiplier: 1;
 	--space:calc( var(--multiplier) * var(--pad) );

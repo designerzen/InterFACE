@@ -750,6 +750,59 @@
 
 // ELECTRON App
 .interface.desktop{
+	#nav-main ul{
+		justify-content: flex-start;
+		gap: var(--pad);
+	}
+
+	#desktop-branding-launcher{
+		box-sizing: border-box;
+		position: fixed;
+		top: var(--pad);
+		right: var(--pad);
+		z-index: 808;
+		width: var(--loader-size-small, 64px);
+		height: var(--loader-size-small, 64px);
+		min-width: 0;
+		padding: calc(var(--loader-size-small, 64px) * 0.16);
+		border: 0;
+		border-radius: 50%;
+		background: rgba(0, 0, 0, 0.2);
+		color: var(--shade-brand, var(--shade-red, red));
+		box-shadow: none;
+		filter: drop-shadow(0.15rem 0.15rem 0.4rem rgba(0, 0, 0, 0.5));
+		cursor: pointer;
+
+		&::before, &::after{ display: none; }
+		svg{ display: block; width: 100%; height: 100%; }
+		&:hover{ background: rgba(255, 255, 255, 0.35); }
+		&:focus-visible{ outline: 3px solid var(--shade-yellow); outline-offset: 3px; }
+	}
+
+	&.loaded #desktop-branding-launcher{
+		display: none;
+	}
+
+	#desktop-branding{
+		width: min(calc(100% - 2rem), 42rem);
+		max-width: calc(100% - 2rem);
+		padding: 4rem 1.25rem 1.5rem;
+		border-radius: 16px;
+		color: var(--shade-brand);
+
+		&::backdrop{ background: rgba(0, 0, 0, 0.6); }
+	}
+
+	#desktop-branding-content{
+		width: 100%;
+		max-width: none;
+		margin: 0;
+		padding: 0;
+		background: none;
+
+		.logo{ max-width: 24rem; margin: 0 auto; }
+	}
+
 	// Website sections must not create implicit grid tracks in the desktop app.
 	#contact, #integration, #supported-by, #affiliates,
 	#button-share, #button-fullscreen{
@@ -759,7 +812,6 @@
 	&:not(.loaded){
 		body{
 			grid-template:
-				"hero" auto
 				"loading" auto
 				"a11y" auto
 				"app" 1fr
@@ -769,28 +821,12 @@
 			justify-content: stretch;
 		}
 
-		#intro{
-			--multiplier: 1;
-			grid-template: "heading" auto / minmax(0, 1fr);
-			min-height: 0;
-			width: min(calc(100% - 2rem), 42rem);
-			max-width: none;
-			margin: 1rem auto;
-			padding: 1.25rem;
-			border-radius: 16px;
-
-			.logo{
-				min-height: 0;
-				max-width: 24rem;
-				margin: 0 auto;
-			}
-		}
-
 		#app{
 			min-width: 0;
 			width: 100%;
 			align-self: start;
 			margin: 0;
+			padding-top: calc(var(--loader-size-small, 64px) + 2 * var(--pad));
 		}
 
 		#app-frame{
@@ -803,12 +839,6 @@
 			color: var(--shade-white);
 		}
 
-		@media (max-width: 640px){
-			#intro{
-				margin-top: 6.5rem;
-				padding: 1rem;
-			}
-		}
 	}
 
 	#onboard{
