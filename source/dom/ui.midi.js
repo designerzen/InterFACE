@@ -385,22 +385,9 @@ export const setupMIDIMenu = () => {
 
 const setupMIDIPanelFrame = () => {
 	const panel = document.getElementById('folder-midi')
-	const scroll = panel?.querySelector('.midi-panel-scroll')
-	if (!scroll || panel.dataset.frameReady) return
+	if (!panel?.querySelector('#midi-tabs') || panel.dataset.frameReady) return
 	panel.dataset.frameReady = 'true'
 	setupTabs(panel.querySelector('#midi-tabs'))
-	if (location.hash === '#folder-midi') panel.closest('.folder-menu')?.classList.add('midi-open')
-	const updateScroll = () => {
-		const overflowing = scroll.scrollHeight > scroll.clientHeight + 2
-		const atTop = scroll.scrollTop <= 2
-		const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2
-		const status = panel.querySelector('#midi-scroll-status')
-		const up = panel.querySelector('[data-midi-scroll="-1"]')
-		const down = panel.querySelector('[data-midi-scroll="1"]')
-		if (status) status.textContent = !overflowing ? 'All settings shown' : atBottom ? 'End of settings · scroll up for connections' : atTop ? 'More below · scroll for connections and settings' : 'More above and below'
-		if (up) up.disabled = !overflowing || atTop
-		if (down) down.disabled = !overflowing || atBottom
-	}
 	const syncStepButtons = () => {
 		for (const button of panel.querySelectorAll('button[data-midi-step-target][data-midi-step]')) {
 			const input = document.getElementById(button.dataset.midiStepTarget)
@@ -435,37 +422,9 @@ const setupMIDIPanelFrame = () => {
 			if (event.target.matches('input') && !['Tab', 'Escape'].includes(event.key)) event.stopPropagation()
 		})
 	}
-	const close = () => {
-		panel.closest('.folder-menu')?.classList.add('midi-dismissed')
-		panel.closest('.folder-menu')?.classList.remove('open', 'midi-open')
-		if (location.hash === '#folder-midi') {
-			const url = new URL(location.href)
-			url.hash = 'control-panel'
-			history.replaceState(null, '', url)
-		}
-		document.querySelector('[href="#folder-midi"]')?.focus({preventScroll:true})
-	}
-	panel.querySelector('[data-midi-close]')?.addEventListener('click', close)
-	panel.addEventListener('keydown', event => {
-		if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close() }
-	})
-	panel.querySelectorAll('[data-midi-scroll]').forEach(button => button.addEventListener('click', () => {
-		scroll.scrollBy({top:Number(button.dataset.midiScroll) * scroll.clientHeight * .7, behavior:'auto'})
-	}))
 	document.querySelector('[href="#folder-midi"]')?.addEventListener('click', () => {
-		panel.closest('.folder-menu')?.classList.remove('midi-dismissed')
-		panel.closest('.folder-menu')?.classList.add('midi-open')
-		requestAnimationFrame(() => { updateScroll(); syncStepButtons(); panel.querySelector('[data-midi-close]')?.focus({preventScroll:true}) })
+		requestAnimationFrame(syncStepButtons)
 	})
-	scroll.addEventListener('scroll', updateScroll, {passive:true})
-	scroll.addEventListener('toggle', updateScroll, true)
-	if (typeof ResizeObserver !== 'undefined') {
-		const observer = new ResizeObserver(updateScroll)
-		observer.observe(scroll)
-		const content = document.getElementById('midi-monitor-devices')
-		if (content) observer.observe(content)
-	}
-	updateScroll()
 	syncStepButtons()
 }
 

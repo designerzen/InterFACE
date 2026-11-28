@@ -154,7 +154,7 @@ const installOperationalShortcutHints = () => {
 		control.title = `${shortcut.label} · ${hint.textContent} (App shortcuts mode, F1)`
 		host.title = control.title
 	})
-	document.querySelectorAll('dialog .button-close, [data-midi-close]').forEach(control => {
+	document.querySelectorAll('dialog .button-close').forEach(control => {
 		control.classList.add('keyboard-shortcut-control')
 		control.setAttribute('aria-keyshortcuts', 'Escape')
 		control.title = `${control.getAttribute('aria-label') || 'Close'} (Esc)`

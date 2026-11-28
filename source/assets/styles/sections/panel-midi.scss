@@ -13,10 +13,10 @@
 	50% { transform: scale(1.7); opacity: 1; }
 }
 
-// Drawer shell & visibility ----------------------------------------------------
-.controls #folder-midi {
+// Sits in the standard folder like #folder-tempo and #folder-volume: the folder
+// supplies the frame, return rail and list-view chrome, so only the content is styled.
+#folder-midi {
 	--midi-surface: var(--shade-dark, #252225);
-	--midi-surface-elevated: color-mix(in srgb, var(--shade-white, #e7dbd5) 7%, var(--midi-surface));
 	--midi-surface-card: color-mix(in srgb, var(--shade-white, #e7dbd5) 4%, var(--midi-surface));
 	--midi-ink: var(--shade-white, #e7dbd5);
 	--midi-muted: color-mix(in srgb, var(--midi-ink) 72%, transparent);
@@ -25,369 +25,68 @@
 	--midi-accent: var(--shade-yellow, #ab8e54);
 	--midi-active: var(--shade-blue, #455c63);
 	--midi-ok: var(--shade-green, #606345);
-	--tabs-border: var(--midi-rule);
-	--tabs-accent: var(--midi-accent);
-	--tabs-hover-background: color-mix(in srgb, var(--midi-ink) 10%, transparent);
-	--tabs-active-background: color-mix(in srgb, var(--midi-ink) 16%, transparent);
-
 	box-sizing: border-box;
-	position: fixed;
-	inset: max(.5rem, env(safe-area-inset-top)) .5rem max(.5rem, env(safe-area-inset-bottom)) auto;
-	inline-size: min(56rem, calc(100vw - 1rem));
-	max-inline-size: calc(100vw - 1rem);
-	block-size: auto;
-	max-block-size: none;
-	min-block-size: 0;
+	max-block-size: calc(100dvh - 1rem);
+
+	.tabs-panel[hidden] { display: none; }
+	[hidden] { display: none !important; }
+}
+
+#midi-tabs {
+	max-block-size: calc(100dvh - var(--height, 88px) - 2rem);
+	> .tabs-panel { min-height: 0; }
+}
+
+#midi-panel {
+	box-sizing: border-box;
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
+	min-inline-size: 0;
+	min-block-size: 0;
 	margin: 0;
 	padding: 0;
-	overflow: hidden;
-	background: var(--midi-surface);
-	background-image: none;
-	color: var(--midi-ink);
-	border: 1px solid var(--midi-border);
-	border-radius: var(--curve, .75rem);
-	box-shadow: var(--shadow);
-	font-size: 16px;
-	line-height: 1.45;
-	text-align: left;
-	text-shadow: none;
-
-	&::after { display: none; }
-	> * { flex-grow: 0; min-inline-size: 0; }
-	[hidden] { display: none !important; }
-	:focus-visible { outline: 3px solid var(--midi-accent); outline-offset: 2px; }
-
-	// Isolate MIDI form elements from .controls toolbar tile overrides
-	label {
-		position: static;
-		margin: 0;
-		padding: 0;
-		min-width: 0;
-		min-height: 0;
-		background: none;
-		color: inherit;
-		text-shadow: none;
-		box-shadow: none;
-		&::before, &::after { display: none; }
-		select, input {
-			position: static;
-			inset: auto;
-			order: 0;
-			opacity: 1;
-			overflow: visible;
-			pointer-events: auto;
-		}
-	}
-
-	// Compact PhotoSYNTH pill switch inside header & toggle rows
-	input[type="checkbox"].switch {
-		--width: 5.5rem;
-		--pad: 6px;
-		--button-border-size: 2px;
-		position: relative;
-		flex: 0 0 var(--width);
-		inline-size: var(--width);
-		min-inline-size: var(--width);
-		max-inline-size: var(--width);
-		min-block-size: 36px;
-		block-size: 36px;
-		margin: 0;
-		padding: 0;
-		opacity: 1;
-		order: 0;
-		font-size: .72rem;
-		letter-spacing: .04em;
-		&::before { font-size: inherit; }
-		&::after { padding-top: 0; font-size: inherit; }
-		&:checked::before {
-			background-color: var(--shade-green, #4a7c59);
-			background-image: linear-gradient(
-				color-mix(in srgb, var(--shade-green, #4a7c59) 85%, white),
-				var(--shade-green, #4a7c59)
-			);
-		}
-	}
+	border: 0;
+	gap: 1rem;
 }
 
-#control-panel-midi.midi-dismissed #folder-midi,
-#control-panel-midi:not(.midi-open) #folder-midi {
-	visibility: hidden;
-	opacity: 0;
-	pointer-events: none;
-	animation: none;
-	* { visibility: hidden; pointer-events: none; }
-}
-#control-panel-midi.midi-open #folder-midi {
-	visibility: visible;
-	opacity: 1;
-	pointer-events: auto;
-	animation: none;
-	transform: none;
-	> * { visibility: visible; }
+#midi-devices-tabpanel,
+#midi-controls-tabpanel {
+	display: grid;
+	align-content: start;
+	gap: 1rem;
+	padding: var(--pad, 1rem);
 }
 
-// Sticky header ----------------------------------------------------------------
-.controls #folder-midi .midi-panel-header {
+.midi-toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: .65rem .85rem;
-	padding: .65rem .85rem;
-	border-block-end: 1px solid var(--midi-rule);
-	background: var(--midi-surface-elevated);
-	z-index: 3;
+	gap: .75rem;
+	padding: var(--pad, 1rem) var(--pad, 1rem) 0;
+	.midi-enable { display: inline-flex; align-items: center; gap: .75rem; margin: 0; }
+	#midi-cc-open { margin-inline-start: auto; --bg: url(/source/assets/icons/view_list-24px.svg); }
 }
 
-.controls #folder-midi .midi-panel-brand {
-	display: flex;
-	align-items: center;
-	gap: .6rem;
-	min-inline-size: 0;
-	margin-inline-end: auto;
-}
-
-.controls #folder-midi .midi-panel-icon {
-	flex: 0 0 1.5rem;
-	inline-size: 1.5rem;
-	block-size: 1.5rem;
-	background-color: currentColor;
-	mask: url(/source/assets/icons/midi-copyright-free.svg) center / contain no-repeat;
-	-webkit-mask: url(/source/assets/icons/midi-copyright-free.svg) center / contain no-repeat;
-}
-
-// states.scss hides global h2 while active; explicitly restore visibility here
-.controls #folder-midi .midi-panel-title {
-	display: block;
-	visibility: visible;
-	opacity: 1;
-	width: auto;
-	margin: 0;
-	color: var(--midi-ink);
-	font-size: 1.15rem;
-	font-weight: 700;
-	line-height: 1.2;
-}
-
-.controls #folder-midi .midi-device-badge {
-	display: inline-flex;
-	align-items: center;
-	gap: .35rem;
-	padding: .2rem .55rem;
+.midi-device-badge {
+	padding: .2rem .65rem;
 	border: 1px solid var(--midi-border);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--midi-ink) 8%, transparent);
 	color: var(--midi-muted);
-	font-size: .75rem;
-	font-weight: 600;
+	font-size: .8rem;
 	white-space: nowrap;
-
 	&[data-connected="true"] {
-		border-color: color-mix(in srgb, var(--midi-ok) 80%, white);
+		border-color: var(--midi-ok);
 		background: color-mix(in srgb, var(--midi-ok) 35%, transparent);
 		color: var(--midi-ink);
 	}
 }
 
-.controls #folder-midi .midi-panel-header-actions {
-	display: flex;
-	align-items: center;
-	gap: .6rem;
-	flex-wrap: wrap;
-}
-
-.controls #folder-midi .midi-enable {
-	display: inline-flex;
-	align-items: center;
-	gap: .5rem;
-	min-block-size: 44px;
-	font-size: .85rem;
-	font-weight: 600;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-// Shared action & header buttons inside the MIDI panel -------------------------
-.controls #folder-midi :is(.midi-header-button, .midi-action-button, button[data-midi-reset], .midi-device-actions button) {
-	--bg: none;
-	--icon-visible: 0;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: .45rem;
-	position: static;
-	inline-size: auto;
-	min-inline-size: 44px;
-	max-inline-size: 100%;
-	min-block-size: 44px;
-	block-size: auto;
-	margin: 0;
-	padding: .45rem .85rem;
-	border: 1px solid var(--midi-border);
-	border-radius: calc(var(--curve, .75rem) * .55);
-	background: color-mix(in srgb, var(--midi-ink) 11%, var(--midi-surface));
-	background-image: none;
-	color: var(--midi-ink);
-	font: 600 .88rem/1.2 inherit;
-	letter-spacing: normal;
-	text-transform: none;
-	text-shadow: none;
-	box-shadow: none;
-	white-space: nowrap;
-	cursor: pointer;
-	transition: background var(--ease-m, 90ms) ease, border-color var(--ease-m, 90ms) ease;
-
-	&::before, &::after { display: none; }
-	&:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--midi-ink) 18%, var(--midi-surface));
-		border-color: var(--midi-ink);
-	}
-	&:disabled { opacity: .45; cursor: not-allowed; }
-}
-
-// Semantic monochrome SVG icons via mask on ::before
-.controls #folder-midi :is(
-	#midi-cc-open,
-	#midi-cc-sync,
-	[data-midi-open-cc],
-	[data-midi-enable-cta],
-	[data-midi-guide],
-	[data-midi-test],
-	[data-midi-reset]
-)::before {
-	content: "";
-	display: inline-block;
-	position: static;
-	flex: 0 0 1.1rem;
-	inline-size: 1.1rem;
-	block-size: 1.1rem;
-	background-color: currentColor;
-	mask-position: center;
-	mask-repeat: no-repeat;
-	mask-size: contain;
-	-webkit-mask-position: center;
-	-webkit-mask-repeat: no-repeat;
-	-webkit-mask-size: contain;
-}
-
-.controls #folder-midi #midi-cc-open::before,
-.controls #folder-midi [data-midi-open-cc]::before {
-	mask-image: url(/source/assets/icons/view_list-24px.svg);
-	-webkit-mask-image: url(/source/assets/icons/view_list-24px.svg);
-}
-.controls #folder-midi #midi-cc-sync::before {
-	mask-image: url(/source/assets/icons/send.svg);
-	-webkit-mask-image: url(/source/assets/icons/send.svg);
-}
-.controls #folder-midi [data-midi-enable-cta]::before {
-	mask-image: url(/source/assets/icons/midi-copyright-free.svg);
-	-webkit-mask-image: url(/source/assets/icons/midi-copyright-free.svg);
-}
-.controls #folder-midi [data-midi-guide]::before {
-	mask-image: url(/source/assets/icons/help_outline_black_24dp.svg);
-	-webkit-mask-image: url(/source/assets/icons/help_outline_black_24dp.svg);
-}
-.controls #folder-midi [data-midi-test]::before {
-	mask-image: url(/source/assets/icons/music_note-24px.svg);
-	-webkit-mask-image: url(/source/assets/icons/music_note-24px.svg);
-}
-.controls #folder-midi [data-midi-reset]::before {
-	mask-image: url(/source/assets/icons/autorenew_black_24dp.svg);
-	-webkit-mask-image: url(/source/assets/icons/autorenew_black_24dp.svg);
-}
-
-.controls #folder-midi :is(#midi-cc-sync, [data-midi-enable-cta]) {
-	border-color: color-mix(in srgb, var(--midi-accent) 70%, var(--midi-ink));
-	background: color-mix(in srgb, var(--midi-accent) 26%, var(--midi-surface));
-	&:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--midi-accent) 38%, var(--midi-surface));
-	}
-}
-
-// Tabs & scroll container ------------------------------------------------------
-.controls #folder-midi #midi-tabs {
-	min-block-size: 0;
-	block-size: 100%;
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-
-	> .tabs-list {
-		background: color-mix(in srgb, var(--midi-surface-elevated) 70%, var(--midi-surface));
-		padding: .35rem .85rem;
-		gap: .4rem;
-		> .tab {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			gap: .45rem;
-			font-size: .92rem;
-			font-weight: 600;
-			color: var(--midi-muted);
-			&[aria-selected="true"] { color: var(--midi-ink); }
-		}
-	}
-}
-
-.controls #folder-midi .midi-tab-icon {
-	flex: 0 0 1.1rem;
-	inline-size: 1.1rem;
-	block-size: 1.1rem;
-	background-color: currentColor;
-	mask-position: center;
-	mask-repeat: no-repeat;
-	mask-size: contain;
-	-webkit-mask-position: center;
-	-webkit-mask-repeat: no-repeat;
-	-webkit-mask-size: contain;
-}
-.controls #folder-midi .midi-tab-icon-devices {
-	mask-image: url(/source/assets/icons/cable.svg);
-	-webkit-mask-image: url(/source/assets/icons/cable.svg);
-}
-.controls #folder-midi .midi-tab-icon-controls {
-	mask-image: url(/source/assets/icons/equalizer.svg);
-	-webkit-mask-image: url(/source/assets/icons/equalizer.svg);
-}
-
-.controls #folder-midi .midi-panel-scroll {
-	flex: 1 1 auto;
-	min-block-size: 0;
-	overflow-y: auto;
-	overflow-x: hidden;
-	overscroll-behavior: contain;
-	scrollbar-gutter: stable;
-	padding: clamp(.75rem, 2vw, 1.25rem);
-	scroll-padding-block: .75rem;
-	touch-action: pan-y;
-	position: relative;
-}
-
-.controls #folder-midi #midi-panel {
-	box-sizing: border-box;
-	inline-size: 100%;
-	min-inline-size: 0;
-	max-inline-size: 100%;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	box-shadow: none;
-	display: grid;
-	align-content: start;
-	gap: 1.25rem;
-	color: var(--midi-ink);
-	pointer-events: auto;
-	> *, fieldset > * { animation: none; pointer-events: auto; }
-}
-
-.controls #folder-midi .tabs-panel {
-	overflow: visible;
-	display: grid;
-	align-content: start;
-	gap: 1.25rem;
-}
+[data-midi-open-cc] { --bg: url(/source/assets/icons/view_list-24px.svg); }
+#midi-cc-sync { --bg: url(/source/assets/icons/send.svg); }
+[data-midi-enable-cta] { --bg: url(/source/assets/icons/midi-copyright-free.svg); }
+[data-midi-guide] { --bg: url(/source/assets/icons/help_outline_black_24dp.svg); }
+[data-midi-test] { --bg: url(/source/assets/icons/music_note-24px.svg); }
+[data-midi-reset] { --bg: url(/source/assets/icons/autorenew_black_24dp.svg); }
 
 // Empty state ------------------------------------------------------------------
 #midi-monitor {
@@ -484,7 +183,6 @@
 }
 
 #control-panel-midi.open .midi-status-dot,
-#control-panel-midi.midi-open .midi-status-dot,
 #folder-midi:target .midi-status-dot {
 	animation: midi-device-pulse 2s ease-out infinite;
 }
@@ -493,7 +191,7 @@
 #folder-midi:not(:has(#toggle-midi:checked)) .midi-empty-listening { display: none; }
 
 // Expression & CC settings groups (reuses .control-settings conventions) -------
-.controls #folder-midi .midi-settings-group {
+#folder-midi .midi-settings-group {
 	display: grid;
 	gap: 1rem;
 	min-inline-size: 0;
@@ -505,7 +203,7 @@
 	box-shadow: none;
 }
 
-.controls #folder-midi .midi-section-heading {
+#folder-midi .midi-section-heading {
 	float: left;
 	width: 100%;
 	display: flex;
@@ -533,11 +231,11 @@
 		-webkit-mask-size: contain;
 	}
 }
-.controls #folder-midi .midi-heading-eyebrow::before {
+#folder-midi .midi-heading-eyebrow::before {
 	mask-image: url(/source/assets/icons/gesture.svg);
 	-webkit-mask-image: url(/source/assets/icons/gesture.svg);
 }
-.controls #folder-midi .midi-heading-cc::before {
+#folder-midi .midi-heading-cc::before {
 	mask-image: url(/source/assets/icons/settings_input_component_black_24dp.svg);
 	-webkit-mask-image: url(/source/assets/icons/settings_input_component_black_24dp.svg);
 }
@@ -550,7 +248,7 @@
 	gap: 1rem 1.25rem;
 }
 
-.controls #folder-midi .midi-eyebrow-preview {
+#folder-midi .midi-eyebrow-preview {
 	// base.scss fixes aria-hidden svgs in place; put this back into flow
 	position: static;
 	display: block;
@@ -590,7 +288,7 @@
 	min-inline-size: 0;
 }
 
-.controls #folder-midi .midi-field {
+#folder-midi .midi-field {
 	display: grid;
 	gap: .45rem;
 	align-content: start;
@@ -603,7 +301,7 @@
 	}
 }
 
-.controls #folder-midi .midi-toggle-row {
+#folder-midi .midi-toggle-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -621,93 +319,19 @@
 	}
 }
 
-// Visible selects (both customizable base-select & native fallback) ------------
-.controls #folder-midi select {
-	box-sizing: border-box;
-	position: static;
-	inset: auto;
-	opacity: 1;
-	order: 0;
-	inline-size: 100%;
-	min-inline-size: 0;
-	max-inline-size: 100%;
-	min-block-size: 44px;
-	padding: .5rem .8rem;
-	border: 1px solid var(--midi-border);
-	border-radius: calc(var(--curve, .75rem) * .55);
-	background-color: var(--midi-surface);
-	color: var(--midi-ink);
-	font: 500 .92rem/1.3 inherit;
-	text-align: left;
-	cursor: pointer;
-	&:hover:not(:disabled) { border-color: var(--midi-ink); }
-	&:disabled { opacity: .45; cursor: not-allowed; }
-	option { background: var(--midi-surface); color: var(--midi-ink); }
-}
-
-@supports (appearance: base-select) {
-	.controls #folder-midi #midi-eyebrow-mode {
-		appearance: base-select;
-		display: inline-flex;
-		align-items: center;
-		gap: .5rem;
-		&::picker-icon { opacity: 1; color: var(--midi-muted); }
-	}
-}
-
-// Numeric steppers (reuses .volume-step-button pattern from volume & head) -----
-.controls #folder-midi .midi-stepper {
+// Selects and number inputs keep the app's own field styling; steppers reuse .volume-step-button.
+.midi-field > select,
+.midi-stepper input { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; }
+.midi-stepper {
 	display: grid;
 	grid-template-columns: 44px minmax(0, 1fr) 44px;
 	gap: .35rem;
 	align-items: stretch;
-
 	input[type="number"] {
-		box-sizing: border-box;
-		position: static;
-		opacity: 1;
-		inline-size: 100%;
-		min-inline-size: 0;
-		min-block-size: 44px;
-		padding: .35rem .5rem;
-		border: 1px solid var(--midi-border);
-		border-radius: calc(var(--curve, .75rem) * .55);
-		background: var(--midi-surface);
-		color: var(--midi-ink);
-		font: 700 1.05rem/1.2 ui-monospace, monospace;
-		font-variant-numeric: tabular-nums;
 		text-align: center;
 		appearance: textfield;
-		-moz-appearance: textfield;
 		&::-webkit-inner-spin-button,
 		&::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-		&:disabled { opacity: .45; cursor: not-allowed; }
-	}
-
-	.midi-step-button {
-		--bg: none;
-		--icon-visible: 0;
-		inline-size: 44px;
-		min-inline-size: 44px;
-		block-size: 44px;
-		min-block-size: 44px;
-		margin: 0;
-		padding: 0;
-		border: 1px solid var(--midi-border);
-		border-radius: calc(var(--curve, .75rem) * .55);
-		background: color-mix(in srgb, var(--midi-ink) 11%, var(--midi-surface));
-		background-image: none;
-		color: var(--midi-ink);
-		font-size: 1.35rem;
-		font-weight: 600;
-		text-shadow: none;
-		box-shadow: none;
-		&::before, &::after { display: none; }
-		&:hover:not(:disabled) {
-			background: color-mix(in srgb, var(--midi-ink) 18%, var(--midi-surface));
-			border-color: var(--midi-ink);
-		}
-		&:disabled { opacity: .4; cursor: not-allowed; }
 	}
 }
 
@@ -754,7 +378,7 @@
 	gap: .6rem;
 }
 
-.controls #folder-midi button.midi-preset {
+#folder-midi button.midi-preset {
 	--bg: none;
 	--icon-visible: 0;
 	display: grid;
@@ -823,7 +447,7 @@
 
 	&:hover:not(:disabled) {
 		border-color: var(--midi-border);
-		background: var(--midi-surface-elevated);
+		background: var(--midi-surface-card);
 	}
 	&[aria-pressed="true"] {
 		border-color: var(--midi-accent);
@@ -863,7 +487,7 @@
 	padding: .6rem .7rem;
 	border: 1px solid color-mix(in srgb, var(--route-colour) 55%, var(--midi-rule));
 	border-radius: calc(var(--curve, .75rem) * .55);
-	background: var(--midi-surface-elevated);
+	background: var(--midi-surface-card);
 	overflow-wrap: anywhere;
 
 	&:not(:has(.midi-map-node-icon)) { grid-template-columns: minmax(0, 1fr); }
@@ -939,7 +563,7 @@
 }
 
 // Accordions & per-person fine-tuning ------------------------------------------
-.controls #folder-midi details.accordion {
+#folder-midi details.accordion {
 	display: grid;
 	gap: .65rem;
 	margin: 0;
@@ -1147,10 +771,10 @@
 
 // Responsive adjustments -------------------------------------------------------
 @media (max-width: 36rem) {
-	.controls #folder-midi .midi-panel-header { gap: .45rem; padding: .55rem .65rem; }
-	.controls #folder-midi .midi-panel-scroll { padding: .65rem; }
+	#folder-midi .midi-panel-header { gap: .45rem; padding: .55rem .65rem; }
+	#folder-midi .midi-panel-scroll { padding: .65rem; }
 	.midi-eyebrow-layout { grid-template-columns: minmax(0, 1fr); }
-	.controls #folder-midi .midi-eyebrow-preview { max-inline-size: 5.5rem; justify-self: center; }
+	#folder-midi .midi-eyebrow-preview { max-inline-size: 5.5rem; justify-self: center; }
 	.midi-person-route {
 		grid-template-columns: minmax(0, 1fr);
 		> span { display: none; }
