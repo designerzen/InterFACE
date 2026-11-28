@@ -5,6 +5,9 @@ on:
     push:
         branches: [ main ]
 
+    pull_request:
+        branches: [ main ]
+
       # Allows you to run this workflow manually from the Actions tab on GitHub.
     workflow_dispatch:
 
@@ -16,12 +19,15 @@ permissions:
     id-token: write
 
 concurrency:
-    group: github-pages
+    group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'github-pages' }}
     cancel-in-progress: false
 
 jobs:
     build:
         runs-on: ubuntu-latest
+        permissions:
+            actions: read
+            contents: read
         steps:
             - name: Checks out this repository using git
               uses: actions/checkout@v6
@@ -55,10 +61,22 @@ jobs:
                   pnpm exec node --test packages/photosynth/test/*.test.js packages/looking-glass/test/*.test.js
                   pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck false --target ES2022 --module nodenext --moduleResolution nodenext --lib ES2022,DOM packages/photosynth/test/types.mts
 
+            - name: Install the production test browser
+              run: pnpm exec playwright install --with-deps chrome
+
             - name: Check production app startup
-              run: pnpm exec node tests/production-startup.node.mjs
+              run: pnpm run test:production
+
+            - name: Upload startup failure diagnostics
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                name: production-startup-diagnostics
+                path: test-results/production-startup/
+                if-no-files-found: ignore
 
             - name: Preserve the latest Electron update feed
+              if: github.event_name != 'pull_request'
               shell: bash
               env:
                 GH_TOKEN: ${{ github.token }}
@@ -90,6 +108,7 @@ jobs:
               run: ls ./releases/web
 
             - name: Upload artifact
+              if: github.event_name != 'pull_request'
               id: deployment
               uses: actions/upload-pages-artifact@v5
               with:
@@ -97,6 +116,7 @@ jobs:
                 path: ./releases/web
 
     deploy:
+        if: github.event_name != 'pull_request'
     
         # Add a dependency to the build job
         needs: build
