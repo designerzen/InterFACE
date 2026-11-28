@@ -104,7 +104,15 @@
 			"sourceMap": true
 		},
 		"web": {
-			"source": ["source/index.pug", "source/app.pug", "source/404.pug"],
+			"source": [
+				"source/index.pug",
+				"source/app.pug",
+				"source/404.pug",
+				"source/root.pug",
+				"source/en/index.pug",
+				"source/en/gb/index.pug",
+				"source/en/us/index.pug"
+			],
 			"distDir": "./releases/web/",
 			"publicUrl": "./",
 			"context": "browser",
@@ -129,6 +137,9 @@
 		}
 	},
 	"scripts": {
+		"locale:check": "node actions/check-locales.mjs",
+		"locale:add": "node actions/scaffold-locale.mjs",
+		"locale:enable": "node actions/scaffold-locale.mjs --enable",
 		"backing:model:install": "node actions/install-backing-model.cjs",
 		"optional": "node-gyp-build-optional-packages",
 		"secure": "pnpm dlx @socketsecurity/cli optimize",
@@ -188,7 +199,7 @@
 		"build:index": "parcel build --public-url ./ source/index.pug --target web",
 		"build:release": "parcel build --target electron-main --target electron-renderer --target web",
 		"build:web": "turbo run build:web:parcel --log-order=stream --output-logs=full",
-		"build:web:parcel": "node actions/clean-web.mjs && cross-env PARCEL_WORKERS=1 parcel build --no-cache --public-url ./ --target web --target service-worker && node actions/room-pages.mjs && node actions/locale-pages.mjs && node actions/offline.mjs",
+		"build:web:parcel": "node actions/check-locales.mjs && node actions/clean-web.mjs && cross-env PARCEL_WORKERS=1 parcel build --no-cache --public-url ./ --target web --target service-worker && node actions/room-pages.mjs && node actions/locale-pages.mjs && node actions/offline.mjs",
 		"=ELECTRON=": "------------------------------------",
 		"electron:rebuild": "electron-rebuild -f",
 		"electron:clean": "rimraf dist-electron && rimraf releases",
@@ -410,6 +421,7 @@
 		"@parcel/core": "^2.16.4",
 		"@parcel/packager-raw-url": "2.16.4",
 		"@parcel/packager-xml": "2.16.4",
+		"@parcel/plugin": "2.16.4",
 		"@parcel/reporter-bundle-analyzer": "^2.16.4",
 		"@parcel/transformer-inline-string": "2.16.4",
 		"@parcel/transformer-js": "^2.16.4",
@@ -460,6 +472,7 @@
 		"postcss": "^8.5.33",
 		"postcss-preset-env": "^11.6.3",
 		"process": "^0.11.10",
+		"pug": "3.0.4",
 		"rimraf": "^6.1.4",
 		"sass": "^1.108.2",
 		"showdown": "^2.1.0",

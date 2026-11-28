@@ -8,6 +8,8 @@ import { ENGLISH_LOCALES, getPathLocale, localiseEnglish, resolveEnglishLocale }
 import { buildLocalePages, createLocalePage, createLocaleManifest, localiseGuide } from '../actions/locale-pages.mjs'
 import { getRoomURL } from '../source/network/room-url.js'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
+import registry from '../source/locales/registry.cjs'
 
 const index = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><script type="module" src="index.123.js"></script><style>.colour {color:red}</style></head><body><label for="colour">Favourite colour</label><input id="colour" placeholder="Choose colours"><button title="Quantise notes">Quantise</button><p>Optimised visualiser in the centre</p><script>const colour='favourite'</script><a href="#settings">Settings</a><a href="/room/shared">Join</a><code>colour</code></body></html>`
 const manifest = { id:'com.designerzen.interface', start_url:'./index.html', description:'Colourful music', icons:[{src:'assets/icon.png'}], screenshots:[{src:'assets/screen.png', label:'Colourful notes'}], shortcuts:[{name:'Favourite', url:'./index.html?players=2'}] }
@@ -51,7 +53,7 @@ test('speech selects a matching region, then language, then device default', asy
 	} finally { delete globalThis.window }
 })
 
-test('pages arrive regionalised while assets, scripts, styles and identifiers stay intact', () => {
+test('page finalisation preserves already-rendered copy, assets, scripts and identifiers', () => {
 	for (const locale of ENGLISH_LOCALES) {
 		const dom = new JSDOM(createLocalePage(index, locale), {url:`https://interface.place${locale.path}?players=2#settings`, runScripts:'outside-only'})
 		const { document } = dom.window
@@ -63,9 +65,9 @@ test('pages arrive regionalised while assets, scripts, styles and identifiers st
 		assert.equal(document.querySelector('style').textContent, '.colour {color:red}')
 		assert.equal(document.querySelector('script:not([type])').textContent, "const colour='favourite'")
 		assert.equal(document.querySelector('code').textContent, 'colour')
-		assert.equal(document.querySelector('label').textContent, locale.code === 'en-US' ? 'Favorite color' : 'Favourite colour')
-		assert.equal(document.querySelector('button').title, locale.code === 'en-US' ? 'Quantize notes' : 'Quantise notes')
-		assert.equal(document.querySelector('input').placeholder, locale.code === 'en-US' ? 'Choose colors' : 'Choose colours')
+		assert.equal(document.querySelector('label').textContent, 'Favourite colour')
+		assert.equal(document.querySelector('button').title, 'Quantise notes')
+		assert.equal(document.querySelector('input').placeholder, 'Choose colours')
 		assert.equal(document.querySelector('[data-locale-navigation]'), null)
 		dom.window.eval([...document.querySelectorAll('script')].at(-1).textContent)
 		document.querySelector('a[href="#settings"]').click()
@@ -90,7 +92,9 @@ test('regional PWA manifests retain app identity, shared assets and locale short
 })
 
 test('compact language disclosure preserves settings and closes with Escape or an outside click', async () => {
-	const menu = pug.render(await readFile('source/partials/language-menu.pug', 'utf8'))
+	const menu = pug.render(await readFile('source/partials/language-menu.pug', 'utf8'), {
+		t:catalogue.createTranslator('en'), locale:catalogue.getLocale('en'), supportedLocales:registry.locales.filter(locale => locale.enabled),
+	})
 	for (const locale of ENGLISH_LOCALES) {
 		const dom = new JSDOM(createLocalePage(index.replace('<body>', `<body>${menu}`), locale), {
 			url:`https://interface.place${locale.path}?players=2#settings`, runScripts:'outside-only',
@@ -123,13 +127,13 @@ test('optimized HTML with omitted head/body tags keeps import maps before applic
 	const {document} = dom.window
 	assert.equal(document.head.firstElementChild.tagName, 'BASE')
 	assert.equal(document.head.querySelector('script[type=importmap]').textContent, '{"imports":{"app":"./index.js"}}')
-	assert.equal(document.title, 'Color')
-	assert.equal(document.body.querySelector('header').textContent, 'Favorite color')
+	assert.equal(document.title, 'Colour')
+	assert.equal(document.body.querySelector('header').textContent, 'Favourite colour')
 	assert.equal(document.body.querySelector('script[type=module]').src, 'https://interface.place/index.js')
 	assert.equal(document.querySelectorAll('table td').length, 2)
 	assert.equal(document.querySelectorAll('select option').length, 2)
 	assert.equal(document.querySelector('select').value, 'colour')
-	assert.equal(document.querySelector('select option').textContent, 'Color')
+	assert.equal(document.querySelector('select option').textContent, 'Colour')
 	dom.window.close()
 })
 
@@ -148,6 +152,11 @@ test('build writes all three indexes, manifests and regional guides', async () =
 	try {
 		await mkdir(join(directory, 'locales/en'), {recursive:true})
 		await writeFile(join(directory, 'index.html'), index)
+		await writeFile(join(directory, 'root.html'), '<html><head></head><body>Language router</body></html>')
+		for (const locale of ENGLISH_LOCALES) {
+			await mkdir(join(directory, locale.path.slice(1)), {recursive:true})
+			await writeFile(join(directory, locale.path.slice(1), 'index.html'), index)
+		}
 		await writeFile(join(directory, 'manifest.webmanifest'), JSON.stringify(manifest))
 		await writeFile(join(directory, 'locales/en/instructions.json'), JSON.stringify({basic:['Centre your face']}))
 		await buildLocalePages(directory)
@@ -156,6 +165,6 @@ test('build writes all three indexes, manifests and regional guides', async () =
 			assert.ok(html.includes(`lang="${locale.code}"`))
 		}
 		assert.equal(JSON.parse(await readFile(join(directory, 'locales/en-US/instructions.json'), 'utf8')).basic[0], 'Center your face')
-		assert.equal(await readFile(join(directory, 'index.html'), 'utf8'), index)
+		assert.equal(await readFile(join(directory, 'index.html'), 'utf8'), '<html><head></head><body>Language router</body></html>')
 	} finally { await rm(directory, {recursive:true, force:true}) }
 })

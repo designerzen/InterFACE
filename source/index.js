@@ -9,6 +9,7 @@ import { VERSION } from './version.js'
 import { getReferer, getRefererHostname, forceSecure, getEditionFromURL } from './utils/location-handler.js'
 import { setLoadProgress } from './dom/load-progress.js'
 import { getAppLocale } from './locales/i18n.js'
+import { LOCALE_PREFERENCE_KEY } from './locales/locale.js'
 import { setupLocaleNavigation } from './locales/navigation.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
 import { showChangelog, installOrUpdate, uninstall } from './pwa/installation.js'
@@ -44,7 +45,7 @@ const IS_DEVELOPMENT_MODE = process.env.NODE_ENV === "development"
 const body = document.documentElement
 const language = getAppLocale()
 body.lang = language
-setupLocaleNavigation()
+setupLocaleNavigation(LOCALE_PREFERENCE_KEY)
 const debugMode = IS_DEVELOPMENT_MODE || new URLSearchParams(window.location.search).has("debug")
 
 // if on http flip to https and exit (should be handled by headers)

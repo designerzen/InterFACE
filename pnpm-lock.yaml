@@ -492,6 +492,9 @@ importers:
       '@parcel/packager-xml':
         specifier: 2.16.4
         version: 2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))
+      '@parcel/plugin':
+        specifier: 2.16.4
+        version: 2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))
       '@parcel/reporter-bundle-analyzer':
         specifier: ^2.16.4
         version: 2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))
@@ -645,6 +648,9 @@ importers:
       process:
         specifier: ^0.11.10
         version: 0.11.10
+      pug:
+        specifier: 3.0.4
+        version: 3.0.4
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4

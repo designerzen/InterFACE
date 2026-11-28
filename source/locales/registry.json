@@ -1,0 +1,9 @@
+{
+  "defaultLocale": "en",
+  "preferenceKey": "photosynth.locale",
+  "locales": [
+    { "code": "en", "path": "/en/", "label": "English", "dir": "ltr", "enabled": true },
+    { "code": "en-GB", "path": "/en/gb/", "label": "English (United Kingdom)", "dir": "ltr", "parent": "en", "enabled": true },
+    { "code": "en-US", "path": "/en/us/", "label": "English (United States)", "dir": "ltr", "parent": "en", "enabled": true }
+  ]
+}

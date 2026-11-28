@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { injectManifest } from 'workbox-build'
-import { ENGLISH_LOCALES } from '../source/locales/english.js'
+import { LOCALES } from '../source/locales/locale.js'
+import { getHTMLResourceReferences } from './offline-html.mjs'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const outputRoot = resolve(projectRoot, 'releases', 'web')
@@ -75,9 +76,10 @@ const installUrls = new Set(['index.html', 'app.html', 'room/index.html', 'manif
 const pendingUrls = [...installUrls]
 // Locale pages use a root base; their assets already belong to the shared graph.
 // Guide URLs are constructed at runtime, so enumerate them explicitly.
-for (const locale of ENGLISH_LOCALES) {
+for (const locale of LOCALES) {
 	installUrls.add(`${locale.path.slice(1)}index.html`)
 	installUrls.add(`${locale.path.slice(1)}manifest.webmanifest`)
+	pendingUrls.push(`${locale.path.slice(1)}index.html`, `${locale.path.slice(1)}manifest.webmanifest`)
 	for (const url of outputByUrl.keys()) {
 		if (url.startsWith(`locales/${locale.code}/`) && url.endsWith('.json')) installUrls.add(url)
 	}
@@ -111,7 +113,9 @@ const addReference = (fromUrl, value) => {
 	}
 	if (!installableExtensions.test(decodedValue)) return
 
-	const candidate = toOutputUrl(resolve(outputRoot, dirname(fromUrl), decodedValue))
+	const candidate = toOutputUrl(decodedValue.startsWith('/')
+		? resolve(outputRoot, decodedValue.slice(1))
+		: resolve(outputRoot, dirname(fromUrl), decodedValue))
 	if (!outputByUrl.has(candidate) || installUrls.has(candidate)) return
 	installUrls.add(candidate)
 	pendingUrls.push(candidate)
@@ -121,6 +125,9 @@ while (pendingUrls.length) {
 	const url = pendingUrls.shift()
 	if (!textExtensions.test(url)) continue
 	const contents = await readFile(outputByUrl.get(url), 'utf8')
+	if (url.endsWith('.html')) {
+		for (const resource of getHTMLResourceReferences(contents, url)) addReference(url, resource)
+	}
 	for (const match of contents.matchAll(/["'`]([^"'`\r\n]+)["'`]/g)) {
 		addReference(url, match[1])
 	}

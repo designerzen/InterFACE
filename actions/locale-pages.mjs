@@ -1,43 +1,30 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { parse, TextNode } from 'node-html-parser'
+import { parse } from 'node-html-parser'
 import { parse as parseHTML, serialize } from 'parse5'
-import { ENGLISH_LOCALES, localiseEnglish } from '../source/locales/english.js'
+import { localiseEnglish } from '../source/locales/english.js'
+import { LOCALES, LOCALE_PREFERENCE_KEY } from '../source/locales/locale.js'
+import catalogue from '../source/locales/catalogue.cjs'
 import { setupLocaleNavigation } from '../source/locales/navigation.js'
 
-const textAttributes = ['title', 'aria-label', 'aria-description', 'placeholder', 'alt']
 export const createLocalePage = (index, locale) => {
 	// Normalize optional HTML tags with the browser parsing rules before using
 	// selectors. This preserves optimized tables, selects and document structure.
 	const page = parse(serialize(parseHTML(index)), { comment:true, blockTextElements:{ script:true, style:true, pre:true } })
 	const html = page.querySelector('html')
 	if (!html) throw new Error('Expected a complete index page')
-	const walk = node => {
-		if (['SCRIPT', 'STYLE', 'CODE', 'PRE', 'SVG', 'TEXTAREA'].includes(node.tagName)) return
-		if (node instanceof TextNode) node.rawText = localiseEnglish(node.rawText, locale.code)
-		for (const attribute of textAttributes) {
-			if (node.hasAttribute?.(attribute)) node.setAttribute(attribute, localiseEnglish(node.getAttribute(attribute), locale.code))
-		}
-		if (node.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(node.getAttribute('type'))) {
-			node.setAttribute('value', localiseEnglish(node.getAttribute('value') ?? '', locale.code))
-		}
-		if (node.tagName === 'META' && ['description', 'og:description', 'og:title'].includes(node.getAttribute('name') ?? node.getAttribute('property'))) {
-			node.setAttribute('content', localiseEnglish(node.getAttribute('content') ?? '', locale.code))
-		}
-		for (const child of node.childNodes ?? []) walk(child)
-	}
-	walk(page)
 	const head = page.querySelector('head')
 	html.setAttribute('lang', locale.code)
-	html.setAttribute('dir', 'ltr')
+	html.setAttribute('dir', locale.dir ?? 'ltr')
 	html.setAttribute('data-locale', locale.code)
 	head.querySelector('base')?.remove()
 	head.insertAdjacentHTML('afterbegin', '<base href="/">')
 	for (const old of head.querySelectorAll('link[rel="alternate"][hreflang], link[rel="canonical"]')) old.remove()
-	for (const entry of ENGLISH_LOCALES) {
+	for (const entry of LOCALES) {
 		head.insertAdjacentHTML('beforeend', `<link rel="alternate" hreflang="${entry.code}" href="${entry.path}">`)
 	}
+	head.insertAdjacentHTML('beforeend', '<link rel="alternate" hreflang="x-default" href="/">')
 	head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="${locale.path}">`)
 	const manifest = head.querySelector('link[rel="manifest"]')
 	manifest?.setAttribute('href', `${locale.path}manifest.webmanifest`)
@@ -47,7 +34,7 @@ export const createLocalePage = (index, locale) => {
 		if (link.getAttribute('lang') === locale.code) link.setAttribute('aria-current', 'page')
 		else link.removeAttribute('aria-current')
 	}
-	page.querySelector('body').insertAdjacentHTML('beforeend', `<script>(${setupLocaleNavigation.toString()})()</script>`)
+	page.querySelector('body').insertAdjacentHTML('beforeend', `<script>(${setupLocaleNavigation.toString()})(${JSON.stringify(LOCALE_PREFERENCE_KEY)})</script>`)
 	return page.toString()
 }
 
@@ -63,8 +50,8 @@ export const createLocaleManifest = (manifest, locale) => {
 			return [key, ['name', 'short_name', 'description', 'label'].includes(key) ? localiseEnglish(value, locale.code) : rebase(value)]
 		}))
 	}
-	return { ...rebase(manifest), lang:locale.code, dir:'ltr', start_url:locale.path, scope:'/',
-		description:localiseEnglish(manifest.description, locale.code) }
+	return { ...rebase(manifest), lang:locale.code, dir:locale.dir ?? 'ltr', start_url:locale.path, scope:'/',
+		description:catalogue.createTranslator(locale.code)('page.description') }
 }
 
 // Only copy fields are regionalised. Activity IDs, groups, expressions, timing,
@@ -78,17 +65,18 @@ export const localiseGuide = (data, locale, kind, field = '') => {
 }
 
 export const buildLocalePages = async outputRoot => {
-	const [index, manifest, files] = await Promise.all([
-		readFile(resolve(outputRoot, 'index.html'), 'utf8'),
+	const [root, manifest, files] = await Promise.all([
+		readFile(resolve(outputRoot, 'root.html'), 'utf8'),
 		readFile(resolve(outputRoot, 'manifest.webmanifest'), 'utf8').then(JSON.parse),
 		readdir(resolve(outputRoot, 'locales', 'en')),
 	])
-	for (const locale of ENGLISH_LOCALES) {
+	for (const locale of LOCALES) {
 		const directory = resolve(outputRoot, locale.path.slice(1))
+		const index = await readFile(resolve(directory, 'index.html'), 'utf8')
 		await mkdir(directory, { recursive:true })
 		await writeFile(resolve(directory, 'index.html'), createLocalePage(index, locale))
 		await writeFile(resolve(directory, 'manifest.webmanifest'), JSON.stringify(createLocaleManifest(manifest, locale), null, 2))
-		if (locale.code === 'en') continue
+		if (locale.code === 'en' || !locale.code.startsWith('en-')) continue
 		const guideDirectory = resolve(outputRoot, 'locales', locale.code)
 		await mkdir(guideDirectory, { recursive:true })
 		for (const file of files.filter(file => /^(instructions|directions).*\.json$/.test(file))) {
@@ -96,9 +84,10 @@ export const buildLocalePages = async outputRoot => {
 			await writeFile(resolve(guideDirectory, file), JSON.stringify(localiseGuide(data, locale.code, file.startsWith('instructions') ? 'instructions' : 'directions'), null, 2))
 		}
 	}
+	await writeFile(resolve(outputRoot, 'index.html'), root)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
 	await buildLocalePages(resolve(import.meta.dirname, '..', 'releases', 'web'))
-	console.log('English pages ready: /en/, /en/gb/, /en/us/.')
+	console.log(`Static locale pages ready: ${LOCALES.map(locale => locale.path).join(', ')}; root redirects by saved or browser language.`)
 }
