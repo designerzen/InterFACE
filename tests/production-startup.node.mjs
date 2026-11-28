@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 import { chromium } from 'playwright'
+import catalogue from '../source/locales/catalogue.cjs'
 
 // Exercise the deployed files, including Parcel's shared and lazy bundles.
 const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
@@ -111,6 +112,22 @@ try {
 				await page.setViewportSize({ width: 1280, height: 900 })
 				console.log('PASS: app.html hides the hero before bootstrap, opens its branding dialog and has unclipped desktop onboarding from 320px to 2000px')
 			}
+			if (entry === 'index.html') {
+				for (const code of ['fr', 'es', 'pt', 'en-GB', 'en-US', 'en']) {
+					const previousDocument = await page.evaluate(() => performance.timeOrigin)
+					await page.locator('[data-language-menu] > summary').click()
+					await page.locator(`[data-locale-link][lang="${code}"]`).click()
+					await page.waitForFunction(code => document.documentElement.lang === code, code, { timeout: 15000 })
+					assert.notEqual(await page.evaluate(() => performance.timeOrigin), previousDocument, `${code}: link changed URL without loading a new document`)
+					assert.equal(await page.locator('[data-summary]').first().textContent(), catalogue.createTranslator(code)('intro.summary'))
+					assert.equal(await page.evaluate(() => localStorage.getItem('photosynth.locale')), code)
+					// Wait for the application's navigation interceptor before testing the next link.
+					await page.waitForFunction(() => document.documentElement.classList.contains('player-selection'), null, { timeout: 120000 })
+				}
+				assert.deepEqual(errors, [], 'Language navigation: browser errors')
+				assert.deepEqual(missing, [], 'Language navigation: missing production assets')
+				console.log('PASS: all six language links load a new baked document with the correct copy and saved language after application startup')
+			}
 			await page.locator('label[for=toggle-music-factory]').click()
 			assert.equal(await page.locator('#toggle-music-factory').isChecked(), true)
 			assert.match(await page.locator('#music-factory-feedback').textContent(), /all players/)
@@ -124,6 +141,7 @@ try {
 			assert.deepEqual(errors, [], `${entry}: browser errors`)
 			assert.deepEqual(missing, [], `${entry}: missing production assets`)
 			console.log(`PASS: ${entry} loads its production bundles, onboarding, music factory, speech worker, motion capture model and live camera`)
+
 		} catch (error) {
 			const diagnostics = { entry, error: error.stack, errors, messages, missing, state: await page.evaluate(() => {
 				const layout = selector => {

@@ -1,12 +1,16 @@
-// Anchored to the introduction, so the utility bar scrolls away with it.
+// A dedicated grid row keeps both the control and its open links above the artwork.
 #intro > .intro-utility-bar {
-	position: absolute;
-	inset-block-start: .65rem;
-	inset-inline-end: var(--space, 1rem);
-	z-index: 2;
+	grid-area: utility;
+	justify-self: stretch;
+	min-width: 0;
+	margin-block-end: var(--pad);
 	color: inherit;
 	font: 600 .8125rem/1.4 'Oxanium', sans-serif;
 	letter-spacing: .015em;
+}
+
+.interface #intro:has(> .intro-utility-bar) > a.logo {
+	margin-block-start: 0;
 }
 
 .language-menu {
@@ -22,9 +26,9 @@
 		min-height: 2rem;
 		box-sizing: border-box;
 		padding: .3rem .7rem;
-		border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+		border: 1px solid currentColor;
 		border-radius: 999px;
-		background: color-mix(in srgb, currentColor 4%, transparent);
+		background: transparent;
 		font: inherit;
 		color: inherit;
 		white-space: nowrap;
@@ -42,7 +46,7 @@
 			transform: rotate(45deg);
 		}
 		&::-webkit-details-marker { display: none; }
-		&:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+		&:hover { text-decoration: underline; }
 	}
 
 	&[open] > summary::after { transform: translateY(.15rem) rotate(225deg); }
@@ -60,19 +64,13 @@
 }
 
 .language-menu-options {
-	position: absolute;
-	inset-inline-end: 0;
-	inset-block-start: calc(100% + .4rem);
 	display: flex;
-	flex-direction: column;
-	width: max-content;
-	max-width: min(19rem, 80vw);
+	flex-wrap: wrap;
+	gap: .25rem;
+	margin-block-start: .4rem;
 	box-sizing: border-box;
-	padding: .35rem;
-	border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-	border-radius: .75rem;
-	background: var(--shade-white, #fff);
-	box-shadow: 0 .4rem 1.3rem #0002;
+	padding: 0;
+	background: transparent;
 	font: inherit;
 	color: inherit;
 
@@ -86,12 +84,11 @@
 		font: inherit;
 		color: inherit;
 		background: transparent;
+		overflow-wrap: anywhere;
 		&:hover, &[aria-current="page"] {
-			background: color-mix(in srgb, currentColor 8%, transparent);
+			text-decoration: underline;
+			text-underline-offset: .25em;
 		}
+		&[aria-current="page"] { font-weight: 700; }
 	}
-}
-
-@media (max-width: 639px) {
-	.interface #intro:has(> .intro-utility-bar) { padding-block-start: 3.5rem; }
 }
