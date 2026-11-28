@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 Du hast ALLE Gesichter geschafft! Spiel weiter und mach noch mehr Musik! 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Ein großes Lächeln!",
+        "message": "Du bist dran! 👉 Zeig ein großes, fröhliches Lächeln!",
+        "hint": "Zieh die Wangen hoch, als hättest du gerade ein Geschenk bekommen 🎁",
+        "encouragement": "Auch ein winziges Lächeln zählt! 🙂",
+        "congratulation": "😀 Juhu! Super Lächeln!",
+        "points": 10,
+        "retryMessage": "Macht nichts! 👋 Versuchen wir ein anderes Gesicht.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Sag Ooh!",
+        "message": "Du bist dran! 👉 Mach den Mund rund wie ein O!",
+        "hint": "Stell dir vor, du siehst einen Hund auf einem Skateboard 🐶🛹",
+        "encouragement": "Forme mit deinem Mund einen kleinen Kreis ⭕",
+        "congratulation": "😮 Ooh! Klasse!",
+        "points": 12,
+        "retryMessage": "🎲 Probieren wir ein neues Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Fischlippen!",
+        "message": "Du bist dran! 👉 Schieb die Lippen vor wie ein Fisch!",
+        "hint": "Drück die Lippen zusammen und schieb sie nach vorne 🐟",
+        "encouragement": "Blubb, blubb! Du schaffst das 🐠",
+        "congratulation": "😘 Schmatz! Fisch-tastisch!",
+        "points": 12,
+        "retryMessage": "🙈 Ganz schön knifflig! Weiter!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Zwinkern!",
+        "message": "Du bist dran! 👉 Schließ nur ein Auge!",
+        "hint": "Lass ein Auge offen und schließ das andere. Egal welches 👁️",
+        "encouragement": "Zwinkern ist schwierig! Versuch es langsam 😉",
+        "congratulation": "😉 Geheimes Zwinkern entdeckt!",
+        "points": 15,
+        "retryMessage": "😜 Zwinkern ist schwer! Probieren wir etwas anderes.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Freche Zunge!",
+        "message": "Du bist dran! 👉 Streck die Zunge raus!",
+        "hint": "Lass nur die Zungenspitze hervorschauen 👅",
+        "encouragement": "Sei so albern, wie du magst! 🤪",
+        "congratulation": "😛 Hihi! Wie lustig!",
+        "points": 15,
+        "retryMessage": "🎲 Probieren wir ein neues Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Statuengesicht!",
+        "message": "Du bist dran! 👉 Bleib still wie eine Statue!",
+        "hint": "Nicht lächeln! Halte dein Gesicht ruhig und entspannt 🗿",
+        "encouragement": "Pssst … ganz stillhalten 🤫",
+        "congratulation": "😐 Eine perfekte Statue!",
+        "points": 10,
+        "retryMessage": "🙈 Ganz schön knifflig! Weiter!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Ein großes Lächeln!",
+        "message": "Du bist dran! 👉 Zeig ein großes, fröhliches Lächeln!",
+        "hint": "Zieh die Wangen hoch, als hättest du gerade ein Geschenk bekommen 🎁",
+        "encouragement": "Auch ein winziges Lächeln zählt! 🙂",
+        "congratulation": "😀 Juhu! Super Lächeln!",
+        "points": 10,
+        "retryMessage": "Macht nichts! 👋 Versuchen wir ein anderes Gesicht.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Sag Ooh!",
+        "message": "Du bist dran! 👉 Mach den Mund rund wie ein O!",
+        "hint": "Stell dir vor, du siehst einen Hund auf einem Skateboard 🐶🛹",
+        "encouragement": "Forme mit deinem Mund einen kleinen Kreis ⭕",
+        "congratulation": "😮 Ooh! Klasse!",
+        "points": 12,
+        "retryMessage": "🎲 Probieren wir ein neues Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Fischlippen!",
+        "message": "Du bist dran! 👉 Schieb die Lippen vor wie ein Fisch!",
+        "hint": "Drück die Lippen zusammen und schieb sie nach vorne 🐟",
+        "encouragement": "Blubb, blubb! Du schaffst das 🐠",
+        "congratulation": "😘 Schmatz! Fisch-tastisch!",
+        "points": 12,
+        "retryMessage": "🙈 Ganz schön knifflig! Weiter!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Zwinkern!",
+        "message": "Du bist dran! 👉 Schließ nur ein Auge!",
+        "hint": "Lass ein Auge offen und schließ das andere. Egal welches 👁️",
+        "encouragement": "Zwinkern ist schwierig! Versuch es langsam 😉",
+        "congratulation": "😉 Geheimes Zwinkern entdeckt!",
+        "points": 15,
+        "retryMessage": "😜 Zwinkern ist schwer! Probieren wir etwas anderes.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Freche Zunge!",
+        "message": "Du bist dran! 👉 Streck die Zunge raus!",
+        "hint": "Lass nur die Zungenspitze hervorschauen 👅",
+        "encouragement": "Sei so albern, wie du magst! 🤪",
+        "congratulation": "😛 Hihi! Wie lustig!",
+        "points": 15,
+        "retryMessage": "🎲 Probieren wir ein neues Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Statuengesicht!",
+        "message": "Du bist dran! 👉 Bleib still wie eine Statue!",
+        "hint": "Nicht lächeln! Halte dein Gesicht ruhig und entspannt 🗿",
+        "encouragement": "Pssst … ganz stillhalten 🤫",
+        "congratulation": "😐 Eine perfekte Statue!",
+        "points": 10,
+        "retryMessage": "🙈 Ganz schön knifflig! Weiter!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 Eine Augenbraue hoch!",
+        "message": "Du bist dran! 👉 Heb nur eine Augenbraue an!",
+        "hint": "Schau wie ein Detektiv, der eine rätselhafte Spur entdeckt 🔍",
+        "encouragement": "Das ist besonders schwierig! Du darfst es überspringen 😊",
+        "congratulation": "🤨 Hmm! Tolles Detektivgesicht!",
+        "points": 18,
+        "retryMessage": "🕵️ Fall gelöst! Nächstes Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 Große Augen!",
+        "message": "Du bist dran! 👉 Mach die Augen RIESENGROSS!",
+        "hint": "Stell dir vor, du siehst eine RIESIGE Torte 🎂",
+        "encouragement": "Augen weit auf! 👀",
+        "congratulation": "😳 Wow! Riesige Augen!",
+        "points": 18,
+        "retryMessage": "Macht nichts! 👋 Versuchen wir ein anderes Gesicht.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 Verschmitztes Lächeln!",
+        "message": "Du bist dran! 👉 Lächle nur mit einer Seite deines Mundes!",
+        "hint": "Zieh einen Mundwinkel hoch, als wüsstest du ein Geheimnis 🤫",
+        "encouragement": "Ein kleines schiefes Lächeln reicht! 😏",
+        "congratulation": "😏 Wie verschmitzt! Klasse!",
+        "points": 18,
+        "retryMessage": "🎲 Probieren wir ein neues Gesicht!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

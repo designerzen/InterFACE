@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 import { chromium } from 'playwright'
 import catalogue from '../source/locales/catalogue.cjs'
+import registry from '../source/locales/registry.cjs'
 
 // Exercise the deployed files, including Parcel's shared and lazy bundles.
 const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
@@ -113,7 +114,9 @@ try {
 				console.log('PASS: app.html hides the hero before bootstrap, opens its branding dialog and has unclipped desktop onboarding from 320px to 2000px')
 			}
 			if (entry === 'index.html') {
-				for (const code of ['fr', 'es', 'pt', 'en-GB', 'en-US', 'en']) {
+				const initialLocale = await page.locator('html').getAttribute('lang')
+				const codes = registry.locales.filter(locale => locale.enabled && locale.code !== initialLocale).map(locale => locale.code)
+				for (const code of [...codes, initialLocale]) {
 					const previousDocument = await page.evaluate(() => performance.timeOrigin)
 					await page.locator('[data-language-menu] > summary').click()
 					await page.locator(`[data-locale-link][lang="${code}"]`).click()
@@ -126,7 +129,7 @@ try {
 				}
 				assert.deepEqual(errors, [], 'Language navigation: browser errors')
 				assert.deepEqual(missing, [], 'Language navigation: missing production assets')
-				console.log('PASS: all six language links load a new baked document with the correct copy and saved language after application startup')
+				console.log('PASS: all enabled language links load a new baked document with the correct copy and saved language after application startup')
 			}
 			await page.locator('label[for=toggle-music-factory]').click()
 			assert.equal(await page.locator('#toggle-music-factory').isChecked(), true)

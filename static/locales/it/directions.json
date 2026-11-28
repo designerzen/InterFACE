@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 Hai fatto TUTTE le facce! Continua a suonare per creare ancora più musica! 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Un grande sorriso!",
+        "message": "Tocca a te! 👉 Fai un grande sorriso felice!",
+        "hint": "Alza bene le guance, come se avessi appena ricevuto un regalo 🎁",
+        "encouragement": "Anche un sorrisino conta! 🙂",
+        "congratulation": "😀 Evviva! Super sorriso!",
+        "points": 10,
+        "retryMessage": "Non preoccuparti! 👋 Proviamo un’altra faccia.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Di’ «Oh»!",
+        "message": "Tocca a te! 👉 Fai la bocca rotonda come una O!",
+        "hint": "Immagina di aver appena visto un cane su uno skateboard 🐶🛹",
+        "encouragement": "Fai un cerchietto con la bocca ⭕",
+        "congratulation": "😮 Oh! Fantastico!",
+        "points": 12,
+        "retryMessage": "🎲 Proviamo una faccia nuova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Labbra da pesce!",
+        "message": "Tocca a te! 👉 Spingi le labbra in fuori come un pesce!",
+        "hint": "Stringi le labbra e spingile in avanti 🐟",
+        "encouragement": "Blub blub! Ce la puoi fare 🐠",
+        "congratulation": "😘 Smack! Fantastico!",
+        "points": 12,
+        "retryMessage": "🙈 Questa è difficile! Avanti!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Un occhiolino!",
+        "message": "Tocca a te! 👉 Chiudi un solo occhio!",
+        "hint": "Tieni un occhio aperto e chiudi l’altro. Va bene qualsiasi occhio 👁️",
+        "encouragement": "Fare l’occhiolino è difficile! Prova lentamente 😉",
+        "congratulation": "😉 Occhiolino segreto avvistato!",
+        "points": 15,
+        "retryMessage": "😜 Gli occhiolini sono difficili! Proviamo un’altra faccia.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Linguaccia!",
+        "message": "Tocca a te! 👉 Tira fuori la lingua!",
+        "hint": "Fai spuntare solo la punta della lingua 👅",
+        "encouragement": "Fai tutte le smorfie che vuoi! 🤪",
+        "congratulation": "😛 Ih ih! Che faccia buffa!",
+        "points": 15,
+        "retryMessage": "🎲 Proviamo una faccia nuova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Faccia da statua!",
+        "message": "Tocca a te! 👉 Resta immobile come una statua!",
+        "hint": "Senza sorridere! Tieni il viso fermo e tranquillo 🗿",
+        "encouragement": "Sss… resta fermissimo 🤫",
+        "congratulation": "😐 Una statua perfetta!",
+        "points": 10,
+        "retryMessage": "🙈 Questa è difficile! Avanti!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 Un grande sorriso!",
+        "message": "Tocca a te! 👉 Fai un grande sorriso felice!",
+        "hint": "Alza bene le guance, come se avessi appena ricevuto un regalo 🎁",
+        "encouragement": "Anche un sorrisino conta! 🙂",
+        "congratulation": "😀 Evviva! Super sorriso!",
+        "points": 10,
+        "retryMessage": "Non preoccuparti! 👋 Proviamo un’altra faccia.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 Di’ «Oh»!",
+        "message": "Tocca a te! 👉 Fai la bocca rotonda come una O!",
+        "hint": "Immagina di aver appena visto un cane su uno skateboard 🐶🛹",
+        "encouragement": "Fai un cerchietto con la bocca ⭕",
+        "congratulation": "😮 Oh! Fantastico!",
+        "points": 12,
+        "retryMessage": "🎲 Proviamo una faccia nuova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 Labbra da pesce!",
+        "message": "Tocca a te! 👉 Spingi le labbra in fuori come un pesce!",
+        "hint": "Stringi le labbra e spingile in avanti 🐟",
+        "encouragement": "Blub blub! Ce la puoi fare 🐠",
+        "congratulation": "😘 Smack! Fantastico!",
+        "points": 12,
+        "retryMessage": "🙈 Questa è difficile! Avanti!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 Un occhiolino!",
+        "message": "Tocca a te! 👉 Chiudi un solo occhio!",
+        "hint": "Tieni un occhio aperto e chiudi l’altro. Va bene qualsiasi occhio 👁️",
+        "encouragement": "Fare l’occhiolino è difficile! Prova lentamente 😉",
+        "congratulation": "😉 Occhiolino segreto avvistato!",
+        "points": 15,
+        "retryMessage": "😜 Gli occhiolini sono difficili! Proviamo un’altra faccia.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 Linguaccia!",
+        "message": "Tocca a te! 👉 Tira fuori la lingua!",
+        "hint": "Fai spuntare solo la punta della lingua 👅",
+        "encouragement": "Fai tutte le smorfie che vuoi! 🤪",
+        "congratulation": "😛 Ih ih! Che faccia buffa!",
+        "points": 15,
+        "retryMessage": "🎲 Proviamo una faccia nuova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 Faccia da statua!",
+        "message": "Tocca a te! 👉 Resta immobile come una statua!",
+        "hint": "Senza sorridere! Tieni il viso fermo e tranquillo 🗿",
+        "encouragement": "Sss… resta fermissimo 🤫",
+        "congratulation": "😐 Una statua perfetta!",
+        "points": 10,
+        "retryMessage": "🙈 Questa è difficile! Avanti!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 Un sopracciglio alzato!",
+        "message": "Tocca a te! 👉 Alza un solo sopracciglio!",
+        "hint": "Fai la faccia di un detective davanti a un indizio misterioso 🔍",
+        "encouragement": "Questa è molto difficile! Puoi saltarla se vuoi 😊",
+        "congratulation": "🤨 Hmm! Ottima faccia da detective!",
+        "points": 18,
+        "retryMessage": "🕵️ Caso chiuso! Prossima faccia!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 Occhi grandi!",
+        "message": "Tocca a te! 👉 Spalanca gli occhi TANTISSIMO!",
+        "hint": "Immagina di aver appena visto una torta GIGANTE 🎂",
+        "encouragement": "Occhi bene aperti! 👀",
+        "congratulation": "😳 Wow! Che occhi enormi!",
+        "points": 18,
+        "retryMessage": "Non preoccuparti! 👋 Proviamo un’altra faccia.",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 Sorriso furbetto!",
+        "message": "Tocca a te! 👉 Sorridi solo con un lato della bocca!",
+        "hint": "Alza un angolo della bocca, come se conoscessi un segreto 🤫",
+        "encouragement": "Basta un piccolo sorriso di lato! 😏",
+        "congratulation": "😏 Che furbetto! Bellissimo!",
+        "points": 18,
+        "retryMessage": "🎲 Proviamo una faccia nuova!",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

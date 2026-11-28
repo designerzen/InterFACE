@@ -1,0 +1,287 @@
+{
+  "complete": {
+    "icon": "complete",
+    "message": "🎉 全部の表情ができたね！演奏を続けて、もっと音楽を作ろう！ 🎶"
+  },
+  "basic": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 大きな笑顔！",
+        "message": "君の番！ 👉 にっこり大きく笑おう！",
+        "hint": "プレゼントをもらったときみたいに、ほっぺを上げてみよう 🎁",
+        "encouragement": "小さな笑顔でも大丈夫！ 🙂",
+        "congratulation": "😀 やったね！すてきな笑顔！",
+        "points": 10,
+        "retryMessage": "大丈夫！ 👋 別の表情を試してみよう。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 「おー」の口！",
+        "message": "君の番！ 👉 口をOの形に丸くしよう！",
+        "hint": "スケートボードに乗った犬を見つけたつもりで 🐶🛹",
+        "encouragement": "口で小さな丸を作ろう ⭕",
+        "congratulation": "😮 おー！すばらしい！",
+        "points": 12,
+        "retryMessage": "🎲 新しい表情を試してみよう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 お魚の口！",
+        "message": "君の番！ 👉 お魚みたいに唇を前に出そう！",
+        "hint": "唇をぎゅっと合わせて、前に突き出してみよう 🐟",
+        "encouragement": "ぷくぷく！きっとできるよ 🐠",
+        "congratulation": "😘 ちゅっ！とっても上手！",
+        "points": 12,
+        "retryMessage": "🙈 難しいね！次に行こう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 ウインク！",
+        "message": "君の番！ 👉 片方の目だけ閉じよう！",
+        "hint": "片目を開けたまま、もう片方を閉じてみよう。どちらでもいいよ 👁️",
+        "encouragement": "ウインクは難しいね！ゆっくり試そう 😉",
+        "congratulation": "😉 秘密のウインク、見つけた！",
+        "points": 15,
+        "retryMessage": "😜 ウインクは難しい！別の顔にしよう。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 べーっと舌を出そう！",
+        "message": "君の番！ 👉 舌を出してみよう！",
+        "hint": "舌の先をちょっとだけ出してみよう 👅",
+        "encouragement": "思い切り面白い顔をしていいよ！ 🤪",
+        "congratulation": "😛 えへへ！面白い顔だね！",
+        "points": 15,
+        "retryMessage": "🎲 新しい表情を試してみよう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 銅像の顔！",
+        "message": "君の番！ 👉 銅像みたいにじっとしよう！",
+        "hint": "笑わずに、顔を動かさず落ち着いてみよう 🗿",
+        "encouragement": "しーっ…じっとしてね 🤫",
+        "congratulation": "😐 完璧な銅像だね！",
+        "points": 10,
+        "retryMessage": "🙈 難しいね！次に行こう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  },
+  "advanced": {
+    "default": [
+      {
+        "id": "first-spark",
+        "title": "😀 大きな笑顔！",
+        "message": "君の番！ 👉 にっこり大きく笑おう！",
+        "hint": "プレゼントをもらったときみたいに、ほっぺを上げてみよう 🎁",
+        "encouragement": "小さな笑顔でも大丈夫！ 🙂",
+        "congratulation": "😀 やったね！すてきな笑顔！",
+        "points": 10,
+        "retryMessage": "大丈夫！ 👋 別の表情を試してみよう。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🙂",
+            "😊",
+            "😀",
+            "😃",
+            "😄",
+            "😆",
+            "😁"
+          ]
+        }
+      },
+      {
+        "id": "plot-twist",
+        "title": "😮 「おー」の口！",
+        "message": "君の番！ 👉 口をOの形に丸くしよう！",
+        "hint": "スケートボードに乗った犬を見つけたつもりで 🐶🛹",
+        "encouragement": "口で小さな丸を作ろう ⭕",
+        "congratulation": "😮 おー！すばらしい！",
+        "points": 12,
+        "retryMessage": "🎲 新しい表情を試してみよう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😯",
+            "😮",
+            "😲",
+            "😦",
+            "😧"
+          ]
+        }
+      },
+      {
+        "id": "comet-post",
+        "title": "😗 お魚の口！",
+        "message": "君の番！ 👉 お魚みたいに唇を前に出そう！",
+        "hint": "唇をぎゅっと合わせて、前に突き出してみよう 🐟",
+        "encouragement": "ぷくぷく！きっとできるよ 🐠",
+        "congratulation": "😘 ちゅっ！とっても上手！",
+        "points": 12,
+        "retryMessage": "🙈 難しいね！次に行こう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😗",
+            "😘",
+            "😙",
+            "😚"
+          ]
+        }
+      },
+      {
+        "id": "secret-signal",
+        "title": "😉 ウインク！",
+        "message": "君の番！ 👉 片方の目だけ閉じよう！",
+        "hint": "片目を開けたまま、もう片方を閉じてみよう。どちらでもいいよ 👁️",
+        "encouragement": "ウインクは難しいね！ゆっくり試そう 😉",
+        "congratulation": "😉 秘密のウインク、見つけた！",
+        "points": 15,
+        "retryMessage": "😜 ウインクは難しい！別の顔にしよう。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😉"
+          ]
+        }
+      },
+      {
+        "id": "mischief-maker",
+        "title": "😛 べーっと舌を出そう！",
+        "message": "君の番！ 👉 舌を出してみよう！",
+        "hint": "舌の先をちょっとだけ出してみよう 👅",
+        "encouragement": "思い切り面白い顔をしていいよ！ 🤪",
+        "congratulation": "😛 えへへ！面白い顔だね！",
+        "points": 15,
+        "retryMessage": "🎲 新しい表情を試してみよう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😛",
+            "😜",
+            "😝"
+          ]
+        }
+      },
+      {
+        "id": "quiet-island",
+        "title": "😐 銅像の顔！",
+        "message": "君の番！ 👉 銅像みたいにじっとしよう！",
+        "hint": "笑わずに、顔を動かさず落ち着いてみよう 🗿",
+        "encouragement": "しーっ…じっとしてね 🤫",
+        "congratulation": "😐 完璧な銅像だね！",
+        "points": 10,
+        "retryMessage": "🙈 難しいね！次に行こう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😐"
+          ]
+        }
+      },
+      {
+        "id": "curious-detective",
+        "title": "🤨 片方の眉を上げよう！",
+        "message": "君の番！ 👉 片方の眉だけ上げよう！",
+        "hint": "不思議な手がかりを見つけた探偵のつもりで 🔍",
+        "encouragement": "これはとても難しいよ！スキップしても大丈夫 😊",
+        "congratulation": "🤨 うーん！名探偵の顔だね！",
+        "points": 18,
+        "retryMessage": "🕵️ 事件解決！次の顔へ！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "🤨"
+          ]
+        }
+      },
+      {
+        "id": "front-row-wonder",
+        "title": "😳 大きな目！",
+        "message": "君の番！ 👉 目を思い切り大きく開こう！",
+        "hint": "巨大なケーキを見つけたつもりで 🎂",
+        "encouragement": "目をぱっちり開けよう！ 👀",
+        "congratulation": "😳 わあ！大きな目だね！",
+        "points": 18,
+        "retryMessage": "大丈夫！ 👋 別の表情を試してみよう。",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😳"
+          ]
+        }
+      },
+      {
+        "id": "crooked-cadence",
+        "title": "😏 いたずらっぽい笑顔！",
+        "message": "君の番！ 👉 口の片側だけで笑ってみよう！",
+        "hint": "秘密を知っているように、片方の口角を上げてみよう 🤫",
+        "encouragement": "ちょっと片側を上げるだけでいいよ！ 😏",
+        "congratulation": "😏 いたずらっぽいね！上手！",
+        "points": 18,
+        "retryMessage": "🎲 新しい表情を試してみよう！",
+        "expects": {
+          "type": "expression",
+          "emoji": [
+            "😏",
+            "🫤"
+          ]
+        }
+      }
+    ],
+    "blocks": []
+  }
+}

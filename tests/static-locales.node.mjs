@@ -19,10 +19,11 @@ const pugConfig = require('../.pugrc.js')
 
 test('root routing uses saved choice, browser preference, parent language and English fallback', () => {
 	for (const [saved, languages, expected] of [
-		['en-GB', ['en-US'], '/en/gb/'], [null, ['de-DE', 'en-US'], '/en/us/'],
-		[null, ['en-AU', 'en-US'], '/en/'], [null, ['de-DE'], '/en/'], ['../../other', ['en-GB'], '/en/gb/'],
+		['en-GB', ['en-US'], '/en/gb/'], [null, ['ko-KR', 'en-US'], '/en/us/'],
+		[null, ['en-AU', 'en-US'], '/en/'], [null, ['ko-KR'], '/en/'], ['../../other', ['en-GB'], '/en/gb/'],
 		[null, ['fr-CA', 'en-US'], '/fr/'], [null, ['es-MX'], '/es/'], [null, ['pt-BR'], '/pt/'],
 		['pt', ['fr-FR'], '/pt/'],
+		[null, ['de-AT'], '/de/'], [null, ['it-CH'], '/it/'], [null, ['ja-JP'], '/ja/'], [null, ['zh-CN'], '/zh/'],
 	]) {
 		let redirected
 		const environment = {location:{pathname:'/', href:'https://interface.place/?room=shared#pair=offer', search:'?room=shared', hash:'#pair=offer', replace:url => {redirected = url}}, navigator:{languages}, localStorage:{getItem:key => {assert.equal(key, LOCALE_PREFERENCE_KEY); return saved}}}
@@ -70,11 +71,11 @@ test('root fallback contains native language links and no instrument application
 	dom.window.close()
 })
 
-test('French, Spanish and Portuguese guides translate copy while preserving challenge behaviour', async () => {
+test('all enabled non-English guides translate copy while preserving challenge behaviour', async () => {
 	const englishInstructions = JSON.parse(await readFile('static/locales/en/instructions.json', 'utf8'))
 	const englishDirections = JSON.parse(await readFile('static/locales/en/directions.json', 'utf8'))
 	const copyFields = ['title', 'message', 'hint', 'encouragement', 'congratulation', 'retryMessage']
-	for (const code of ['fr', 'es', 'pt']) {
+	for (const {code} of registry.locales.filter(locale => locale.enabled && !locale.code.startsWith('en'))) {
 		const instructions = JSON.parse(await readFile(`static/locales/${code}/instructions.json`, 'utf8'))
 		const directions = JSON.parse(await readFile(`static/locales/${code}/directions.json`, 'utf8'))
 		assert.notEqual(directions.complete.message, englishDirections.complete.message)

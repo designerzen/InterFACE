@@ -23,7 +23,7 @@ test('explicit locale routes override browser preferences and retain regions', (
 	}
 	assert.equal(resolveEnglishLocale({languages:['fr-FR', 'en-US']}), 'fr')
 	assert.equal(resolveEnglishLocale({languages:['en-AU', 'en-US']}), 'en')
-	assert.equal(resolveEnglishLocale({languages:['de-DE']}), 'en')
+	assert.equal(resolveEnglishLocale({languages:['ko-KR']}), 'en')
 	assert.equal(resolveEnglishLocale({pageLocale:'en-GB', languages:['en-US']}), 'en-GB')
 	for (const path of ['/en/gb/extra', '/english/', '/en/zz/']) assert.equal(getPathLocale(path), null)
 })
