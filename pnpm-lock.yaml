@@ -624,6 +624,9 @@ importers:
       parcel-reporter-static-files-copy:
         specifier: ^1.5.3
         version: 1.5.3(@parcel/core@2.16.4(@swc/helpers@0.5.23))
+      parse5:
+        specifier: 7.3.0
+        version: 7.3.0
       partykit:
         specifier: 0.0.115
         version: 0.0.115(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@6.0.3)

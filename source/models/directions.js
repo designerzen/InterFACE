@@ -1,6 +1,7 @@
 import { fetchJSON } from '../utils/fetch.js'
 import { readActiveGuide } from './guide-editor.js'
 import DirectionsProgress from './directions-progress.js'
+import { getLocaleFallbacks } from '../locales/english.js'
 
 const normaliseEmojiEntry = (entry, fallbackPoints = 0, fallbackCongratulation = '') => {
 	if (typeof entry === 'string') {
@@ -254,11 +255,10 @@ export const createDirections = (directionsData, options = {}) => {
 export const getDirections = async (language = 'en', referer = '', options = {}) => {
 	const customGuide = readActiveGuide()
 	if (customGuide) return createDirections(customGuide.directions, options)
-	const languages = [...new Set([language, 'en'])]
-	const locations = [
-		...(referer ? languages.map(locale => `./locales/${locale}/directions-${referer}.json`) : []),
-		...languages.map(locale => `./locales/${locale}/directions.json`)
-	]
+	const locations = getLocaleFallbacks(language).flatMap(locale => [
+		...(referer ? [`./locales/${locale}/directions-${referer}.json`] : []),
+		`./locales/${locale}/directions.json`,
+	])
 	for (const location of locations) {
 		const data = await fetchJSON(location)
 		const mode = normaliseModeDirections(selectModeDirections(data, options.advancedMode ?? true), data?.groups ?? {})

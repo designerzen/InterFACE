@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { injectManifest } from 'workbox-build'
+import { ENGLISH_LOCALES } from '../source/locales/english.js'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const outputRoot = resolve(projectRoot, 'releases', 'web')
@@ -72,6 +73,15 @@ const allOutputFiles = await listFiles(outputRoot)
 const outputByUrl = new Map(allOutputFiles.map(path => [toOutputUrl(path), path]))
 const installUrls = new Set(['index.html', 'app.html', 'room/index.html', 'manifest.webmanifest', 'offline-audio.json'])
 const pendingUrls = [...installUrls]
+// Locale pages use a root base; their assets already belong to the shared graph.
+// Guide URLs are constructed at runtime, so enumerate them explicitly.
+for (const locale of ENGLISH_LOCALES) {
+	installUrls.add(`${locale.path.slice(1)}index.html`)
+	installUrls.add(`${locale.path.slice(1)}manifest.webmanifest`)
+	for (const url of outputByUrl.keys()) {
+		if (url.startsWith(`locales/${locale.code}/`) && url.endsWith('.json')) installUrls.add(url)
+	}
+}
 const runtimeDirectoryPrefixes = [
 	'magenta/',
 	'@mediapipe/tasks-vision/wasm/',

@@ -4,7 +4,7 @@
  */
 import { VERSION } from './version.js'
 import { setLoadProgress } from './dom/load-progress.js'
-import { getBrowserLocales } from './locales/i18n.js'
+import { getAppLocale } from './locales/i18n.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
 import { showError } from './dom/errors.js'
 import Capabilities from './capabilities.js'
@@ -47,7 +47,8 @@ const start = async () => {
 
 	const capabilities = new Capabilities()
 	const options = applyGlobalOptions(getDomainDefaults())
-	const language = (getBrowserLocales()[0] ?? 'en').split('-')[0]
+	const language = getAppLocale()
+	body.lang = language
 	const { createStore } = await import('./utils/store.js')
 
 	const application = await createInterface(

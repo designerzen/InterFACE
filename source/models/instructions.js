@@ -1,7 +1,7 @@
-// TODO: load appropriate language...
 import { QUICK_START, INSTRUCTIONS, INSTRUCTION_FOR_AUTOMATION } from '../locales/en_GB.js'
 import { fetchJSON } from '../utils/fetch.js'
 import { readActiveGuide } from './guide-editor.js'
+import { getLocaleFallbacks, localiseEnglish } from '../locales/english.js'
 
 const normaliseGuide = (guide = []) => {
 	const instructions = Array.isArray(guide) ? [...guide] : []
@@ -95,9 +95,29 @@ export const getInstructions = async (language = 'en', referer = '', options = {
 	}
 
 	try {
-		const instructionLocation = `./locales/${language}/instructions${referer ? `-${referer}` : ''}.json`
 		const customGuide = readActiveGuide()
-		const instructionsData = customGuide?.instructions ?? await fetchJSON(instructionLocation)
+		let instructionsData = customGuide?.instructions
+		let eventInstructions = false
+		if (!instructionsData) {
+			// Prefer the chosen language before trying another language's event copy.
+			for (const locale of getLocaleFallbacks(language)) {
+				for (const suffix of referer ? [`-${referer}`, ''] : ['']) {
+					const data = await fetchJSON(`./locales/${locale}/instructions${suffix}.json`)
+					const mode = normaliseModeInstructions(selectModeInstructions(data, advancedMode))
+					if (mode.default.length || mode.blocks.length) {
+						instructionsData = data
+						eventInstructions = Boolean(suffix)
+						break
+					}
+				}
+				if (instructionsData) break
+			}
+		}
+		if (!customGuide) {
+			quickStartModeInstructions.default = quickStartModeInstructions.default.map(text => localiseEnglish(text, language))
+			instructionModeInstructions.default = instructionModeInstructions.default.map(text => localiseEnglish(text, language))
+			automationModeInstructions.default = automationModeInstructions.default.map(text => localiseEnglish(text, language))
+		}
 		const modeInstructions = selectModeInstructions(instructionsData, advancedMode)
 		const normalisedModeInstructions = normaliseModeInstructions(modeInstructions)
 		if (Array.isArray(instructionsData?.quickStart) && instructionsData.quickStart.length) {
@@ -105,7 +125,7 @@ export const getInstructions = async (language = 'en', referer = '', options = {
 		}
 
 		if (normalisedModeInstructions.default.length || normalisedModeInstructions.blocks.length) {
-			if (referer.length && !customGuide) {
+			if (eventInstructions && !customGuide) {
 				quickStartModeInstructions = normalisedModeInstructions
 			}
 			instructionModeInstructions = normalisedModeInstructions
