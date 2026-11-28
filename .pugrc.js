@@ -7,6 +7,8 @@ const package = require("./package.json");
 const instruments = require("./source/assets/audio/fatboy.json");
 const fs = require("node:fs");
 const path = require("node:path");
+const { getLocale, createTranslator } = require('./source/locales/catalogue.cjs');
+const localeRegistry = require('./source/locales/registry.json');
 const localesPath = path.join(__dirname, "static", "locales");
 const guideFiles = fs.readdirSync(localesPath, {withFileTypes:true})
   .filter(locale => locale.isDirectory())
@@ -22,6 +24,11 @@ const guideFiles = fs.readdirSync(localesPath, {withFileTypes:true})
 
 module.exports = {
   locals: {
+    getLocale,
+    createTranslator,
+    defaultLocale:localeRegistry.defaultLocale,
+    t:createTranslator(localeRegistry.defaultLocale),
+    supportedLocales:localeRegistry.locales.filter(locale => locale.enabled),
     package,
 	guideFiles,
 	instrumentNames:instruments,

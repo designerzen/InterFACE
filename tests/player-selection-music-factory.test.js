@@ -1,10 +1,11 @@
 import pug from 'pug'
+import {createTranslator} from '../source/locales/catalogue.cjs'
 import {showPlayerSelector} from '../source/dom/ui.player-selection.js'
 
 beforeEach(() => {
 	jest.useFakeTimers()
 	document.documentElement.className = ''
-	document.body.innerHTML = pug.renderFile('source/partials/onboarding.pug') +
+	document.body.innerHTML = pug.renderFile('source/partials/onboarding.pug', {t:createTranslator('en')}) +
 		'<label for="button-music-factory">Music factory<input id="button-music-factory" type="checkbox"></label>'
 })
 afterEach(() => { jest.clearAllTimers(); jest.useRealTimers() })

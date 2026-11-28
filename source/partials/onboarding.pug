@@ -2,29 +2,29 @@
 form#onboard(action="/") 
 	
 	fieldset#player-selector
-		legend Choose Players
+		legend= t('onboarding.players')
 		//- button#button-solo( aria-label="Single player mode" ) <strong>Solo</strong> : 1 Player
 		//- button#button-duet( aria-label="<strong>DUET</strong> mode!<br>Invite a friend and play together" ) <strong>Duet</strong> : 2 Players
 		//- button#button-trio( aria-label="Swap to <strong>multiplayer</strong> mode!<br>Invite all your friend and play together" ) <strong>Trio</strong> : 3 People
 		
 		//- https://adrianroselli.com/2020/01/my-priority-of-methods-for-labeling-a-control.html
-		label.button(for="button-solo" hidden) Solo, 1 Player
-		input#button-solo(name="players" type="radio" aria-label="Solo, 1 Player: single player mode" checked hidden)
+		label.button(for="button-solo" hidden)= t('onboarding.solo')
+		input#button-solo(name="players" type="radio" aria-label=t('onboarding.soloHint') checked hidden)
 		
-		label.button(for="button-duet" hidden) Duet, 2 Players
-		input#button-duet(name="players" type="radio" aria-label="Duet, 2 Players: invite a friend and play together" hidden)
+		label.button(for="button-duet" hidden)= t('onboarding.duet')
+		input#button-duet(name="players" type="radio" aria-label=t('onboarding.duetHint') hidden)
 		
-		label.button(for="button-trio" hidden) Trio, 3 People
-		input#button-trio(name="players" type="radio" aria-label="Trio, 3 People: three player multiplayer mode" hidden)
+		label.button(for="button-trio" hidden)= t('onboarding.trio')
+		input#button-trio(name="players" type="radio" aria-label=t('onboarding.trioHint') hidden)
 		
-		label.button(for="button-quartet" hidden) Quartet, 4 People
-		input#button-quartet(name="players" type="radio" aria-label="Quartet, 4 People: full multiplayer mode" hidden)
+		label.button(for="button-quartet" hidden)= t('onboarding.quartet')
+		input#button-quartet(name="players" type="radio" aria-label=t('onboarding.quartetHint') hidden)
 		
 	fieldset#complexity-selector
-		legend Options
+		legend= t('onboarding.options')
 
 		//- Simple / Expert mode
-		label(for="toggle-advanced-mode") Expert mode
+		label(for="toggle-advanced-mode")= t('onboarding.expert')
 		input#toggle-advanced-mode.switch(type="checkbox" role="switch" aria-describedby="advanced-mode-feedback")
 	
 		// Game mode!
@@ -33,24 +33,24 @@ form#onboard(action="/")
 
 		//- feedback (use div to avoid output element containing non-phrasing flow like paragraphs/video)
 		div#advanced-mode-feedback
-			p.simple-mode Friendly version with simple interface and instructions suitable for beginners
-			p.advanced-mode Expert mode includes MIDI connectivity and more controls
+			p.simple-mode= t('onboarding.simpleDescription')
+			p.advanced-mode= t('onboarding.expertDescription')
 
-		label(for="toggle-music-factory") Music factory
+		label(for="toggle-music-factory")= t('onboarding.factory')
 		input#toggle-music-factory.switch(type="checkbox" role="switch" name="musicFactory" aria-describedby="music-factory-feedback")
 		div#music-factory-feedback(role="status" aria-live="polite")
-			p Musical instrument: your movements play notes directly.
+			p= t('onboarding.instrumentDescription')
 			
 		//- Demonstration - automated mode
-		label(for="toggle-automation-mode") Demonstration Mode
-			input#toggle-automation-mode.toggle(type="checkbox" aria-label="Demonstration Mode: automate instrument selection and modes")
+		label(for="toggle-automation-mode")= t('onboarding.demo')
+			input#toggle-automation-mode.toggle(type="checkbox" aria-label=t('onboarding.demoHint'))
 
 	//- Start buttons
 	//- button#button-start()
-	label#button-start-label(for="button-start") Start
-	input#button-start.button-push( type="submit" value="Begin")
+	label#button-start-label(for="button-start")= t('onboarding.start')
+	input#button-start.button-push( type="submit" value=t('onboarding.begin'))
 
 	div.alert-accept-requests(role="status" aria-live="polite")
-		strong Please accept any permission requests 
+		strong= t('onboarding.permissions')
 		p To use this software you must allow the camera to look at you, but <em>no data leaves your device</em>. 
-		p If you have MIDI instruments please also accept permission to communicate with them.
+		p= t('onboarding.midiPermission')

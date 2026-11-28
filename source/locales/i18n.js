@@ -1,10 +1,11 @@
-import { resolveEnglishLocale } from './english.js'
+import { resolveLocale, readLocalePreference } from './locale.js'
 
 export const trimLocaleCode = locale => locale.split(/-|_/)[0]
 
-export const getAppLocale = () => resolveEnglishLocale({
+export const getAppLocale = () => resolveLocale({
 	pathname:globalThis.location?.pathname,
 	pageLocale:globalThis.document?.documentElement?.dataset.locale,
+	savedLocale:readLocalePreference(),
 	languages:getBrowserLocales(),
 })
 

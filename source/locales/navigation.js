@@ -1,6 +1,6 @@
 // Also embedded in generated HTML so the root asset base works before the
 // application bundle has loaded. Keep this function self-contained.
-export function setupLocaleNavigation() {
+export function setupLocaleNavigation(preferenceKey = 'photosynth.locale') {
 	const document = window.document
 	if (document.documentElement.dataset.localeNavigationBound) return
 	document.documentElement.dataset.localeNavigationBound = 'true'
@@ -26,7 +26,12 @@ export function setupLocaleNavigation() {
 		closeMenus(event.target)
 		const link = event.target.closest?.('a[href]')
 		if (!link) return
-		if (link.hasAttribute('data-locale-link')) updateLink(link)
+		if (link.hasAttribute('data-locale-link')) {
+			updateLink(link)
+			if (!event.defaultPrevented && new URL(link.href).origin === window.location.origin) {
+				try { window.localStorage.setItem(preferenceKey, link.lang) } catch {}
+			}
+		}
 		if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
 			|| event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return
 		if (link.getAttribute('href').startsWith('#')) {

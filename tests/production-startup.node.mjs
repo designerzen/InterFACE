@@ -25,7 +25,8 @@ try {
 		await context.route('**/*', async route => {
 			const url = new URL(route.request().url())
 			if (url.origin !== origin) { await route.abort(); return }
-			const file = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))
+			const pathname = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname
+			const file = resolve(root, '.' + decodeURIComponent(pathname))
 			if (!file.startsWith(root + sep)) { await route.fulfill({ status: 400, body: 'Invalid path' }); return }
 			if (holdBootstrap && route.request().resourceType() === 'script') await bootstrapGate.promise
 			try {
@@ -44,6 +45,7 @@ try {
 		page.on('console', message => { if (message.type() === 'error') messages.push(message.text()) })
 		try {
 			await page.goto(`${origin}/${entry}`, { waitUntil: holdBootstrap ? 'commit' : 'domcontentloaded', timeout: 60000 })
+			if (entry === 'index.html') await page.waitForURL(url => url.pathname !== '/index.html' && url.pathname !== '/')
 			if (holdBootstrap) {
 				await page.waitForFunction(() => document.querySelector('#intro') && getComputedStyle(document.body).display === 'grid')
 				assert.equal(await page.evaluate(() => document.documentElement.classList.contains('desktop')), true, 'Desktop layout must apply before the app modules load')

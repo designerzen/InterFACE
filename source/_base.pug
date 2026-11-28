@@ -5,13 +5,19 @@
 - const classes = ``
 - let theme = "theme-default"
 
+block locale
+	- var localeCode = ''
+
+- var locale = getLocale(localeCode || defaultLocale)
+- var t = createTranslator(locale.code)
+
 mixin title( page="", section="", seperator="·" )
 	- page = page.length ? `${page} ${seperator} ` : page
 	- section = section.length ? `${section} ${seperator} ` : ``
 	title #{name} #{page}InterFACE V #{package.version} #{seperator} #{section}designerzen
 
 doctype html
-html(lang="en-GB", class=classes)
+html(lang=locale.code dir=locale.dir data-locale=localeCode || undefined class=classes)
 	head
 		meta(charset="utf-8")
 		meta(name="viewport", content="viewport-fit=cover,width=device-width,initial-scale=1")
@@ -33,7 +39,7 @@ html(lang="en-GB", class=classes)
 
 		//----------------------------------------------------------------------------------------
 		
-		meta(name="description", content=package.description)
+		meta(name="description", content=t('page.description'))
 		
 		block manifest
 			//- Imports the manifest to represent the web application. A web app must have a manifest to be a PWA. 
@@ -71,7 +77,7 @@ html(lang="en-GB", class=classes)
 		meta(property="og:image", content="./assets/icons/og-image.jpg")
 		meta(property="og:image:width", content="2100")
 		meta(property="og:image:height", content="630")
-		meta(property="og:description", content=package.description)
+		meta(property="og:description", content=t('page.description'))
 		meta(property="og:title", content=name)
 		meta(property="og:url", content=URL)
 

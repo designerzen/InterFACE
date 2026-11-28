@@ -5,8 +5,7 @@
 				circle(cx="12" cy="12" r="9")
 				ellipse(cx="12" cy="12" rx="4" ry="9")
 				path(d="M3 12h18M5 7h14M5 17h14")
-			span Language
-		nav.language-menu-options(data-locale-options aria-label="Choose language")
-			a(data-locale-link href="/en/" lang="en" hreflang="en") English
-			a(data-locale-link href="/en/gb/" lang="en-GB" hreflang="en-GB") English (United Kingdom)
-			a(data-locale-link href="/en/us/" lang="en-US" hreflang="en-US") English (United States)
+			span= t('language.label')
+		nav.language-menu-options(data-locale-options aria-label=t('language.choose'))
+			each language in supportedLocales
+				a(data-locale-link href=language.path lang=language.code hreflang=language.code aria-current=language.code === locale.code ? 'page' : undefined)= language.label

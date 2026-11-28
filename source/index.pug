@@ -14,14 +14,13 @@ block preload
 	
 block header 
 	
-	a#hero(href="#button-start-label" onclick="document.querySelector(this.getAttribute('href')).scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})") Jump straight to the app
+	a#hero(href="#button-start-label" onclick="document.querySelector(this.getAttribute('href')).scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})")= t('intro.jump')
 		include /assets/diagrams/hero.svg 
 
 	#summary
 		p(data-summary).new-client
 			block summary
-				| It can be hard work playing a musical instrument...
-				| So, how about letting the musical instrument play you instead?
+				= t('intro.summary')
 			//- details
 				summary Requirements
 				ul(role="list") 
@@ -32,20 +31,18 @@ block header
 					li Speakers, headphones or a <abbr title="Musical Instrument Digital Interface">MIDI</abbr> instrument 
 
 		//- In Javascript we show this if the user already has this installed
-		p(data-summary hidden).returning-client.
-			Welcome back old friend! It is so nice to see your face again! Continuing session.
+		p(data-summary hidden).returning-client= t('intro.returning')
 	
 		p Use your motions and emotions to make music! The <strong>original</strong> mood-controlled musical instrument! 
-			a.link-to-external(href="https://photosynth.lol") Learn more about the project
-			|  or 
-			a.link-to-requirements(href="#requirements-test" onclick="document.getElementById('requirements-test').open = true") Show requirements.
+			a.link-to-external(href="https://photosynth.lol")= t('intro.learnMore')
+			|  #{t('intro.or')}
+			a.link-to-requirements(href="#requirements-test" onclick="document.getElementById('requirements-test').open = true")= t('intro.requirementsLink')
 	
 	p.info-description
-		| This will grant musical superpowers to anybody nearby.
-		| Your head movements, facial expressions and mouth shape will control aspects of sound to help you make beautiful music.  
-		| Press the screen or hold your eyes closed to change instruments, or select one by name from the side panels.<br>
-		| Play together online: 
-		a(href="/room/shared") Join the shared room
+		| #{t('intro.superpowers')} #{t('intro.description')} #{t('intro.changeInstruments')}
+		br
+		| #{t('intro.playTogether')}
+		a(href="/room/shared")= t('intro.joinRoom')
 		| .<br>
 		small Improving human-machine relationships. Made with love by <a class="link-designerzen link-secret" href="https://designerzen.com" rel="noopener noreferrer" target="_blank">designer<wbr>zen</a>. 
 		
@@ -59,21 +56,20 @@ block header
 
 	
 	//- each lower down warning hides the previous
-	p(hidden).warning.fatal.
-		You do not have all of the requirements to continue
+	p(hidden).warning.fatal= t('intro.requirementsMissing')
 
 
-	nav#pwa(aria-label="App actions")
+	nav#pwa(aria-label=t('intro.appActions'))
 		.pwa-actions
 			a.button.button-push.button-start.text-always#start(href="#button-start-label" onclick="document.querySelector(this.getAttribute('href')).scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})")
-				| Play Online!
-			button#install-pwa.button-push.button-install.icon-right.text-always(hidden type="button" title="Install this application to your homescreen")
-				| Install
-			button#upgrade-pwa.button-push.button-upgrade.icon-right.text-always(hidden type="button" title="Upgrade to the latest version v.#{package.version}")
-				| Upgrade
+				= t('intro.play')
+			button#install-pwa.button-push.button-install.icon-right.text-always(hidden type="button" title=t('intro.installHint'))
+				= t('intro.install')
+			button#upgrade-pwa.button-push.button-upgrade.icon-right.text-always(hidden type="button" title=t('intro.upgradeHint', {version:package.version}))
+				= t('intro.upgrade')
 
 	details#requirements-test
-		summary Requirements
+		summary= t('intro.requirements')
 		table#compatibility
 			caption.sr-only Requirements for compatibility :
 			
