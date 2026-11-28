@@ -8,6 +8,7 @@ import { getAppLocale } from './locales/i18n.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
 import { showError } from './dom/errors.js'
 import Capabilities from './capabilities.js'
+import { setupDesktopBranding } from './dom/desktop-branding.js'
 import {
 	createInterface,
 	getElectronMIDIConnectionClasses,
@@ -20,6 +21,7 @@ const debugMode = electronRuntime?.runtime?.debug ?? false
 body.classList.toggle('loading', true)
 body.classList.toggle('debug', debugMode)
 body.classList.add('interface', 'desktop')
+setupDesktopBranding()
 
 const applyGlobalOptions = defaults => {
 	const options = { ...defaults }
