@@ -81,22 +81,6 @@ describe('MIDI HUD status entries', () => {
 })
 
 describe('MIDI device monitor', () => {
-	test('panel opens explicitly, closes with Escape and can be reopened', () => {
-		document.body.innerHTML = `<div id="control-panel-midi" class="folder-menu"><a href="#folder-midi">MIDI</a><menu id="folder-midi"><header><button data-midi-close type="button">Close</button></header><div class="midi-panel-scroll"><div id="midi-monitor-devices"></div></div><footer><span id="midi-scroll-status"></span><button data-midi-scroll="-1"></button><button data-midi-scroll="1"></button></footer></menu></div>`
-		setupMIDIMenu()
-		const wrapper = document.getElementById('control-panel-midi')
-		const launcher = document.querySelector('[href="#folder-midi"]')
-		launcher.click()
-		expect(wrapper.classList.contains('midi-open')).toBe(true)
-		document.getElementById('folder-midi').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))
-		expect(wrapper.classList.contains('midi-open')).toBe(false)
-		expect(document.activeElement).toBe(launcher)
-		launcher.click()
-		expect(wrapper.classList.contains('midi-open')).toBe(true)
-		document.querySelector('[data-midi-close]').click()
-		expect(wrapper.classList.contains('midi-open')).toBe(false)
-	})
-
 	test('presets update real options, diagram and custom status', () => {
 		document.body.innerHTML = '<div id="midi-monitor-devices"></div>'
 		const people = ['Ada', 'Grace'].map((name, playerNumber) => ({name, playerNumber, options:{}, stopAllNotes:jest.fn()}))
@@ -245,7 +229,6 @@ describe('MIDI device monitor', () => {
 						<span id="midi-device-count" data-connected="false">0 devices</span>
 						<input id="toggle-midi" type="checkbox">
 						<button id="midi-cc-open" type="button">CC codes</button>
-						<button data-midi-close type="button">Close</button>
 					</header>
 					<div id="midi-tabs" class="tabs">
 						<div class="tabs-list" role="tablist">

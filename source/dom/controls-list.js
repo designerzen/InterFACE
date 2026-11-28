@@ -28,7 +28,7 @@ export const setupControlsList = (document = globalThis.document) => {
 		if (!activeFolder) return
 		const folder = activeFolder
 		activeFolder = null
-		folder.classList.remove('controls-list-folder-open', 'open', 'midi-open')
+		folder.classList.remove('controls-list-folder-open', 'open')
 		folder.querySelector('.folder-link')?.setAttribute('aria-expanded', 'false')
 		folderInertElements.forEach((wasInert, element) => { if (!wasInert) element.removeAttribute('inert') })
 		folderInertElements.clear()
@@ -43,14 +43,12 @@ export const setupControlsList = (document = globalThis.document) => {
 		activeFolder = link.closest('.folder-menu')
 		folderScroll = panel.scrollTop
 		activeFolder.classList.add('controls-list-folder-open')
-		activeFolder.classList.remove('midi-dismissed')
 		link.setAttribute('aria-expanded', 'true')
 		panel.classList.add('controls-list-panel-open')
 		const content = activeFolder.querySelector('.folder-content')
 		const returnControl = content?.querySelector(':scope > .folder-return')
 		panel.classList.toggle('controls-list-panel-has-return', !!returnControl)
 		closeButton.hidden = !!returnControl
-		if (content?.id === 'folder-midi') activeFolder.classList.add('midi-open')
 		if (title) title.textContent = ({ 'folder-tempo': 'Tempo', 'folder-volume': 'Volume', 'folder-midi': 'MIDI', 'folder-engine':'Engine', 'folder-mouth':'Mouth dynamics', 'folder-head':'Head movement' })[content?.id] || link.textContent.trim()
 		// Keep the existing header available while isolating the open panel.
 		for (let branch = content; branch && branch !== panel; branch = branch.parentElement) {
@@ -211,7 +209,7 @@ export const setupControlsList = (document = globalThis.document) => {
 			event.preventDefault()
 			openFolder(link)
 		}
-		if (activeFolder && event.target.closest('[data-midi-close], .folder-content > a[href="#control-panel"]')) {
+		if (activeFolder && event.target.closest('.folder-content > a[href="#control-panel"]')) {
 			event.preventDefault()
 			closeFolder()
 		}

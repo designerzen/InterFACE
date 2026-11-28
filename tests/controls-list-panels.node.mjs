@@ -75,7 +75,6 @@ for (const name of ['tempo', 'volume', 'midi', 'engine', 'music-factory']) {
   link.click()
   api.close()
   assert.equal(folder.classList.contains('controls-list-folder-open'), false)
-  assert.equal(folder.classList.contains('midi-open'), false)
   assert.equal(panel.classList.contains('controls-list-panel-open'), false)
   assert.equal(document.getElementById('button-share').closest('[inert]'), null)
   assert.equal(document.getElementById('controls-list-title').textContent, 'All controls')

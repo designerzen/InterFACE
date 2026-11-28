@@ -163,6 +163,7 @@ menu#control-panel
 			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments") <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
 			menu.folder-content#folder-midi
 				include midi-panel.pug
+				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 
 		label(for="button-points") Points<span class="hide-text"> and achievements</span>
 			input#button-points(type="checkbox" aria-label="Show and track points for players")
