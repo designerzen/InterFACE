@@ -6,8 +6,10 @@ export const fetchChangesAsText = async () => {
     const html = await response.text()
     // the url may resolve to a full page (header, logo, styles) so keep only the release sections
     const doc = new DOMParser().parseFromString(html, 'text/html')
-    const sections = doc.querySelectorAll('#changes section, body > section')
-    return sections.length ? Array.from(sections, section => section.outerHTML).join('') : ''
+    const sections = Array.from(doc.querySelectorAll('section')).filter(section => section.querySelector('h4'))
+    if (sections.length) return sections.map(section => section.outerHTML).join('')
+    const main = doc.querySelector('#changes, main')
+    return main ? main.innerHTML : doc.body.innerHTML
 }
 
 export const injectChangeLog = async (contentDiv) => {
