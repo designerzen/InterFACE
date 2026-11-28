@@ -13,7 +13,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { isElectronDevMode } from './electron-utils.ts'
 import './menu.ts'
 
-import { destroyMIDI, registerMIDI } from './midi.ts'
+import { destroyMIDI, isNativeMIDIAvailable, registerMIDI } from './midi.ts'
 import { APP_PROTOCOL_ORIGIN, getAppProtocolSchemes, registerAppProtocol } from './services/protocol.ts'
 import { UtilitySupervisor, type UtilityServiceName } from './services/utility-supervisor.ts'
 
@@ -123,6 +123,16 @@ const registerUtilityServices = () => {
 	ipcMain.on('service:is-available', (event, serviceName: string) => {
 		event.returnValue = VALID_UTILITY_SERVICES.has(serviceName as UtilityServiceName)
 			&& supervisor.isAvailable(serviceName as UtilityServiceName)
+	})
+
+	ipcMain.on('electron:get-capabilities', event => {
+		event.returnValue = {
+			midi: isNativeMIDIAvailable(),
+			hardware: supervisor.isAvailable('hardware'),
+			storage: supervisor.isAvailable('storage'),
+			ai: supervisor.isAvailable('ai'),
+			network: supervisor.isAvailable('network'),
+		}
 	})
 
 	ipcMain.on('service:open-port', (event, payload: { service?: string; channel?: string; token?: string }) => {

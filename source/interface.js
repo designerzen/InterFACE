@@ -55,6 +55,7 @@ import { Quanitiser } from './visual/quantise.js'
 // SHARE
 import { createQRCode, createSVGQRCodeFromURL } from './utils/barcodes.js'
 import { convertOptionToObject } from './utils/utils.js'
+import { fetchJSON } from './utils/fetch.js'
 
 // STATE
 import { EVENT_STATE_CHANGE, createStateFromHost, createStateOptionsFromHost, setElementCheckState } from './utils/state.js'
@@ -274,7 +275,7 @@ import { getThemeFromReferer, setTheme, setupThemeControls } from './theme/theme
 import { fetchBrandColor as fetchBrandColour } from './settings/palette.js'
 
 // DISPLAYS
-import DisplayManager, { getDisplaysInformation, normalizeDisplayType } from './display/display-manager.js'
+import DisplayManager, { getDisplaysInformation, loadDisplayClass, normalizeDisplayType } from './display/display-manager.js'
 import { DISPLAY_TYPES, DISPLAY_LABELS } from './display/display-types.js'
 import DisplayOverlay2d from './display/display-overlay-2d.js'
 import { createDisplayStageController } from './display/display-stage.js'
@@ -618,7 +619,7 @@ export const createInterface = (
 		{
 			// loadPercent = newValue
 			// lerp towards
-			loadPercent = Math.min(newValue, loadPercent + 0.005)
+			loadPercent = Math.min(newValue, loadPercent + Math.max(0.005, (newValue - loadPercent) * 0.35))
 			onLoadProgress(loadPercent, message, hideLoader)
 			dispatchEvent(EVENT_STATE_LOADING, {loadPercent, message})
 		}
@@ -4036,209 +4037,33 @@ export const createInterface = (
 	*/
 	const setup = async (fetchPredictions, settings, progressCallback) => {
 
-		const loadTotal = 9
+		const loadTotal = 7
 		let loadIndex = 0
+		const advanceProgress = message => {
+			loadIndex = Math.min(loadTotal, loadIndex + 1)
+			progressCallback(loadIndex / loadTotal, message)
+		}
 
 		// set up forked web audio context, for multiple browsers
 		// window. is needed otherwise Safari explodes
 		// { latencyHint: 'playback' } tells the context to try and smooth playback
 		audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' })
 
-		// fixes old ios bug about audio not starting until buttons or something
-		// resumeAudioContext()
-
 		// check to see if we have an offline context...
-		offlineAudioContext = OfflineAudioContext ?? new OfflineAudioContext(2, 44100 * 40, 44100) 
- 
-	
-		// VIDEO & DISPLAY ------------------------------------------------
-		progressCallback( 0, "Checking for holographic displays - Please standby!" )
-		displayManager = new DisplayManager( 
-			doc.getElementById('photosynth-canvas'), 
-			stateMachine.get('display') ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D
-		)
-		const requestedDisplay = displayManager.type
-		try{
-			const portrait = await lookingGlassStartup.ready
-			const {suggested, available} = await getDisplaysInformation(displayManager.type, undefined, {
-				holographicDisplayQuantity: portrait.rendererReady ? portrait.count : 0
-			})
-			
-			progressCallback(loadIndex++/loadTotal, "Display Initisalising")
-			
-			const t = createDisplayOptions(available, suggested, stateMachine.get('compositeDisplays'), stateMachine.get('compositeLayout') ?? 'layers')
-			
-			if (suggested === DISPLAY_TYPES.DISPLAY_LOOKING_GLASS_3D)
-			{
-				console.info("Found display: Holographic displays", t, {available} )
-			}else{
-				console.info("Found display: Adding",suggested, t, {available} )
-			}
-			
-			// 'predictionLoop' here is a method passed into this function that is called
-			// on every frame to update the visuals and audio of none quanitsed sounds
-			display = await switchDisplay( suggested, predictionLoop, false )
-			if (requestedDisplay && !available.includes(normalizeDisplayType(requestedDisplay))) {
-				notifyDisplayFallback(requestedDisplay, display.type)
-			}
-			if (!syncDisplayToMedia(inputElement))
-			{
-				overlayDisplay?.setSize(display.width, display.height)
-			}
-			stateMachine.set("display", display.type )
-		
-			// determine some capabailities for which display to use...
-			console.info("Display set to ", suggested, {display} )
-			
-		}catch(error){
-			console.error("FAIL: PhotoSYNTH Screens available", error, { settings} ) 
-			progressCallback(1, "No Holographic display detected")
-			try
-			{
-				display = await switchDisplay(DISPLAY_TYPES.DISPLAY_CANVAS_2D, predictionLoop, false)
-				stateMachine.set("display", display.type ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D)
-				notifyDisplayFallback(requestedDisplay, display.type)
-			}
-			catch(fallbackError)
-			{
-				console.error("FAIL: PhotoSYNTH fallback display unavailable", fallbackError)
-				throw fallbackError
-			}
-		}
+		offlineAudioContext = OfflineAudioContext ?? new OfflineAudioContext(2, 44100 * 40, 44100)
 
-		progressCallback(loadIndex++/loadTotal, "Loading display: " + (DISPLAY_LABELS[display?.type ?? displayManager.type] ?? 'Display') )
-		
 		// MOTION TRACKING --------------------------------------------------------------------------------
 		fetchPredictionFromEngine = fetchPredictions
 		body.classList.toggle("initialising", true)
-		
-		// REDRAW DOM / CANVAS / WEB GL -------------------------------
 
-		// VIDEO STREAM / CAMERA -----------------------------------------
-		try{
-			
-			setFeedback("Setting things up...<br>This can take a while!")
-			
-			progressCallback(loadIndex++/loadTotal, "Looking for cameras")
-
-			// VIDEO ----------------------------------------------
-			if (video)
-			{	
-				// Camera -----------------------------------------
-				setFeedback( "Attempting to locate a camera...<br>Please click accept if you are prompted", 0, 'camera')
-				progressCallback(loadIndex/loadTotal,"Found cameras..." )
-
-				const cameraResult = await setupCamera( video, status =>{
-					progressCallback(loadIndex/loadTotal, status )
-				})  
-
-				if (cameraResult.success === false){
-					setFeedback( "", 0)
-					const cameraErrorCode = getCameraErrorCode(cameraResult.error)
-					showErrorCode(cameraErrorCode, {
-						fatal: cameraErrorCode !== 'camera-not-found',
-						details:String(cameraResult.error?.message ?? cameraResult.error ?? '')
-					})
-					return reject(cameraResult.error)
-				}
-
-				setFeedback( cameraResult.message, 0, 'camera' )
-				progressCallback(loadIndex/loadTotal, cameraResult.message)
-
-				/*
-				const {videoCameraDevices} = investigation
-				camera = investigation.camera
-				isCameraLoading = false
-
-				const cameraFeedbackMessage = investigation.saved ? "Found saved camera" : videoCameraDevices.length > 1 ? "Located a Camera but you can change it in Settings > Camera" : "Located front facing camera"
-				//const deviceId = store.has('camera') ? store.getItem('camera').deviceId : undefined
-				// setFeedback( cameraFeedbackMessage )
-		
-				const onCameraSelected = async (selected) => {
-					isCameraLoading = true
-					camera = await loadCamera( video, selected.value, selected.label )
-					isCameraLoading = false
-					// if successful store for next time
-					store.setItem('camera', {deviceId:selected.value})
-					console.log( selected.value , "Camera selected",selected, camera)
-					setToast( `Camera ${selected.label} changed`, 0 )
-				}
-
-				// check to see if there are multiple cameras and we want a selector
-				if (videoCameraDevices.length > 1)
-				{
-					setupCameraForm(videoCameraDevices,onCameraSelected)
-					// show / hide camera button
-					main.classList.toggle("multiple-cameras", true)
-				}
-
-				// now ensure that we update the list when devices are added
-				navigator.mediaDevices.ondevicechange = async (event) => {
-					const videoCameraDevices = await fetchVideoCameras()
-					console.info("New Camera Detected", {videoCameraDevices})
-					setupCameraForm(videoCameraDevices, onCameraSelected)
-					main.classList.toggle( "multiple-cameras", videoCameraDevices.length > 1 )
-					setToast( `New cameras detected!`, 0 )
-				}*/
-				
-				//setFeedback( "Camera connected", 0 )
-				progressCallback(loadIndex++/loadTotal, "Camera connected")
-			}
-			
-			// at this point the video dimensions are accurate
-			// so we add the main style vars
-			syncDisplayToMedia( video )
-			
-			progressCallback(loadIndex++/loadTotal)
-
-		}catch(error){
-
-			// NotAllowedError: Permission denied
-			let errorReason
-			let errorMessage
-
-			switch(error)
-			{
-				case ERROR_NO_CAMERAS:
-					errorMessage = `Could not find any video cameras on this device<br>
-									<strong>${errorReason}</strong>`
-
-					errorReason = String(error).replace("NotAllowedError: ",'')
-					
-					setFeedback(errorMessage, 0, 'camera')
-					break
-
-				default:
-					errorMessage = `Camera could not be accessed<br>
-									<strong>${errorReason}</strong>`
-
-					errorReason = String(error).replace("NotAllowedError: ",'')
-					
-					setFeedback(errorMessage, 0, 'camera')
-			}
-						
-			setToast( errorReason )
-
-			progressCallback(loadIndex++/loadTotal, errorReason )
-			isLoading = false
-
-			ultimateFailure = true
-			trackError && trackError('Camera Rejected or Not allowed')
-			// FATAL ERROR
-			return reject( errorReason )
-		}
-		
 		// TIMING ----------------------------------------------------------------------
 		try{
-			// NB. at this point we have access to the user events
-			// 		so can create things that depend on audio context
 			const initialBPM = stateMachine.get('bpm') ?? 90
 			const initialSwing = stateMachine.get('swing') ?? 0
 			clock = new AudioTimer( audioContext )
 			clock.BPM = initialBPM
 			clock.swing = initialSwing
 
-			// console.info("AudioTimer ["+initialBPM+" BPM] created @", clock.BPM, {audioContext, clock} ) 
 			const saveTimingState = () => {
 				sessionController.setTempo(clock.BPM)
 				stateMachine.set( 'bpm', clock.BPM )
@@ -4246,7 +4071,6 @@ export const createInterface = (
 				setFeedback( `Tempo set to ${Math.ceil(clock.BPM)} BPM, swing ${Math.round(clock.swing * 100)}%`, 0, 'tempo' )
 			}
 
-			// connect the tempo interface
 			networkTiming = setupNetworkTiming(clock, stateMachine, transport => {
 				sessionController.setTempo(transport.bpm)
 				stateMachine.set('bpm', transport.bpm)
@@ -4261,391 +4085,416 @@ export const createInterface = (
 			tempoUI = setupTempoInterface(networkTiming?.tempoClock ?? clock, null, null, timerChanged =>{
 				saveTimingState()
 			}, visible => {
-
 				console.info("toggling tempo ui ", visible, document.activeElement )
-				
-				// hide the UI and update the state
 				if (!visible){
 					saveTimingState()
 					stateMachine.removeHash()
 				}
-				
 				setFeedback( `Tempo set to ${Math.ceil(clock.BPM)} BPM, swing ${Math.round(clock.swing * 100)}%`, 0, 'tempo' )
 			})
-
 		}catch(error){
 			console.error('Error initialising audio clock', error)
 		}
-		
 
-		// VOLUME --------------------------------------------------------------------------------
-		try{
-			const AUDIO_OPTIONS = {
+		// Run independent Part 2 subsystems concurrently:
+		// 1. Display probe & renderer init
+		// 2. Camera hardware spin-up
+		// 3. Audio chain, drumkit, voice engine, instrument list & global chord player
+		// 4. MIDI access discovery
+		progressCallback( 0, "Setting up display, camera & audio..." )
 
-				// frequency analyser pulse smoothing (for cool visual effects!)
-				// how quick it drops < 0.85 looks cool
-				smoothingTimeConstant:0.45,
-			
-				// pass the raw drums through a compressor
-				drumCompressor:true,
-			
-				// default volume for the drum track
-				drumVolume:0.2
-			}
-			
-			// VU Analyser and data
-			analyser = setupAnalyser(audioContext, AUDIO_OPTIONS)
-			audioChain = await setupAudio( audioContext, offlineAudioContext, analyser, AUDIO_OPTIONS )
-			
-			// audio worklet tests!
-			// NB. run only once per app to load  audio
-			//await registerAudioWorklets( audioContext )
-			
-			// // Run this in instrument.worklet
-			// const processor = new AudioWorkletNode(audioContext, "interface-processor")
-			// // receive message
-			// processor.port.onmessage = (event) => {
-			// 	// Handling data from the processor.
-			// 	console.log(event.data)
-			// }
-
-			// // send message
-			// processor.port.postMessage('Hello!')
-			// processor.connect( audioContext.destination )
-			
-
-			// console.error({instrumentDictionary})
-			
-			// // load a specific instrumentPack?
-			// await loadInstrumentDataPack()
-			// //console.log("Initiating audio", {newVolume,savedVolume, audio})
-			
-			// if (instrument)
-			// {
-			// 	setFeedback( "Audio Available...<br>Instrument "+instrument+" Sounds downloaded", 0 )
-			// }else{
-			// 	setFeedback( `Audio Available. Setting volume to ${getVolume() * 100}`, 0 )
-			// }
-			
-			progressCallback(loadIndex++/loadTotal)
-
-			// not neccessary if using Person
-			// instrument = await loadInstrument( randomInstrument() )
-			// const instrumentName = await loadRandomInstrument()
-			// // now you can play any of the objects keys with
-			// // playTrack( audioContext,  instrument[ INSTRUMENT_NAMES[0] ], 0)
-			// //playTrack( audioContext, instrument.A0, 0)
-			// setFeedback( instrumentName.name + " Samples available...<br>Instrument Sounds downloaded")
-			
-			const percussionAmp = getPercussionNode()
-			kit = createDrumkit( audioContext, percussionAmp, {
-				midiPercussion:stateMachine.get('midi') && stateMachine.get('midiPercussion'),
-				stereo:stateMachine.get('stereo') !== false,
-			} )
-			kit.setTonic(
-				stateMachine.get("harmonyMode") === "global-key"
-					? getPitchClassForKey(stateMachine.get("key"))
-					: undefined
+		// 1. DISPLAY -----------------------------------------------------
+		const displayTask = (async () => {
+			displayManager = new DisplayManager( 
+				doc.getElementById('photosynth-canvas'), 
+				stateMachine.get('display') ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D
 			)
-			const snareReverbInput = document.getElementById("snare-reverb-range")
-			const snareReverbOutput = document.getElementById("snare-reverb-value")
-			if (snareReverbInput)
-			{
-				const setSnareReverbAmount = value => {
-					const amount = kit.setSnareReverb(value)
-					snareReverbInput.value = amount
-					if (snareReverbOutput) snareReverbOutput.value = `${Math.round(amount * 100)}%`
-					return amount
-				}
-				setSnareReverbAmount(stateMachine.get("snareReverb") ?? snareReverbInput.value)
-				snareReverbInput.oninput = event => {
-					const amount = setSnareReverbAmount(event.currentTarget.value)
-					stateMachine.set("snareReverb", amount)
-				}
-				snareReverbInput.onchange = () => {
-					setFeedback(`Snare reverb ${snareReverbOutput?.value ?? ""}`, 0, "reverb")
-				}
-			}
-			patterns = getKitSequence()
-			drumArranger = createDrumArranger({
-				seed: "backing-track",
-				bpm: stateMachine.get('bpm') ?? 0,
-				rapidPercussion: stateMachine.get('rapidPercussion') === true,
-				performanceControl: stateMachine.get('performanceDrums') !== false
-			})
-			
-
-			// console.log("Streamin", {video, photo, camera} )
-			progressCallback(loadIndex++/loadTotal, "Audio available...<br>Instrument Sounds ready" )
-
-		}catch(error){
-
-			ultimateFailure = true
-			setFeedback("Something went wrong connecting to the Audio<br>"+error, 0, 'audio')
-			return 
-		}
-
-		// setup the volume and turn up the amp
-		const storedAudio = store.getItem('audio') ?? {}
-		const volume = parseFloat(storedAudio.volume) || 1
-		const storedTrim = parseFloat(storedAudio.trim)
-		const storedSampleVolume = parseFloat(storedAudio.sampleVolume)
-		const configuredSampleVolume = Number(stateMachine.get('sampleVolume'))
-		const sampleVolume = Number.isFinite(storedSampleVolume)
-			? storedSampleVolume
-			: Number.isFinite(configuredSampleVolume)
-				? configuredSampleVolume
-				: 0.2
-		sampleOutput = audioContext.createGain()
-		sampleOutput.gain.value = Math.min(1, Math.max(0, sampleVolume))
-		sampleOutput.connect(getMasterMixdown())
-		backingMelody = setupBackingMelody({context:audioContext,destination:getMasterMixdown(),stateMachine,personManager})
-		initialiseMusicFactory = () => {
-			musicFactory = setupMusicFactory({context:audioContext, destination:getMasterMixdown(), stateMachine,
-				onMode:enabled => {
-					stopAllPersonAudio()
-					kit?.cancel()
-					drumStepScheduler.reset()
-					if (enabled) {
-						instrumentTiming = {bpm:clock.BPM, swing:clock.swing, restoreSound:capturePercussionSound()}
-					} else if (instrumentTiming) {
-						setBPM(instrumentTiming.bpm)
-						if (!networkTiming?.room.active) clock.swing = instrumentTiming.swing
-						else if (networkTiming.room.canEdit) networkTiming.room.setTransport({swing:instrumentTiming.swing})
-						stateMachine.set('swing', clock.swing)
-						instrumentTiming.restoreSound()
-						syncTempoControls()
-						instrumentTiming = null
-					}
-				},
-				onProfile:profile => {
-					kit?.cancel()
-					drumStepScheduler.reset()
-					applyPercussionSoundPreset(profile.sound)
-					setBPM(profile.bpm)
-					if (!networkTiming?.room.active) clock.swing = 0
-					syncTempoControls()
-				}
-			})
-		}
-		const personTrim = personManager.setTrim(Number.isFinite(storedTrim) ? storedTrim : (4 * 2 / 3))
-		setVolume( volume )
-
-		const {	
-			setVisualVolumeLevel, 
-			toggleMute 
-		} = setupVolumeInterface( volume, stateMachine.get( 'muted') ?? false, {
-			currentPercussionVolume:getPercussionNode().gain.value,
-			currentTrimVolume:personTrim / MAX_PERSON_TRIM,
-			currentSampleVolume:sampleOutput.gain.value,
-			trimVolumeScale:MAX_PERSON_TRIM,
-			onVolumeChanged: vol => {
-				setMasterVolume( vol )
-			},
-			onPercussionVolumeChanged: vol => {
-				getPercussionNode().gain.value = Number(vol)
-				stateMachine.set('percussionVolume', Number(vol))
-				setFeedback(`Percussion ${Math.ceil(vol * 100)}%`, 0, 'beats')
-			},
-			onTrimVolumeChanged: vol => {
-				const trim = personManager.setTrim(Number(vol) * MAX_PERSON_TRIM)
-				stateMachine.set('trimVolume', trim / MAX_PERSON_TRIM)
-				store.setItem('audio', { ...(store.getItem('audio') ?? {}), trim })
-				setFeedback(`Trim ${Math.ceil(trim * 100)}%`, 0, 'volume')
-			},
-			onSampleVolumeChanged: vol => {
-				const sampleVolume = Math.min(1, Math.max(0, Number(vol)))
-				sampleOutput.gain.value = sampleVolume
-				stateMachine.set('sampleVolume', sampleVolume)
-				store.setItem('audio', { ...(store.getItem('audio') ?? {}), sampleVolume })
-				setFeedback(`Samples ${Math.ceil(sampleVolume * 100)}%`, 0, 'volume')
-			},
-			onMuteChanged: status => {
-				stateMachine.set( 'muted', status )
-				if (status)
-				{
-					stopAllPersonAudio()
-				}
-				setFeedback( status ? 'Volume Muted' : 'Unmuted', 0,  status ? 'muted' : 'unmuted' )
-			}
-		} ) 
-
-		progressCallback(loadIndex/loadTotal, "Volume set to "+Math.ceil(volume*100)+"%")
-
-		// const {startRecording, stopRecording} = record(stream)
-		
-
-		// MUSICAL INSTRUMENTS --------------------------------------------------------------------------------
-		// create our musical instrument factory
-		try{
-			instrumentFactory = new InstrumentFactory(audioContext, {voiceEngine:stateMachine.get('voiceEngine'), voiceEngineSettings:stateMachine.get('voiceEngineSettings'), destination:audioChain})
-			try { await instrumentFactory.voiceEngineHost.ensure() } catch(error) {
-				const savedEngine = instrumentFactory.voiceEngineHost.engine
-				const host = instrumentFactory.voiceEngineHost
-				console.warn('Saved voice engine could not start; restoring Native.', error)
-				await host.select('native')
-				if (error.code === VOICE_ENGINE_AUDIO_LOCKED)
-				{
-					// Play on Native for now and keep the choice: a gesture unlocks audio.
-					const restoreSavedEngine = () => {
-						document.removeEventListener('pointerdown', restoreSavedEngine, true)
-						document.removeEventListener('keydown', restoreSavedEngine, true)
-						host.select(savedEngine).then(() => {
-							if (selects.voiceEngine) selects.voiceEngine.value = host.engine
-							enginePanel?.refresh()
-						}).catch(restoreError => console.warn('Saved voice engine could not start.', restoreError))
-					}
-					document.addEventListener('pointerdown', restoreSavedEngine, true)
-					document.addEventListener('keydown', restoreSavedEngine, true)
-				}else{
-					stateMachine.set('voiceEngine', 'native')
-					setFeedback(`The saved voice engine could not start: ${error.message}. Native restored.`, 0)
-				}
-			}
-			if (selects.voiceEngine) {
-				selects.voiceEngine.value = instrumentFactory.voiceEngineHost.engine
-				selects.voiceEngine.disabled = false
-			}
-			enginePanel?.refresh()
-			instrumentManager = new InstrumentManager(audioContext, instrumentFactory)
-			// and load in the instrument list
-			await instrumentFactory.loadList(instrumentListURIorObject)
-			// store the loaded instrument list
-			instrumentList = instrumentFactory.list
-			console.info("PhotoSYNTH Instruments Available", {instrumentManager, instrumentList, instrumentFactory, instrumentListURIorObject} )  
-			
-			progressCallback(loadIndex++/loadTotal, "Loaded Instrument List")
-			
-		}catch(error){
-
-			progressCallback(loadIndex++/loadTotal, "Instrument List Not Found!")
-			console.error("PhotoSYNTH Instruments Unavailable", error, {instrumentManager, instrumentFactory, instrumentListURIorObject})	
-		}
-
-		// AUDIO ------------------------------------------------	
-
-
-		// Create a new sample player to handle sample sound playback external
-		// to each Person. This is used for example to play orchestrated background MIDI
-		// TODO: FIXME:
-		const instrumentOptions = {	type:INSTRUMENT_TYPE_CHORD }
-		const instrumentInstance = await createInstrumentFromData( audioContext, instrumentOptions )
-		await instrumentInstance.loaded
-
-		globalChordPlayer = instrumentInstance // new ChordInstrumentInstrument(audioContext, audioChain, {})
-		//globalChordPlayer.setInstrument( OscillatorInstrument,{}, 3 )
-		 globalChordPlayer.setInstrument( SampleInstrument,{}, 3 )
-		// samplePlayer = new SampleInstrument(audioContext, audioChain, {})
-
-		
-		// play a little song now to test the instrument!
-		const SONG_GADGET = "c d D f g D F d f"
-		const song = SONG_GADGET.split(" ")
-		// connect directly to the speaker
-		globalChordPlayer.output.connect(getMasterMixdown())
-
-		const testChords = () => {
-			globalChordPlayer.noteOn( (Math.random() * 128) >> 0, 1 )
-		}
-		
-		// setInterval( testChords, 2500 )
-		
-		// load in our oscillator presets so that they will be available in 
-		// all oscilllator based instruments 
-		// TODO: move this to the 
-		// await OscillatorInstrument.loadPresets( WAVE_ARCHIVE_GENERAL_MIDI )
-
-		console.error("globalChordPlayer", globalChordPlayer)
-		// console.error("OscillatorInstrument", OscillatorInstrument.presets )
-
-		
-
-
-		// MIDI --------------------------------------------------------------
-		
-		// Load any previous performances...
-		if (stateMachine.get("loadMIDIPerformance"))
-		{
-			progressCallback(loadIndex/loadTotal,"Loading MIDI Performance")
+			const requestedDisplay = displayManager.type
 			try{
-				midiPerformance = await loadMIDIFile( "./assets/audio/midi_nyan-cat.mid" )
-				// console.error("MIDIFILE", midiPerformance)
-				onMIDIPerformanceAvailable( midiPerformance )
+				const portrait = await lookingGlassStartup.ready
+				const {suggested, available} = await getDisplaysInformation(displayManager.type, undefined, {
+					holographicDisplayQuantity: portrait.rendererReady ? portrait.count : 0
+				})
+				
+				advanceProgress("Display Initialising")
+				
+				const t = createDisplayOptions(available, suggested, stateMachine.get('compositeDisplays'), stateMachine.get('compositeLayout') ?? 'layers')
+				
+				if (suggested === DISPLAY_TYPES.DISPLAY_LOOKING_GLASS_3D)
+				{
+					console.info("Found display: Holographic displays", t, {available} )
+				}else{
+					console.info("Found display: Adding",suggested, t, {available} )
+				}
+				
+				display = await switchDisplay( suggested, predictionLoop, false )
+				if (requestedDisplay && !available.includes(normalizeDisplayType(requestedDisplay))) {
+					notifyDisplayFallback(requestedDisplay, display.type)
+				}
+				if (!syncDisplayToMedia(inputElement))
+				{
+					overlayDisplay?.setSize(display.width, display.height)
+				}
+				stateMachine.set("display", display.type )
+				console.info("Display set to ", suggested, {display} )
 			}catch(error){
-				// console.error("MIDIFILE", error)
-				setFeedback(error, 0, 'midi')
+				console.error("FAIL: PhotoSYNTH Screens available", error, { settings} ) 
+				try
+				{
+					display = await switchDisplay(DISPLAY_TYPES.DISPLAY_CANVAS_2D, predictionLoop, false)
+					stateMachine.set("display", display.type ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D)
+					notifyDisplayFallback(requestedDisplay, display.type)
+				}
+				catch(fallbackError)
+				{
+					console.error("FAIL: PhotoSYNTH fallback display unavailable", fallbackError)
+					throw fallbackError
+				}
 			}
-		}
+			advanceProgress("Loaded display: " + (DISPLAY_LABELS[display?.type ?? displayManager.type] ?? 'Display'))
+		})()
 
+		// 2. CAMERA ------------------------------------------------------
+		const cameraTask = (async () => {
+			try{
+				setFeedback("Setting things up...<br>This can take a while!")
+				if (video)
+				{
+					setFeedback( "Attempting to locate a camera...<br>Please click accept if you are prompted", 0, 'camera')
+					const cameraResult = await setupCamera( video, status =>{
+						progressCallback(loadIndex / loadTotal, status )
+					})
 
-		
-		// MIDI is optional so a refusal or failure here must never stop the app
+					if (cameraResult.success === false){
+						setFeedback( "", 0)
+						const cameraErrorCode = getCameraErrorCode(cameraResult.error)
+						showErrorCode(cameraErrorCode, {
+							fatal: cameraErrorCode !== 'camera-not-found',
+							details:String(cameraResult.error?.message ?? cameraResult.error ?? '')
+						})
+						return { failed: true, error: cameraResult.error }
+					}
+
+					setFeedback( cameraResult.message, 0, 'camera' )
+					advanceProgress("Camera connected")
+				}
+				return { failed: false }
+			}catch(error){
+				let errorReason
+				let errorMessage
+
+				switch(error)
+				{
+					case ERROR_NO_CAMERAS:
+						errorReason = String(error).replace("NotAllowedError: ",'')
+						errorMessage = `Could not find any video cameras on this device<br>
+										<strong>${errorReason}</strong>`
+						setFeedback(errorMessage, 0, 'camera')
+						break
+
+					default:
+						errorReason = String(error).replace("NotAllowedError: ",'')
+						errorMessage = `Camera could not be accessed<br>
+										<strong>${errorReason}</strong>`
+						setFeedback(errorMessage, 0, 'camera')
+				}
+							
+				setToast( errorReason )
+				advanceProgress(errorReason)
+				isLoading = false
+				ultimateFailure = true
+				trackError && trackError('Camera Rejected or Not allowed')
+				return { failed: true, error: errorReason }
+			}
+		})()
+
+		// 3. AUDIO + INSTRUMENTS + CHORD PLAYER --------------------------
+		const audioTask = (async () => {
+			try{
+				const AUDIO_OPTIONS = {
+					smoothingTimeConstant:0.45,
+					drumCompressor:true,
+					drumVolume:0.2
+				}
+				
+				analyser = setupAnalyser(audioContext, AUDIO_OPTIONS)
+				audioChain = await setupAudio( audioContext, offlineAudioContext, analyser, AUDIO_OPTIONS )
+				
+				const percussionAmp = getPercussionNode()
+				kit = createDrumkit( audioContext, percussionAmp, {
+					midiPercussion:stateMachine.get('midi') && stateMachine.get('midiPercussion'),
+					stereo:stateMachine.get('stereo') !== false,
+				} )
+				kit.setTonic(
+					stateMachine.get("harmonyMode") === "global-key"
+						? getPitchClassForKey(stateMachine.get("key"))
+						: undefined
+				)
+				const snareReverbInput = document.getElementById("snare-reverb-range")
+				const snareReverbOutput = document.getElementById("snare-reverb-value")
+				if (snareReverbInput)
+				{
+					const setSnareReverbAmount = value => {
+						const amount = kit.setSnareReverb(value)
+						snareReverbInput.value = amount
+						if (snareReverbOutput) snareReverbOutput.value = `${Math.round(amount * 100)}%`
+						return amount
+					}
+					setSnareReverbAmount(stateMachine.get("snareReverb") ?? snareReverbInput.value)
+					snareReverbInput.oninput = event => {
+						const amount = setSnareReverbAmount(event.currentTarget.value)
+						stateMachine.set("snareReverb", amount)
+					}
+					snareReverbInput.onchange = () => {
+						setFeedback(`Snare reverb ${snareReverbOutput?.value ?? ""}`, 0, "reverb")
+					}
+				}
+				patterns = getKitSequence()
+				drumArranger = createDrumArranger({
+					seed: "backing-track",
+					bpm: stateMachine.get('bpm') ?? 0,
+					rapidPercussion: stateMachine.get('rapidPercussion') === true,
+					performanceControl: stateMachine.get('performanceDrums') !== false
+				})
+				
+				advanceProgress("Audio available...<br>Instrument Sounds ready")
+			}catch(error){
+				ultimateFailure = true
+				setFeedback("Something went wrong connecting to the Audio<br>"+error, 0, 'audio')
+				return { failed: true }
+			}
+
+			// setup the volume and turn up the amp
+			const storedAudio = store.getItem('audio') ?? {}
+			const volume = parseFloat(storedAudio.volume) || 1
+			const storedTrim = parseFloat(storedAudio.trim)
+			const storedSampleVolume = parseFloat(storedAudio.sampleVolume)
+			const configuredSampleVolume = Number(stateMachine.get('sampleVolume'))
+			const sampleVolume = Number.isFinite(storedSampleVolume)
+				? storedSampleVolume
+				: Number.isFinite(configuredSampleVolume)
+					? configuredSampleVolume
+					: 0.2
+			sampleOutput = audioContext.createGain()
+			sampleOutput.gain.value = Math.min(1, Math.max(0, sampleVolume))
+			sampleOutput.connect(getMasterMixdown())
+			backingMelody = setupBackingMelody({context:audioContext,destination:getMasterMixdown(),stateMachine,personManager})
+			initialiseMusicFactory = () => {
+				musicFactory = setupMusicFactory({context:audioContext, destination:getMasterMixdown(), stateMachine,
+					onMode:enabled => {
+						stopAllPersonAudio()
+						kit?.cancel()
+						drumStepScheduler.reset()
+						if (enabled) {
+							instrumentTiming = {bpm:clock.BPM, swing:clock.swing, restoreSound:capturePercussionSound()}
+						} else if (instrumentTiming) {
+							setBPM(instrumentTiming.bpm)
+							if (!networkTiming?.room.active) clock.swing = instrumentTiming.swing
+							else if (networkTiming.room.canEdit) networkTiming.room.setTransport({swing:instrumentTiming.swing})
+							stateMachine.set('swing', clock.swing)
+							instrumentTiming.restoreSound()
+							syncTempoControls()
+							instrumentTiming = null
+						}
+					},
+					onProfile:profile => {
+						kit?.cancel()
+						drumStepScheduler.reset()
+						applyPercussionSoundPreset(profile.sound)
+						setBPM(profile.bpm)
+						if (!networkTiming?.room.active) clock.swing = 0
+						syncTempoControls()
+					}
+				})
+			}
+			const personTrim = personManager.setTrim(Number.isFinite(storedTrim) ? storedTrim : (4 * 2 / 3))
+			setVolume( volume )
+
+			const {	
+				setVisualVolumeLevel, 
+				toggleMute 
+			} = setupVolumeInterface( volume, stateMachine.get( 'muted') ?? false, {
+				currentPercussionVolume:getPercussionNode().gain.value,
+				currentTrimVolume:personTrim / MAX_PERSON_TRIM,
+				currentSampleVolume:sampleOutput.gain.value,
+				trimVolumeScale:MAX_PERSON_TRIM,
+				onVolumeChanged: vol => {
+					setMasterVolume( vol )
+				},
+				onPercussionVolumeChanged: vol => {
+					getPercussionNode().gain.value = Number(vol)
+					stateMachine.set('percussionVolume', Number(vol))
+					setFeedback(`Percussion ${Math.ceil(vol * 100)}%`, 0, 'beats')
+				},
+				onTrimVolumeChanged: vol => {
+					const trim = personManager.setTrim(Number(vol) * MAX_PERSON_TRIM)
+					stateMachine.set('trimVolume', trim / MAX_PERSON_TRIM)
+					store.setItem('audio', { ...(store.getItem('audio') ?? {}), trim })
+					setFeedback(`Trim ${Math.ceil(trim * 100)}%`, 0, 'volume')
+				},
+				onSampleVolumeChanged: vol => {
+					const sampleVolume = Math.min(1, Math.max(0, Number(vol)))
+					sampleOutput.gain.value = sampleVolume
+					stateMachine.set('sampleVolume', sampleVolume)
+					store.setItem('audio', { ...(store.getItem('audio') ?? {}), sampleVolume })
+					setFeedback(`Samples ${Math.ceil(sampleVolume * 100)}%`, 0, 'volume')
+				},
+				onMuteChanged: status => {
+					stateMachine.set( 'muted', status )
+					if (status)
+					{
+						stopAllPersonAudio()
+					}
+					setFeedback( status ? 'Volume Muted' : 'Unmuted', 0,  status ? 'muted' : 'unmuted' )
+				}
+			} )
+
+			// MUSICAL INSTRUMENTS & GLOBAL CHORD PLAYER (concurrent) ---------
+			instrumentFactory = new InstrumentFactory(audioContext, {voiceEngine:stateMachine.get('voiceEngine'), voiceEngineSettings:stateMachine.get('voiceEngineSettings'), destination:audioChain})
+			instrumentManager = new InstrumentManager(audioContext, instrumentFactory)
+
+			const voiceEngineTask = (async () => {
+				try { await instrumentFactory.voiceEngineHost.ensure() } catch(error) {
+					const savedEngine = instrumentFactory.voiceEngineHost.engine
+					const host = instrumentFactory.voiceEngineHost
+					console.warn('Saved voice engine could not start; restoring Native.', error)
+					await host.select('native')
+					if (error.code === VOICE_ENGINE_AUDIO_LOCKED)
+					{
+						const restoreSavedEngine = () => {
+							document.removeEventListener('pointerdown', restoreSavedEngine, true)
+							document.removeEventListener('keydown', restoreSavedEngine, true)
+							host.select(savedEngine).then(() => {
+								if (selects.voiceEngine) selects.voiceEngine.value = host.engine
+								enginePanel?.refresh()
+							}).catch(restoreError => console.warn('Saved voice engine could not start.', restoreError))
+						}
+						document.addEventListener('pointerdown', restoreSavedEngine, true)
+						document.addEventListener('keydown', restoreSavedEngine, true)
+					}else{
+						stateMachine.set('voiceEngine', 'native')
+						setFeedback(`The saved voice engine could not start: ${error.message}. Native restored.`, 0)
+					}
+				}
+				if (selects.voiceEngine) {
+					selects.voiceEngine.value = instrumentFactory.voiceEngineHost.engine
+					selects.voiceEngine.disabled = false
+				}
+				enginePanel?.refresh()
+			})()
+
+			const instrumentListTask = (async () => {
+				try{
+					const resolvedList = preloadedInstrumentListPromise
+						? await preloadedInstrumentListPromise
+						: instrumentListURIorObject
+					await instrumentFactory.loadList(resolvedList)
+					instrumentList = instrumentFactory.list
+					console.info("PhotoSYNTH Instruments Available", {instrumentManager, instrumentList, instrumentFactory, instrumentListURIorObject} )
+					advanceProgress("Loaded Instrument List")
+				}catch(error){
+					advanceProgress("Instrument List Not Found!")
+					console.error("PhotoSYNTH Instruments Unavailable", error, {instrumentManager, instrumentFactory, instrumentListURIorObject})
+				}
+			})()
+
+			const chordPlayerTask = (async () => {
+				const instrumentOptions = { type:INSTRUMENT_TYPE_CHORD }
+				const instrumentInstance = await createInstrumentFromData( audioContext, instrumentOptions )
+				await instrumentInstance.loaded
+				globalChordPlayer = instrumentInstance
+				globalChordPlayer.setInstrument( SampleInstrument, {}, 3 )
+				globalChordPlayer.output.connect(getMasterMixdown())
+			})()
+
+			await Promise.all([voiceEngineTask, instrumentListTask, chordPlayerTask])
+			return { failed: false }
+		})()
+
+		// 4. MIDI ACCESS DISCOVERY (in parallel with display/camera/audio)
 		let isMIDIRefused = false
 		const activeMIDIConnectionClasses = MIDIConnectionClasses?.length ? MIDIConnectionClasses : [WebMIDIClass]
 		const hasNativeElectronMIDI = Boolean(globalThis.electron?.midi?.available)
 
-		// FIXME: Hangs here on certain devices....
-		if ((hasNativeElectronMIDI || capabilities.webMIDIAvailable) && stateMachine.get("midi"))
-		{
-			progressCallback(loadIndex/loadTotal, "Attempting to find MIDI instruments")
-
-			if (hasNativeElectronMIDI)
+		const midiDiscoverTask = (async () => {
+			if (stateMachine.get("loadMIDIPerformance"))
 			{
-				isMIDIAvailable = true
-			}else{
-				// this has a timeout!
 				try{
-					isMIDIAvailable = await establishMIDI()
-					if (!isMIDIAvailable)
-					{
-						setFeedback("MIDI connection timed out<br>Please check your MIDI device and try reconnecting", 0, 'midi')
-					}
+					midiPerformance = await loadMIDIFile( "./assets/audio/midi_nyan-cat.mid" )
+					onMIDIPerformanceAvailable( midiPerformance )
 				}catch(error){
-					isMIDIAvailable = false
-					isMIDIRefused = true
-					console.warn("MIDI could not be enabled, continuing without MIDI", error)
-					const message = error?.name === "NotAllowedError" || error?.name === "SecurityError" ?
-						"MIDI access was refused<br>PhotoSYNTH will continue without MIDI" :
-						"MIDI could not be started<br>PhotoSYNTH will continue without MIDI"
-					main.classList.add('no-midi', 'midi-unavailable')
-					setToast(message, 0)
-					setFeedback(message, 0, 'midi')
+					setFeedback(error, 0, 'midi')
 				}
 			}
 
-			progressCallback(loadIndex/loadTotal, "Attempting to find MIDI instruments")
-
-			if (!isMIDIRefused && stateMachine.get("midiInput"))
+			if ((hasNativeElectronMIDI || capabilities.webMIDIAvailable) && stateMachine.get("midi"))
 			{
-				const midiInputOptions = {
-					stateMachine,
-					personManager,
-					globalChordPlayer,
-					clock,
-					startBackgroundPercussion,
-					stopBackgroundPercussion,
-					toggleBackgroundPercussion,
-					scheduleMIDIInput,
-					statusAPI: inputStatusOverlay
+				if (hasNativeElectronMIDI)
+				{
+					isMIDIAvailable = true
+				}else{
+					try{
+						isMIDIAvailable = await establishMIDI()
+						if (!isMIDIAvailable)
+						{
+							setFeedback("MIDI connection timed out<br>Please check your MIDI device and try reconnecting", 0, 'midi')
+						}
+					}catch(error){
+						isMIDIAvailable = false
+						isMIDIRefused = true
+						console.warn("MIDI could not be enabled, continuing without MIDI", error)
+						const message = error?.name === "NotAllowedError" || error?.name === "SecurityError" ?
+							"MIDI access was refused<br>PhotoSYNTH will continue without MIDI" :
+							"MIDI could not be started<br>PhotoSYNTH will continue without MIDI"
+						main.classList.add('no-midi', 'midi-unavailable')
+						setToast(message, 0)
+						setFeedback(message, 0, 'midi')
+					}
 				}
-				observeMIDIInputs(midiInputOptions)
-
-				// Observe devices plugged in while playing and forget unplugged ones.
-				// The manager keeps its observers when MIDI is switched off and on,
-				// whereas WebMidi.disable() removes every WebMidi listener.
-				midiManager.observe(() => observeMIDIInputs(midiInputOptions))
 			}
+		})()
+
+		const [, cameraOutcome, audioOutcome] = await Promise.all([
+			displayTask,
+			cameraTask,
+			audioTask,
+			midiDiscoverTask,
+		])
+
+		if (cameraOutcome?.failed)
+		{
+			return reject(cameraOutcome.error)
+		}
+		if (audioOutcome?.failed)
+		{
+			return
+		}
+
+		// Both display and video dimensions are now accurate
+		syncDisplayToMedia( video )
+
+		// Wire MIDI inputs & controls now that audio, clock and globalChordPlayer are ready
+		if ((hasNativeElectronMIDI || capabilities.webMIDIAvailable) && stateMachine.get("midi") && !isMIDIRefused && stateMachine.get("midiInput"))
+		{
+			const midiInputOptions = {
+				stateMachine,
+				personManager,
+				globalChordPlayer,
+				clock,
+				startBackgroundPercussion,
+				stopBackgroundPercussion,
+				toggleBackgroundPercussion,
+				scheduleMIDIInput,
+				statusAPI: inputStatusOverlay
+			}
+			observeMIDIInputs(midiInputOptions)
+			midiManager.observe(() => observeMIDIInputs(midiInputOptions))
 		}
 
 		// This first tests for functions to exist
 		if (!isMIDIRefused && stateMachine.get("midi") && midiManager.available)
 		{
-			// The MIDI relay option will send any MIDI messages received back out
-			
-
-			// then we attempt to connect to it
 			try{
-				// rather than enabling midi directly we show a button to enable it
 				let hasMIDI = await setMIDIControls( midiManager, activeMIDIConnectionClasses, personManager.people, { autoConnect:isMIDIAvailable }, setFeedback, inputStatusOverlay )
 				if (!hasMIDI && hasNativeElectronMIDI && capabilities.webMIDIAvailable)
 				{
@@ -4657,33 +4506,28 @@ export const createInterface = (
 				if (hasMIDI)
 				{
 					main.classList.add('midi')
-					// setFeedback("MIDI available<br>And device(s) found", 0)
 				}else{
 					main.classList.add('midi','no-instrument')
 					setToast("MIDI available<br>Connect a MIDI instrument <strong>and click the button</strong>", 0)
 				}
 				
 			}catch(error){
-
-				// no midi - don't show midi button
 				console.log("no MIDI!", error)
 				main.classList.add('no-midi')
 				main.classList.add('midi-unavailable')
 				setToast("MIDI unavailable, or no instrument connected<br>"+error, 0)
 			}
-			progressCallback(loadIndex++/loadTotal, "MIDI Located")
+			advanceProgress("MIDI Located")
 
 		}else if (isMIDIRefused || !stateMachine.get("midi")){
 
-			// either the user has already been told that MIDI was refused
-			// or MIDI was switched off so there is nothing to report
-			progressCallback(loadIndex++/loadTotal)
+			advanceProgress()
 			isMIDIAvailable = false
 			main.classList.add('midi-unavailable')
 
 		}else{
 
-			progressCallback(loadIndex++/loadTotal)
+			advanceProgress()
 			isMIDIAvailable = false
 			main.classList.add('midi-unavailable')
 			setToast("MIDI is not available in this browser,<br>It'll work better in Brave, Edge or Chrome", 0)
@@ -4757,7 +4601,7 @@ export const createInterface = (
 			// await fetchPrediction( automaticRepeat,usePredictions )
 			clock.setCallback( useTiming )
 			await clock.startTimer()
-			await networkTiming?.autoJoin()
+			void networkTiming?.autoJoin?.()?.catch?.(error => console.warn('Network timing auto-join failed', error))
 
 			if (stateMachine.get("debug"))
 			{
@@ -5361,46 +5205,87 @@ export const createInterface = (
 		} )
 	}
 
+	let preloadedInstrumentListPromise = null
+
+	const preloadInstrumentList = listURIorJSON => {
+		if (typeof listURIorJSON === "string")
+		{
+			if (listURIorJSON.charAt(0) === "[")
+			{
+				return Promise.resolve(JSON.parse(listURIorJSON))
+			}
+			return fetchJSON(listURIorJSON)
+		}
+		if (Array.isArray(listURIorJSON))
+		{
+			return Promise.resolve(listURIorJSON)
+		}
+		return Promise.resolve(listURIorJSON)
+	}
+
 	/**
-	 * load : load the files required for this app
+	 * load : load the files required for this app (Part 1: pre-click preload)
 	 * @param {Object} settings Configuration object
 	 * @param {Function} progressCallback optional method to call on load progress
-	 * @returns {Promise<Boolean>} TensorFlow model load promise
+	 * @returns {Promise<Function>} ML predictor function
 	 */
 	const loadApplication = async (settings, progressCallback) => {
 
-		let loadTotal = 5
-		let loadIndex = 0
-		
-		progressCallback(loadIndex++/loadTotal, "Loading Brains")
-
-		// pick the body parts and return the method used to create them
 		const modelTypes = []
 		// Hand tracking is not yet wired into the prediction loop; avoid importing
 		// its MediaPipe bundle/WASM runtime during startup until it is active.
 		if (stateMachine.get("trackFace"))
 		{
 			modelTypes.push("face")
-			loadTotal++
 		}
-		
-		// load all models time
-		const predictors = await loadMLModels( modelTypes, ( progress, modelType ) => {
-			progressCallback(loadIndex++/loadTotal, "Loaded Tracking Model "+modelType )
-		} )
-	
-		progressCallback(loadIndex++/loadTotal, "Loaded Brains" )
-				
-		// set up the instrument selctor etc
+
+		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
+		// instrument list prefetch, display module/WebGPU pre-warm, and UI assembly.
+		let completedSteps = 0
+		const totalSteps = 5 + modelTypes.length
+		const advanceProgress = message => {
+			completedSteps = Math.min(totalSteps, completedSteps + 1)
+			progressCallback(completedSteps / totalSteps, message)
+		}
+
+		progressCallback(0, "Loading Brains")
+
+		// Kick off all pre-click async work concurrently on frame 0 so WASM/model
+		// loading, JSON fetches, and display module pre-warming overlap with DOM setup.
+		const elementToAnalyse = inputElement
+		const faceModelPromise = loadMLModels( modelTypes, ( progress, modelType ) => {
+			advanceProgress("Loaded Tracking Model " + modelType)
+		}).then( async predictors => {
+			const loadFaceModel = predictors.face
+			const faceModel = await loadFaceModel( elementToAnalyse, settings, (modelProgress, modelMessage) => {
+				progressCallback(Math.min(0.95, Math.max(completedSteps / totalSteps, modelProgress)), modelMessage)
+			})
+			advanceProgress("Loaded Brains")
+			return faceModel
+		})
+
+		const instructionsPromise = loadInstructionSet( language ).then(result => {
+			advanceProgress("Instructions Available")
+			return result
+		})
+		const directionsPromise = loadDirectionSet( language ).then(result => {
+			advanceProgress("Directions Available")
+			return result
+		})
+
+		preloadedInstrumentListPromise = preloadInstrumentList(instrumentListURIorObject)
+			.catch(() => instrumentListURIorObject)
+			.then(list => {
+				advanceProgress("Instruments Preloaded")
+				return list
+			})
+
+		const requestedDisplayType = stateMachine.get('display') ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D
+		const displayPreloadPromise = loadDisplayClass(requestedDisplayType).catch(() => null)
+
+		// Synchronous UI & state assembly runs while async fetches/WASM compile in parallel.
 		setupInterface( stateMachine )
-
-		// recording results and controls
 		setupRecordings()
-
-		progressCallback(loadIndex++/loadTotal, "Connecting wires")
-
-		// UI -------------------------------------------------------------
-		// now set up the front end based on this state
 		setupInterfaceUI( settings, progressCallback )
 		setupMIDICC({ stateMachine })
 		setupCommandPalette()
@@ -5409,69 +5294,36 @@ export const createInterface = (
 		sessionUI = setupSessionRecordingUI(sessionController, reportSessionRecordingError, doc, inputStatusOverlay)
 
 		// UI:THEME -------------------------------------------------------
-		
-		// add theme controls... also add to state if changing
 		const theme = stateMachine.get("theme") ?? getThemeFromReferer(referer)
 		setTheme(theme)
-
-		// and set up the accessibility
 		getAccessibilityControls()
-		// a11y.show()
-		
-		// paint next frame immediately
+
 		colourBrand = fetchBrandColour()
 		createQRCodeFromURL(getShareableStateURL()).then( qr => {
 			// console.info("URL for QRCode", {qr, href:getShareableStateURL()})
 		})
-			
+
 		setupThemeControls( document.getElementById('select-theme'), newTheme =>{
-			// update state!
 			stateMachine.set("theme", newTheme )
-			// overwrite brand colour and update front end
 			colourBrand = fetchBrandColour()
 		} )
 
-		// VISUALISERS ------------------------------------------------
-		const notes = Array.from({ length: 129 }, (_, i) => i) 
-		// const NoteVisualiser = (await import("./visual/visualiser/note-visualiser.js")).default
-		// const vizCanvas = document.createElement("canvas")
-		// vizCanvas.width = 800
-		// vizCanvas.height = 600
-		// body.appendChild(vizCanvas)
-		// visualiserManager = new VisualiserManager( vizCanvas, notes, false, 0 )
-		// visualiserManager = new VisualiserManager( canvasSandwichElement, notes, false, 0 )
 		// The overlay canvas is reserved for text, emoji, and note labels with dirty-rect clearing.
 		visualiserManager = null
-		
 
-		// STATE ---------------------------------------------------------------
-
-		// this takes any existing state from the url and updates our front end
-		// so that any previously saved settings show as if the user is continuing
-		// their project from before - same buttons selected etc
+		// Restore any saved settings from URL/storage onto the UI controls
 		stateMachine.refresh()
+		advanceProgress("Assembled!")
 
+		const [faceModel] = await Promise.all([
+			faceModelPromise,
+			instructionsPromise,
+			directionsPromise,
+			preloadedInstrumentListPromise,
+			displayPreloadPromise,
+		])
 
-		// upodate the load progress
-		progressCallback(loadIndex++/loadTotal, "Assembled!")
-		
-		progressCallback(loadIndex++/loadTotal, "Instructions Available")
-		await loadInstructionSet( language )
-		await loadDirectionSet( language )
-	
-		// Load tf model and wait
-		// this gets returned then used an the update method
-		const elementToAnalyse = inputElement
-
-		// FIXME: Also load in hand if available...
-		const loadFaceModel = predictors.face
-		const faceModel = await loadFaceModel( elementToAnalyse, settings, progressCallback )
-		
-		// const loadHandModel = predictors.hands
-		// const handModel = loadFaceModel( elementToAnalyse, settings, progressCallback )
 		return faceModel
-
-		// return Promise.all( [faceModel, handModel] )
 	}
 
 	// We avoid setting feedback until part 2 of loading...
@@ -5889,8 +5741,6 @@ export const createInterface = (
 	 * @returns 
 	 */
 	const showPlayerSelectionScreen = async ( showHelpTextAfter=60000 ) => {
-		await lookingGlassStartup.discovery
-
 		let timeOut 
 		let picadeSerialPairing = null
 		const requestPicadeSerialFromQuantityOfPeople = () => {
@@ -6043,15 +5893,17 @@ export const createInterface = (
 		
 		// now we can update some of the options in the ML model
 		// as the models have loaded already at this point...
-		modelOptions.maxFaces = modelOptions.numFaces = stateMachine.get('players')
-		await setFaceLandmarkerOptions( modelOptions )
+		const selectedPlayers = stateMachine.get('players')
+		const needsModelReconfigure = selectedPlayers !== modelOptions.numFaces
+		modelOptions.maxFaces = modelOptions.numFaces = selectedPlayers
+		if (needsModelReconfigure)
+		{
+			await setFaceLandmarkerOptions( modelOptions )
+		}
 		// console.info("Players", stateMachine.get('players'), modelOptions )
 		
-		// reset the progress meter for loading the second half
-		loadPercent = 0
-
-		// immediatel update the UI
-		loadProgressMediator( 0.5, stateMachine.get('players') + " players selected!", false)
+		// Continue Part 2 progress smoothly from 50% -> 100%
+		loadProgressMediator( 0.5, selectedPlayers + " players selected!", false)
 
 		// we are loading asynchronously due to the requestFrames above
 		// load settings from store here too?

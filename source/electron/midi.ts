@@ -35,6 +35,8 @@ export const setMIDIBackend = (nextBackend: MIDIBackend | null) => {
 	backend = nextBackend
 }
 
+export const isNativeMIDIAvailable = () => backend !== null
+
 export const destroyMIDI = () => {
 	closeActivePorts()
 	setMIDIBackend(null)

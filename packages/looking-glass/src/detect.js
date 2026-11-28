@@ -10,7 +10,7 @@ export function isPortraitDevice(device) {
 }
 
 // status distinguishes an unavailable service from a successful query returning zero.
-export function probeLookingGlassPortraits({ timeoutMs = 1500, signal, includeDevices = false, WebSocket: Socket = globalThis.WebSocket } = {}) {
+export function probeLookingGlassPortraits({ timeoutMs = 350, signal, includeDevices = false, WebSocket: Socket = globalThis.WebSocket } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError('timeoutMs must be positive')
   return new Promise(resolve => {
     let socket, timer, finished = false

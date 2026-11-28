@@ -211,40 +211,30 @@ export const setupAudio = async (onlineAudioContext, offlineAudioContext, analys
 	// check to see if we have an offline context...
 	offlineAudioContext = offlineAudioContext
 
-	// universal volume setter
-	mixer = await createAmplitude(audioContext, 1)
-	gain = await createAmplitude(audioContext, 1)
-	percussion = await createAmplitude(audioContext, options.drumVolume ?? 0.2 )
-	
-	// Creating a compressor but setting a high threshold and 
-	// high ratio so it acts as a limiter. More explanation at 
-	// https://developer.mozilla.org/en-US/docs/Web/API/DynamicsCompressorNode
-	limiter = await createCompressor( audioContext, 
-		-5,
-		0,
-		20,
-		0.001,
-		0.1
-	)
-
-	// Connect percussion through FAT compressor
-	// this should hopefully balance the outputs
-	compressor = await createCompressor( audioContext,
-		-50,
-		40,
-		12,
-		0,
-		0.25
-   	)
-	// createCompressor( audioContext, -85, 40, 20, 0, 0.3, 0)
-
-	// TODO: Use offline 
-	// reverb = await createCustomReverb(offlineAudioContext, options )
-	reverb = await createCustomReverb(audioContext, options )
-		
-	//reverb = await createReverb( audioContext, options.reverb, options.normalize  )//, await randomReverb()
-	lowPassFilter = await createLowPassFilter( audioContext )
-	saturator = await createSaturationFilter( audioContext )
+	// Create independent audio nodes & effects concurrently
+	;[
+		mixer,
+		gain,
+		percussion,
+		limiter,
+		compressor,
+		reverb,
+		lowPassFilter,
+		saturator,
+		delay,
+		dub,
+	] = await Promise.all([
+		createAmplitude(audioContext, 1),
+		createAmplitude(audioContext, 1),
+		createAmplitude(audioContext, options.drumVolume ?? 0.2),
+		createCompressor(audioContext, -5, 0, 20, 0.001, 0.1),
+		createCompressor(audioContext, -50, 40, 12, 0, 0.25),
+		createCustomReverb(audioContext, options),
+		createLowPassFilter(audioContext),
+		createSaturationFilter(audioContext),
+		createDelay(audioContext),
+		createDub(audioContext),
+	])
 		
 	// With added compression set on the drum tracks
 	// RAW drums -> Compressor cos c'mon now!
@@ -256,23 +246,6 @@ export const setupAudio = async (onlineAudioContext, offlineAudioContext, analys
 		percussion.node.connect( limiter.node )
 	}
 	limiter.node.connect( getMasterMixdown() )
-	
-
-	// Web Audio Modules! --------------------------
-	// const { default: samplerWAMPlugin } = await import("./wam2/sampler/index.js")
-	
-	// const [hostGroupId] = await initializeWamHost(audioContext)
-	// const samplerPlugin = await samplerWAMPlugin.createInstance(hostGroupId, audioContext, {})
-	// // link the sampler to the output
-	// samplerPlugin.audioNode.connect( compressor.node )
-	// samplerPlugin.
-
-	// console.log("Created samplerPlugin Instrument", {samplerPlugin} )
-
-
-	// some space dubs!
-	delay = await createDelay(audioContext)
-	dub = await createDub(audioContext)
 	
 	// masher (expensive)
 	// distortion = await createDistortion(audioContext)
