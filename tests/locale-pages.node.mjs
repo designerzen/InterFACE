@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom'
 import { ENGLISH_LOCALES, getPathLocale, localiseEnglish, resolveEnglishLocale } from '../source/locales/english.js'
 import { buildLocalePages, createLocalePage, createLocaleManifest, localiseGuide } from '../actions/locale-pages.mjs'
 import { getRoomURL } from '../source/network/room-url.js'
+import pug from 'pug'
 
 const index = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><script type="module" src="index.123.js"></script><style>.colour {color:red}</style></head><body><label for="colour">Favourite colour</label><input id="colour" placeholder="Choose colours"><button title="Quantise notes">Quantise</button><p>Optimised visualiser in the centre</p><script>const colour='favourite'</script><a href="#settings">Settings</a><a href="/room/shared">Join</a><code>colour</code></body></html>`
 const manifest = { id:'com.designerzen.interface', start_url:'./index.html', description:'Colourful music', icons:[{src:'assets/icon.png'}], screenshots:[{src:'assets/screen.png', label:'Colourful notes'}], shortcuts:[{name:'Favourite', url:'./index.html?players=2'}] }
@@ -85,6 +86,34 @@ test('regional PWA manifests retain app identity, shared assets and locale short
 		assert.equal(output.icons[0].src, '/assets/icon.png')
 		assert.equal(output.screenshots[0].src, '/assets/screen.png')
 		assert.equal(output.shortcuts[0].url, `${locale.path}?players=2`)
+	}
+})
+
+test('compact language disclosure preserves settings and closes with Escape or an outside click', async () => {
+	const menu = pug.render(await readFile('source/partials/language-menu.pug', 'utf8'))
+	for (const locale of ENGLISH_LOCALES) {
+		const dom = new JSDOM(createLocalePage(index.replace('<body>', `<body>${menu}`), locale), {
+			url:`https://interface.place${locale.path}?players=2#settings`, runScripts:'outside-only',
+		})
+		const {document, KeyboardEvent} = dom.window
+		const disclosure = document.querySelector('[data-language-menu]')
+		assert.equal(disclosure.open, false)
+		assert.equal(disclosure.querySelector('summary').textContent, 'Language')
+		assert.ok(disclosure.querySelector('summary svg[aria-hidden=true]'))
+		assert.equal(disclosure.querySelector('[aria-current=page]').lang, locale.code)
+		dom.window.eval([...document.querySelectorAll('script')].at(-1).textContent)
+		for (const link of disclosure.querySelectorAll('[data-locale-link]')) {
+			assert.equal(link.search, '?players=2')
+			assert.equal(link.hash, '#settings')
+		}
+		disclosure.open = true
+		document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))
+		assert.equal(disclosure.open, false)
+		assert.equal(document.activeElement, disclosure.querySelector('summary'))
+		disclosure.open = true
+		document.querySelector('button').click()
+		assert.equal(disclosure.open, false)
+		dom.window.close()
 	}
 })
 

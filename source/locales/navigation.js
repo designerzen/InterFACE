@@ -9,8 +9,21 @@ export function setupLocaleNavigation() {
 		url.search = window.location.search
 		url.hash = window.location.hash
 		link.href = url.href
+		if (link.lang === document.documentElement.lang) link.setAttribute('aria-current', 'page')
+		else link.removeAttribute('aria-current')
 	}
+	const closeMenus = (target, restoreFocus = false) => {
+		for (const menu of document.querySelectorAll('[data-language-menu][open]')) {
+			if (target && menu.contains(target)) continue
+			menu.open = false
+			if (restoreFocus) menu.querySelector('summary')?.focus()
+		}
+	}
+	document.addEventListener('keydown', event => {
+		if (event.key === 'Escape') closeMenus(null, true)
+	})
 	document.addEventListener('click', event => {
+		closeMenus(event.target)
 		const link = event.target.closest?.('a[href]')
 		if (!link) return
 		if (link.hasAttribute('data-locale-link')) updateLink(link)

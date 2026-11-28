@@ -1,6 +1,9 @@
 
 extends interface.pug
 
+block header-tools
+	include partials/language-menu.pug
+
 block manifest
 	//- Imports the manifest to represent the web application. A web app must have a manifest to be a PWA. 
 	link(rel="manifest", href="manifest.webmanifest")
