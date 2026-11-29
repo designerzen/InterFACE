@@ -1,91 +1,111 @@
 # Accessibility in PhotoSYNTH
 
-PhotoSYNTH is a musical instrument with camera, keyboard and MIDI input options.
-Our priority is to make setup, playing and configuration usable with different
-input methods and access needs. WCAG 2.2 Level AA is a development target for the
-web interface, not a claim of conformance. A complete accessibility audit has not
-been established for this version.
+PhotoSYNTH is a musical instrument you play with your face and head through a
+camera. It can also be played from a computer keyboard, MIDI controllers and
+game controllers. It is built for musicians who find traditional instruments
+hard to play, so barriers in the app matter to us.
 
-## Features and environments
+The project does not claim conformance with WCAG or any other standard. No
+formal accessibility audit has been carried out.
 
-- The instrument page provides a "Skip to instrument" link.
-- Keyboard modes offer app shortcuts, notes, chords, percussion and samples.
-  Choose a mode in the controls; function-key shortcuts can conflict with device
-  or assistive-technology commands.
-- The theme selector includes a High Contrast theme.
-- Reduced-motion support exists in styles and visual components. Enable your
-  operating system's reduced-motion preference; this is not a guarantee that all
-  visual effects are safe for photosensitive users.
-- MIDI controllers provide another input option where the browser or desktop
-  environment supports the required hardware APIs.
+## What is available now
 
-PhotoSYNTH includes web and Electron desktop builds. Browser, operating-system,
-device and permission differences can affect camera, audio and MIDI operation.
-There is no verified screen-reader/browser compatibility matrix yet. In
-particular, do not interpret automated component checks as evidence of complete
-support for NVDA, JAWS, VoiceOver, TalkBack, switch access or voice control.
+These apply to the live web app (`interface.place`) and the Electron desktop
+build.
 
-## Known limitations and validation gaps
+- **Skip link.** The first Tab press on the instrument page shows "Skip to
+  instrument", which moves focus to the main app area.
+- **Ways to play other than the camera.** The keyboard has six modes: App
+  shortcuts, Notes, Notes (high), Chords, Percussion and Samples. Switch modes
+  with F1–F6 or Page Up / Page Down. Press Space to open a guide that shows what
+  each key does. MIDI and game controllers can also play.
+- **High Contrast theme.** Choose it from the Theme menu in the control panel.
+- **Reduced motion.** When your operating system's "reduce motion" setting is
+  on, PhotoSYNTH cuts back interface animation, hides the animated wallpaper
+  and switches to photosensitive-safe mode (see below).
+- **Photosensitive-safe mode.** This turns off beat-synced flashes, rainbow
+  colour cycling and LED flashing on supported hardware. To turn it on, either
+  enable reduced motion in your operating system or add `?photoSensitive=true`
+  to the app URL.
+- **Shortcuts pause in dialogs and text fields.** App keyboard shortcuts do not
+  fire while a dialog is open or while you are typing in a text field.
 
-- Camera performance depends on lighting, positioning and tracking. Keyboard and
-  MIDI input offer alternatives, but equivalent access to every gesture-driven
-  feature needs manual verification.
-- Visual feedback and audio are central to the instrument. Equivalent nonvisual
-  and non-audio feedback across the complete playing workflow needs assessment.
-- Keyboard shortcuts may overlap assistive-technology commands. Full keyboard
-  navigation, focus order and focus restoration need testing across the complete
-  setup and performance workflow.
-- Contrast across all themes and states, zoom/reflow, touch target sizes and
-  flashing visualisations have not been comprehensively verified.
-- Automated preference and component tests do not replace testing with disabled
-  musicians and assistive technologies.
+## Known barriers
 
-These are limitations or validation gaps, not a list of confirmed failures in
-every environment. Reports that help establish their impact are welcome.
+We found these problems by reading the code. They have not yet been confirmed
+with disabled users.
 
-## Report an accessibility barrier
+- **The accessibility settings panel is switched off.** The code includes a
+  "Display & accessibility" panel with text size, readable fonts, spacing,
+  colour themes, larger targets, stronger focus outlines and on/off switches for
+  shortcuts and eye gestures. It is hidden in every build because it is still
+  being finished. While it is hidden, any settings saved in it are ignored.
+- **Single-key shortcuts cannot be turned off.** The default keyboard mode maps
+  letter keys to app controls, and the other modes play sounds from letter keys.
+  If you use speech input or a switch device that sends keystrokes, you may
+  trigger controls by accident. The panel's off switch for this is hidden, and
+  even when the panel is shown it only covers the App shortcuts mode.
+- **Holding your eyes closed changes the instrument.** This happens
+  automatically, which can surprise anyone who closes their eyes while playing
+  (for example from blinking difficulties, fatigue or concentration). The
+  switch that disables it is in the hidden panel.
+- **The app takes over most keys.** Outside text fields and dialogs, the app
+  blocks the browser's normal response to every key except Tab. This includes
+  arrow keys when a button has focus, so the page may not scroll from the
+  keyboard.
+- **No screen reader testing.** No screen reader, voice control or switch
+  access setup has been tested. Feedback while playing is mainly visual and
+  audio.
+- **Camera play depends on conditions.** Face tracking needs good light and your
+  face in view of the camera. It is built around head and mouth movement, so it
+  may not suit everyone.
+- **MIDI needs a supported browser.** MIDI relies on the browser's Web MIDI
+  support. The app recommends Chrome or Edge; Safari does not support Web MIDI.
+- **Not checked yet:** colour contrast across themes, zoom and reflow at 200%
+  and above, touch target sizes, and keyboard focus order through the full
+  setup and playing workflow.
+- **Accessibility information is in English only.** This page and the
+  accessibility panel's text have not been translated, although the app has
+  pages in other languages.
 
-Use the [accessibility report form](https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml).
-If the form itself is a barrier, use a
-[blank issue](https://github.com/designerzen/InterFACE/issues/new) or email
-[github@designerzen.com](mailto:github@designerzen.com), the project's listed
-maintainer contact, with "PhotoSYNTH accessibility" in the subject.
+## Report a barrier
 
-Describe what you were trying to do, what prevented it, and what you expected.
-Include the app version or URL, browser/desktop version, operating system and
-input method or assistive technology if known. Screenshots and recordings are
-optional; a text description is enough. Do not include medical information,
-camera recordings of people, credentials or other sensitive details in public
-issues.
+Please use the
+[accessibility report form](https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml).
+You need a GitHub account to use it. If the form does not work for you, use the
+contact options on [designerzen.com](https://designerzen.com), which is the
+creator contact linked from inside the app.
 
-Repository maintainers triage reports. Barriers that prevent setup, navigation
-or playing should take priority over cosmetic issues. No response-time or fix-date
-commitment is currently published. Follow-up questions and progress can be
-recorded on the issue, with a workaround where one is available.
+It helps to know what you were trying to do, what stopped you, and your device,
+browser, and any input method or assistive technology you use. A written
+description is enough. Issues are public, so do not include health details,
+camera recordings of people, or passwords.
 
-## Contributor expectations and maintenance
+PhotoSYNTH is maintained by one person. There is no promised response time, but
+barriers that stop people from setting up or playing are handled before cosmetic
+problems.
 
-Use semantic HTML and labelled native controls. Keep controls keyboard reachable
-with visible focus; preserve focus when opening and closing dialogs. Provide
-text alternatives for meaningful visual information, avoid relying on colour
-alone, and respect reduced-motion preferences.
+## For contributors
 
-For interface changes, manually check keyboard-only setup and playing, dialogs,
-200% zoom and narrow-screen reflow, contrast, and reduced motion. Check affected
-workflows with a screen reader and record the actual browser, operating system
-and assistive-technology versions tested. Do not claim coverage that was not run.
+- Use native HTML controls with visible labels. Keep everything reachable by
+  keyboard with a visible focus outline, and return focus to the control that
+  opened a dialog when the dialog closes.
+- Do not rely on colour alone. Respect `prefers-reduced-motion` and the
+  photosensitive flag for anything that flashes or cycles colour.
+- Describe what you tested in the pull request: browser, operating system and
+  any assistive technology, with versions. Do not claim testing you did not do.
 
-Existing focused checks can be run with PNPM:
+There are two automated checks for the accessibility panel:
 
 ```sh
 pnpm exec node --test tests/accessibility-preferences.node.mjs
 pnpm exec node tests/accessibility-panel.node.mjs
 ```
 
-The component check requires Playwright and an installed browser; it defaults to
-Microsoft Edge and accepts `PLAYWRIGHT_CHANNEL` for another installed channel.
-It exercises a component fixture, not the complete application.
+The first checks how preferences are validated and stored. The second runs the
+panel in a stand-alone test page through Playwright, using Microsoft Edge by
+default (set `PLAYWRIGHT_CHANNEL` to use another installed browser). It confirms
+the panel stays hidden in production styles. Neither check tests the full app.
 
-Repository maintainers own this page. Revisit it when accessibility behaviour
-changes, when reports establish new barriers, and before releases. Record tested
-environments and remove limitations only after verification.
+Update this page whenever accessibility behaviour changes. In particular, update
+it when the accessibility panel is switched on.

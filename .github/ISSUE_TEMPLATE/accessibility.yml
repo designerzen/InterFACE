@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting a barrier. Text descriptions are enough; screenshots and recordings are optional.
         Issues are public. Please omit medical information, credentials and private recordings.
-        If this form is a barrier, email github@designerzen.com with the subject "PhotoSYNTH accessibility".
+        If this form is a barrier, use the contact options at https://designerzen.com instead.
   - type: textarea
     id: barrier
     attributes:
