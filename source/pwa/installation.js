@@ -111,27 +111,36 @@ const showInstallPrompt = async button => {
 	}
 }
 
-const activateWaitingWorker = async registration => {
+// Never leave the user stuck on a spinner if the new worker never takes control
+const CONTROLLER_CHANGE_TIMEOUT = 4000
+
+// Always ends in a reload: with no waiting worker the reload still fetches the
+// latest pages, because navigations are network first.
+export const activateWaitingWorker = async (registration = activeRegistration) => {
+	registration ??= await navigator.serviceWorker?.getRegistration()
 	let waitingWorker = registration?.waiting
 
 	if (!waitingWorker) {
-		await registration?.update()
+		try {
+			await registration?.update()
+		} catch (error) {
+			console.warn('Unable to check for a service worker update', error)
+		}
 		waitingWorker = registration?.waiting
 	}
 
-	if (!waitingWorker) return false
-
-	await new Promise(resolve => {
-		let changed = false
-		const onControllerChange = () => {
-			if (changed) return
-			changed = true
-			navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
-			resolve()
-		}
-		navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
-		waitingWorker.postMessage({ type: 'SKIP_WAITING' })
-	})
+	if (waitingWorker) {
+		await new Promise(resolve => {
+			const done = () => {
+				clearTimeout(timeout)
+				navigator.serviceWorker.removeEventListener('controllerchange', done)
+				resolve()
+			}
+			const timeout = setTimeout(done, CONTROLLER_CHANGE_TIMEOUT)
+			navigator.serviceWorker.addEventListener('controllerchange', done)
+			waitingWorker.postMessage({ type: 'SKIP_WAITING' })
+		})
+	}
 
 	window.location.reload()
 	return true
