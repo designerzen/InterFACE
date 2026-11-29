@@ -1,0 +1,43 @@
+extends index.pug
+
+//- Drake Music #DMLab sessions with disabled and differently-abled players
+//- Bright chiptune voices played in a pentatonic scale so every note fits,
+//- at a calm tempo with no backing track, metronome or flashing so nothing
+//- startles the players
+block options
+	script.
+		globalThis._synth = {
+			qr:false,
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			backingTrack:false,
+			metronome:false,
+			disco:false,
+			photoSensitive:true,
+			automationMode:false,
+			quantise:true,
+			bpm:100,
+			key:9,
+			keyScale:'PENTATONIC_MINOR_SCALE',
+			ensemblePreset:'chiptune',
+			referer:'dmlab',
+			theme:'theme-dmlab'
+		}
+
+block headline
+	| Drake Music
+	| #DMLab
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Made for the
+	a(href="https://www.drakemusic.org/" target="_blank" rel="noopener noreferrer") Drake Music
+	|  #DMLab sessions.
+
+block tagline
+	strong Accessible Music Making with #DMLab
+
+block smallprint
+	a(href="https://designerzen.com/" target="_blank" rel="noopener noreferrer") by <strong>designerzen</strong>

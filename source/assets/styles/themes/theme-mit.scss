@@ -83,6 +83,7 @@
 	.theme-va,
 	.theme-rix,
 	.theme-purplestars,
+	.theme-dmlab,
 	.theme-lib,
 	.theme-rs,
 	.theme-emf,
@@ -115,6 +116,10 @@
 
 .interface.loaded .theme-purplestars #link-about{
 	background-image:url(./assets/logos/purple-stars.svg);
+}
+
+.interface.loaded .theme-dmlab #link-about{
+	background-image:url(./assets/logos/drakemusic.svg);
 }
 
 .interface.loaded .theme-lib #link-about{
