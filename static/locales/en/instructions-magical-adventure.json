@@ -1,0 +1,36 @@
+{
+	"basic": {
+		"default": [
+			"Welcome to the\nMagical Synth Adventure!",
+			"Your face is the synth\nLet's make some chiptune magic",
+			"Open your mouth\nTo play a note",
+			"Tilt your head\nTo move through the notes",
+			"Every note fits\nSo there are no wrong notes!",
+			"Smile big\nFor bright happy sounds",
+			"Pull a funny face\nTo find new sounds",
+			"Watch the colours\nDance with your music",
+			"Play with a friend\nAnd make music together",
+			"Scan the QR code\nTo keep playing at home"
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			"Welcome to the\nMagical Synth Adventure!",
+			"Chiptune sounds and psychedelic visuals\nInspired by Paulee and the Amiga demo scene",
+			"Your face is the instrument\nYour mouth is the play button",
+			"Tilt your head\nTo steer the melody",
+			"Open your mouth wider\nTo play louder",
+			"The notes follow a pentatonic scale\nSo every note fits",
+			"The Amiga's sound chip is called Paula\nShe plays four voices at once",
+			"Up to four players\nCan join the adventure together",
+			"Pose like an emoji\nTo discover new instruments",
+			"Rare faces\nEarn more points",
+			"Demo coders made magic\nFrom tiny computers",
+			"Now make some magic\nWith your face",
+			"Scan the QR code\nTo continue the adventure at home",
+			"Or visit photosynth.app\nGame over? Never!"
+		],
+		"blocks": []
+	}
+}

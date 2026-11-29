@@ -1,0 +1,217 @@
+{
+	"groups": {
+		"demo-smiles": [
+			{ "emoji": "🙂", "points": 6, "congratulation": "Smile loaded from floppy disk!" },
+			{ "emoji": "😊", "points": 9, "congratulation": "A warm Workbench smile!" },
+			{ "emoji": "😀", "points": 11, "congratulation": "Grin rendered at 50 frames a second!" },
+			{ "emoji": "😃", "points": 13, "congratulation": "Big smile, bright copper bars!" },
+			{ "emoji": "😄", "points": 16, "congratulation": "Demo scene smile unlocked!" },
+			{ "emoji": "😆", "points": 20, "congratulation": "Laughing like a chiptune arpeggio!" },
+			{ "emoji": "😁", "points": 24, "congratulation": "Maximum pixel teeth achieved!" }
+		],
+		"surprise": [
+			{ "emoji": "😯", "points": 10, "congratulation": "A little bouncing-ball gasp!" },
+			{ "emoji": "😮", "points": 14, "congratulation": "Open-mouthed arcade wonder!" },
+			{ "emoji": "😲", "points": 20, "congratulation": "Astonishment in full colour!" },
+			{ "emoji": "😱", "points": 24, "congratulation": "Guru Meditation scream!" }
+		],
+		"mind-blown": [
+			{ "emoji": "🤯", "points": 34, "congratulation": "Mind blown by the megademo!" },
+			{ "emoji": "😵‍💫", "points": 28, "congratulation": "Dizzy from the plasma effect!" },
+			{ "emoji": "😵", "points": 22, "congratulation": "Spun round by the rotozoomer!" },
+			{ "emoji": "🤪", "points": 26, "congratulation": "Gloriously glitchy face!" }
+		],
+		"robot-friends": [
+			{ "emoji": "🤖", "points": 24, "congratulation": "Robot synth online!" },
+			{ "emoji": "👽", "points": 28, "congratulation": "Alien demo group says hello!" },
+			{ "emoji": "🤓", "points": 18, "congratulation": "Coder face compiled!" },
+			{ "emoji": "🧐", "points": 20, "congratulation": "Inspecting every pixel!" }
+		],
+		"synth-kisses": [
+			{ "emoji": "😗", "points": 12, "congratulation": "A tiny square-wave kiss!" },
+			{ "emoji": "😘", "points": 22, "congratulation": "A kiss with a sawtooth tail!" },
+			{ "emoji": "😙", "points": 24, "congratulation": "Smiling-eyes synth kiss!" },
+			{ "emoji": "😚", "points": 26, "congratulation": "A perfectly looped kiss!" }
+		],
+		"party": [
+			{ "emoji": "🤩", "points": 30, "congratulation": "Star-struck at the demo party!" },
+			{ "emoji": "🥳", "points": 28, "congratulation": "Party mode activated!" },
+			{ "emoji": "😍", "points": 24, "congratulation": "Heart-eyes for the music!" },
+			{ "emoji": "🥰", "points": 24, "congratulation": "Synth love unlocked!" }
+		],
+		"cool-cats": [
+			{ "emoji": "😺", "points": 18, "congratulation": "Arcade cat grin!" },
+			{ "emoji": "😸", "points": 18, "congratulation": "Happy pixel cat!" },
+			{ "emoji": "😹", "points": 24, "congratulation": "Cat laughing at the high score!" },
+			{ "emoji": "🙀", "points": 24, "congratulation": "Cat saw a boss level!" }
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "Adventure complete! You finished the Magical Synth Adventure. Press play again for another level!"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "workbench-smile",
+				"title": "Big Smile",
+				"icon": "sun",
+				"message": "Give us your biggest smile!",
+				"hint": "Push your cheeks up high, like you just found a secret level 🎮",
+				"encouragement": "Even a teeny smile counts! 🙂",
+				"congratulation": "What a smile!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "demo-smiles"
+				}
+			},
+			{
+				"id": "boing-surprise",
+				"title": "Surprise!",
+				"icon": "star",
+				"message": "Look surprised!",
+				"hint": "Open your mouth into a round O and lift your eyebrows",
+				"encouragement": "A little gasp is perfect! 😯",
+				"congratulation": "Surprise unlocked!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "surprise"
+				}
+			},
+			{
+				"id": "synth-kiss",
+				"title": "Synth Kiss",
+				"icon": "comet",
+				"message": "Blow a kiss!",
+				"hint": "Push your lips forward into a little kiss",
+				"encouragement": "Any kissy face counts! 😗",
+				"congratulation": "Kiss sent!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "synth-kisses"
+				}
+			},
+			{
+				"id": "party-face",
+				"title": "Party Face",
+				"icon": "rocket",
+				"message": "Make a party face!",
+				"hint": "Big starry eyes and a huge grin!",
+				"encouragement": "Any happy, excited face counts! 🥳",
+				"congratulation": "Party time!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "party"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "workbench-smile",
+				"title": "Workbench Smile",
+				"icon": "sun",
+				"message": "The Amiga first switched on in 1985. Boot it up with your brightest smile!",
+				"hint": "Push your cheeks up high, like you just found a secret level 🎮",
+				"encouragement": "Even a teeny smile counts! 🙂",
+				"congratulation": "Smile loaded from floppy disk!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "demo-smiles"
+				}
+			},
+			{
+				"id": "boing-surprise",
+				"title": "Boing Ball",
+				"icon": "planet",
+				"message": "The famous red and white Boing Ball bounced across the very first Amiga demo. Look amazed!",
+				"hint": "Open your mouth into a round O and lift your eyebrows",
+				"encouragement": "A little gasp is perfect! 😯",
+				"congratulation": "Bounced right into your face!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "surprise"
+				}
+			},
+			{
+				"id": "paula-kiss",
+				"title": "Paula's Kiss",
+				"icon": "comet",
+				"message": "Paula is the Amiga's sound chip, playing four voices at once. Blow Paula a kiss!",
+				"hint": "Push your lips forward into a little kiss",
+				"encouragement": "Any kissy face counts! 😗",
+				"congratulation": "Four-channel kiss received!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "synth-kisses"
+				}
+			},
+			{
+				"id": "megademo",
+				"title": "Megademo",
+				"icon": "brain",
+				"message": "Demo coders squeezed impossible effects out of tiny computers. Show us your mind-blown face!",
+				"hint": "Open your mouth and eyes wide, like your head just exploded with ideas",
+				"encouragement": "Any wild, dizzy face counts! 🤪",
+				"congratulation": "Mind blown by the megademo!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "mind-blown"
+				}
+			},
+			{
+				"id": "tracker-robot",
+				"title": "Tracker Robot",
+				"icon": "science",
+				"message": "Tracker music is written as columns of notes scrolling down the screen. Make a robot face!",
+				"hint": "Keep your face very still and serious, like a robot",
+				"encouragement": "A calm, still face is a great start! 🤖",
+				"congratulation": "Pattern programmed!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "robot-friends"
+				}
+			},
+			{
+				"id": "arcade-dreams",
+				"title": "Arcade Dreams",
+				"icon": "star",
+				"message": "Paulee scored the Arcade Dreams documentary. Give us your star-struck arcade face!",
+				"hint": "Big starry eyes and a huge grin!",
+				"encouragement": "Any happy, excited face counts! 🤩",
+				"congratulation": "High score in heart-eyes!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "party"
+				}
+			},
+			{
+				"id": "pixel-cat",
+				"title": "Pixel Cat",
+				"icon": "alien",
+				"message": "Every good arcade adventure needs a sidekick. Make a cat face!",
+				"hint": "Smile wide with your mouth, like a cheeky cat",
+				"encouragement": "Any big grin is purr-fect! 😺",
+				"congratulation": "Pixel cat joined the party!",
+				"retryMessage": "No worries! 👋 Let's try a different face.",
+				"expects": {
+					"type": "expression",
+					"group": "cool-cats"
+				}
+			}
+		],
+		"blocks": []
+	}
+}
