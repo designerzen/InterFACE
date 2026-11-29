@@ -1,0 +1,43 @@
+extends index.pug
+
+//- Magical Synth Adventure edition for Paulee Alex Bow
+//- Retro Amiga and arcade flavoured chiptune voices, played in a
+//- pentatonic scale so every note fits, at a calm tempo with no
+//- backing track or metronome so nothing startles the players.
+//- Paulee loves wild visuals, so disco mode is on and photosensitive-safe
+//- mode is left to the browser: it switches on when the device asks for
+//- reduced motion
+block options
+	script.
+		globalThis._synth = {
+			qr:true,
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			backingTrack:false,
+			metronome:false,
+			disco:true,
+			automationMode:false,
+			quantise:true,
+			bpm:100,
+			key:9,
+			keyScale:'PENTATONIC_MINOR_SCALE',
+			ensemblePreset:'chiptune',
+			referer:'magical-adventure',
+			theme:'theme-neon'
+		}
+
+block headline
+	| Magical Synth Adventure
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Come of custom magical synth adventure with chiptune sounds and psychedelic visuals inspired by the demo scene =D
+	| Watch #[a(href="https://youtu.be/oifPITcgSKg" target="_blank" rel="noopener noreferrer") Magical Synth Adventure on autism, music, gifts, and challenges].
+
+block tagline
+	strong Magical Synth Adventure × PhotoSYNTH
+
+block smallprint
+	a(href="https://designerzen.com/" target="_blank" rel="noopener noreferrer") by <strong>designerzen</strong>
