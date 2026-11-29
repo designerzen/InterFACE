@@ -100,6 +100,11 @@ for (const url of outputByUrl.keys()) {
 	installUrls.add(url)
 	pendingUrls.push(url)
 }
+// Reverb menus build these playlist URLs at runtime. Only the lists are
+// installed: the default space is synthetic, and impulse files are cached on use.
+for (const url of outputByUrl.keys()) {
+	if (/^assets\/audio\/acoustics\/[^/]+\/sampled\.instrument\.json$/.test(url)) installUrls.add(url)
+}
 const textExtensions = /\.(?:html|js|css|json|webmanifest)$/i
 const installableExtensions = /\.(?:js|css|json|webmanifest|wasm|task|ttf|woff2?|png|jpe?g|webp|svg|ico|glb|fbx|obj|zip)$/i
 
