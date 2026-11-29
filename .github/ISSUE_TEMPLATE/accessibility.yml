@@ -1,0 +1,41 @@
+name: Accessibility barrier
+description: Report a barrier to setting up, navigating or playing PhotoSYNTH.
+title: "[Accessibility]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a barrier. Text descriptions are enough; screenshots and recordings are optional.
+        Issues are public. Please omit medical information, credentials and private recordings.
+        If this form is a barrier, email github@designerzen.com with the subject "PhotoSYNTH accessibility".
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What prevented you from using PhotoSYNTH?
+      description: Describe what you were trying to do, what happened and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we encounter the barrier?
+      description: Share the page or control and any steps you remember. Partial steps are welcome.
+  - type: textarea
+    id: environment
+    attributes:
+      label: App and environment
+      description: If known, include the app URL or version, browser or desktop version, operating system, and input method or assistive technology with its version.
+  - type: dropdown
+    id: impact
+    attributes:
+      label: How does this affect you?
+      options:
+        - I cannot complete the task
+        - I can complete it only with difficulty or help
+        - I can complete it with a workaround
+        - Unsure
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround or other details (optional)
+      description: Tell us if another input method or setting helped. Attachments are not required.
