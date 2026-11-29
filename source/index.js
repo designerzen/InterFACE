@@ -12,7 +12,7 @@ import { getAppLocale } from './locales/i18n.js'
 import { LOCALE_PREFERENCE_KEY } from './locales/locale.js'
 import { setupLocaleNavigation } from './locales/navigation.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
-import { showChangelog, installOrUpdate, uninstall } from './pwa/installation.js'
+import { showChangelog, installOrUpdate, uninstall, activateWaitingWorker } from './pwa/installation.js'
 import { showError } from './dom/errors.js'
 import { addToolTips, setToast } from './dom/tooltips.js'
 import { MOUSE_HELD, MOUSE_TAP, addMouseTapAndHoldEvents } from './hardware/mouse.js'
@@ -70,33 +70,40 @@ window.addEventListener('pagehide', stopVideoObserver, { once: true })
 
 let installWaitingUpdate = null
 
+const runUpgrade = async upgradeButtons => {
+	upgradeButtons.forEach(button => {
+		button.disabled = true
+		button.setAttribute('aria-busy', 'true')
+	})
+	try {
+		await (installWaitingUpdate ?? activateWaitingWorker)()
+	} catch (error) {
+		console.warn('Unable to install the update, reloading instead', error)
+		window.location.reload()
+	}
+}
+
 const showUpgradeDialog = updateAction => {
 	if (updateAction) installWaitingUpdate = updateAction
 
-	const updateButton = document.getElementById("button-update")
-	const primaryUpgradeButton = document.getElementById("upgrade-pwa")
 	const updateDialog = document.getElementById("pwa-updates")
+	const upgradeButtons = [
+		document.getElementById("button-update"),
+		document.getElementById("upgrade-pwa"),
+	].filter(Boolean)
+
 	showChangelog(document.getElementById("changelog")).catch(error => {
 		console.warn('Unable to load the changelog', error)
 	})
 
-	if (updateButton) {
-		updateButton.hidden = false
-		updateButton.disabled = !installWaitingUpdate
-		if (!updateButton.dataset.updateBound) {
-			updateButton.dataset.updateBound = 'true'
-			updateButton.addEventListener('click', () => installWaitingUpdate?.())
+	upgradeButtons.forEach(button => {
+		button.hidden = false
+		button.disabled = false
+		if (!button.dataset.updateBound) {
+			button.dataset.updateBound = 'true'
+			button.addEventListener('click', () => runUpgrade(upgradeButtons))
 		}
-	}
-
-	if (primaryUpgradeButton) {
-		primaryUpgradeButton.hidden = false
-		primaryUpgradeButton.disabled = !installWaitingUpdate
-		if (!primaryUpgradeButton.dataset.updateBound) {
-			primaryUpgradeButton.dataset.updateBound = 'true'
-			primaryUpgradeButton.addEventListener('click', () => installWaitingUpdate?.())
-		}
-	}
+	})
 
 	if (updateDialog && !updateDialog.open) updateDialog.showModal()
 }
@@ -471,7 +478,9 @@ navigation.onnavigate = (event) => {
 	// the current page, so a different pathname loads its actual HTML.
 	// Intercepting a download turns it into an in-page navigation and prevents
 	// the file from reaching the user's download manager.
-	if (!event.canIntercept || ('downloadRequest' in event && event.downloadRequest !== null)
+	// Reloads must load a fresh document, e.g. to run an upgraded service worker.
+	if (!event.canIntercept || event.navigationType === 'reload'
+		|| ('downloadRequest' in event && event.downloadRequest !== null)
 		|| new URL(event.destination.url).pathname !== window.location.pathname) {
 		return
 	}
