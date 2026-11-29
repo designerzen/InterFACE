@@ -34,15 +34,15 @@ block header
 		p(data-summary hidden).returning-client= t('intro.returning')
 	
 		p
-			= t('intro.tagline')
+			= t('intro.tagline') + ' '
 			a.link-to-external(href="https://photosynth.lol")= t('intro.learnMore')
-			|  #{t('intro.or')}
+			= ' ' + t('intro.or') + ' '
 			a.link-to-requirements(href="#requirements-test" onclick="document.getElementById('requirements-test').open = true")= t('intro.requirementsLink')
 	
 	p.info-description
 		| #{t('intro.superpowers')} #{t('intro.description')} #{t('intro.changeInstruments')}
 		br
-		| #{t('intro.playTogether')}
+		= t('intro.playTogether') + ' '
 		a(href="/room/shared")= t('intro.joinRoom')
 		| .<br>
 		small Improving human-machine relationships. Made with love by <a class="link-designerzen link-secret" href="https://designerzen.com" rel="noopener noreferrer" target="_blank">designer<wbr>zen</a>. 
