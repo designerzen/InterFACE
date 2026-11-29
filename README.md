@@ -159,6 +159,8 @@ All commands are run from the root of the project, from a terminal:
 * Available - online, no password, installable directly, total privacy
 * Adaptable - configurable and mappable
 
+See [ACCESSIBILITY.md](.github/ACCESSIBILITY.md) for current support, known barriers and how to report one.
+
 
 ### Keywords
 - augmented reality
