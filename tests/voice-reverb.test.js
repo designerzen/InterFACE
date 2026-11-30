@@ -3,7 +3,7 @@ import {normaliseEngineSettings} from '../source/audio/voice-engine-settings.js'
 import {GENERAL_MIDI_INSTRUMENT_DATA} from '../source/audio/general-midi-instruments.data.js'
 import {voiceEngineGain} from '../source/audio/voice-engine-levels.js'
 import {presets as ENSEMBLE_PRESETS} from '../static/assets/ensemble-presets.json'
-import {REVERB_SPACES, generateRoomImpulse, getReverbSpace, shapeImpulse} from '../source/audio/effects/reverb-spaces.js'
+import {DEFAULT_REVERB_SPACE, REVERB_SPACES, generateRoomImpulse, getReverbSpace, shapeImpulse} from '../source/audio/effects/reverb-spaces.js'
 
 const node = () => ({connect:jest.fn(),disconnect:jest.fn(),gain:{value:1,setTargetAtTime:jest.fn(),cancelScheduledValues:jest.fn()}})
 const audioBuffer = (channels,length,sampleRate=100) => {
@@ -20,7 +20,7 @@ test.each(['native','fm','wam2','supersonic'])('%s output trim scales dry and we
 	person.gainNode.gain.value = 0.4
 	const handle = {options:{voicePerson:person},volume:0.5}
 	const reverb = createVoiceReverb(ctx,source,node(),{wetDestination:node(),handle,engine})
-	const settings = normaliseEngineSettings(engine,{outputGainDb:-6,reverbMode:'custom',reverbMix:0.2})
+	const settings = normaliseEngineSettings(engine,{outputGainDb:-6,reverbMode:'custom',reverbSpace:'synthetic',reverbMix:0.2})
 	await reverb.configure(settings,0)
 	const [dry,expression,send] = ctx.createGain.mock.results.map(result => result.value)
 	const level = voiceEngineGain(engine,{outputGainDb:-6})
@@ -39,12 +39,12 @@ test.each(['native','fm','wam2','supersonic'])('%s output trim scales dry and we
 
 test('mix above half crossfades towards a fully wet signal', async () => {
 	const ctx = context(), reverb = createVoiceReverb(ctx,node(),node(),{applyOutputGain:false})
-	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom',reverbMix:0.75}),0)
+	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic',reverbMix:0.75}),0)
 	const [dry,expression,send] = ctx.createGain.mock.results.map(result => result.value)
 	expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.5,0,0.01)
 	expect(expression.gain.setTargetAtTime).toHaveBeenLastCalledWith(1,0,0.01)
 	expect(send.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.75,0,0.01)
-	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom',reverbMix:1}),0)
+	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic',reverbMix:1}),0)
 	expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(0,0,0.01)
 	reverb.destroy()
 })
@@ -54,7 +54,7 @@ test('dry engine voices get reverb, with independent per-program bypass and shar
 	const ctx = context(), destination = node(), sourceA = node(), sourceB = node()
 	const a = createVoiceReverb(ctx,sourceA,destination)
 	const b = createVoiceReverb(ctx,sourceB,destination)
-	const settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbMix:0.3})
+	const settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic',reverbMix:0.3})
 	await a.configure(settings,0); await b.configure(settings,48)
 	expect(ctx.createBuffer).toHaveBeenCalledTimes(1)
 	expect(ctx.createConvolver).toHaveBeenCalledTimes(1)
@@ -79,7 +79,7 @@ test('dry engine voices get reverb, with independent per-program bypass and shar
 
 test('a space released and reacquired during its fade is reused', async () => {
 	jest.useFakeTimers()
-	const ctx = context(), destination = node(), settings = normaliseEngineSettings('fm',{reverbMode:'custom'})
+	const ctx = context(), destination = node(), settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic'})
 	const a = createVoiceReverb(ctx,node(),destination)
 	await a.configure(settings,0); a.destroy()
 	const b = createVoiceReverb(ctx,node(),destination)
@@ -92,7 +92,7 @@ test('a space released and reacquired during its fade is reused', async () => {
 
 test('the shared room layers over instrument reverb and survives instrument bypass', async () => {
 	const ctx = context(), source = node(), reverb = createVoiceReverb(ctx,source,node(),{applyOutputGain:false})
-	const settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbMix:0.2,roomSpace:'synthetic',roomMix:0.3,reverbLength:1})
+	const settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic',reverbMix:0.2,roomSpace:'synthetic',roomMix:0.3,reverbLength:1})
 	await reverb.configure(settings,0)
 	const expression = source.connect.mock.calls[1][0]
 	const [instrumentSend,roomSend] = expression.connect.mock.calls.map(call => call[0])
@@ -160,7 +160,7 @@ test('wet return bypasses the downstream mouth gate while its input follows expr
 	person.trimNode.gain.value = 0.5
 	const handle = {options:{voicePerson:person},volume:0.8}
 	const reverb = createVoiceReverb(ctx,source,mouthGate,{wetDestination:master,handle,applyOutputGain:false})
-	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom'}),0)
+	await reverb.configure(normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic'}),0)
 	const [dry,expression,send,wet] = ctx.createGain.mock.results.map(result => result.value)
 	expect(dry.connect).toHaveBeenCalledWith(mouthGate)
 	expect(wet.connect).toHaveBeenCalledWith(master)
@@ -182,7 +182,7 @@ test('disabled reverb allocates no convolver or impulse',async () => {
 })
 
 test('different wet levels share one convolver per destination',async () => {
-	const ctx = context(), destination = node(), settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbMix:0.2})
+	const ctx = context(), destination = node(), settings = normaliseEngineSettings('fm',{reverbMode:'custom',reverbSpace:'synthetic',reverbMix:0.2})
 	const a = createVoiceReverb(ctx,node(),destination), b = createVoiceReverb(ctx,node(),destination), c = createVoiceReverb(ctx,node(),node())
 	await a.configure(settings,0); await b.configure({...settings,reverbMix:0.4},0); await c.configure(settings,0)
 	expect(ctx.createBuffer).toHaveBeenCalledTimes(1)
@@ -212,9 +212,14 @@ test('Yoshimi defaults to a shorter, subtler added room than the other engines',
 	expect(normaliseEngineSettings('wam2')).toMatchObject({reverbMode:'preset',reverbMix:0.15,quality:1})
 })
 
+test('the default space is a sampled impulse', () => {
+	expect(getReverbSpace(DEFAULT_REVERB_SPACE).url).toMatch(/\.wav$/)
+	expect(normaliseEngineSettings('native').reverbSpace).toBe(DEFAULT_REVERB_SPACE)
+})
+
 test('older impulse and duration settings carry over', () => {
 	expect(normaliseEngineSettings('native',{reverbImpulse:'./a/hall.wav',reverbDuration:2.5})).toMatchObject({reverbSpace:'./a/hall.wav',reverbLength:2.5})
-	expect(normaliseEngineSettings('native',{reverbImpulse:''})).toMatchObject({reverbSpace:'synthetic',reverbLength:1.8})
+	expect(normaliseEngineSettings('native',{reverbImpulse:''})).toMatchObject({reverbSpace:DEFAULT_REVERB_SPACE,reverbLength:getReverbSpace(DEFAULT_REVERB_SPACE).length})
 	expect(normaliseEngineSettings('native',{reverbSpace:'church'}).reverbLength).toBe(getReverbSpace('church').length)
 })
 

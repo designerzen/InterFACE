@@ -3,6 +3,7 @@ import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { injectManifest } from 'workbox-build'
 import { LOCALES } from '../source/locales/locale.js'
+import { REVERB_SPACES } from '../source/audio/effects/reverb-spaces.js'
 import { getHTMLResourceReferences } from './offline-html.mjs'
 
 const projectRoot = resolve(import.meta.dirname, '..')
@@ -100,8 +101,19 @@ for (const url of outputByUrl.keys()) {
 	installUrls.add(url)
 	pendingUrls.push(url)
 }
-// Reverb menus build these playlist URLs at runtime. Only the lists are
-// installed: the default space is synthetic, and impulse files are cached on use.
+// Reverb menus build these playlist URLs at runtime, and the curated spaces
+// cover every default and instrument preset, so install those impulses too.
+// The rest of the impulse library is cached on use.
+const engineDefaultImpulses = (await readFile(resolve(projectRoot, 'source', 'settings', 'options.js'), 'utf8'))
+	.matchAll(/["'`]\.\/(assets\/audio\/acoustics\/[^"'`]+\.wav)["'`]/g)
+const reverbUrls = [
+	...REVERB_SPACES.filter(space => space.url).map(space => space.url.replace(/^\.\//, '')),
+	...[...engineDefaultImpulses].map(match => match[1]),
+]
+for (const url of reverbUrls) {
+	if (!outputByUrl.has(url)) throw new Error(`Reverb impulse missing from the build: ${url}`)
+	installUrls.add(url)
+}
 for (const url of outputByUrl.keys()) {
 	if (/^assets\/audio\/acoustics\/[^/]+\/sampled\.instrument\.json$/.test(url)) installUrls.add(url)
 }

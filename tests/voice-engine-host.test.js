@@ -1,6 +1,7 @@
 import VoiceEngineHost from '../source/audio/voice-engine-host.js'
 import { getYoshimiPatches, resolveVoiceProgram } from '../source/audio/voice-patches.js'
 import { readFileSync } from 'fs'
+import { DEFAULT_REVERB_SPACE } from '../source/audio/effects/reverb-spaces.js'
 
 const handle = () => ({rememberPatch:jest.fn(), restorePatch:jest.fn(), allSoundOff:jest.fn(async () => {})})
 
@@ -17,8 +18,8 @@ test('engine settings survive switches and failed updates preserve the previous 
 	await host.select('native')
 	expect(configurations.at(-1)[1]).toMatchObject({reverbMode:'custom',reverbMix:0.4})
 	await expect(host.setSettings({reverbSpace:'broken'})).rejects.toThrow('missing impulse')
-	expect(host.settings.native.reverbSpace).toBe('synthetic')
-	expect(configurations.at(-1)[1].reverbSpace).toBe('synthetic')
+	expect(host.settings.native.reverbSpace).toBe(DEFAULT_REVERB_SPACE)
+	expect(configurations.at(-1)[1].reverbSpace).toBe(DEFAULT_REVERB_SPACE)
 })
 
 test('the shared room follows every engine while other settings stay per engine', async () => {
