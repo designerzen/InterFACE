@@ -5,6 +5,8 @@
 const ACOUSTICS = './assets/audio/acoustics/'
 
 export const SYNTHETIC_SPACE = 'synthetic'
+// Same sampled space as the default piano preset; precached for offline play
+export const DEFAULT_REVERB_SPACE = 'salon'
 export const MAX_REVERB_LENGTH = 6
 
 // length is each space's natural decay in seconds; sampled spaces can only be trimmed

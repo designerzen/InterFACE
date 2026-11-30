@@ -1,4 +1,4 @@
-import { MAX_REVERB_LENGTH, SYNTHETIC_SPACE, getReverbSpace } from './effects/reverb-spaces.js'
+import { DEFAULT_REVERB_SPACE, MAX_REVERB_LENGTH, getReverbSpace } from './effects/reverb-spaces.js'
 
 const number = (value, fallback, min, max) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback
 
@@ -9,7 +9,7 @@ export const SHARED_ENGINE_SETTINGS = ['roomSpace','roomMix']
 
 export const normaliseEngineSettings = (engine, value={}) => {
 	// Older settings stored an impulse URL and a generated room duration
-	const reverbSpace = text(value.reverbSpace) ?? text(value.reverbImpulse) ?? SYNTHETIC_SPACE
+	const reverbSpace = text(value.reverbSpace) ?? text(value.reverbImpulse) ?? DEFAULT_REVERB_SPACE
 	const reverb = {
 		levelCalibrationVersion:1,
 		outputGainDb:number(value.outputGainDb,0,-18,18),

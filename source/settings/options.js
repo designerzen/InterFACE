@@ -9,6 +9,7 @@ import { TUNING_MODE_IONIAN, TUNING_MODE_NAMES } from '../audio/tuning/scales.js
 import { INSTRUMENT_TYPE_OSCILLATOR, INSTRUMENT_TYPE_SOUNDFONT } from '../audio/instrument-list.js'
 import INSTRUMENTS_LIST_LOCATION from "raw:./instruments.json"
 import { DISPLAY_WEB_GPU_3D } from '../display/display-types.js'
+import { DEFAULT_REVERB_SPACE, getReverbSpace } from '../audio/effects/reverb-spaces.js'
 import { HARMONY_MODE_FREE_RANGE } from '../people/person.presets.js'
 import { DEFAULT_MOUTH_DYNAMICS, DEFAULT_MOUTH_GATE } from '../people/lip-sensitivity.js'
 import { DEFAULT_HEAD_NOTE_RANGE_DEGREES, DEFAULT_HEAD_VERTICAL_RANGE_DEGREES } from '../people/head-note-range.js'
@@ -18,8 +19,8 @@ const defaultEngineSettings = {
 	outputGainDb:0,
 	reverbMode:'preset',
 	reverbMix:0.15,
-	reverbSpace:'synthetic',
-	reverbLength:1.8,
+	reverbSpace:DEFAULT_REVERB_SPACE,
+	reverbLength:getReverbSpace(DEFAULT_REVERB_SPACE).length,
 	reverbTone:0,
 	reverbPreDelay:0.012,
 	roomSpace:'large-hall',
