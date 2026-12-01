@@ -4280,7 +4280,24 @@ export const createInterface = (
 			sampleOutput.connect(getMasterMixdown())
 			backingMelody = setupBackingMelody({context:audioContext,destination:getMasterMixdown(),stateMachine,personManager})
 			initialiseMusicFactory = () => {
-				musicFactory = setupMusicFactory({context:audioContext, destination:getMasterMixdown(), stateMachine,
+				musicFactory = setupMusicFactory({context:audioContext, destination:getMasterMixdown(), stateMachine, personManager,
+					onPersonNote:(person, noteEvent) => {
+						if (!person) return
+						if (noteEvent.type === 'noteOn') {
+							person.noteNumber = noteEvent.pitch
+							person.noteVelocity = noteEvent.velocity
+							person.activeNotes?.clear?.()
+							person.activeNotes?.set?.(noteEvent.pitch, [noteEvent.pitch])
+							if (!stateMachine.get('muted') && !isPhotosensitiveSafe()) {
+								display?.emitNoteParticles?.(person, {
+									at:performance.now() + Math.max(0, (noteEvent.at - audioContext.currentTime) * 1000),
+									velocity:noteEvent.velocity
+								})
+							}
+						} else if (noteEvent.type === 'noteOff') {
+							person.activeNotes?.delete?.(noteEvent.pitch)
+						}
+					},
 					onMode:enabled => {
 						stopAllPersonAudio()
 						kit?.cancel()

@@ -3,7 +3,7 @@ import {createMusicFactoryPlayer} from '../audio/music-factory-player.js'
 import {MUSIC_FACTORY_PROFILES, musicFactoryGenreForPreset} from '../audio/music-factory-profiles.js'
 import {recordSessionEvent} from '../storage/session-events.js'
 
-export const setupMusicFactory = ({context, destination, stateMachine, onMode, onProfile, document=globalThis.document, window=globalThis.window}) => {
+export const setupMusicFactory = ({context, destination, stateMachine, personManager, onPersonNote, isAudioEnabled, onMode, onProfile, document=globalThis.document, window=globalThis.window}) => {
 	const toggle = document.getElementById('button-music-factory')
 	const controls = document.getElementById('music-factory-controls')
 	const genre = document.getElementById('music-factory-genre')
@@ -16,7 +16,11 @@ export const setupMusicFactory = ({context, destination, stateMachine, onMode, o
 	let transportPaused = false
 	let lastSettingsKey = ''
 	const controller = createMusicFactory({
-		player:createMusicFactoryPlayer(context, destination, recordSessionEvent),
+		player:createMusicFactoryPlayer(context, destination, recordSessionEvent, {
+			getPerson:personManager ? id => personManager.getPerson(id) : undefined,
+			onPersonNote,
+			isAudioEnabled:isAudioEnabled ?? (() => !stateMachine.get('midiOnly'))
+		}),
 		onMode:enabled => {
 			if (toggle && toggle.checked !== enabled) toggle.checked = enabled
 			if (controls && controls.hidden !== !enabled) controls.hidden = !enabled

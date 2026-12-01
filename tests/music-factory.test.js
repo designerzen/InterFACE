@@ -61,7 +61,7 @@ test('duplicating equal activity never multiplies group intensity', () => {
 
 const harness = (extra={}) => {
 	let time = 0
-	const player = {play:jest.fn(), stop:jest.fn(), express:jest.fn(), destroy:jest.fn()}
+	const player = {play:jest.fn(), releasePerson:jest.fn(), stop:jest.fn(), express:jest.fn(), destroy:jest.fn()}
 	const onMode = jest.fn(), onProfile = jest.fn(), onStatus = jest.fn()
 	const controller = createMusicFactory({player, now:()=>time, onMode, onProfile, onStatus})
 	const settings = {musicFactory:true, musicFactoryGenre:'synth-pop', musicFactorySeed:'saved-seed', players:4, bpm:112, key:'C', ...extra}
@@ -185,4 +185,56 @@ test('existing performance drums control disables activity mapping without disab
 	h.controller.configure({...h.settings,performanceDrums:true})
 	h.controller.drumArranger.updatePerson({noteVelocity:1,pitchBend:1},2)
 	expect(h.controller.drumArranger.getIntent().energy).toBe(1)
+})
+
+test('still face with closed mouth produces no notes and keeps percussion silent', () => {
+	const h=harness({players:1})
+	for (let i=0;i<8;i++) {
+		h.time(i*100)
+		h.observe(0, {time:i, mouthRatio:0, isMouthOpen:false, pitch:0, roll:0, yaw:0, happiness:0.2})
+		h.tick(i*0.1)
+	}
+	expect(h.player.play).not.toHaveBeenCalled()
+	expect(h.controller.percussion).toBe(false)
+	expect(h.controller.getState().activePlayers).toEqual([])
+})
+
+test('opening mouth triggers notes and closing mouth immediately releases the player voice', () => {
+	const h=harness({players:1})
+	h.observe(0, {time:0, mouthRatio:0, isMouthOpen:false, pitch:0, roll:0, yaw:0})
+	h.tick(0)
+	expect(h.player.play).not.toHaveBeenCalled()
+
+	h.time(150)
+	h.observe(0, {time:1, mouthRatio:0.45, isMouthOpen:true, pitch:0.2, roll:0, yaw:0})
+	h.tick(0.15)
+	expect(h.player.play).toHaveBeenCalled()
+	expect(h.player.play.mock.calls.some(([ev]) => ev.person === 0)).toBe(true)
+
+	h.time(250)
+	h.observe(0, {time:2, mouthRatio:0, isMouthOpen:false, pitch:0.2, roll:0, yaw:0})
+	expect(h.player.releasePerson).toHaveBeenCalledWith(0)
+})
+
+test('head movement triggers notes even with mouth closed and head pitch steers note contour', () => {
+	const h=harness({players:1})
+	h.observe(0, {time:0, mouthRatio:0, isMouthOpen:false, pitch:-0.8, roll:0, yaw:0})
+	h.tick(0)
+	expect(h.player.play).not.toHaveBeenCalled()
+
+	// Deliberate head motion low
+	h.time(150)
+	h.observe(0, {time:1, mouthRatio:0, isMouthOpen:false, pitch:-0.6, roll:0.3, yaw:0})
+	h.tick(0.15)
+	const lowNotes = h.player.play.mock.calls.filter(([ev]) => ev.person === 0).map(([ev]) => ev.pitch)
+	expect(lowNotes.length).toBeGreaterThan(0)
+
+	// Deliberate head motion high
+	h.player.play.mockClear()
+	h.time(300)
+	h.observe(0, {time:2, mouthRatio:0, isMouthOpen:false, pitch:0.85, roll:0.35, yaw:0})
+	h.tick(0.3)
+	const highNotes = h.player.play.mock.calls.filter(([ev]) => ev.person === 0).map(([ev]) => ev.pitch)
+	expect(highNotes.length).toBeGreaterThan(0)
+	expect(Math.max(...highNotes)).toBeGreaterThan(Math.min(...lowNotes))
 })
