@@ -357,7 +357,7 @@ export const DEFAULT_OPTIONS = {
 	theme:"theme-friendly",
 
 	instrumentPack:INSTRUMENT_PACK_OPEN_SF,
-	voiceEngine:'yoshimi',
+	voiceEngine:'native',
 	voiceEngineSettings:JSON.stringify({
 		native:defaultEngineSettings,
 		fm:{...defaultEngineSettings,pitchBendRange:2},
