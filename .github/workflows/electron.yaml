@@ -97,6 +97,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Materialise Windows TypeScript binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tsc = "node_modules/@typescript/typescript-win32-${{ matrix.arch }}/lib/tsc.exe"
+          if (Test-Path $tsc) {
+            Copy-Item $tsc "$tsc.tmp" -Force
+            Move-Item "$tsc.tmp" $tsc -Force
+          }
+
       - name: Generate assets
         shell: bash
         run: |
