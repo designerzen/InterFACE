@@ -121,3 +121,29 @@ test('destroy removes UI listeners and owned voices',()=>{
 	toggle.checked=true;toggle.dispatchEvent(new Event('change'))
 	expect(h.onMode).not.toHaveBeenCalled()
 })
+
+test('player notes route through the person own instrument instead of raw oscillators',()=>{
+	const {context,oscillators}=audio(), record=jest.fn(), onPersonNote=jest.fn()
+	const instrument={type:'soundfont', scheduleAt:jest.fn(), noteOn:jest.fn(), noteOff:jest.fn()}
+	const person={hasInstrument:true, instrumentLoading:false, options:{muted:false}, instruments:[instrument]}
+	const player=createMusicFactoryPlayer(context,{},record,{getPerson:id=>id===0?person:null, onPersonNote})
+
+	player.play(event,1,0.5)
+	expect(oscillators).toHaveLength(0)
+	expect(instrument.scheduleAt).toHaveBeenCalledWith(1)
+	expect(instrument.noteOn).toHaveBeenCalledWith(60,0.5)
+	expect(onPersonNote).toHaveBeenCalledWith(person, expect.objectContaining({type:'noteOn', pitch:60, velocity:0.5}))
+
+	player.releasePerson(0, 1.2)
+	expect(instrument.noteOff).toHaveBeenCalledWith(60,0)
+	expect(onPersonNote).toHaveBeenCalledWith(person, expect.objectContaining({type:'noteOff', pitch:60}))
+	expect(record.mock.calls.map(([value])=>value.type)).toEqual(['noteOn','noteOff'])
+
+	// Muted person produces no sound and no fallback oscillator
+	instrument.noteOn.mockClear()
+	person.options.muted=true
+	player.play(event,1.3,0.5)
+	expect(instrument.noteOn).not.toHaveBeenCalled()
+	expect(oscillators).toHaveLength(0)
+	player.destroy()
+})
