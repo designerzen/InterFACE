@@ -36,7 +36,7 @@ test('guides a new input and saves who it augments', async () => {
 	dialog.querySelector('[name="midi-guide-person"][value="1"]').checked = true
 	submit(dialog, 'save')
 
-	expect(getMIDIDeviceIntegration(input)).toEqual({ mode: INTEGRATION_NOTES, people: [1], echoes: true, configured: true })
+	expect(getMIDIDeviceIntegration(input)).toEqual({ mode: INTEGRATION_NOTES, people: [1], channel: 'all', echoes: true, configured: true })
 	expect(setToast).toHaveBeenCalledWith('Guide Strum connected · Play its notes · Grace')
 })
 
