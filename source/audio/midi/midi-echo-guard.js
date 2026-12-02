@@ -133,6 +133,17 @@ const getPortId = port => {
 
 const normalizeMIDIPortName = value => String(value ?? '').trim().toLowerCase()
 
+const NOTE_NAME_OFFSETS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+const parseNoteNameToNumber = value => {
+	if (typeof value !== 'string') return null
+	const match = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(value.trim())
+	if (!match) return null
+	const base = NOTE_NAME_OFFSETS[match[1].toUpperCase()]
+	const accidental = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0
+	const number = (Number(match[3]) + 1) * 12 + base + accidental
+	return number >= 0 && number <= 127 ? number : null
+}
+
 const isSameMIDIDevice = (input, recentOutput) => {
 	if (!input || !recentOutput)
 	{
@@ -146,7 +157,12 @@ const isSameMIDIDevice = (input, recentOutput) => {
 
 	return Boolean(
 		inputId && (inputId === outputId || inputId === outputName) ||
-		inputName && (inputName === outputId || inputName === outputName)
+		inputName && (inputName === outputId || inputName === outputName) ||
+		isSameMIDIHardware(input, {
+			id: recentOutput.portId,
+			name: recentOutput.outputName,
+			manufacturer: recentOutput.manufacturer
+		})
 	)
 }
 
@@ -171,15 +187,24 @@ const getNoteKeys = note => {
 		if (note.identifier)
 		{
 			keys.add(String(note.identifier))
+			const parsed = parseNoteNameToNumber(note.identifier)
+			if (parsed !== null) keys.add(String(parsed))
 		}
 		if (note.name)
 		{
 			keys.add(String(note.name))
+			const parsed = parseNoteNameToNumber(note.name)
+			if (parsed !== null) keys.add(String(parsed))
 		}
 		return keys.size ? keys : new Set([String(note)])
 	}
 
 	keys.add(String(note))
+	const parsed = parseNoteNameToNumber(note)
+	if (parsed !== null)
+	{
+		keys.add(String(parsed))
+	}
 	return keys
 }
 
@@ -259,8 +284,13 @@ export const isSameMIDIHardware = (input, output) => {
 		return inputProfile.id === outputProfile.id
 	}
 	const name = getHardwareName(input)
-	return Boolean(name) && name === getHardwareName(output) &&
-		normalizeMIDIPortName(input.manufacturer) === normalizeMIDIPortName(output.manufacturer)
+	if (!name || name !== getHardwareName(output))
+	{
+		return false
+	}
+	const inputManufacturer = normalizeMIDIPortName(input.manufacturer)
+	const outputManufacturer = normalizeMIDIPortName(output.manufacturer)
+	return !inputManufacturer || !outputManufacturer || inputManufacturer === outputManufacturer
 }
 
 /**
@@ -314,6 +344,23 @@ const getSourceOfNote = (output, note) => {
 	return null
 }
 
+export const isNoteHeldByMIDIInput = (output, note) => Boolean(getSourceOfNote(output, note))
+
+/**
+ * Comb out any notes currently held (or just released) by a MIDI input on the
+ * same hardware as `output`, so outbound chords/notes never loop back into it.
+ * @param {Object} output MIDI output port
+ * @param {Array} notes
+ * @returns {Array}
+ */
+export const combMIDIOutputNotes = (output, notes = []) => {
+	if (!Array.isArray(notes))
+	{
+		return isNoteHeldByMIDIInput(output, notes) ? [] : [notes]
+	}
+	return notes.filter(note => !isNoteHeldByMIDIInput(output, note))
+}
+
 export const recordMIDIOutputForEchoGuard = (output, type, note, source = 'unknown') => {
 	const debugState = getMIDIDebugState()
 	const now = performance.now()
@@ -329,6 +376,7 @@ export const recordMIDIOutputForEchoGuard = (output, type, note, source = 'unkno
 				note: noteKey,
 				portId,
 				outputName: output?.name,
+				manufacturer: output?.manufacturer,
 				source,
 				at: now
 			})
@@ -419,6 +467,24 @@ export const sendGuardedMIDIOutput = (output, method, note, options, source = 'u
 		return false
 	}
 
+	if (Array.isArray(note) && (method === 'playNote' || method === 'stopNote'))
+	{
+		const combed = method === 'playNote' ? combMIDIOutputNotes(output, note) : note
+		if (!combed.length)
+		{
+			return false
+		}
+		let sentAny = false
+		for (const entry of combed)
+		{
+			if (sendGuardedMIDIOutput(output, method, entry, options, source))
+			{
+				sentAny = true
+			}
+		}
+		return sentAny
+	}
+
 	const debugState = getMIDIDebugState()
 	const activeNoteKey = method === 'playNote' || method === 'stopNote' ?
 		getActiveNoteKey(output, note, options) :
@@ -426,12 +492,28 @@ export const sendGuardedMIDIOutput = (output, method, note, options, source = 'u
 
 	if (method === 'playNote')
 	{
-		const source = getSourceOfNote(output, note)
-		if (source)
+		const heldBy = getSourceOfNote(output, note)
+		if (heldBy)
 		{
 			debugState.totals.suppressed++
 			logMIDIDebug("MIDI:Note not sent back to the device that played it", {
-				input: source.name,
+				input: heldBy.name,
+				output: output?.name,
+				note
+			}, 'info')
+			return false
+		}
+	}
+
+	if (method === 'stopNote')
+	{
+		const heldBy = getSourceOfNote(output, note)
+		if (heldBy)
+		{
+			debugState.activeNotes.delete(activeNoteKey)
+			debugState.totals.suppressed++
+			logMIDIDebug("MIDI:Note-off not sent back to the device holding it", {
+				input: heldBy.name,
 				output: output?.name,
 				note
 			}, 'info')

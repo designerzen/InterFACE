@@ -108,6 +108,7 @@ const descriptions = {
 	'midi-inputs': 'Choose which MIDI devices supply incoming notes and controls.',
 	'midi-outputs': 'Choose which MIDI devices receive outgoing notes and controls.',
 	'midi-cc-open': 'Look up the MIDI control change numbers used by the app.',
+	'midi-sympathiser': { on: 'Incoming MIDI notes set the root note for the first active person’s chords and arpeggios, with feedback loop protection.', off: 'Incoming MIDI notes do not automatically drive the first active person’s root note.' },
 	'midi-eyebrow-mode': 'Choose whether eyebrow movement sends MIDI control changes.',
 	'midi-eyebrow-cc': 'Choose the MIDI control change number used for eyebrow movement.',
 	'midi-cc-enabled': { on: 'MIDI control changes can operate the app and report its settings.', off: 'Two-way MIDI control of app settings is disabled.' },

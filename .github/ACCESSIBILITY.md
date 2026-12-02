@@ -110,6 +110,7 @@ yet. Severity uses the scale in section 10.
 | Outside text fields and dialogs the app blocks every key except Tab, including arrow keys when a button has focus. | Keyboard users who scroll with arrow keys | Medium | Scroll with Tab, mouse or touch |
 | Feedback while playing is mostly visual and audio, and has not been checked with a screen reader. | Blind, deaf and deafblind musicians | Not assessed | None documented |
 | Not yet checked: colour contrast across themes, zoom and reflow at 200% and above, touch target sizes, and keyboard focus order through setup and playing. | Various | Not assessed | None documented |
+| The MIDI Sympathiser switch and per-device input channel selectors have not been checked with keyboard navigation or a screen reader. | Keyboard and screen reader users configuring MIDI | Not assessed | None verified |
 | This page and the accessibility panel are in English only, although the app has pages in other languages. | People who do not read English | Low | Machine translation |
 
 ## 7. Contributor requirements

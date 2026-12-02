@@ -172,3 +172,25 @@ test('eyebrow output ignores missing and invalid tracking data', () => {
 	}
 	expect(WebMidi.outputs[0].sendControlChange).not.toHaveBeenCalled()
 })
+
+test('4 players with 2 devices share one device between two on separate channels', () => {
+	WebMidi.outputs.splice(2)
+	const people = Array.from({ length: 4 }, (_, playerNumber) => createPerson(playerNumber))
+	people.forEach((person, index) => updateWebMIDIWithPerson(person, people, [{ noteNumber: 60 + index }]))
+
+	const playCalls = sendGuardedMIDIOutput.mock.calls.filter(([, method]) => method === 'playNote')
+	expect(playCalls).toEqual([
+		[WebMidi.outputs[0], 'playNote', 60, { attack: 0.8, channels: 1 }, expect.any(String)],
+		[WebMidi.outputs[1], 'playNote', 61, { attack: 0.8, channels: 2 }, expect.any(String)],
+		[WebMidi.outputs[0], 'playNote', 62, { attack: 0.8, channels: 3 }, expect.any(String)],
+		[WebMidi.outputs[1], 'playNote', 63, { attack: 0.8, channels: 4 }, expect.any(String)],
+	])
+})
+
+test('automatic shared channel assignment skips General MIDI drum channel 10', () => {
+	WebMidi.outputs.splice(1)
+	const people = Array.from({ length: 10 }, (_, playerNumber) => createPerson(playerNumber))
+	updateWebMIDIWithPerson(people[9], people, [{ noteNumber: 70 }])
+
+	expect(sendGuardedMIDIOutput).toHaveBeenCalledWith(WebMidi.outputs[0], 'playNote', 70, { attack: 0.8, channels: 11 }, expect.any(String))
+})
