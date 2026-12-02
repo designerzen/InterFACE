@@ -33,6 +33,12 @@ const getMIDIDebugState = () => {
 }
 
 const getMIDIEventType = event => event?.message?.type || event?.type || 'unknown'
+const getMIDIEventChannel = event => event?.message?.channel ?? event?.channel ?? null
+const matchesInputChannel = (integration, event) => {
+	if (!integration || integration.channel === 'all' || integration.channel === undefined) return true
+	const eventChannel = getMIDIEventChannel(event)
+	return eventChannel === null || Number(eventChannel) === Number(integration.channel)
+}
 const getMIDIEventNoteNumber = event => event?.note?.number ?? event?.message?.dataBytes?.[0] ?? 'none'
 const getMIDIEventRawData = event => Array.from(event?.message?.data ?? event?.data ?? []).join(',')
 const getMIDIEventKey = (input, event, phase) => [
@@ -457,11 +463,11 @@ export const observeMIDIInputs = ({
 				return false
 			}
 
-			const { chordDetails, mode, noteNumber, person, velocity } = playingEntry
+			const { chordDetails, mode, noteNumber, person, setsRootOverride, velocity } = playingEntry
 			playingEntry.started = true
 			playingEntry.cancelPendingStart = null
 
-			if (mode === INTEGRATION_ROOT || stateMachine.get("midiInputPersonRootNote"))
+			if (setsRootOverride)
 			{
 				person.setMIDIRootNoteOverride(noteNumber, velocity)
 			}
@@ -493,6 +499,11 @@ export const observeMIDIInputs = ({
 				getMusicalDetailsFromEmoji(noteNumber, person.emoticon, false) :
 				[{ noteNumber, velocity }]
 			const abortController = new AbortController()
+			const setsRootOverride = Boolean(
+				mode === INTEGRATION_ROOT
+				|| stateMachine.get("midiInputPersonRootNote")
+				|| stateMachine.get("midiSympathiser")
+			)
 			const playingEntry = {
 				abortController,
 				cancelPendingStart: null,
@@ -503,6 +514,7 @@ export const observeMIDIInputs = ({
 				mode,
 				noteNumber,
 				person,
+				setsRootOverride,
 				started: false,
 				velocity
 			}
@@ -528,7 +540,7 @@ export const observeMIDIInputs = ({
 				return false
 			}
 
-			const { chordDetails, mode, person, noteNumber, velocity } = playingEntry
+			const { chordDetails, mode, person, noteNumber, setsRootOverride, velocity } = playingEntry
 			playingEntry.cancelPendingStart?.()
 			playingEntry.cancelPendingStart = null
 			playingEntry.abortController?.abort()
@@ -546,7 +558,7 @@ export const observeMIDIInputs = ({
 					sendMIDIEventToAllDevices("noteoff", noteNumber, 'midi-relay')
 				}
 
-				if (mode === INTEGRATION_ROOT || stateMachine.get("midiInputPersonRootNote"))
+				if (setsRootOverride)
 				{
 					person.clearMIDIRootNoteOverride(noteNumber)
 				}
@@ -638,12 +650,20 @@ export const observeMIDIInputs = ({
 		const onNoteOn = event => {
 			const noteNumber = event.note.number
 			const integration = getMIDIDeviceIntegration(input)
-			const people = integration.mode === INTEGRATION_MONITOR ? [] : getMIDIDeviceIntegrationPeople(integration, personManager)
+			const sympathiser = Boolean(stateMachine.get("midiSympathiser"))
+			const effectiveMode = integration.mode === INTEGRATION_MONITOR && sympathiser ? INTEGRATION_ROOT : integration.mode
+			const firstActivePerson = personManager?.getActivePerson?.() ?? personManager?.people?.[0] ?? null
+			const people = effectiveMode === INTEGRATION_MONITOR
+				? []
+				: integration.mode === INTEGRATION_MONITOR && sympathiser
+					? (firstActivePerson ? [firstActivePerson] : [])
+					: getMIDIDeviceIntegrationPeople(integration, personManager)
 			const recentOutputEcho = isRecentMIDIOutputEcho(event, 'noteon', input)
 			const debug = recordMIDIInputDebug(input, event, 'noteon', {
 				recentOutputEcho,
 				hasActiveOutputNote: activeOutputNotes.has(noteNumber),
-				mode: integration.mode,
+				mode: effectiveMode,
+				sympathiser,
 				personNumbers: people.map(person => person.playerNumber)
 			})
 			if (debug.isLooping)
@@ -666,7 +686,12 @@ export const observeMIDIInputs = ({
 			// Whatever happens next, never send this note back to the device that played it
 			recordMIDIInputNote(input, noteNumber, true)
 
-			if (integration.mode === INTEGRATION_MONITOR)
+			if (!matchesInputChannel(integration, event))
+			{
+				return
+			}
+
+			if (effectiveMode === INTEGRATION_MONITOR)
 			{
 				setMIDIInputStatus(statusAPI, input, statusId, `${getMIDINoteLabel(event)} · monitor only`, true)
 				return
@@ -689,7 +714,7 @@ export const observeMIDIInputs = ({
 					noteNumber,
 					event.value ?? event.velocity ?? 1,
 					event.timestamp,
-					integration.mode
+					effectiveMode
 				)
 			})
 

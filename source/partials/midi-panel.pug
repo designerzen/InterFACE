@@ -40,6 +40,14 @@
 				#midi-monitor-devices(aria-live="polite" aria-label="Connected MIDI devices")
 
 		#midi-controls-tabpanel.tabs-panel(role="tabpanel" aria-labelledby="midi-controls-tab" hidden)
+			fieldset.midi-settings-group(aria-labelledby="midi-sympathiser-title")
+				legend#midi-sympathiser-title.midi-section-heading MIDI Sympathiser
+				.midi-fields-grid
+					.control-settings-toggle.midi-toggle-row
+						label(for="midi-sympathiser") Pipe MIDI input into first active person
+						input#midi-sympathiser.switch(type="checkbox" role="switch" aria-describedby="midi-sympathiser-help")
+				p#midi-sympathiser-help.midi-help Uses incoming MIDI notes as the root note for the first active person’s chords and arpeggios. Held input notes are combed out of MIDI outputs to the same device to prevent feedback loops.
+
 			fieldset.midi-settings-group(aria-labelledby="midi-eyebrow-title")
 				legend#midi-eyebrow-title.midi-section-heading.midi-heading-eyebrow Eyebrow expression
 				.midi-eyebrow-layout

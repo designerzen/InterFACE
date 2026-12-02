@@ -74,7 +74,7 @@ const createPerson = playerNumber => ({
 	},
 })
 
-const createHarness = (id, integration = { mode: INTEGRATION_HARMONISE }) => {
+const createHarness = (id, integration = { mode: INTEGRATION_HARMONISE }, extraState = []) => {
 	const input = createInput(id)
 	if (integration) setMIDIDeviceIntegration(input, integration)
 	const person = {
@@ -97,7 +97,7 @@ const createHarness = (id, integration = { mode: INTEGRATION_HARMONISE }) => {
 		pendingCancels.push(cancel)
 		return cancel
 	})
-	const enabledState = new Set(['midiInput', 'midiOnboard'])
+	const enabledState = new Set(['midiInput', 'midiOnboard', ...extraState])
 	const stateMachine = {
 		get: jest.fn(key => enabledState.has(key)),
 	}
@@ -267,5 +267,33 @@ describe('device integrations', () => {
 		harness.input.emit('noteon', createNoteEvent(59))
 
 		expect(harness.scheduleMIDIInput).not.toHaveBeenCalled()
+	})
+
+	test('midiSympathiser pipes incoming MIDI notes into the first active person as root and records held notes', () => {
+		const harness = createHarness('sympathiser-device', null, ['midiSympathiser'])
+		harness.scheduleMIDIInput.mockImplementation(immediate)
+
+		harness.input.emit('noteon', createNoteEvent(60, 0.75))
+		expect(recordMIDIInputNote).toHaveBeenCalledWith(harness.input, 60, true)
+		expect(harness.person.setMIDIRootNoteOverride).toHaveBeenCalledWith(60, 0.75)
+
+		harness.input.emit('noteoff', { ...createNoteEvent(60, 0), type: 'noteoff' })
+		expect(recordMIDIInputNote).toHaveBeenCalledWith(harness.input, 60, false)
+		expect(harness.person.clearMIDIRootNoteOverride).toHaveBeenCalledWith(60)
+	})
+
+	test('respects a per-device input channel filter when configured', () => {
+		const harness = createHarness('channel-filtered', { mode: INTEGRATION_NOTES, people: [1], channel: 3 })
+		harness.scheduleMIDIInput.mockImplementation(immediate)
+
+		const ch1 = createNoteEvent(64, 0.6)
+		ch1.message.channel = 1
+		harness.input.emit('noteon', ch1)
+		expect(harness.people[1].activeInstrument.noteOn).not.toHaveBeenCalled()
+
+		const ch3 = createNoteEvent(64, 0.6)
+		ch3.message.channel = 3
+		harness.input.emit('noteon', ch3)
+		expect(harness.people[1].activeInstrument.noteOn).toHaveBeenCalledWith(64, 0.6)
 	})
 })

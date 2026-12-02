@@ -12,6 +12,7 @@ const state = { people: [], outputs: [], inputs: [], statusAPI: null }
 const monitoredInputs = new Map()
 const activityTimers = new Map()
 let connectedStatusIds = new Set()
+const escapeSelector = value => typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : String(value ?? '').replace(/["\\]/g, '\\$&')
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[character])
 const personLabel = (person, index) => person?.displayName || person?.name || `Person ${(person?.playerNumber ?? index) + 1}`
 const channelLabel = channel => channel === 'all' ? 'All channels (1–16)' : `Channel ${channel}`
@@ -63,7 +64,10 @@ const createConnectionDiagram = (people, outputs, inputs) => {
 	const wire = label => `<div class="midi-map-wire"><span>${escapeHTML(label)}</span><i aria-hidden="true"></i></div>`
 	const personIcon = '<span class="midi-map-node-icon midi-map-icon-person" aria-hidden="true"></span>'
 	const appIcon = '<span class="midi-map-node-icon midi-map-icon-app" aria-hidden="true"></span>'
-	const incoming = inputs.map((port, i) => `<div class="midi-map-row midi-map-input">${node(portLabel(port, 'Input', i), transportLabel(port), '', portIcon(port, 'input'))}${wire('All channels')}${node('PhotoSYNTH', describeMIDIDeviceIntegration(getMIDIDeviceIntegration(port), people), '', appIcon)}</div>`).join('')
+	const incoming = inputs.map((port, i) => {
+		const integration = getMIDIDeviceIntegration(port)
+		return `<div class="midi-map-row midi-map-input">${node(portLabel(port, 'Input', i), transportLabel(port), '', portIcon(port, 'input'))}${wire(integration.channel === 'all' ? 'All channels' : channelLabel(integration.channel))}${node('PhotoSYNTH', describeMIDIDeviceIntegration(integration, people), '', appIcon)}</div>`
+	}).join('')
 	const outgoing = people.map((person, index) => {
 		const targets = routeOutputs(person, outputs, index)
 		const selection = person.options?.midiDevice ?? 'auto'
@@ -75,21 +79,24 @@ const createConnectionDiagram = (people, outputs, inputs) => {
 }
 
 export const createMIDIStatusEntries = (people = [], outputs = [], inputs = []) => {
-	const entries = inputs.map((port, index) => ({
-		id: `midi-input-${port.id ?? port.name ?? index}`,
-		label: portLabel(port, 'Input', index),
-		detail: `${isDigitCMPSRPort(port) ? 'Available · ' : ''}Input · ${describeMIDIDeviceIntegration(getMIDIDeviceIntegration(port), people)}`,
-		tooltipDetails: [
-			{ label: 'Port', value: 'MIDI input' },
-			{ label: 'Device', value: portProfile(port, 'input')?.name ?? (isDigitCMPSRPort(port) ? 'DIGIT CMPSR' : null) },
-			{ label: 'Port name', value: port.name },
-			{ label: 'Port ID', value: port.id },
-			{ label: 'Manufacturer', value: port.manufacturer },
-			{ label: 'Connection', value: `${portLabel(port, 'Input', index)} → PhotoSYNTH · ${connectionLabel(port)}` },
-			{ label: 'Channels', value: 'All channels (1–16)' },
-			{ label: 'Plays', value: describeMIDIDeviceIntegration(getMIDIDeviceIntegration(port), people) },
-		],
-	}))
+	const entries = inputs.map((port, index) => {
+		const integration = getMIDIDeviceIntegration(port)
+		return {
+			id: `midi-input-${port.id ?? port.name ?? index}`,
+			label: portLabel(port, 'Input', index),
+			detail: `${isDigitCMPSRPort(port) ? 'Available · ' : ''}Input · ${describeMIDIDeviceIntegration(integration, people)}`,
+			tooltipDetails: [
+				{ label: 'Port', value: 'MIDI input' },
+				{ label: 'Device', value: portProfile(port, 'input')?.name ?? (isDigitCMPSRPort(port) ? 'DIGIT CMPSR' : null) },
+				{ label: 'Port name', value: port.name },
+				{ label: 'Port ID', value: port.id },
+				{ label: 'Manufacturer', value: port.manufacturer },
+				{ label: 'Connection', value: `${portLabel(port, 'Input', index)} → PhotoSYNTH · ${connectionLabel(port)}` },
+				{ label: 'Channels', value: channelLabel(integration.channel) },
+				{ label: 'Plays', value: describeMIDIDeviceIntegration(integration, people) },
+			],
+		}
+	})
 	outputs.forEach((port, index) => {
 		const label = portLabel(port, 'Output', index)
 		const assigned = people.map((person, i) => ({ person, i })).filter(({person, i}) => routeOutputs(person, outputs, i).includes(port))
@@ -179,10 +186,11 @@ const createProfileDetails = profile => {
 // Input devices are observed by default and only play once given a mode
 const createInputIntegrationHTML = (port, people, name, partner) => {
 	const integration = getMIDIDeviceIntegration(port)
+	const inputChannels = [['all', 'All channels (1–16)'], ...Array.from({ length: 16 }, (_, i) => [i + 1, i + 1 === 10 ? 'Channel 10 (Drums)' : `Channel ${i + 1}`])]
 	const choosers = integration.mode === INTEGRATION_MONITOR ? '' : `<fieldset class="midi-device-people"><legend>Augments</legend>${people.map((person, i) => `<label><input type="checkbox" data-midi-integration-person value="${person.playerNumber ?? i}"${integration.people.includes(person.playerNumber ?? i) ? ' checked' : ''}> ${escapeHTML(personLabel(person, i))}</label>`).join('')}<small>None ticked follows the active person.</small></fieldset>`
 	// Only devices PhotoSYNTH can send to could bounce notes back
 	const echo = partner ? `<label class="midi-device-echo"><input type="checkbox" data-midi-integration-echo${integration.echoes ? ' checked' : ''}> Loop protection (recommended)</label><small>Assumes the device plays back whatever it receives (MIDI thru or echo), so it is never sent a note it is holding. Only untick if you have switched MIDI thru and echo off on the device.</small>` : ''
-	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label>${choosers}${echo}`
+	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label><label class="midi-device-channel">Input channel<select data-midi-integration-channel aria-label="Input channel for ${name}">${optionsHTML(inputChannels, integration.channel)}</select></label>${choosers}${echo}`
 }
 
 const findCardGroup = card => {
@@ -252,7 +260,7 @@ export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) 
 		const device = person.options?.midiDevice ?? 'auto'
 		const devices = [['auto', 'Automatic'], ['none', 'Off'], ['all', 'All output devices'], ...outputs.map((port, i) => [port.id ?? port.name, portLabel(port, 'Output', i)])]
 		if (!devices.some(([value]) => String(value) === String(device))) devices.push([device, `${device} (disconnected)`])
-		const channels = [['auto', `Automatic · ${channelLabel(routeChannel(person, outputs, people, index))}`], ['all', 'All channels (1–16)'], ...Array.from({length:16}, (_, i) => [i + 1, `Channel ${i + 1}`])]
+		const channels = [['auto', `Automatic · ${channelLabel(routeChannel(person, outputs, people, index))}`], ['all', 'All channels (1–16)'], ...Array.from({length:16}, (_, i) => [i + 1, i + 1 === 10 ? 'Channel 10 (Drums)' : `Channel ${i + 1}`])]
 		const name = escapeHTML(personLabel(person, index))
 		return `<div class="midi-person-route" data-midi-person="${index}"><strong>${name}</strong><span aria-hidden="true">→</span><label class="midi-device-channel">Output device<select data-midi-option="midiDevice" aria-label="Output device for ${name}">${optionsHTML(devices, device)}</select></label><span aria-hidden="true">→</span><label class="midi-device-channel">Channel<select data-midi-option="midiPort" aria-label="Channel for ${name}">${optionsHTML(channels, person.options?.midiPort ?? 'auto')}</select></label></div>`
 	}).join('')
@@ -308,19 +316,20 @@ export const setupMIDIMenu = () => {
 			if (!port) return
 			setMIDIDeviceProfileChoice(port, card.dataset.midiDirection, event.target.value)
 			refreshRouting()
-			monitor.querySelector(`.midi-device-card[data-midi-device-key="${CSS.escape(card.dataset.midiDeviceKey)}"] [data-midi-profile]`)?.focus()
+			monitor.querySelector(`.midi-device-card[data-midi-device-key="${escapeSelector(card.dataset.midiDeviceKey)}"] [data-midi-profile]`)?.focus()
 			return
 		}
-		if (event.target.matches('[data-midi-integration], [data-midi-integration-person], [data-midi-integration-echo]')) {
+		if (event.target.matches('[data-midi-integration], [data-midi-integration-channel], [data-midi-integration-person], [data-midi-integration-echo]')) {
 			const card = event.target.closest('.midi-device-card')
 			const port = findCardPort(card)
 			if (!port) return
 			const integration = getMIDIDeviceIntegration(port)
 			const people = event.target.matches('[data-midi-integration-person]') ? [...card.querySelectorAll('[data-midi-integration-person]:checked')].map(box => Number(box.value)) : integration.people
+			const channel = card.querySelector('[data-midi-integration-channel]')?.value ?? integration.channel
 			const echoes = card.querySelector('[data-midi-integration-echo]')?.checked ?? integration.echoes
-			const focus = event.target.matches('[data-midi-integration-person]') ? `[data-midi-integration-person][value="${event.target.value}"]` : event.target.matches('[data-midi-integration-echo]') ? '[data-midi-integration-echo]' : '[data-midi-integration]'
-			setMIDIDeviceIntegration(port, { mode:card.querySelector('[data-midi-integration]').value, people, echoes })
-			monitor.querySelector(`.midi-device-card[data-midi-device-key="${CSS.escape(card.dataset.midiDeviceKey)}"] ${focus}`)?.focus()
+			const focus = event.target.matches('[data-midi-integration-person]') ? `[data-midi-integration-person][value="${event.target.value}"]` : event.target.matches('[data-midi-integration-echo]') ? '[data-midi-integration-echo]' : event.target.matches('[data-midi-integration-channel]') ? '[data-midi-integration-channel]' : '[data-midi-integration]'
+			setMIDIDeviceIntegration(port, { mode:card.querySelector('[data-midi-integration]').value, people, channel, echoes })
+			monitor.querySelector(`.midi-device-card[data-midi-device-key="${escapeSelector(card.dataset.midiDeviceKey)}"] ${focus}`)?.focus()
 			return
 		}
 		if (event.target.matches('[data-midi-shared-device]')) {

@@ -43,10 +43,17 @@ const readIntegrations = () => {
 	return integrations
 }
 
+const normaliseChannel = channel => {
+	if (channel === 'all' || channel === undefined || channel === null || channel === '') return 'all'
+	const numeric = Number(channel)
+	return Number.isInteger(numeric) && numeric >= 1 && numeric <= 16 ? numeric : 'all'
+}
+
 /**
  * @param {{name?:String, manufacturer?:String}} port
- * @returns {{mode:String, people:Array<Number>, echoes:Boolean, configured:Boolean}}
+ * @returns {{mode:String, people:Array<Number>, channel:'all'|Number, echoes:Boolean, configured:Boolean}}
  * 	people lists player numbers; an empty list follows the active person.
+ * 	channel is 'all' or 1–16 to filter incoming note channels.
  * 	echoes is whether the device sends back what it receives (MIDI thru or
  * 	local echo), a setting on most devices, so assumed until switched off.
  */
@@ -55,6 +62,7 @@ export const getMIDIDeviceIntegration = port => {
 	return {
 		mode: MODES.has(saved?.mode) ? saved.mode : INTEGRATION_MONITOR,
 		people: Array.isArray(saved?.people) ? saved.people.filter(Number.isInteger) : [],
+		channel: normaliseChannel(saved?.channel),
 		echoes: saved?.echoes !== false,
 		configured: Boolean(saved),
 	}
@@ -62,10 +70,11 @@ export const getMIDIDeviceIntegration = port => {
 
 export const isMIDIDeviceConfigured = port => getMIDIDeviceIntegration(port).configured
 
-export const setMIDIDeviceIntegration = (port, { mode = INTEGRATION_MONITOR, people = [], echoes = getMIDIDeviceIntegration(port).echoes } = {}) => {
+export const setMIDIDeviceIntegration = (port, { mode = INTEGRATION_MONITOR, people = [], channel = getMIDIDeviceIntegration(port).channel, echoes = getMIDIDeviceIntegration(port).echoes } = {}) => {
 	readIntegrations()[integrationKey(port)] = {
 		mode: MODES.has(mode) ? mode : INTEGRATION_MONITOR,
 		people: [...new Set(people.map(Number).filter(Number.isInteger))].sort((a, b) => a - b),
+		channel: normaliseChannel(channel),
 		echoes: Boolean(echoes),
 	}
 	try { globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(integrations)) }

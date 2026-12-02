@@ -4756,6 +4756,18 @@ export const createInterface = (
 			if (!status) kit?.cancel()
 		}, stateMachine.get( 'backingTrack') )
 
+		toggles.midiSympathiser = setToggle( "midi-sympathiser", status => {
+			stateMachine.set( 'midiSympathiser', status )
+			if (!status)
+			{
+				personManager.people.forEach(person => {
+					stopMIDIInputForPerson(person)
+					person.clearMIDIRootNoteOverride?.()
+				})
+			}
+			setFeedback(`MIDI Sympathiser ${status ? 'enabled' : 'disabled'}`, 0, 'midi')
+		}, stateMachine.get( 'midiSympathiser') )
+
 		toggles.midiPercussion = setToggle( "button-midi-percussion", status => {
 			stateMachine.set( 'midiPercussion', status )
 			const enabled = stateMachine.get('midi') && status

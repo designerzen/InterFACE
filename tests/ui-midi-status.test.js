@@ -270,4 +270,21 @@ describe('MIDI device monitor', () => {
 		expect(badge.textContent).toBe('1 device')
 		expect(badge.dataset.connected).toBe('true')
 	})
+
+	test('input cards expose an input channel selector including all channels and 1–16', () => {
+		document.body.innerHTML = '<div id="midi-monitor-devices"></div>'
+		const people = [{ name: 'Ada', playerNumber: 0, options: {} }]
+		const inputs = [{ id: 'in-ch', name: 'Controller' }]
+		renderMIDIDeviceMonitor(people, [], inputs)
+		setupMIDIMenu()
+
+		const select = document.querySelector('[data-midi-port-id="in-ch"] [data-midi-integration-channel]')
+		expect(select).not.toBeNull()
+		expect(select.value).toBe('all')
+		select.value = '5'
+		select.dispatchEvent(new Event('change', { bubbles: true }))
+
+		expect(document.querySelector('[data-midi-port-id="in-ch"] [data-midi-integration-channel]').value).toBe('5')
+		expect(document.querySelector('.midi-map-input').textContent).toContain('Channel 5')
+	})
 })

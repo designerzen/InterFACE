@@ -1,6 +1,6 @@
 jest.mock('../source/storage/session-midi-output.js', () => ({ recordMIDIOutput: jest.fn() }))
 
-import { forgetMIDIInputNotes, isSameMIDIHardware, recordMIDIInputNote, sendGuardedMIDIOutput } from '../source/audio/midi/midi-echo-guard.js'
+import { combMIDIOutputNotes, forgetMIDIInputNotes, isNoteHeldByMIDIInput, isRecentMIDIOutputEcho, isSameMIDIHardware, recordMIDIInputNote, sendGuardedMIDIOutput } from '../source/audio/midi/midi-echo-guard.js'
 import { getMIDIDeviceIntegration, setMIDIDeviceIntegration } from '../source/audio/midi/midi-device-integration.js'
 
 const createOutput = (id, name, manufacturer = 'Arcana') => ({ id, name, manufacturer, playNote: jest.fn(), stopNote: jest.fn() })
@@ -62,6 +62,41 @@ test('devices are assumed to echo until told otherwise', () => {
 
 test('recognises the input and output halves of one device', () => {
 	expect(isSameMIDIHardware({ id: 'a', name: 'MPK mini 3 IN', manufacturer: 'Akai' }, { id: 'b', name: 'MPK mini 3 OUT', manufacturer: 'Akai' })).toBe(true)
+	expect(isSameMIDIHardware({ id: 'a', name: 'MPK mini 3 IN', manufacturer: '' }, { id: 'b', name: 'MPK mini 3 OUT', manufacturer: 'Akai' })).toBe(true)
 	expect(isSameMIDIHardware({ id: 'a', name: 'MIDIIN2 (Launchkey)', manufacturer: '' }, { id: 'b', name: 'MIDIOUT2 (Launchkey)', manufacturer: '' })).toBe(true)
 	expect(isSameMIDIHardware({ id: 'a', name: 'Keys', manufacturer: 'Acme' }, { id: 'b', name: 'Synth', manufacturer: 'Acme' })).toBe(false)
+})
+
+test('combs held input notes out of outbound chords and note-name arrays', () => {
+	const strumOutput = createOutput('strum-out-comb', 'Arcana Strum')
+	recordMIDIInputNote(strumInput, 60, true)
+
+	expect(isNoteHeldByMIDIInput(strumOutput, 60)).toBe(true)
+	expect(isNoteHeldByMIDIInput(strumOutput, 'C4')).toBe(true)
+	expect(combMIDIOutputNotes(strumOutput, [60, 64, 67])).toEqual([64, 67])
+
+	expect(sendGuardedMIDIOutput(strumOutput, 'playNote', ['C4', 64, 67], { channels: 1 }, 'chord')).toBe(true)
+	expect(strumOutput.playNote.mock.calls).toEqual([
+		[64, { channels: 1 }],
+		[67, { channels: 1 }],
+	])
+})
+
+test('recognises output echo returning on the matching IN half of the same hardware', () => {
+	const mpkIn = { id: 'mpk-in', name: 'MPK mini 3 IN', manufacturer: 'Akai' }
+	const mpkOut = createOutput('mpk-out', 'MPK mini 3 OUT', 'Akai')
+
+	expect(sendGuardedMIDIOutput(mpkOut, 'playNote', 65, { channels: 1 }, 'face')).toBe(true)
+	const echo = isRecentMIDIOutputEcho({ note: { number: 65 } }, 'noteon', mpkIn)
+	expect(echo).toBeTruthy()
+	expect(echo.outputName).toBe('MPK mini 3 OUT')
+})
+
+test('does not send stopNote back to a device currently holding that input note', () => {
+	const strumOutput = createOutput('strum-out-stop', 'Arcana Strum')
+	expect(sendGuardedMIDIOutput(strumOutput, 'playNote', 62, { channels: 1 }, 'face')).toBe(true)
+	recordMIDIInputNote(strumInput, 62, true)
+
+	expect(sendGuardedMIDIOutput(strumOutput, 'stopNote', 62, { channels: 1 }, 'face')).toBe(false)
+	expect(strumOutput.stopNote).not.toHaveBeenCalled()
 })
