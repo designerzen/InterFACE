@@ -1201,11 +1201,6 @@ html:has(#control-panel-looking-glass:is(.open, .controls-list-folder-open, :foc
 @media (any-hover: hover) {
 	//@supports (html:focus-within){
 	.loaded:not(.debug){
-		#toast{
-			transition:transform var(--ease-q) calc(var(--ease-s) + var(--ease-s));//0s $easeOutBack;
-			transform:translateY(150%);
-		}
-
 		#control-panel,
 		.recordings{
 			//visibility: hidden;
@@ -1226,12 +1221,6 @@ html:has(#control-panel-looking-glass:is(.open, .controls-list-folder-open, :foc
 		main:focus,
 		main:hover{
 			// hide and show parts
-
-			// move toast up
-			#toast{
-				transform:translateY(0);
-				transition-delay:0;
-			}
 
 			 #control-panel,
 			 .recordings{
