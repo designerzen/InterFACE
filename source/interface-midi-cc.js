@@ -51,7 +51,7 @@ export const MIDI_CC_CONTROLS = [
 	[82, 'showPoints', 'button-points', 'Points'],
 	[83, 'advancedMode', 'button-toggle-advanced', 'Expert mode'],
 	[84, 'automationMode', 'button-automate', 'Automation'],
-	[85, 'showSettings', 'button-settings', 'Settings'],
+	[85, 'showSettings', 'button-settings', 'Options'],
 ].map(([cc, key, id, label]) => ({ cc, key, id, label }))
 
 const choices = element => Array.from(element.options).filter(option => !option.disabled && !option.parentElement.disabled)

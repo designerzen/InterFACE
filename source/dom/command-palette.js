@@ -1,4 +1,5 @@
 import { OPERATIONAL_SHORTCUTS } from '../hardware/keyboard/keyboard-shortcuts.js'
+import { openSettingsScreen } from './ui.settings.js'
 
 const CONTROL_ACTIONS = [
 	["Beats", "button-percussion", ["percussion", "drums", "backing track"]],
@@ -42,7 +43,8 @@ const focusControl = (document, id, hash, openSettings = false) => {
 const createCommands = document => {
 	const commands = [
 		{ group: "Go to", label: "Open Help", description: "Show instructions and troubleshooting", keywords: ["support"], run: () => document.getElementById("help")?.showModal() },
-		{ group: "Go to", label: "Open Settings", description: "Show global settings and options", keywords: ["preferences", "controls"], run: () => focusControl(document, "select-camera", "settings", true) },
+		{ group: "Go to", label: "Open Settings", description: "Every setting on one full screen, arranged in tabs", keywords: ["preferences", "configure", "all settings"], run: () => openSettingsScreen(undefined, document) },
+		{ group: "Go to", label: "Open Options", description: "Show the quick options panel", keywords: ["controls", "panel"], run: () => focusControl(document, "select-camera", "settings", true) },
 		{ group: "Go to", label: "Open Beats and Drumkit", description: "Choose percussion and its sound", keywords: ["percussion", "drums", "backing track"], run: () => {
 			setControlState(document, "button-settings", false)
 			setControlState(document, "button-percussion", true)

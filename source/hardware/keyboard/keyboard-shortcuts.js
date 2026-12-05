@@ -17,7 +17,7 @@ export const OPERATIONAL_SHORTCUTS = Object.freeze([
 	{ key: 'p', display: 'P', controlId: 'button-points', label: 'Points' },
 	{ key: 'q', display: 'Q', controlId: 'button-quantise', label: 'Quantise' },
 	{ key: 'r', display: 'R', controlId: 'button-record-audio', label: 'Record audio' },
-	{ key: 's', display: 'S', controlId: 'button-settings', label: 'Settings' },
+	{ key: 's', display: 'S', controlId: 'button-settings', label: 'Options' },
 	{ key: 't', display: 'T', controlId: 'button-subtitles', label: 'Subtitles' },
 	{ key: 'u', display: 'U', controlId: 'button-rapid-percussion', label: 'Rapid hits' },
 	{ key: 'v', display: 'V', controlId: 'button-record-video', label: 'Record video' },

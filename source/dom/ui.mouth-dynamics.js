@@ -110,7 +110,9 @@ export const setupMouthDynamicsInterface = ({get, set, apply, getOpening=() => n
 	}
 	// Follow the live mouth only while the panel is visible.
 	let markerFrame
-	const isOpen = () => !folder.classList.contains('mouth-dismissed') && (folder.matches('.open, .controls-list-folder-open, :focus-within') || document.defaultView.location.hash === '#folder-mouth')
+	// The Settings dialog borrows this panel while it is open.
+	const inSettings = () => !!panel.closest('dialog[open]') && !panel.closest('[hidden]')
+	const isOpen = () => inSettings() || (!folder.classList.contains('mouth-dismissed') && (folder.matches('.open, .controls-list-folder-open, :focus-within') || document.defaultView.location.hash === '#folder-mouth'))
 	const trackMarker = () => {
 		if (!isOpen()) {
 			editor.setMarker(null)
@@ -129,6 +131,7 @@ export const setupMouthDynamicsInterface = ({get, set, apply, getOpening=() => n
 		startMarker()
 	}
 	folder.addEventListener('focusin', startMarker)
+	panel.addEventListener('settings-panel-shown', startMarker)
 	folder.querySelector('.folder-link')?.addEventListener('click', open)
 	panel.addEventListener('pointerdown', open, true)
 	folder.querySelector('.folder-content > a[href="#control-panel"]')?.addEventListener('click', close)
