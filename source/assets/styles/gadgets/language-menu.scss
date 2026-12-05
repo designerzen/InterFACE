@@ -1,4 +1,4 @@
-// A dedicated grid row keeps both the control and its open links above the artwork.
+// Narrow layouts keep the language control in its own row.
 #intro > .intro-utility-bar {
 	grid-area: utility;
 	justify-self: stretch;
@@ -90,5 +90,33 @@
 			text-underline-offset: .25em;
 		}
 		&[aria-current="page"] { font-weight: 700; }
+	}
+}
+
+@media screen and (min-width: 640px) {
+	.interface #intro > .intro-utility-bar {
+		--language-surface: var(--shade-white);
+		--language-rule: color-mix(in srgb, currentColor 25%, transparent);
+		position: absolute;
+		grid-area: auto;
+		inset-block-start: var(--pad);
+		inset-inline-end: var(--space);
+		margin: 0;
+		z-index: 2;
+
+		.language-menu-options {
+			position: absolute;
+			inset-block-start: 100%;
+			inset-inline-end: 0;
+			inline-size: min(calc(var(--pad) * 20), calc(100vw - 2 * var(--space) - 2 * var(--pad)));
+			max-block-size: 60dvh;
+			overflow-y: auto;
+			gap: calc(var(--pad) / 4);
+			margin-block-start: calc(var(--pad) / 2);
+			padding: calc(var(--pad) / 2);
+			border: var(--stroke) solid var(--language-rule);
+			border-radius: var(--curve);
+			background: var(--language-surface);
+		}
 	}
 }

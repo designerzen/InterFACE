@@ -177,7 +177,6 @@
 	@media screen and (min-width:640px) {
 		--multiplier: 2;
 		grid-template-areas:
-			"utility utility"
 			"poster heading"
 			"poster summary"
 			"poster tagline"
@@ -213,7 +212,6 @@
 		margin-right: auto;
 
 		grid-template-areas:
-			"utility utility"
 			"poster heading"
 			"poster summary"
 			"poster tagline"
@@ -229,7 +227,6 @@
 	@media screen and (min-width:1210px) {
 		--multiplier: 4;
 		grid-template-areas:
-			"utility utility utility"
 			"poster heading heading"
 			"poster tagline tagline"
 			"poster summary summary"
