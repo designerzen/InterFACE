@@ -117,6 +117,8 @@ export const setupEngineInterface = ({getHost, getEngine, onChanged, document=gl
 	const open = () => { folder.classList.remove('engine-dismissed'); folder.classList.add('open') }
 	folder.querySelector('.folder-link').addEventListener('click', () => { open(); refresh() })
 	panel.addEventListener('pointerdown', open, true)
+	// The Settings dialog borrows this panel; show the current engine when it appears there.
+	panel.addEventListener('settings-panel-shown', refresh)
 	panel.addEventListener('change', open, true)
 	folder.querySelector('.folder-content > a[href="#control-panel"]').addEventListener('click', close)
 	folder.addEventListener('keydown', event => {

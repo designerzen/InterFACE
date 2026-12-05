@@ -76,6 +76,16 @@ browser score is not evidence that the app conforms to any standard.
   with F1–F6 or Page Up / Page Down. Press Space to open a guide that shows what
   each key does. MIDI and game controllers can also play.
 - **High Contrast theme.** Choose it from the Theme menu in the control panel.
+- **Settings in one place.** "All settings" in the Options panel, Ctrl + , (Cmd
+  + , on a Mac) or "Open Settings" in the command palette opens a full-screen
+  dialog. Every setting has a visible label and a plain description that
+  updates with its current state; switches use `role="switch"`. Categories are
+  tabs (arrow keys, Home and End move between them), a search box filters all
+  categories at once and reports how many settings match, and a status line
+  confirms each change. Settings changed since the dialog opened are marked
+  "Changed" with an Undo button, and Escape or Done closes it. Settings that
+  need another switch first stay visible but disabled, with a note saying
+  which switch.
 - **Reduced motion.** When your operating system's "reduce motion" setting is
   on, PhotoSYNTH cuts back interface animation, hides the animated wallpaper
   and switches to photosensitive-safe mode.
@@ -111,6 +121,7 @@ yet. Severity uses the scale in section 10.
 | Feedback while playing is mostly visual and audio, and has not been checked with a screen reader. | Blind, deaf and deafblind musicians | Not assessed | None documented |
 | Not yet checked: colour contrast across themes, zoom and reflow at 200% and above, touch target sizes, and keyboard focus order through setup and playing. | Various | Not assessed | None documented |
 | The MIDI Sympathiser switch and per-device input channel selectors have not been checked with keyboard navigation or a screen reader. | Keyboard and screen reader users configuring MIDI | Not assessed | None verified |
+| The full-screen Settings dialog has only been checked with automated tests and in a desktop browser without assistive technology. Its embedded engine, mouth, head, MIDI and Looking Glass panels keep their own controls, which have not been reviewed inside the dialog, and the "Changed" marker and Undo do not cover them. | Screen reader, keyboard and switch users | Not assessed | Use the same controls in the Options panel |
 | This page and the accessibility panel are in English only, although the app has pages in other languages. | People who do not read English | Low | Machine translation |
 
 ## 7. Contributor requirements
@@ -214,6 +225,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-11-29 | First version added |
 | 2026-11-29 | Corrected against the shipped app: removed an unverified contact address and claims, and listed barriers found in the code |
 | 2026-11-29 | Restructured to follow the ACCESSIBILITY.md template; added severities, testing table, contributor evidence and AI guidance; accessibility checks added to CI |
+| 2026-12-05 | The compact settings panel is now called Options; added the full-screen Settings dialog and its known limitation |
 
 ## 13. References
 

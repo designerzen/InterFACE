@@ -146,8 +146,8 @@ menu#control-panel
 		//- 	select(aria-label="Select a different camera")#select-camera
 		button#button-controls-list(type="button" aria-haspopup="dialog" aria-controls="control-panel" aria-expanded="false" aria-label="View controls as a list" hidden)
 			span.controls-view-caption View: List
-		label(for="button-settings") <span class="hide-text"> Change and edit </span>Settings<span class="hide-text"> that modify behaviour and sound</span>
-			input(type="checkbox" aria-label="Show the settings panel")#button-settings
+		label(for="button-settings") <span class="hide-text">Show quick </span>Options<span class="hide-text"> for behaviour and sound</span>
+			input(type="checkbox" aria-label="Show the options panel")#button-settings
 						
 
 		//- Record / Save / Load --------------------------------------------------------------
@@ -371,9 +371,10 @@ menu#control-panel
 		label(for="button-midi-percussion") Send MIDI<span class="hide-text"> drum arrangements</span>
 			input#button-midi-percussion(type="checkbox" aria-label="Send percussion to MIDI outputs")
 
-	//- Settings for all users --------------------------------------------------------------- 
+	//- Options for all users (the full-screen Settings dialog lives in dialogs.pug) ------------
 	section#settings.controls(aria-labelledby="settings-title")
-		span#settings-title(hidden) Global settings and options
+		span#settings-title(hidden) Options for all players
+		button#button-open-settings.primary.type-application.group-settings(type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog" aria-keyshortcuts="Control+Comma") All settings<span class="hide-text"> on one full screen</span>
 		include music-factory-panel.pug
 
 		#control-panel-mtv.folder-menu.bottom.horizontal.right.secondary.type-visual.group-overlay
@@ -560,4 +561,4 @@ menu#control-panel
 		button#button-reset.tertiary.type-application.group-settings(data-advanced-mode-only  type="button" aria-label="Reset to Factory Defaults" ) Reset<span class="hide-text"> to Factory Defaults</span>
 	
 		//- bit of a hack...
-		label.button-close(for="button-settings") Hide Settings
+		label.button-close(for="button-settings") Hide Options

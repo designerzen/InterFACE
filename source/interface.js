@@ -11,6 +11,7 @@ import {createDirectionsFeedback} from './dom/directions-feedback.js'
 // DOM UI
 import { setupFeedbackControls } from './dom/text.js'
 import { setupCommandPalette } from './dom/command-palette.js'
+import { setupSettingsScreen } from './dom/ui.settings.js'
 import { setupControlsList } from './dom/controls-list.js'
 import { setupControlGrid } from './dom/control-grid.js'
 import { setupEngineInterface } from './dom/ui.engine.js'
@@ -4701,7 +4702,7 @@ export const createInterface = (
 		// #button-settings
 		toggles.settings = setToggle( "button-settings", status =>{ 
 			stateMachine.set( 'showSettings', status )
-			setFeedback("Settings " + (status ? 'enabled' : 'disabled'), 0, 'settings' )
+			setFeedback("Options " + (status ? 'shown' : 'hidden'), 0, 'settings' )
 		}, stateMachine.get( 'showSettings') )
 		
 		/*
@@ -5318,6 +5319,7 @@ export const createInterface = (
 		setupInterfaceUI( settings, progressCallback )
 		setupMIDICC({ stateMachine })
 		setupCommandPalette()
+		setupSettingsScreen()
 		setupControlsList()
 		setupControlGrid()
 		sessionUI = setupSessionRecordingUI(sessionController, reportSessionRecordingError, doc, inputStatusOverlay)

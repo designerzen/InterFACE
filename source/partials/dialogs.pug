@@ -42,6 +42,33 @@ dialog#midi-cc-dialog.midi-cc-dialog(aria-labelledby="midi-cc-dialog-title" aria
 						th(scope="col") Values / mapping
 				tbody#midi-cc-reference
 
+//- Full-screen Settings. Rows and tabs are built by source/dom/ui.settings.js
+//- from source/settings/settings-screen.js and drive the Options controls.
+dialog#settings-dialog.settings-dialog(aria-labelledby="settings-dialog-title" aria-describedby="settings-dialog-description")
+	.settings-shell
+		header.settings-header
+			.settings-heading
+				h2#settings-dialog-title Settings
+				p#settings-dialog-description Every setting for all players in one place. Changes apply straight away, and Undo puts back anything you changed.
+			.settings-search
+				label(for="settings-search") Search settings
+				input#settings-search(type="search" autocomplete="off" spellcheck="false" placeholder="For example tempo, camera or theme" aria-describedby="settings-search-summary")
+				p#settings-search-summary.settings-search-summary(role="status")
+			button.settings-close(type="button" data-settings-close aria-keyshortcuts="Escape" title="Close Settings (Esc)") Done
+		.settings-nav
+			.settings-tabs(role="tablist" aria-label="Settings categories" aria-orientation="vertical")
+			p.settings-shortcut(aria-hidden="true")
+				kbd Ctrl
+				|  + 
+				kbd ,
+				|  opens Settings
+		.settings-panels
+			p.settings-empty(role="status" hidden)
+		footer.settings-footer
+			p#settings-changes.settings-changes Changes apply straight away.
+			p#settings-status.settings-status(role="status")
+			button.settings-undo-all(type="button" data-settings-undo-all hidden) Undo all changes
+
 dialog#command-palette.command-palette(aria-labelledby="command-palette-title" aria-describedby="command-palette-description")
 	form.command-palette-shell(method="dialog")
 		header.command-palette-header

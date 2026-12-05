@@ -49,7 +49,9 @@ html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-with
 	&::after { display: none; }
 }
 
-#control-panel .settings-folder .control-settings {
+// Also styles the same panels while the Settings dialog borrows them.
+#control-panel .settings-folder .control-settings,
+#settings-dialog .settings-host > .control-settings {
 	--muted: color-mix(in srgb, var(--shade-white) 70%, transparent);
 	--rule: color-mix(in srgb, var(--shade-white) 20%, transparent);
 	box-sizing: border-box;

@@ -1,0 +1,576 @@
+// Full-screen Settings dialog (source/dom/ui.settings.js).
+// Colours come from the accessibility theme variables so the dialog follows
+// the Display & accessibility colour choices.
+
+dialog#settings-dialog {
+	--settings-bg: var(--a11y-background, #111827);
+	--settings-surface: var(--a11y-surface, #1f2937);
+	--settings-text: var(--a11y-text, #f3f4f6);
+	--settings-accent: var(--a11y-accent, #a5c8ff);
+	--settings-muted: color-mix(in srgb, var(--settings-text) 72%, var(--settings-bg));
+	--settings-line: color-mix(in srgb, var(--settings-text) 16%, transparent);
+	--settings-raised: color-mix(in srgb, var(--settings-surface) 82%, var(--settings-text));
+	--settings-changed: #ffc76a;
+	--settings-focus: var(--a11y-focus, var(--settings-accent));
+	--settings-radius: .75rem;
+	--settings-gutter: clamp(1rem, 2.5vw, 2rem);
+
+	box-sizing: border-box;
+	position: fixed;
+	inset: 0;
+	inline-size: 100vw;
+	block-size: 100dvh;
+	max-inline-size: none;
+	max-block-size: none;
+	width: 100vw;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	overflow: hidden;
+	// Stop focus or scrollIntoView from shifting the whole dialog; only its panels scroll.
+	overflow: clip;
+	background: var(--settings-bg);
+	color: var(--settings-text);
+	font: 400 1rem/1.5 system-ui, sans-serif;
+	text-align: start;
+	animation: SettingsIn .18s ease-out both;
+
+	&:not([open]) { display: none; }
+	&[open] { pointer-events: auto; animation: SettingsIn .18s ease-out both; }
+	&::after { display: none; }
+	&::backdrop { background: var(--settings-bg); }
+
+	*, *::before, *::after { box-sizing: border-box; }
+	[hidden] { display: none !important; }
+
+	:focus-visible {
+		outline: 3px solid var(--settings-focus);
+		outline-offset: 2px;
+	}
+
+	h2, h3, h4, p { margin: 0; text-shadow: none; text-align: start; justify-content: flex-start; }
+	h2::before, h3::before, h4::before { content: none; display: none; }
+	kbd {
+		font: 600 .8em/1 ui-monospace, monospace;
+		padding: .2em .4em;
+		border: 1px solid var(--settings-line);
+		border-radius: .3em;
+	}
+}
+
+@keyframes SettingsIn {
+	from { opacity: 0; transform: translateY(.75rem); }
+	to { opacity: 1; transform: none; }
+}
+
+#settings-dialog .settings-shell {
+	display: grid;
+	block-size: 100%;
+	grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-areas:
+		"header header"
+		"nav panels"
+		"footer footer";
+}
+
+// Header: title, search and Done ------------------------------------------------
+
+#settings-dialog .settings-header {
+	grid-area: header;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(14rem, 26rem) auto;
+	align-items: center;
+	gap: .75rem 1.5rem;
+	padding: 1rem var(--settings-gutter);
+	padding-top: max(1rem, env(safe-area-inset-top));
+	border-block-end: 1px solid var(--settings-line);
+}
+
+#settings-dialog .settings-heading {
+	display: grid;
+	gap: .15rem;
+	min-inline-size: 0;
+	h2 { font: 700 clamp(1.4rem, 2.5vw, 1.9rem)/1.15 system-ui, sans-serif; color: inherit; }
+	p { color: var(--settings-muted); font-size: .9rem; }
+}
+
+#settings-dialog .settings-search {
+	display: grid;
+	gap: .25rem;
+	position: relative;
+	label { font-size: .8rem; font-weight: 600; color: var(--settings-muted); }
+	input {
+		inline-size: 100%;
+		min-block-size: 44px;
+		padding: .55rem .9rem;
+		border: 2px solid var(--settings-line);
+		border-radius: 999px;
+		background: var(--settings-surface);
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		&:focus { border-color: var(--settings-accent); outline: none; }
+		&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: 2px; }
+	}
+}
+#settings-dialog .settings-search-summary {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-start: .9rem;
+	font-size: .8rem;
+	color: var(--settings-accent);
+}
+
+#settings-dialog :is(.settings-close, .settings-undo-all, .settings-action, .settings-row-undo, [data-settings-expert]) {
+	all: unset;
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .4rem;
+	min-block-size: 44px;
+	min-inline-size: 44px;
+	padding: .5rem 1.1rem;
+	border: 2px solid var(--settings-accent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--settings-text);
+	font: 600 .95rem/1.2 system-ui, sans-serif;
+	cursor: pointer;
+	touch-action: manipulation;
+	&::before, &::after { content: none; display: none; }
+	&:hover { background: color-mix(in srgb, var(--settings-accent) 18%, transparent); }
+	&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: 2px; }
+	&:disabled { opacity: .5; cursor: not-allowed; }
+}
+#settings-dialog .settings-close {
+	background: var(--settings-accent);
+	color: var(--settings-bg);
+	&:hover { background: color-mix(in srgb, var(--settings-accent) 85%, var(--settings-text)); }
+}
+
+// Category tabs --------------------------------------------------------------
+
+#settings-dialog .settings-nav {
+	grid-area: nav;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: 1rem .75rem 1rem var(--settings-gutter);
+	border-inline-end: 1px solid var(--settings-line);
+}
+
+#settings-dialog .settings-tabs {
+	display: flex;
+	flex-direction: column;
+	gap: .25rem;
+}
+
+#settings-dialog .settings-tab {
+	all: unset;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: 2rem minmax(0, 1fr) auto;
+	align-items: center;
+	gap: .75rem;
+	min-block-size: 3.5rem;
+	padding: .55rem .75rem;
+	border-radius: var(--settings-radius);
+	border-inline-start: 4px solid transparent;
+	color: var(--settings-text);
+	cursor: pointer;
+	&::before, &::after { content: none; display: none; }
+	&:hover { background: color-mix(in srgb, var(--settings-text) 8%, transparent); }
+	&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: -3px; }
+	&[aria-selected="true"] {
+		background: var(--settings-surface);
+		border-inline-start-color: var(--settings-accent);
+		.settings-tab-label { color: var(--settings-accent); }
+	}
+}
+#settings-dialog .settings-tab-icon svg {
+	display: block;
+	inline-size: 1.6rem;
+	block-size: 1.6rem;
+	fill: currentColor;
+}
+#settings-dialog .settings-tab-text { display: grid; min-inline-size: 0; }
+#settings-dialog .settings-tab-label { font-weight: 700; font-size: 1rem; }
+#settings-dialog .settings-tab-summary { font-size: .8rem; color: var(--settings-muted); line-height: 1.3; }
+#settings-dialog .settings-tab-count {
+	min-inline-size: 1.6rem;
+	padding: .1rem .45rem;
+	border-radius: 999px;
+	background: var(--settings-accent);
+	color: var(--settings-bg);
+	font-weight: 700;
+	font-size: .8rem;
+	text-align: center;
+}
+#settings-dialog .settings-shortcut {
+	margin-top: auto;
+	font-size: .8rem;
+	color: var(--settings-muted);
+}
+
+// While searching the tab list shows match counts and every matching panel is listed.
+#settings-dialog.is-searching .settings-tab[aria-selected="true"] {
+	background: none;
+	border-inline-start-color: transparent;
+	.settings-tab-label { color: inherit; }
+}
+
+// Panels, sections and rows ----------------------------------------------------
+
+#settings-dialog .settings-panels {
+	grid-area: panels;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1.5rem var(--settings-gutter) 3rem;
+	scroll-padding-block: 1.5rem;
+	display: grid;
+	align-content: start;
+	gap: 2.5rem;
+}
+
+#settings-dialog .settings-panel {
+	display: grid;
+	gap: 1.25rem;
+	inline-size: 100%;
+	max-inline-size: 60rem;
+	margin-inline: auto;
+	&:focus { outline: none; }
+}
+#settings-dialog .settings-panel-title { font: 700 1.5rem/1.2 system-ui, sans-serif; color: inherit; }
+#settings-dialog .settings-panel-summary { color: var(--settings-muted); margin-block-start: -.9rem; }
+#settings-dialog .settings-expert-note {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1rem;
+	padding: .75rem 1rem;
+	border: 1px dashed var(--settings-line);
+	border-radius: var(--settings-radius);
+	color: var(--settings-muted);
+}
+#settings-dialog .settings-empty {
+	max-inline-size: 60rem;
+	margin: 2rem auto;
+	font-size: 1.1rem;
+	color: var(--settings-muted);
+}
+
+#settings-dialog .settings-section {
+	display: grid;
+	gap: .5rem;
+	padding: 1.1rem 1.25rem;
+	border: 1px solid var(--settings-line);
+	border-radius: var(--settings-radius);
+	background: var(--settings-surface);
+}
+#settings-dialog .settings-section-title { font: 700 1.1rem/1.3 system-ui, sans-serif; color: inherit; }
+#settings-dialog .settings-section-intro { color: var(--settings-muted); font-size: .92rem; max-inline-size: 48rem; }
+
+#settings-dialog .settings-rows { display: grid; }
+
+#settings-dialog .settings-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(13rem, 22rem);
+	align-items: center;
+	gap: .5rem 2rem;
+	padding-block: .85rem;
+	border-block-start: 1px solid var(--settings-line);
+	&:first-child { border-block-start: 0; }
+	&.is-changed { box-shadow: inset 3px 0 0 var(--settings-changed); padding-inline-start: .75rem; }
+	&[data-state="blocked"] .settings-row-label { color: var(--settings-muted); }
+}
+#settings-dialog .settings-row-text { display: grid; gap: .15rem; min-inline-size: 0; }
+#settings-dialog .settings-row-label {
+	all: unset;
+	font-weight: 650;
+	font-size: 1rem;
+	color: var(--settings-text);
+	cursor: default;
+	&::before, &::after { content: none; display: none; }
+}
+#settings-dialog label.settings-row-label { cursor: pointer; }
+#settings-dialog .settings-row-help { color: var(--settings-muted); font-size: .88rem; line-height: 1.4; }
+#settings-dialog .settings-row-note {
+	color: var(--settings-changed);
+	font-size: .85rem;
+	font-weight: 600;
+}
+
+#settings-dialog .settings-row-control {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: .5rem .75rem;
+	min-inline-size: 0;
+}
+#settings-dialog .settings-row-value {
+	min-inline-size: 3.5rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	text-align: end;
+	color: var(--settings-text);
+}
+#settings-dialog .settings-row-changed {
+	font-size: .75rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: var(--settings-changed);
+}
+#settings-dialog .settings-row-undo {
+	min-block-size: 36px;
+	padding: .3rem .8rem;
+	border-width: 1px;
+	font-size: .85rem;
+}
+
+// Switch
+#settings-dialog input.settings-toggle {
+	all: unset;
+	box-sizing: border-box;
+	position: relative;
+	flex: none;
+	inline-size: 3.25rem;
+	block-size: 1.9rem;
+	border: 2px solid var(--settings-muted);
+	border-radius: 999px;
+	background: var(--settings-bg);
+	cursor: pointer;
+	transition: background-color .15s, border-color .15s;
+	&::before {
+		content: '';
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: .2rem;
+		inline-size: 1.25rem;
+		block-size: 1.25rem;
+		border-radius: 50%;
+		background: var(--settings-muted);
+		transform: translateY(-50%);
+		transition: inset-inline-start .15s, background-color .15s;
+	}
+	&::after { content: none; display: none; }
+	&:checked {
+		background: var(--settings-accent);
+		border-color: var(--settings-accent);
+		&::before { inset-inline-start: calc(100% - 1.45rem); background: var(--settings-bg); }
+	}
+	&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: 3px; }
+	&:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+// Select
+#settings-dialog select.settings-select {
+	inline-size: 100%;
+	min-block-size: 44px;
+	padding: .45rem .8rem;
+	border: 2px solid var(--settings-line);
+	border-radius: .55rem;
+	background: var(--settings-bg);
+	color: var(--settings-text);
+	font: inherit;
+	opacity: 1;
+	position: static;
+	&:hover { border-color: var(--settings-muted); }
+	&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: 2px; }
+	&:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+// Slider
+// Drawn here in full so the app's tile slider styles do not apply.
+#settings-dialog input.settings-range {
+	-webkit-appearance: none;
+	appearance: none;
+	flex: 1 1 10rem;
+	inline-size: auto;
+	min-inline-size: 8rem;
+	block-size: 44px;
+	min-block-size: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	cursor: pointer;
+	writing-mode: horizontal-tb;
+	direction: ltr;
+	&::-webkit-slider-runnable-track {
+		block-size: .4rem;
+		border: 0;
+		border-radius: 999px;
+		box-shadow: none;
+		background: color-mix(in srgb, var(--settings-text) 25%, transparent);
+	}
+	&::-webkit-slider-thumb {
+		-webkit-appearance: none;
+		inline-size: 1.4rem;
+		block-size: 1.4rem;
+		min-height: 0;
+		margin-top: -.5rem;
+		border: 3px solid var(--settings-bg);
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--settings-accent);
+		background: var(--settings-accent);
+	}
+	&::-moz-range-track {
+		block-size: .4rem;
+		min-height: 0;
+		border: 0;
+		border-radius: 999px;
+		box-shadow: none;
+		background: color-mix(in srgb, var(--settings-text) 25%, transparent);
+	}
+	&::-moz-range-progress { block-size: .4rem; border-radius: 999px; background: var(--settings-accent); }
+	&::-moz-range-thumb {
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		border: 3px solid var(--settings-bg);
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--settings-accent);
+		background: var(--settings-accent);
+	}
+	&:focus { outline: none; }
+	&:focus-visible { outline: 3px solid var(--settings-focus); outline-offset: 2px; }
+	&:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+// Hosted panels keep their own controls; give them room and calm their drawer chrome.
+#settings-dialog .settings-host {
+	// Variables the Options drawers normally provide to these panels.
+	--muted: var(--settings-muted);
+	--rule: var(--settings-line);
+	min-inline-size: 0;
+	color: var(--settings-text);
+	> fieldset, > .tabs {
+		position: static;
+		inset: auto;
+		inline-size: 100%;
+		max-inline-size: 100%;
+		block-size: auto;
+		max-block-size: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		transform: none;
+		animation: none;
+		color: inherit;
+	}
+	// The section heading and intro already introduce the panel.
+	> fieldset > legend + p { display: none; }
+	> fieldset.control-settings {
+		padding: 0;
+		overflow: visible;
+		max-block-size: none;
+		background: none;
+	}
+	> fieldset.control-settings > legend,
+	> fieldset > legend { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+// Footer ---------------------------------------------------------------------
+
+#settings-dialog .settings-footer {
+	grid-area: footer;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1.5rem;
+	padding: .75rem var(--settings-gutter);
+	padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+	border-block-start: 1px solid var(--settings-line);
+	background: var(--settings-bg);
+}
+#settings-dialog .settings-changes { color: var(--settings-muted); font-size: .9rem; }
+#settings-dialog .settings-status {
+	flex: 1 1 12rem;
+	font-weight: 600;
+	color: var(--settings-accent);
+	&.settings-status-flash { animation: SettingsFlash 1.2s ease-out; }
+}
+@keyframes SettingsFlash {
+	from { color: var(--settings-changed); }
+	to { color: var(--settings-accent); }
+}
+
+// Narrow screens: tabs become a scrolling strip above the panel -----------------
+
+@media (max-width: 52rem) {
+	#settings-dialog .settings-shell {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto minmax(0, 1fr) auto;
+		grid-template-areas: "header" "nav" "panels" "footer";
+	}
+	#settings-dialog .settings-header {
+		grid-template-columns: minmax(0, 1fr) auto;
+		.settings-search { grid-column: 1 / -1; grid-row: 2; }
+		.settings-heading p { display: none; }
+	}
+	#settings-dialog .settings-search-summary { position: static; }
+	#settings-dialog .settings-nav {
+		padding: .5rem var(--settings-gutter);
+		border-inline-end: 0;
+		border-block-end: 1px solid var(--settings-line);
+		overflow: visible;
+	}
+	#settings-dialog .settings-tabs {
+		flex-direction: row;
+		overflow-x: auto;
+		scrollbar-width: thin;
+		gap: .35rem;
+	}
+	#settings-dialog .settings-tab {
+		grid-template-columns: auto auto auto;
+		min-block-size: 44px;
+		flex: none;
+		gap: .4rem;
+		padding: .4rem .8rem;
+		border-inline-start: 0;
+		border-block-end: 3px solid transparent;
+		border-radius: .5rem;
+		&[aria-selected="true"] { border-block-end-color: var(--settings-accent); }
+	}
+	#settings-dialog .settings-tab-icon svg { inline-size: 1.25rem; block-size: 1.25rem; }
+	#settings-dialog .settings-tab-summary,
+	#settings-dialog .settings-shortcut { display: none; }
+	#settings-dialog .settings-panels { padding-block-start: 1rem; }
+	#settings-dialog .settings-section { padding: 1rem; }
+	#settings-dialog .settings-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+	#settings-dialog .settings-row-control { justify-content: flex-start; }
+	#settings-dialog .settings-row-toggle {
+		grid-template-columns: minmax(0, 1fr) auto;
+		.settings-row-control { justify-content: flex-end; }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	dialog#settings-dialog, dialog#settings-dialog[open] { animation: none; }
+	#settings-dialog .settings-status.settings-status-flash { animation: none; }
+	#settings-dialog input.settings-toggle,
+	#settings-dialog input.settings-toggle::before { transition: none; }
+}
+:root.a11y-photoSensitive dialog#settings-dialog .settings-status.settings-status-flash { animation: none; }
+
+// The Options launcher for this dialog
+#settings > #button-open-settings {
+	order: -1;
+	--bg: url(/source/assets/icons/settings_applications_black_24dp.svg);
+	--col-hover: var(--shade-blue);
+}
+
+#settings-dialog.is-searching .settings-tab.has-no-matches { opacity: .55; }

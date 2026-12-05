@@ -66,7 +66,8 @@ const descriptions = {
 	'button-command-palette': 'Search for an app section, control or action.',
 	'button-toggle-advanced': { on: 'Expert mode is enabled, with more settings and controls available.', off: 'Expert mode is disabled to keep the controls simpler.' },
 	'button-reset': 'Restore the app settings to their factory defaults.',
-	'button-settings': { on: 'The compact settings panel is open.', off: 'Open the compact settings panel to change app behaviour and sound.' },
+	'button-settings': { on: 'The Options panel of quick controls is open.', off: 'Open the Options panel of quick controls.' },
+	'button-open-settings': 'Open Settings: every setting on one full screen, arranged in tabs.',
 	'button-share': 'Share a link to this PhotoSYNTH session.',
 	'button-fullscreen': { on: 'PhotoSYNTH fills the display. Activate to leave full screen.', off: 'Fill the display with PhotoSYNTH.' },
 	'button-record-session': { on: 'A performance is being recorded. Activate to stop recording.', off: 'Record your played notes, with optional audio and video.' },
@@ -114,6 +115,18 @@ const descriptions = {
 	'midi-cc-enabled': { on: 'MIDI control changes can operate the app and report its settings.', off: 'Two-way MIDI control of app settings is disabled.' },
 	'midi-cc-channel': 'Choose the MIDI channel used for app control messages.',
 	'midi-cc-sync': 'Send the current app control settings to connected MIDI outputs.',
+}
+
+/** Current description for a control, matching what the Options panel says. */
+export const describeControl = (key, control) => {
+	const definition = descriptions[key]
+	if (!definition) return ''
+	if (typeof definition === 'string') return definition
+	let enabled
+	if (typeof definition.isEnabled === 'function') enabled = definition.isEnabled(control)
+	else if (control?.matches?.('input[type="checkbox"], input[type="radio"]')) enabled = control.checked
+	else enabled = control?.getAttribute?.('aria-pressed') === 'true'
+	return definition[enabled ? 'on' : 'off']
 }
 
 const selector = '.controls button, .controls input:not([type="hidden"]), .controls select, .controls textarea, .controls .folder-link, .transport-session-controls button, #session-replay-progress button, #session-replay-progress input'
