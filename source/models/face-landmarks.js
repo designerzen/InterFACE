@@ -19,7 +19,8 @@ const FACE_LANDMARK_WASM = "./@mediapipe/tasks-vision/wasm"
 // import FACE_LANDMARK_WASM from "url:@mediapipe/tasks-vision/wasm/"
 // import * as WASM from "@mediapipe/tasks-vision/wasm/vision_wasm_internal"
 
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision"
+import { FaceLandmarker } from "@mediapipe/tasks-vision"
+import { resolveVisionTasksFileset } from "./tasks-vision-files.js"
 import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculations'
 
 // This flips to using a seperate thread for the 
@@ -228,7 +229,7 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 	if (!faceLandmarkerPromise)
 	{
 		faceLandmarkerPromise = (async () => {
-			const filesetResolver = await FilesetResolver.forVisionTasks(FACE_LANDMARK_WASM)
+			const filesetResolver = await resolveVisionTasksFileset(FACE_LANDMARK_WASM)
 			progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loading Eyes")
 			return FaceLandmarker.createFromOptions(filesetResolver, faceLandmarkerOptions)
 		})().catch(error => {

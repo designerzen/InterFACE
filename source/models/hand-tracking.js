@@ -1,4 +1,5 @@
-import { GestureRecognizer, FilesetResolver, DrawingUtils } from "@mediapipe/tasks-vision"
+import { GestureRecognizer, DrawingUtils } from "@mediapipe/tasks-vision"
+import { resolveVisionTasksFileset } from "./tasks-vision-files.js"
 
 // Models
 import HAND_LANDMARK_TASK from "url:./tasks/hand_landmarker.task"
@@ -26,7 +27,7 @@ let previousPrediction = null
 // get everything needed to run.
 const createGestureRecognizer = async (options = {}) => {
 
-	const vision = await FilesetResolver.forVisionTasks( TASKS_VISION_WASM )
+	const vision = await resolveVisionTasksFileset( TASKS_VISION_WASM )
 	const gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
 		...options,
 		baseOptions: {

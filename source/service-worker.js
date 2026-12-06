@@ -33,7 +33,8 @@ setCacheNameDetails({
 // Replaced with the production asset manifest by actions/offline.mjs.
 // A failed download keeps the previous service worker active.
 precacheAndRoute(self.__WB_MANIFEST, {
-	ignoreURLParametersMatching: [/^utm_/, /^fbclid$/],
+	// ?v= pins MediaPipe loader and binary to one version; the precache already does
+	ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
 })
 cleanupOutdatedCaches()
 clientsClaim()
