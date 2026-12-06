@@ -18,6 +18,12 @@ pmOnFail: warn
 # node_modules inside a non-interactive subprocess.
 verifyDepsBeforeRun: false
 
+# @audio/decode imports its APE decoder without declaring it
+packageExtensions:
+  '@audio/decode':
+    dependencies:
+      '@audio/decode-ape': ^1.0.0
+
 allowBuilds:
   '@photosynth/macos-coremidi': true
   '@photosynth/windows-midi-services': true
@@ -34,7 +40,7 @@ allowBuilds:
   onnxruntime-node: false
   protobufjs: false
   netronome@https://codeload.github.com/designerzen/netronome/tar.gz/b3af4196336cb901c74832cb3a9ef007a4bed4a3: true
-  audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/e3204ab1b7446ab1541249f70c0dc4aa27c164dc: true
+  audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc: true
   phantomjs-prebuilt: false
   sharp: false
   unrs-resolver: false
@@ -139,3 +145,8 @@ minimumReleaseAgeExclude:
   - zxing-wasm@3.1.7
   - browser-fs-access@0.39.0
   - node-html-parser@9.0.12
+
+# SuperSonic always passes its .wasm URLs; the unused import.meta.url fallbacks
+# point at files the package never ships, which stops Parcel from building
+patchedDependencies:
+  supersonic-scsynth: patches/supersonic-scsynth.patch

@@ -1,6 +1,6 @@
 import { enhanceFaceLandmarksModelPrediction } from './models/face-landmarks-calculations.js'
 
-export const DEFAULT_WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
+export const DEFAULT_WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm'
 export const DEFAULT_FACE_MODEL = new URL('../assets/face_landmarker.task', import.meta.url).href
 export const DEFAULT_HAND_MODEL = new URL('../assets/gesture_recognizer.task', import.meta.url).href
 

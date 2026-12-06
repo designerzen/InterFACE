@@ -11,7 +11,7 @@
     "builddebug": "node-gyp build --debug"
   },
   "devDependencies": {
-    "node-gyp": "8.4.1"
+    "node-gyp": "^8.4.1"
   },
   "gypfile": true,
   "dependencies": {
