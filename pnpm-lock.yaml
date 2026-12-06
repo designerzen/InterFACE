@@ -703,7 +703,7 @@ importers:
   packages/midi-devices:
     devDependencies:
       ajv:
-        specifier: ^8.20.0
+        specifier: ^8.17.1
         version: 8.20.0
       happy-dom:
         specifier: ^21.0.4
