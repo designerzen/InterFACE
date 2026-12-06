@@ -75,6 +75,22 @@ describe('held sample instrument notes', () => {
 		expect(instrument.activeNotes.has(60)).toBe(false)
 	})
 
+	test('gives every attack its own velocity without changing earlier tails', async () => {
+		const { context, sources } = createAudioContext()
+		const instrument = new SampleInstrument(context, { polyphony: 0 })
+		await Promise.resolve()
+		instrument.audioBuffers.C4 = {}
+		const outputGain = instrument.gainNode.gain.value
+
+		await instrument.noteOn(60, 0.2)
+		await instrument.retrigger(60, 0.8)
+		await instrument.retrigger(60, 0)
+		const levels = sources.map(source => instrument.sampleEnvelopes.get(source).gain.setValueAtTime.mock.calls[0][0])
+
+		expect(levels).toEqual([0.2, 0.8, 0])
+		expect(instrument.gainNode.gain.value).toBe(outputGain)
+	})
+
 	test('lets repeated recordings finish after note-off and stops them on explicit cleanup', async () => {
 		const { context, sources } = createAudioContext()
 		const instrument = new SampleInstrument(context, {polyphony:0})
@@ -129,7 +145,7 @@ describe('held sample instrument notes', () => {
 		await instrument.retrigger(60, 0.8)
 		expect(previousEnvelope.gain.cancelScheduledValues).not.toHaveBeenCalled()
 		expect(sources[0].stop).not.toHaveBeenCalled()
-		expect(instrument.sampleEnvelopes.get(sources[1]).gain.setValueAtTime).toHaveBeenCalledWith(1, 1)
+		expect(instrument.sampleEnvelopes.get(sources[1]).gain.setValueAtTime).toHaveBeenCalledWith(0.8, 1)
 		expect(mockPlayTrack.mock.calls.at(-1)[4].triggerAt).toBe(1)
 	})
 

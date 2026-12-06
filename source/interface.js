@@ -102,7 +102,7 @@ import {
 	hasPresentArpeggioPlayer,
 	normaliseArpeggioRate
 } from './timing/arpeggio.js'
-import { isPersonNoteRepeatDue } from './timing/person-note-repeat.js'
+import { isPersonNoteRepeatDue, isPersonNoteRepeatDueAt, markPersonNoteRepeatedAt } from './timing/person-note-repeat.js'
 import {
 	createPercussionHoldRepeater,
 	createPercussionQuantiser,
@@ -1974,6 +1974,7 @@ export const createInterface = (
 				instrumentPack:stateMachine.get('instrumentPack'),
 				midiPercussion:stateMachine.get('midi') && stateMachine.get('midiPercussion'),
 				performanceDrums:stateMachine.get('performanceDrums') !== false,
+				mouthRepeatRate:stateMachine.get('mouthRepeatRate') === true,
 				showPoints:stateMachine.get('showPoints') === true,
 				headNoteRangeDegrees:normaliseHeadNoteRangeDegrees(stateMachine.get('headNoteRangeDegrees')),
 				lipRange:stateMachine.get('lipRange'),
@@ -2244,11 +2245,17 @@ export const createInterface = (
 		const modelData = person.sing()
 		person.markPlayPersonAudioInactive?.()
 		const isFreshAttack = person.state === STATE_INSTRUMENT_ATTACK
-		if (Number.isInteger(repeatTick) && isFreshAttack)
+		// Quantised calls carry a clock pulse; free play runs repeats from the last hit
+		const isQuantisedCall = Number.isInteger(repeatTick)
+		const repeatNow = performance.now()
+		if (isFreshAttack)
 		{
-			person.lastNoteRepeatedTick = repeatTick
+			if (isQuantisedCall) person.lastNoteRepeatedTick = repeatTick
+			person.lastNoteRepeatedAt = repeatNow
 		}
-		const shouldRepeatNote = !isFreshAttack && isPersonNoteRepeatDue(person, repeatTick, clock?.totalDivisions, clock?.timeBetween)
+		const shouldRepeatNote = !isFreshAttack && (isQuantisedCall ?
+			isPersonNoteRepeatDue(person, repeatTick, clock?.totalDivisions, clock?.timeBetween) :
+			isPersonNoteRepeatDueAt(person, repeatNow, clock?.totalDivisions, clock?.timeBetween))
 		if (person.options?.muted)
 		{
 			stopPersonAudio(person)
@@ -2341,7 +2348,14 @@ export const createInterface = (
 		})
 		if (shouldRepeatNote)
 		{
-			person.lastNoteRepeatedTick = repeatTick
+			if (isQuantisedCall)
+			{
+				// Grid hits record when they really happened, ready for a switch to free play
+				person.lastNoteRepeatedTick = repeatTick
+				person.lastNoteRepeatedAt = repeatNow
+			}else{
+				markPersonNoteRepeatedAt(person, repeatNow, clock?.totalDivisions, clock?.timeBetween)
+			}
 		}
 		if (person.singing && person.noteVelocity > 0 && (isFreshAttack || shouldRepeatNote) && !stateMachine.get('muted') && !isPhotosensitiveSafe()) {
 			display?.emitNoteParticles?.(person, {
@@ -4668,6 +4682,12 @@ export const createInterface = (
 			stateMachine.set( 'quantise', status )
 			setFeedback("Quantise " + (stateMachine.get( 'quantise') ? 'Enabled' : 'Disabled'), 0, stateMachine.get( 'quantise') ? 'quantised' : 'unquantised'  )
 		}, stateMachine.get( 'quantise') )
+
+		toggles.mouthRepeatRate = setToggle( "button-mouth-repeat-rate", status => {
+			stateMachine.set( 'mouthRepeatRate', status )
+			personManager.people.forEach(person => person.setOptions({ mouthRepeatRate:status }))
+			setFeedback(status ? "Mouth sets repeat speed and volume" : "Mouth sets repeat volume only", 0)
+		}, stateMachine.get( 'mouthRepeatRate') === true )
 
 		selects.arpRate = connectSelect('select-arp-rate', option => {
 			const rate = normaliseArpeggioRate(option.value)

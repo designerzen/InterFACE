@@ -11,7 +11,9 @@ const REQUIRED_FIELDS = [
 	"group",
 	"family",
 	"repetitionRate",
+	"maxRepetitionRate",
 	"synthRepetitionRate",
+	"synthMaxRepetitionRate",
 	"playbackMode",
 	"oneShot",
 	"continuous",
@@ -42,11 +44,15 @@ const validateInstrument = (instrument, index) => {
 	{
 		throw Error(`General MIDI instrument ${index} must be either one-shot or continuous`)
 	}
-	for (const field of ["repetitionRate", "synthRepetitionRate"])
+	for (const [field, maxField] of [["repetitionRate", "maxRepetitionRate"], ["synthRepetitionRate", "synthMaxRepetitionRate"]])
 	{
-		if (!Number.isInteger(instrument[field]) || instrument[field] < (field === "repetitionRate" ? 1 : 0))
+		if (!Number.isFinite(instrument[field]) || instrument[field] < 0)
 		{
 			throw Error(`General MIDI instrument ${index} has invalid ${field}`)
+		}
+		if (!Number.isFinite(instrument[maxField]) || instrument[maxField] < instrument[field])
+		{
+			throw Error(`General MIDI instrument ${index} has invalid ${maxField}`)
 		}
 	}
 	return Object.freeze({
@@ -78,10 +84,16 @@ GENERAL_MIDI_INSTRUMENT_DATA.forEach(instrument => {
 
 export const getGeneralMIDIInstrumentData = preset => INSTRUMENT_DATA_BY_KEY.get(normaliseLookupKey(preset)) ?? null
 
-// Rates count retriggers per bar; zero plays once and holds/releases normally.
+// Rates count retriggers per beat; zero plays once and holds/releases normally.
 export const getGeneralMIDIRepetitionRate = (preset, sampleBased = true) => {
 	const data = getGeneralMIDIInstrumentData(preset)
 	return (sampleBased ? data?.repetitionRate : data?.synthRepetitionRate) ?? 0
+}
+
+// The fastest rate an open mouth can reach when it also sets repeat speed.
+export const getGeneralMIDIMaxRepetitionRate = (preset, sampleBased = true) => {
+	const data = getGeneralMIDIInstrumentData(preset)
+	return (sampleBased ? data?.maxRepetitionRate : data?.synthMaxRepetitionRate) ?? getGeneralMIDIRepetitionRate(preset, sampleBased)
 }
 
 export default GENERAL_MIDI_INSTRUMENT_DATA

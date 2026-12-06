@@ -1,7 +1,7 @@
 import { getDefaultVoicePatch, getSynthVariants } from './voice-patches.js'
 import { FM_FACTORY_PRESETS } from './instruments/presets/dx7.js'
 import { createVoiceReverb } from './voice-engines/reverb.js'
-import { getGeneralMIDIRepetitionRate } from './general-midi-instruments.data.js'
+import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate } from './general-midi-instruments.data.js'
 import { voiceProgramGain } from './voice-engine-levels.js'
 
 export const createVoiceBackend = async (id, context, createNative, destination) => {
@@ -27,6 +27,7 @@ export const createVoiceBackend = async (id, context, createNative, destination)
 	const FM = id === 'fm' ? (await import('./instruments/instrument.fm.js')).default : null
 	const backend = {
 		repetitionRate(handle){ return FM ? getGeneralMIDIRepetitionRate(handle.program, false) : voices.get(handle)?.repetitionRate },
+		maxRepetitionRate(handle){ return FM ? getGeneralMIDIMaxRepetitionRate(handle.program, false) : voices.get(handle)?.maxRepetitionRate },
 		getNoteRepeatDuration(handle, note){ return voices.get(handle)?.getNoteRepeatDuration?.(note) },
 		async configure(next){
 			for (const [handle,reverb] of reverbs) await reverb.configure(next,handle.program)

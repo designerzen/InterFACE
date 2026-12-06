@@ -80,6 +80,10 @@ export default class SoundFontInstrument extends SampleInstrument{
 		return this.activePresetData?.repetitionRate ?? super.repetitionRate
 	}
 
+	get maxRepetitionRate(){
+		return this.activePresetData?.maxRepetitionRate ?? super.maxRepetitionRate
+	}
+
 	get playbackMode(){
 		return this.activePresetData?.playbackMode ?? super.playbackMode
 	}

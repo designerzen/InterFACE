@@ -11,6 +11,10 @@ const MAX_TRACKS = 64 * 4 // AKA 4 bars
 // Balance sample playback (including SoundFonts) with the other instruments.
 const SAMPLE_OUTPUT_GAIN = 5
 
+// Each attack carries its own velocity on its envelope, so the shared output
+// gain stays put and earlier tails keep the level they started at.
+const getAttackLevel = velocity => Number.isFinite(velocity) ? Math.max(0, velocity) : 0
+
 export const INSTRUMENT_TYPE_SAMPLE = "SamplePlayerInstrument"
 
 export default class SampleInstrument extends Instrument{
@@ -79,7 +83,11 @@ export default class SampleInstrument extends Instrument{
 	}
 
 	get repetitionRate(){
-		return this.options?.repetitionRate != null && this.options.repetitionRate !== "template" ? super.repetitionRate : 4
+		return this.options?.repetitionRate != null && this.options.repetitionRate !== "template" ? super.repetitionRate : 1
+	}
+
+	get maxRepetitionRate(){
+		return this.options?.maxRepetitionRate != null ? super.maxRepetitionRate : Math.max(4, this.repetitionRate)
 	}
 
     async create(){    
@@ -180,11 +188,11 @@ export default class SampleInstrument extends Instrument{
 		return Number.isFinite(duration) && this.pitchBendValue > 0 ? Math.max(0, duration / this.pitchBendValue - 0.04) : null
 	}
 
-	startNoteSample(noteNumber, audioBuffer, triggerAt, fadeIn=0){
+	startNoteSample(noteNumber, audioBuffer, triggerAt, fadeIn=0, level=1){
 		const envelope = this.context.createGain()
 		envelope.connect(this.gainNode)
-		envelope.gain.setValueAtTime(fadeIn > 0 ? 0 : 1, triggerAt)
-		if (fadeIn > 0) envelope.gain.linearRampToValueAtTime(1, triggerAt + fadeIn)
+		envelope.gain.setValueAtTime(fadeIn > 0 ? 0 : level, triggerAt)
+		if (fadeIn > 0) envelope.gain.linearRampToValueAtTime(level, triggerAt + fadeIn)
 		let track
 		track = playTrack(this.context, audioBuffer, 0, envelope,
 			{loop:false, playbackRate:this.pitchBendValue, triggerAt}, () => {
@@ -237,8 +245,7 @@ export default class SampleInstrument extends Instrument{
 		if (audioBuffer)
 		{
 			this.active = true
-			this.volume = velocity
-			this.startNoteSample(noteNumber, audioBuffer, Math.max(this.context.currentTime, triggerAt))
+			this.startNoteSample(noteNumber, audioBuffer, Math.max(this.context.currentTime, triggerAt), 0, getAttackLevel(velocity))
 		}
 
 		return started
@@ -252,8 +259,7 @@ export default class SampleInstrument extends Instrument{
 
 		const previousTrack = this.activeNoteSamples.get(noteNumber)
 		if (previousTrack) this.retiringNoteSamples.set(previousTrack, noteNumber)
-		this.volume = velocity
-		this.startNoteSample(noteNumber, audioBuffer, Math.max(this.context.currentTime, this.currentTime))
+		this.startNoteSample(noteNumber, audioBuffer, Math.max(this.context.currentTime, this.currentTime), 0, getAttackLevel(velocity))
 		this.active = true
 		return true
 	}

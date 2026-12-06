@@ -104,12 +104,20 @@ export default class Instrument{
 	}
 
 	/**
-	 * Number of held-note retriggers per bar. Zero disables
+	 * Number of held-note retriggers per beat. Zero disables
 	 * repetition. Concrete instruments can derive this from their active preset.
 	 */
 	get repetitionRate(){
 		const value = Number(this.options?.repetitionRate)
 		return Number.isFinite(value) && value > 0 ? value : 0
+	}
+
+	/**
+	 * Fastest retriggers per beat when the mouth also sets repeat speed.
+	 */
+	get maxRepetitionRate(){
+		const value = Number(this.options?.maxRepetitionRate)
+		return Math.max(this.repetitionRate, Number.isFinite(value) && value > 0 ? value : 0)
 	}
 
 	get playbackMode(){

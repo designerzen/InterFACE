@@ -182,7 +182,10 @@ export const DEFAULT_PERSON_OPTIONS = {
 
 	// re-trigger a held note while the person continues singing
 	autoRepeat:true,
+	// retriggers per beat, or "template" for the instrument's own rate
 	repetitionRate:"template",
+	// open the mouth wider to repeat faster, up to the instrument's maximum rate
+	mouthRepeatRate:false,
 
 	// limit detected emoji faces before they drive music or UI
 	emojiMood:EMOJI_MOOD_ALL,

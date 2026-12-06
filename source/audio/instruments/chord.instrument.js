@@ -57,6 +57,10 @@ export default class ChordInstrument extends Instrument{
 		return this.instruments?.[0]?.repetitionRate ?? super.repetitionRate
 	}
 
+	get maxRepetitionRate(){
+		return this.instruments?.[0]?.maxRepetitionRate ?? super.maxRepetitionRate
+	}
+
 	get playbackMode(){
 		return this.instruments?.[0]?.playbackMode ?? super.playbackMode
 	}

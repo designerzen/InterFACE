@@ -4,6 +4,7 @@ import { openSettingsScreen } from './ui.settings.js'
 const CONTROL_ACTIONS = [
 	["Beats", "button-percussion", ["percussion", "drums", "backing track"]],
 	["Quantise", "button-quantise", ["timing", "rhythm"]],
+	["Mouth repeats", "button-mouth-repeat-rate", ["repeat", "retrigger", "speed", "mouth"]],
 	["Metronome", "button-metronome", ["click", "tempo"]],
 	["MTV mode", "button-disco", ["disco", "visuals", "psychedelic"]],
 	["V.U. display", "button-spectrogram", ["spectrogram", "visualiser"]],

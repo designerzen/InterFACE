@@ -174,7 +174,8 @@ const createPersonOptionsHTML = (person) => {
 			${createRangeControl("Vertical range", "headVerticalRangeOverride", headVerticalRange, headVerticalRangeId, !hasHeadVerticalRangeOverride)}
 			${createToggleControl("Mute", "muted", options.muted)}
 			${createToggleControl("Auto-repeat", "autoRepeat", options.autoRepeat)}
-			${createSelectControl("Repeats per bar", "repetitionRate", options.repetitionRate ?? "template", [["template", "Instrument default"], [0, "0 — One shot"], ...[1, 2, 4, 8, 12, 16, 24].map(rate => [rate, rate])], "data-person-option", "person-option-wide")}
+			${createSelectControl("Repeats per beat", "repetitionRate", options.repetitionRate ?? "template", [["template", "Instrument default"], [0, "0 — One shot"], ...[0.5, 1, 2, 3, 4, 6, 8].map(rate => [rate, rate])], "data-person-option", "person-option-wide")}
+			${createToggleControl("Mouth sets repeat speed", "mouthRepeatRate", options.mouthRepeatRate)}
 			${createToggleControl("Chord labels", "showChordNames", options.showChordNames)}
 			${createSelectControl("Eyebrows", "eyebrowStyle", getEyebrowStyle(options), EYEBROW_STYLES.map(({value, label}) => [value, label]), "data-person-option", "person-option-eyebrows")}
 			${createToggleControl("Eyebrow MIDI expression", "pitchBend", options.pitchBend)}

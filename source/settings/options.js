@@ -193,6 +193,8 @@ export const DEFAULT_OPTIONS = {
 	lipStyle:'disabled',
 	// synchronise the beats with metronome
 	quantise:true,
+	// Opening the mouth wider also speeds up repeated notes (each player can override)
+	mouthRepeatRate:false,
 	// show the person's texts above them
 	text:true,
 	// show and track achievement points independently of the musical play style

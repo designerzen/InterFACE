@@ -9,7 +9,7 @@ piano.noteOn(60, 0.8)
 */
 
 import Instrument from './instrument.js'
-import { getGeneralMIDIRepetitionRate } from '../general-midi-instruments.data.js'
+import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate } from '../general-midi-instruments.data.js'
 import { GENERAL_MIDI_INSTRUMENTS } from '../midi/general-midi.constants.js'
 import { INSTRUMENT_TYPE_AUDIOBUS_FM, INSTRUMENT_TYPE_AUDIOBUS_ROMPLER } from '../instrument-list.js'
 import { FMOutput, RomplerOutput, ROMPLER_BASE_URL } from '../audiobus.js'
@@ -123,6 +123,7 @@ export class AudiobusFMInstrument extends AudiobusInstrument {
 
 	get presetNames(){ return this.isGeneralMIDIBank ? GENERAL_MIDI_INSTRUMENTS : this.bus?.presets.map(preset => preset.name) ?? [] }
 	get repetitionRate(){ return this.isGeneralMIDIBank ? getGeneralMIDIRepetitionRate(this.presetIndex, false) : super.repetitionRate }
+	get maxRepetitionRate(){ return this.isGeneralMIDIBank ? getGeneralMIDIMaxRepetitionRate(this.presetIndex, false) : super.maxRepetitionRate }
 
 	createOutput(options){ return new FMOutput(options) }
 	selectPreset(index){ this.bus.loadPreset(index) }
@@ -153,6 +154,7 @@ export class AudiobusRomplerInstrument extends AudiobusInstrument {
 
 	get presetNames(){ return GENERAL_MIDI_INSTRUMENTS }
 	get repetitionRate(){ return getGeneralMIDIRepetitionRate(this.presetIndex, true) }
+	get maxRepetitionRate(){ return getGeneralMIDIMaxRepetitionRate(this.presetIndex, true) }
 	get isLoading(){ return super.isLoading || !!this.bus?.loading }
 
 	createOutput(options){ return new RomplerOutput({ ...options, baseUrl:this.options.baseUrl ?? ROMPLER_BASE_URL }) }

@@ -1,5 +1,5 @@
 import Instrument from './instrument.js'
-import { GENERAL_MIDI_INSTRUMENT_DATA, getGeneralMIDIRepetitionRate } from '../general-midi-instruments.data.js'
+import { GENERAL_MIDI_INSTRUMENT_DATA, getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate } from '../general-midi-instruments.data.js'
 import { resolveVoiceProgram } from '../voice-patches.js'
 
 export default class EngineInstrument extends Instrument {
@@ -9,6 +9,9 @@ export default class EngineInstrument extends Instrument {
 	get instrumentName(){ return this.activePreset }
 	get repetitionRate(){
 		return this.host?.backend?.repetitionRate?.(this) ?? getGeneralMIDIRepetitionRate(this.program, false)
+	}
+	get maxRepetitionRate(){
+		return this.host?.backend?.maxRepetitionRate?.(this) ?? getGeneralMIDIMaxRepetitionRate(this.program, false)
 	}
 	getNoteRepeatDuration(note){ return this.host?.backend?.getNoteRepeatDuration?.(this, note) }
 	get playbackMode(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].playbackMode }

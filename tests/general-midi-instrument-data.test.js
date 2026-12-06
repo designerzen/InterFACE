@@ -1,7 +1,8 @@
 import {
 	GENERAL_MIDI_INSTRUMENT_DATA,
 	getGeneralMIDIInstrumentData,
-	getGeneralMIDIRepetitionRate
+	getGeneralMIDIRepetitionRate,
+	getGeneralMIDIMaxRepetitionRate
 } from "../source/audio/general-midi-instruments.data.js"
 
 describe("General MIDI SoundFont data", () => {
@@ -16,7 +17,9 @@ describe("General MIDI SoundFont data", () => {
 				group:expect.any(String),
 				family:expect.any(String),
 				repetitionRate:expect.any(Number),
+				maxRepetitionRate:expect.any(Number),
 				synthRepetitionRate:expect.any(Number),
+				synthMaxRepetitionRate:expect.any(Number),
 				playbackMode:expect.stringMatching(/^(one-shot|continuous)$/),
 				oneShot:expect.any(Boolean),
 				continuous:expect.any(Boolean)
@@ -57,12 +60,31 @@ describe("General MIDI SoundFont data", () => {
 	test("uses sample retriggers and sustained synth templates independently", () => {
 		expect(getGeneralMIDIRepetitionRate("violin-mp3")).toBe(2)
 		expect(getGeneralMIDIRepetitionRate(40, false)).toBe(0)
-		expect(getGeneralMIDIRepetitionRate(0, false)).toBe(4)
+		expect(getGeneralMIDIRepetitionRate(0, false)).toBe(1)
 		for (const instrument of GENERAL_MIDI_INSTRUMENT_DATA)
 		{
-			expect(Number.isInteger(instrument.repetitionRate)).toBe(true)
-			expect(instrument.repetitionRate).toBeGreaterThan(0)
+			expect(instrument.repetitionRate).toBeGreaterThanOrEqual(0)
 			if (instrument.continuous) expect(instrument.synthRepetitionRate).toBe(0)
 		}
+	})
+
+	test("rates count retriggers per beat and stay musical for each family", () => {
+		for (const instrument of GENERAL_MIDI_INSTRUMENT_DATA)
+		{
+			// No default faster than eighth notes, except the tremolo preset
+			if (instrument.program !== 44) expect(instrument.repetitionRate).toBeLessThanOrEqual(2)
+			expect(instrument.maxRepetitionRate).toBeGreaterThanOrEqual(instrument.repetitionRate)
+			expect(instrument.synthMaxRepetitionRate).toBeGreaterThanOrEqual(instrument.synthRepetitionRate)
+			expect(instrument.maxRepetitionRate).toBeLessThanOrEqual(8)
+		}
+		// Sustaining pads and organs hold their note until the mouth asks for more
+		expect(getGeneralMIDIRepetitionRate(16)).toBe(0)
+		expect(getGeneralMIDIRepetitionRate(88)).toBe(0)
+		// Bowed strings keep their overlap and open up to tremolo
+		expect(getGeneralMIDIMaxRepetitionRate(40)).toBe(8)
+		expect(getGeneralMIDIRepetitionRate(44)).toBe(8)
+		// Timpani can roll; pizzicato is plucked
+		expect(getGeneralMIDIMaxRepetitionRate(47)).toBe(8)
+		expect(getGeneralMIDIRepetitionRate(45)).toBe(2)
 	})
 })

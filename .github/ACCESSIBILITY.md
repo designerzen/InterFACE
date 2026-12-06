@@ -124,6 +124,7 @@ yet. Severity uses the scale in section 10.
 | Control tooltip placement on hover and keyboard focus has an automated desktop browser check, but has not been checked at high zoom or with a screen reader. | Low vision and screen reader users | Not assessed | Controls retain their accessible labels; Escape dismisses the tooltip |
 | The MIDI Sympathiser switch and per-device input channel selectors have not been checked with keyboard navigation or a screen reader. | Keyboard and screen reader users configuring MIDI | Not assessed | None verified |
 | The full-screen Settings dialog has only been checked with automated tests and in a desktop browser without assistive technology. Its embedded engine, mouth, head, MIDI and Looking Glass panels keep their own controls, which have not been reviewed inside the dialog, and the "Changed" marker and Undo do not cover them. | Screen reader, keyboard and switch users | Not assessed | Use the same controls in the Options panel |
+| "Mouth Repeats" (off by default) makes repeated notes faster as the mouth opens wider. The current repeat speed is only heard, never shown or announced, and holding a steady speed needs fine control of the mouth. The control and the per-player "Mouth sets repeat speed" switch have not been checked with a screen reader. | Deaf and hard of hearing musicians; people with limited facial movement; screen reader users | Not assessed | Leave it off and choose a fixed "Repeats per beat" for each player |
 | This page and the accessibility panel are in English only, although the app has pages in other languages. | People who do not read English | Low | Machine translation |
 
 ## 7. Contributor requirements
@@ -228,6 +229,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-11-29 | Corrected against the shipped app: removed an unverified contact address and claims, and listed barriers found in the code |
 | 2026-11-29 | Restructured to follow the ACCESSIBILITY.md template; added severities, testing table, contributor evidence and AI guidance; accessibility checks added to CI |
 | 2026-12-05 | The compact settings panel is now called Options; added the full-screen Settings dialog and its known limitation |
+| 2026-12-06 | Added the Mouth Repeats setting and per-player "Mouth sets repeat speed" switch, with their known limitation; "Repeats per bar" is now "Repeats per beat" |
 
 ## 13. References
 
