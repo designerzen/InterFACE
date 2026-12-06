@@ -6,3 +6,5 @@ export const CMD_CANCEL = "command-cancel"
 
 export const EVENT_DECODED = "decode complete"
 export const EVENT_DECODED_PART = "decode part complete"
+
+export const EVENT_DECODE_ERROR = "decode error"

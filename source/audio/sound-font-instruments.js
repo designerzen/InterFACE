@@ -6,7 +6,7 @@ import {
 	GENERAL_MIDI_FAMILY_DICTIONARY
 } from "./midi/general-midi.constants.js"
 
-import { CMD_DECODE, CMD_FETCH_SOUNDFONT_PART, CMD_LOAD_SOUNDFONT_AUDIO_DATA, CMD_CANCEL, EVENT_DECODED, EVENT_DECODED_PART } from "./fetch.audio.protocol.js"
+import { CMD_DECODE, CMD_FETCH_SOUNDFONT_PART, CMD_LOAD_SOUNDFONT_AUDIO_DATA, CMD_CANCEL, EVENT_DECODED, EVENT_DECODED_PART, EVENT_DECODE_ERROR } from "./fetch.audio.protocol.js"
 // import { convertArrayToBuffer } from "./audio"
 import audioDecoder from 'audio-decode'
 import { convertArrayToBuffer } from "./audio.js"
@@ -514,6 +514,10 @@ export const loadInstrumentFromSoundFontStringDataViaWorker = async ( audioConte
 			const data = e.data
 			switch(data.event)
 			{
+				case EVENT_DECODE_ERROR:
+					settled = true
+					cleanUp()
+					return reject(new Error(data.error))
 				case EVENT_DECODED: 
 					settled = true
 					cleanUp()
@@ -647,89 +651,44 @@ export const loadInstrumentFromSoundFontSamplesViaWorker = async( offlineAudioCo
 			abortSignal.addEventListener('abort', onAbort)
 		}
 
-		decoderWorker.onmessage = (e) => {
-			if (settled) return
-			const data = e.data
-			switch(data.event)
-			{
-				case EVENT_DECODED_PART:
-					if (options.decodeInWorker)
-					{
-						const audioBuffer = createAudioBufferFromPCM(offlineAudioContext, data.audio)
-						decodedAudioBuffers[data.part] = audioBuffer
-						onProgressCallback && onProgressCallback({
-							progress: data.progress,
-							part: data.part,
-							index: data.index,
-							audioBuffer
-						})
-						return
-					}
-
-					convertArrayToBuffer(offlineAudioContext, data.audio)
-						.then(audioBuffer => {
-							onProgressCallback && onProgressCallback({
-								progress: data.progress,
-								part: data.part,
-								index: data.index,
-								audioBuffer
-							})
-						})
-						.catch(error => {
-							if (settled) return
-							settled = true
-							cleanUp()
-							reject(error)
-						})
-					return
-
-				case EVENT_DECODED:
-					if (options.decodeInWorker)
-					{
-						settled = true
-						cleanUp()
-						resolve(decodedAudioBuffers)
-						return
-					}
-
-					settled = true
-					cleanUp()
-					const rawAudioArrayBuffers = data.audio
-					const audioBufferArray = {}
-					const keys = Object.keys(rawAudioArrayBuffers)
-					const quantity = keys.length
-					const promises = keys.map(async (key, index) => {
-						const sampleData = rawAudioArrayBuffers[key]
-						const audioBuffer = await convertArrayToBuffer(offlineAudioContext, sampleData)
-						audioBufferArray[key] = audioBuffer
-						onProgressCallback && onProgressCallback((index + 1) / quantity)
-						return audioBuffer
-					})
-
-					Promise.all(promises)
-						.then(() => {
-							if (settled) return
-							settled = true
-							resolve(audioBufferArray)
-						})
-						.catch(error => {
-							if (settled) return
-							settled = true
-							cleanUp()
-							reject(error)
-						})
-					break
-				default:
-					break
-			}
-		}
-
-		decoderWorker.onerror = event => {
+		const fail = error => {
 			if (settled) return
 			settled = true
 			cleanUp()
-			return reject(event.message)
+			Object.keys(decodedAudioBuffers).forEach(key => delete decodedAudioBuffers[key])
+			reject(error)
 		}
+		const pendingDecodes = []
+		decoderWorker.onmessage = (e) => {
+			if (settled) return
+			const data = e.data
+			if (data.event === EVENT_DECODE_ERROR) {
+				fail(new Error(data.error))
+				return
+			}
+			if (data.event === EVENT_DECODED_PART) {
+				const pending = (async () => {
+					const audioBuffer = options.decodeInWorker
+						? createAudioBufferFromPCM(offlineAudioContext, data.audio)
+						: await convertArrayToBuffer(offlineAudioContext, data.audio)
+					if (settled) return
+					decodedAudioBuffers[data.part] = audioBuffer
+					await onProgressCallback?.({progress:data.progress, part:data.part, index:data.index, audioBuffer})
+				})()
+				pendingDecodes.push(pending)
+				pending.catch(fail)
+			} else if (data.event === EVENT_DECODED) {
+				Promise.all(pendingDecodes).then(() => {
+					if (settled) return
+					settled = true
+					cleanUp()
+					resolve(decodedAudioBuffers)
+				}).catch(fail)
+			}
+		}
+		decoderWorker.onerror = event => fail(new Error(event.message || 'SoundFont worker failed'))
+		decoderWorker.onmessageerror = () => fail(new Error('SoundFont worker message failed'))
+
 
 		const workerOptions = { ...options }
 		delete workerOptions.abortController

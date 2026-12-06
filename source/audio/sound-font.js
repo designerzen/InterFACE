@@ -526,11 +526,9 @@ export default class SoundFont{
 			try{
 				audioBufferData = await loadInstrumentFromSoundFont( this.audioContext, data.location, location, options, onProgressCallback )
 				// only set it if we have a valid complete audio buffer
-				this.audioBuffers.set( data.name, audioBufferData )
 				SoundFont.storePreset( data.name, audioBufferData )
-			}catch(error){
-				// if we fail to load the audio data, we try to load it from the
-				console.info("AudioBufferData catch", error)
+			} finally {
+				this.loading = false
 			}
 
 			//this.instrument = await loadInstrumentFromSoundFont( presetName, this.name, this.context, onProgressCallback )

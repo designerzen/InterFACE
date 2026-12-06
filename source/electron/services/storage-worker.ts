@@ -53,13 +53,16 @@ const handleSessionCommand = async (type: string, payload: any) => {
 }
 
 let queue: Promise<void> = Promise.resolve()
+let recordingPort: Electron.MessagePortMain | null = null
 
-const attachPort = (port: Electron.MessagePortMain) => {
+export const attachPort = (port: Electron.MessagePortMain) => {
 	port.on('message', event => {
 		const { id, type, payload } = event.data ?? {}
 		queue = queue.then(async () => {
 			try {
 				const raw = await handleSessionCommand(type, payload)
+				if (type === 'session:begin') recordingPort = port
+				if (type === 'session:finish' && recordingPort === port) recordingPort = null
 				const { result, transfer } = await toSerializableResult(raw)
 				if (transfer?.length) {
 					port.postMessage({ id, ok: true, result }, transfer as any)
@@ -73,7 +76,12 @@ const attachPort = (port: Electron.MessagePortMain) => {
 	})
 
 	port.on('close', () => {
-		try { sessionStore.close() } catch {}
+		// Readers and exporters use temporary ports alongside the recording port.
+		queue = queue.then(() => {
+			if (recordingPort !== port) return
+			recordingPort = null
+			try { sessionStore.close() } catch {}
+		})
 	})
 
 	port.start()

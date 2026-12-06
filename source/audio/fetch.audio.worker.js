@@ -1,5 +1,5 @@
 import { base64Decode } from "../utils/base64.js"
-import decode, {decoders} from 'audio-decode'
+import decode from 'audio-decode'
 import { typedArrayToBuffer } from "../utils/base64.js"
 import {
 	CMD_DECODE,
@@ -8,7 +8,8 @@ import {
 	CMD_LOAD_SOUNDFONT_AUDIO_DATA,
 	CMD_CANCEL,
 	EVENT_DECODED,
-	EVENT_DECODED_PART
+	EVENT_DECODED_PART,
+	EVENT_DECODE_ERROR
 } from "./fetch.audio.protocol.js"
 /**
  * Fetch an audio sample / wave / mp3 / ogg from the server...
@@ -168,7 +169,8 @@ const fetchSoundFontPart = async (partPath, signal) => {
 }
 
 const loadSoundFontPartsInBatches = async (parts, options, abortSignal, loadPart) => {
-	const simultaneous = options.simultaneous ?? 12
+	const requested = options.simultaneous ?? 2
+	const simultaneous = Number.isFinite(requested) ? Math.max(1, Math.min(4, Math.floor(requested))) : 2
 	const total = parts.length || 1
 	let nextIndex = 0
 	let loadedQuantity = 0
@@ -216,7 +218,8 @@ self.onmessage = async (e) => {
 				postMessage({ event: EVENT_DECODED, audio: audioBuffers })
 			} catch (error) {
 				if (error.name === 'AbortError') return
-				throw error
+				currentAbortController?.abort()
+				postMessage({event:EVENT_DECODE_ERROR, error:error.message ?? String(error)})
 			} finally {
 				currentAbortController = null
 			}
@@ -249,7 +252,8 @@ self.onmessage = async (e) => {
 				postMessage({ event:EVENT_DECODED, audio:audioArrayBuffers, decoded:loadedQuantity })
 			} catch (error) {
 				if (error.name === 'AbortError') return
-				throw error
+				currentAbortController?.abort()
+				postMessage({event:EVENT_DECODE_ERROR, error:error.message ?? String(error)})
 			} finally {
 				currentAbortController = null
 			}
@@ -285,7 +289,8 @@ self.onmessage = async (e) => {
 				postMessage({ event:EVENT_DECODED, decoded:decodedQuantity })
 			} catch (error) {
 				if (error.name === 'AbortError') return
-				throw error
+				currentAbortController?.abort()
+				postMessage({event:EVENT_DECODE_ERROR, error:error.message ?? String(error)})
 			} finally {
 				currentAbortController = null
 			}
