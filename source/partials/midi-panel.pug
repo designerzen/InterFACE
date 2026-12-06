@@ -1,17 +1,21 @@
-#midi-tabs.tabs
+#midi-tabs.tabs.midi-panel-shell
+	header.midi-panel-header
+		.midi-panel-heading
+			h2#midi-panel-title MIDI
+			span#midi-device-count.midi-device-badge(data-connected="false" aria-live="polite") 0 devices
+		.midi-toolbar
+			label.midi-enable(for="toggle-midi")
+				span Enable MIDI
+				input#toggle-midi.midi-switch(type="checkbox" role="switch" aria-label="Enable MIDI devices")
+			button#midi-cc-open.midi-button.midi-button-secondary(type="button" aria-haspopup="dialog" aria-controls="midi-cc-dialog") CC codes
+			button.button-close.midi-panel-close(type="button" data-midi-close aria-keyshortcuts="Escape" aria-label="Close MIDI panel" title="Close MIDI panel (Esc)")
+
 	div.tabs-list(role="tablist" aria-label="MIDI settings")
 		button#midi-devices-tab.tab(type="button" role="tab" aria-selected="true" aria-controls="midi-devices-tabpanel" tabindex="0") Devices
 		button#midi-controls-tab.tab(type="button" role="tab" aria-selected="false" aria-controls="midi-controls-tabpanel" tabindex="-1") Expression &amp; CC
 
 	fieldset#midi-panel.control-settings
 		legend.sr-only MIDI routing
-
-		.midi-toolbar
-			label.midi-enable(for="toggle-midi")
-				span Enable MIDI
-				input#toggle-midi.switch(type="checkbox" role="switch" aria-label="Enable MIDI devices")
-			span#midi-device-count.midi-device-badge(data-connected="false" aria-live="polite") 0 devices
-			button#midi-cc-open.midi-header-button(type="button" aria-haspopup="dialog" aria-controls="midi-cc-dialog") CC codes
 
 		//- MIDI Input options (legacy hidden hooks)
 		#midi-input-gadgets(hidden)
@@ -35,7 +39,7 @@
 					p.midi-empty-listening(role="status")
 						span.midi-status-dot(aria-hidden="true")
 						| MIDI enabled · waiting for devices
-					button.midi-empty-enable.midi-action-button(type="button" data-midi-enable-cta) Enable MIDI &amp; scan
+					button.midi-empty-enable.midi-button.midi-button-primary(type="button" data-midi-enable-cta) Enable MIDI &amp; scan
 				p#midi-routing-summary.info(hidden) Connect a MIDI output to send music.
 				#midi-monitor-devices(aria-live="polite" aria-label="Connected MIDI devices")
 
@@ -45,7 +49,7 @@
 				.midi-fields-grid
 					.control-settings-toggle.midi-toggle-row
 						label(for="midi-sympathiser") Pipe MIDI input into first active person
-						input#midi-sympathiser.switch(type="checkbox" role="switch" aria-describedby="midi-sympathiser-help")
+						input#midi-sympathiser.midi-switch(type="checkbox" role="switch" aria-describedby="midi-sympathiser-help")
 				p#midi-sympathiser-help.midi-help Uses incoming MIDI notes as the root note for the first active person’s chords and arpeggios. Held input notes are combed out of MIDI outputs to the same device to prevent feedback loops.
 
 			fieldset.midi-settings-group(aria-labelledby="midi-eyebrow-title")
@@ -80,7 +84,7 @@
 				.midi-fields-grid
 					.control-settings-toggle.midi-toggle-row
 						label(for="midi-cc-enabled") Enable two-way CC control
-						input#midi-cc-enabled.switch(type="checkbox" role="switch" checked aria-describedby="midi-cc-help")
+						input#midi-cc-enabled.midi-switch(type="checkbox" role="switch" checked aria-describedby="midi-cc-help")
 					.control-settings-field.midi-field.midi-stepper-field
 						label(for="midi-cc-channel") App control channel
 						.midi-stepper
@@ -89,8 +93,8 @@
 							button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-cc-channel" data-midi-step="1" aria-label="Increase app control channel") +
 				p#midi-cc-help.midi-help Use values 0–63 for off and 64–127 for on. Faders span their full range; selectors span options in order. Changes send CC to all connected outputs on this channel.
 				.midi-cc-actions
-					button#midi-cc-sync.midi-action-button(type="button") Send current controls
-					button.midi-action-button.midi-action-secondary(type="button" data-midi-open-cc aria-haspopup="dialog" aria-controls="midi-cc-dialog") View CC codes
+					button#midi-cc-sync.midi-button.midi-button-primary(type="button") Send current controls
+					button.midi-button.midi-button-secondary(type="button" data-midi-open-cc aria-haspopup="dialog" aria-controls="midi-cc-dialog") View CC codes
 
 		//- If there are no devices show this item instead (legacy hidden hooks)
 		fieldset#no-midi-devices(hidden)

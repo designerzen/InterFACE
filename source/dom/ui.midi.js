@@ -48,7 +48,7 @@ const createRoutingPresets = (people, outputs) => {
 		if (selected) active = title
 		return `<button type="button" class="midi-preset" data-midi-preset="${id}" aria-pressed="${selected}"${disabled ? ' disabled' : ''}><strong>${title}</strong><span>${description}</span>${id === 'dedicated' && disabled ? '<small>Connect at least one output per person.</small>' : ''}</button>`
 	}).join('')
-	return `<section class="midi-presets" aria-labelledby="midi-presets-title"><h4 id="midi-presets-title">Quick setup</h4><p>Apply a setup to everyone, then fine-tune if needed.</p><div class="midi-preset-grid">${buttons}</div>${outputs.length && active === 'Share one device' ? `<label class="midi-device-channel midi-shared-target">Shared output<select data-midi-shared-device>${optionsHTML(outputs.map((port, i) => [port.id ?? port.name, portLabel(port, 'Output', i)]), sharedId)}</select></label>` : ''}<p class="midi-preset-status" role="status">Current setup: ${people.length && outputs.length ? active : 'Waiting for people and MIDI outputs'}</p></section>`
+	return `<section class="midi-presets" aria-labelledby="midi-presets-title"><h3 id="midi-presets-title">Quick setup</h3><p>Apply a setup to everyone, then fine-tune if needed.</p><div class="midi-preset-grid">${buttons}</div>${outputs.length && active === 'Share one device' ? `<label class="midi-device-channel midi-shared-target">Shared output<select data-midi-shared-device>${optionsHTML(outputs.map((port, i) => [port.id ?? port.name, portLabel(port, 'Output', i)]), sharedId)}</select></label>` : ''}<p class="midi-preset-status" role="status">Current setup: ${people.length && outputs.length ? active : 'Waiting for people and MIDI outputs'}</p></section>`
 }
 
 const createConnectionDiagram = (people, outputs, inputs) => {
@@ -72,7 +72,7 @@ const createConnectionDiagram = (people, outputs, inputs) => {
 		const targets = routeOutputs(person, outputs, index)
 		const selection = person.options?.midiDevice ?? 'auto'
 		const inactive = !targets.length
-		return `<div class="midi-map-row${inactive ? ' is-unrouted' : ''}" data-midi-map-person="${index}" style="--route-colour:${['#90caff', '#e3b0ff', '#ffce86', '#85e0bb'][index % 4]}">${node(personLabel(person, index), '', 'midi-map-person', personIcon)}${wire(inactive ? 'No MIDI sent' : channelLabel(routeChannel(person, outputs, people, index)))}<div class="midi-map-targets">${targets.length ? targets.map(port => node(portLabel(port, 'Output', outputs.indexOf(port)), transportLabel(port), '', portIcon(port, 'output'))).join('') : node(selection === 'none' ? 'MIDI output off' : selection === 'auto' || selection === 'all' ? 'No output connected' : 'Selected device disconnected', 'Choose an output below')}</div></div>`
+		return `<div class="midi-map-row${inactive ? ' is-unrouted' : ''}" data-midi-map-person="${index}" data-midi-route-slot="${index % 4}">${node(personLabel(person, index), '', 'midi-map-person', personIcon)}${wire(inactive ? 'No MIDI sent' : channelLabel(routeChannel(person, outputs, people, index)))}<div class="midi-map-targets">${targets.length ? targets.map(port => node(portLabel(port, 'Output', outputs.indexOf(port)), transportLabel(port), '', portIcon(port, 'output'))).join('') : node(selection === 'none' ? 'MIDI output off' : selection === 'auto' || selection === 'all' ? 'No output connected' : 'Selected device disconnected', 'Choose an output below')}</div></div>`
 	}).join('')
 	const unused = outputs.filter(port => !people.some((person, index) => routeOutputs(person, outputs, index).includes(port)))
 	return `<figure class="midi-connection-map" aria-labelledby="midi-map-title"><figcaption id="midi-map-title">Your connections</figcaption><p>People → MIDI channels → output devices</p>${incoming}${outgoing || '<p>No people active yet.</p>'}${unused.length ? `<div class="midi-map-unused"><span>Connected, not assigned</span>${unused.map(port => node(portLabel(port, 'Output', outputs.indexOf(port)), transportLabel(port), '', portIcon(port, 'output'))).join('')}</div>` : ''}</figure>`
@@ -187,10 +187,10 @@ const createProfileDetails = profile => {
 const createInputIntegrationHTML = (port, people, name, partner) => {
 	const integration = getMIDIDeviceIntegration(port)
 	const inputChannels = [['all', 'All channels (1–16)'], ...Array.from({ length: 16 }, (_, i) => [i + 1, i + 1 === 10 ? 'Channel 10 (Drums)' : `Channel ${i + 1}`])]
-	const choosers = integration.mode === INTEGRATION_MONITOR ? '' : `<fieldset class="midi-device-people"><legend>Augments</legend>${people.map((person, i) => `<label><input type="checkbox" data-midi-integration-person value="${person.playerNumber ?? i}"${integration.people.includes(person.playerNumber ?? i) ? ' checked' : ''}> ${escapeHTML(personLabel(person, i))}</label>`).join('')}<small>None ticked follows the active person.</small></fieldset>`
+	const choosers = integration.mode === INTEGRATION_MONITOR ? '' : `<fieldset class="midi-device-people"><legend>Play for</legend><div class="midi-chip-grid">${people.map((person, i) => `<label class="midi-check-chip"><input class="midi-checkbox" type="checkbox" data-midi-integration-person value="${person.playerNumber ?? i}"${integration.people.includes(person.playerNumber ?? i) ? ' checked' : ''}><span>${escapeHTML(personLabel(person, i))}</span></label>`).join('')}</div><p class="midi-field-hint">None ticked follows the active person.</p></fieldset>`
 	// Only devices PhotoSYNTH can send to could bounce notes back
-	const echo = partner ? `<label class="midi-device-echo"><input type="checkbox" data-midi-integration-echo${integration.echoes ? ' checked' : ''}> Loop protection (recommended)</label><small>Assumes the device plays back whatever it receives (MIDI thru or echo), so it is never sent a note it is holding. Only untick if you have switched MIDI thru and echo off on the device.</small>` : ''
-	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label><label class="midi-device-channel">Input channel<select data-midi-integration-channel aria-label="Input channel for ${name}">${optionsHTML(inputChannels, integration.channel)}</select></label>${choosers}${echo}`
+	const echo = partner ? `<label class="midi-check-row midi-device-echo"><input class="midi-checkbox" type="checkbox" data-midi-integration-echo${integration.echoes ? ' checked' : ''}><span class="midi-choice-copy"><strong>Loop protection (recommended)</strong><span class="midi-choice-desc">Assumes the device echoes MIDI back, so it is never sent a note it is holding. Only untick if MIDI thru and echo are off on the device.</span></span></label>` : ''
+	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><div class="midi-fields-grid"><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label><label class="midi-device-channel">Input channel<select data-midi-integration-channel aria-label="Input channel for ${name}">${optionsHTML(inputChannels, integration.channel)}</select></label></div>${choosers}${echo}`
 }
 
 const findCardGroup = card => {
@@ -224,8 +224,8 @@ const createDeviceCard = (port, direction, index, people, outputs, partner, open
 		<p class="midi-device-match" data-matched-by="${matchedBy}">${escapeHTML(MATCH_LABELS[matchedBy])}${profile?.description ? ` · ${escapeHTML(profile.description)}` : ''}</p>
 		<div class="midi-device-actions">
 			<label class="midi-device-channel">Device profile<select data-midi-profile aria-label="Device profile for ${name}"${getMIDIDeviceCatalogue() ? '' : ' disabled'}>${profileOptionsHTML(getMIDIDeviceProfileChoice(port, direction))}</select></label>
-			<button type="button" data-midi-guide>Setup guide</button>
-			${direction === 'output' ? `<button type="button" data-midi-test data-midi-test-channel="${assignedChannels.find(channel => channel !== 'all') ?? 1}" aria-label="Send a test note to ${name}">Send test note</button>` : ''}
+			<button class="midi-button midi-button-secondary" type="button" data-midi-guide>Setup guide</button>
+			${direction === 'output' ? `<button class="midi-button midi-button-secondary" type="button" data-midi-test data-midi-test-channel="${assignedChannels.find(channel => channel !== 'all') ?? 1}" aria-label="Send a test note to ${name}">Send test note</button>` : ''}
 		</div>
 		<details class="midi-device-about" data-midi-card-details${openCards.has(key) ? ' open' : ''}><summary>About this ${direction}</summary>
 			<dl class="midi-device-identity">${identity.map(([term, value]) => `<dt>${escapeHTML(term)}</dt><dd>${escapeHTML(value)}</dd>`).join('')}</dl>
@@ -266,7 +266,7 @@ export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) 
 	}).join('')
 	const detailsOpen = container.querySelector('[data-midi-details]')?.open ?? false
 	const devicesOpen = container.querySelector('[data-midi-device-details]')?.open ?? false
-	container.innerHTML = (outputs.length ? createRoutingPresets(people, outputs) : '') + (outputs.length || inputs.length ? createConnectionDiagram(people, outputs, inputs) : '') + (outputs.length ? `<details class="accordion midi-person-routing" data-midi-details${detailsOpen ? ' open' : ''}><summary>Fine-tune devices and channels</summary>${routing || '<p>No people active</p>'}<button type="button" data-midi-reset>Restore automatic routing</button></details>` : '') + (cards.length ? `<details class="accordion midi-port-details" data-midi-device-details${devicesOpen ? ' open' : ''}><summary>Device details · ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} · ${inputs.length} ${inputs.length === 1 ? 'input' : 'inputs'} · ${outputs.length} ${outputs.length === 1 ? 'output' : 'outputs'}</summary><div class="midi-port-cards">${cards.join('')}</div></details>` : '')
+	container.innerHTML = (outputs.length ? createRoutingPresets(people, outputs) : '') + (outputs.length || inputs.length ? createConnectionDiagram(people, outputs, inputs) : '') + (outputs.length ? `<details class="accordion midi-person-routing" data-midi-details${detailsOpen ? ' open' : ''}><summary>Fine-tune devices and channels</summary><div class="midi-accordion-body">${routing || '<p>No people active</p>'}<button class="midi-button midi-button-secondary" type="button" data-midi-reset>Restore automatic routing</button></div></details>` : '') + (cards.length ? `<details class="accordion midi-port-details" data-midi-device-details${devicesOpen ? ' open' : ''}><summary>Device details · ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} · ${inputs.length} ${inputs.length === 1 ? 'input' : 'inputs'} · ${outputs.length} ${outputs.length === 1 ? 'output' : 'outputs'}</summary><div class="midi-port-cards">${cards.join('')}</div></details>` : '')
 }
 
 const refreshRouting = () => {
@@ -394,16 +394,46 @@ export const setupMIDIMenu = () => {
 
 const setupMIDIPanelFrame = () => {
 	const panel = document.getElementById('folder-midi')
-	if (!panel?.querySelector('#midi-tabs') || panel.dataset.frameReady) return
+	const tabs = panel?.querySelector('#midi-tabs')
+	if (!tabs || panel.dataset.frameReady) return
 	panel.dataset.frameReady = 'true'
-	setupTabs(panel.querySelector('#midi-tabs'))
+	setupTabs(tabs)
+	const folder = panel.closest('.folder-menu')
+	const link = folder?.querySelector('.folder-link') ?? document.querySelector('[href="#folder-midi"]')
+	const returnLink = panel.querySelector(':scope > .folder-return')
+	const closeButton = tabs.querySelector('[data-midi-close]')
+	const isInControlsList = () => Boolean(document.getElementById('control-panel')?.classList.contains('controls-list-open'))
+	const isOpen = () => Boolean(folder && (folder.classList.contains('open') || folder.classList.contains('controls-list-folder-open') || globalThis.location?.hash === '#folder-midi'))
 	const syncStepButtons = () => {
-		for (const button of panel.querySelectorAll('button[data-midi-step-target][data-midi-step]')) {
+		for (const button of tabs.querySelectorAll('button[data-midi-step-target][data-midi-step]')) {
 			const input = document.getElementById(button.dataset.midiStepTarget)
 			button.disabled = !input || input.disabled
 		}
 	}
-	for (const button of panel.querySelectorAll('button[data-midi-step-target][data-midi-step]')) {
+	const open = (moveFocus = false) => {
+		if (!folder) return
+		folder.classList.remove('midi-dismissed')
+		folder.classList.add('open')
+		link?.setAttribute('aria-expanded', 'true')
+		requestAnimationFrame(() => {
+			syncStepButtons()
+			if (moveFocus) (closeButton ?? tabs.querySelector('#toggle-midi'))?.focus({ preventScroll: true })
+		})
+	}
+	const close = () => {
+		if (isInControlsList()) {
+			returnLink?.click()
+			return
+		}
+		folder?.classList.remove('open')
+		folder?.classList.add('midi-dismissed')
+		link?.setAttribute('aria-expanded', 'false')
+		if (globalThis.location?.hash === '#folder-midi') {
+			globalThis.history?.replaceState?.(null, '', globalThis.location.pathname + globalThis.location.search)
+		}
+		link?.focus({ preventScroll: true })
+	}
+	for (const button of tabs.querySelectorAll('button[data-midi-step-target][data-midi-step]')) {
 		button.addEventListener('click', () => {
 			const input = document.getElementById(button.dataset.midiStepTarget)
 			if (!input || input.disabled) return
@@ -414,26 +444,56 @@ const setupMIDIPanelFrame = () => {
 			input.dispatchEvent(new Event('change', { bubbles: true }))
 		})
 	}
-	panel.querySelector('#midi-eyebrow-mode')?.addEventListener('change', () => queueMicrotask(syncStepButtons))
-	const eyebrowCC = panel.querySelector('#midi-eyebrow-cc')
+	tabs.querySelector('#midi-eyebrow-mode')?.addEventListener('change', () => queueMicrotask(syncStepButtons))
+	const eyebrowCC = tabs.querySelector('#midi-eyebrow-cc')
 	if (eyebrowCC && typeof MutationObserver !== 'undefined') {
 		new MutationObserver(syncStepButtons).observe(eyebrowCC, { attributes: true, attributeFilter: ['disabled'] })
 	}
-	panel.querySelector('[data-midi-enable-cta]')?.addEventListener('click', () => {
+	tabs.querySelector('[data-midi-enable-cta]')?.addEventListener('click', () => {
 		const toggle = document.getElementById('toggle-midi')
 		if (toggle && !toggle.checked) toggle.click()
 	})
-	panel.querySelector('[data-midi-open-cc]')?.addEventListener('click', () => {
+	tabs.querySelector('[data-midi-open-cc]')?.addEventListener('click', () => {
 		document.getElementById('midi-cc-open')?.click()
 	})
 	for (const type of ['keydown', 'keyup']) {
-		panel.addEventListener(type, event => {
-			if (event.target.matches('input') && !['Tab', 'Escape'].includes(event.key)) event.stopPropagation()
+		tabs.addEventListener(type, event => {
+			if (event.target.matches('input, select') && !['Tab', 'Escape'].includes(event.key)) event.stopPropagation()
 		})
 	}
-	document.querySelector('[href="#folder-midi"]')?.addEventListener('click', () => {
-		requestAnimationFrame(syncStepButtons)
+	link?.addEventListener('pointerdown', () => {
+		if (!isInControlsList()) open(false)
 	})
+	link?.addEventListener('click', event => {
+		if (isInControlsList()) return
+		event.preventDefault()
+		open(true)
+	})
+	panel.addEventListener('pointerdown', () => {
+		if (!isInControlsList() && !folder?.classList.contains('midi-dismissed')) folder?.classList.add('open')
+	}, true)
+	returnLink?.addEventListener('click', event => {
+		if (isInControlsList()) return
+		event.preventDefault()
+		close()
+	})
+	closeButton?.addEventListener('click', event => {
+		event.preventDefault()
+		close()
+	})
+	folder?.addEventListener('keydown', event => {
+		if (event.key !== 'Escape' || isInControlsList() || event.target.closest?.('dialog[open]')) return
+		event.preventDefault()
+		event.stopPropagation()
+		close()
+	})
+	globalThis.addEventListener?.('hashchange', () => {
+		if (globalThis.location?.hash === '#folder-midi') open(false)
+	})
+	if (folder && !isOpen()) {
+		folder.classList.add('midi-dismissed')
+		link?.setAttribute('aria-expanded', 'false')
+	}
 	syncStepButtons()
 }
 

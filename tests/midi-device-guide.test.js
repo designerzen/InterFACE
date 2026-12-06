@@ -95,3 +95,32 @@ test('keeps identical devices on Windows apart', () => {
 	setMIDIDeviceIntegration({ name: 'MPK mini 3', manufacturer: 'Akai' }, { mode: INTEGRATION_NOTES, people: [0] })
 	expect(getMIDIDeviceIntegration({ name: '2- MPK mini 3', manufacturer: 'Akai' }).configured).toBe(false)
 })
+
+test('disables player selection when Monitor only mode is chosen and restores focus on close', async () => {
+	const trigger = document.createElement('button')
+	trigger.textContent = 'Open'
+	document.body.append(trigger)
+	trigger.focus()
+
+	const input = { id: 'mode-in', name: 'Mode Keys', manufacturer: 'Acme' }
+	await offerMIDIDeviceGuides([input], [], people)
+
+	const dialog = document.querySelector('dialog.midi-device-guide')
+	const peopleFieldset = dialog.querySelector('.midi-device-guide-people')
+	expect(peopleFieldset.disabled).toBe(false)
+
+	const monitorRadio = dialog.querySelector('[name="midi-guide-mode"][value="monitor"]')
+	monitorRadio.checked = true
+	monitorRadio.dispatchEvent(new Event('change', { bubbles: true }))
+	expect(peopleFieldset.disabled).toBe(true)
+
+	const notesRadio = dialog.querySelector('[name="midi-guide-mode"][value="notes"]')
+	notesRadio.checked = true
+	notesRadio.dispatchEvent(new Event('change', { bubbles: true }))
+	expect(peopleFieldset.disabled).toBe(false)
+
+	dialog.removeAttribute('open')
+	dialog.dispatchEvent(new Event('close'))
+	await new Promise(resolve => setTimeout(resolve))
+	expect(document.activeElement).toBe(trigger)
+})

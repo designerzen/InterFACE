@@ -25,22 +25,25 @@ template#person-report-template
 			summary Unlocked achievements
 			ul(data-report-achievements)
 
-dialog#midi-cc-dialog.midi-cc-dialog(aria-labelledby="midi-cc-dialog-title" aria-describedby="midi-cc-dialog-description")
-	form(method="dialog")
-		header.midi-cc-dialog-header
-			h2#midi-cc-dialog-title MIDI CC controls
-			button.button-close(type="submit" value="close" autofocus aria-label="Close MIDI CC reference")
-		p#midi-cc-dialog-description PhotoSYNTH app assignments. Enable MIDI and two-way CC control, then send Control Change messages on app control channel #[strong#midi-cc-reference-channel 16]. Changes also send to connected outputs.
-		p.midi-cc-hint CC numbers and values are decimal (0–127). Switches: 0–63 off, 64–127 on. Faders: 0 = minimum, 127 = maximum. Selectors: options are evenly spaced from 0 to 127, in the order shown.
-		.midi-cc-table-scroll(tabindex="0" role="region" aria-label="MIDI CC assignments")
-			table.midi-cc-table
-				caption All supported app CC assignments
-				thead
-					tr
-						th(scope="col") CC
-						th(scope="col") Control
-						th(scope="col") Values / mapping
-				tbody#midi-cc-reference
+dialog#midi-cc-dialog.midi-dialog.midi-cc-dialog(aria-labelledby="midi-cc-dialog-title" aria-describedby="midi-cc-dialog-description")
+	form.midi-dialog-form(method="dialog")
+		header.midi-dialog-header.midi-cc-dialog-header
+			.midi-dialog-heading
+				h2#midi-cc-dialog-title MIDI CC controls
+				p.midi-dialog-subtitle App control channel #[strong#midi-cc-reference-channel 16]
+			button.button-close(type="submit" value="close" autofocus aria-label="Close MIDI CC reference" title="Close (Esc)")
+		.midi-dialog-body
+			p#midi-cc-dialog-description.midi-dialog-intro Enable MIDI and two-way CC control, then send Control Change messages on the app control channel. Changes also send to connected outputs.
+			p.midi-cc-hint CC numbers and values are decimal (0–127). Switches: 0–63 off, 64–127 on. Faders: 0 = minimum, 127 = maximum. Selectors: options are evenly spaced from 0 to 127, in the order shown.
+			.midi-cc-table-scroll(tabindex="0" role="region" aria-label="MIDI CC assignments")
+				table.midi-cc-table
+					caption All supported app CC assignments
+					thead
+						tr
+							th(scope="col") CC
+							th(scope="col") Control
+							th(scope="col") Values / mapping
+					tbody#midi-cc-reference
 
 //- Full-screen Settings. Rows and tabs are built by source/dom/ui.settings.js
 //- from source/settings/settings-screen.js and drive the Options controls.

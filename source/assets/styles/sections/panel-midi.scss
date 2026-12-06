@@ -1,6 +1,7 @@
-// MIDI routing drawer, device cards, connection map, CC reference & device guide.
-// Reuses PhotoSYNTH theme tokens (--shade-*), .control-settings, .tabs, .switch,
-// .volume-step-button, details.accordion, and shared SVG icons.
+// MIDI panel drawer, device cards, connection map, CC reference & device guide.
+// Built on the app design tokens (settings.scss, base/typography.scss) and the
+// shared .settings-folder drawer (panel-engine.scss) and .tabs (tabs.scss).
+// All colours are chosen once in the alias block below so app themes apply.
 
 @property --brow-lift { syntax: '<number>'; inherits: false; initial-value: 0; }
 @keyframes MIDIBrowLift {
@@ -13,105 +14,565 @@
 	50% { transform: scale(1.7); opacity: 1; }
 }
 
-// Sits in the standard folder like #folder-tempo and #folder-volume: the folder
-// supplies the frame, return rail and list-view chrome, so only the content is styled.
-#folder-midi {
-	--midi-surface: var(--shade-dark, #252225);
-	--midi-surface-card: color-mix(in srgb, var(--shade-white, #e7dbd5) 4%, var(--midi-surface));
-	--midi-ink: var(--shade-white, #e7dbd5);
-	--midi-muted: color-mix(in srgb, var(--midi-ink) 72%, transparent);
-	--midi-rule: color-mix(in srgb, var(--midi-ink) 20%, transparent);
-	--midi-border: color-mix(in srgb, var(--midi-ink) 32%, transparent);
-	--midi-accent: var(--shade-yellow, #ab8e54);
-	--midi-active: var(--shade-blue, #455c63);
-	--midi-ok: var(--shade-green, #606345);
-	box-sizing: border-box;
-	max-block-size: calc(100dvh - 1rem);
+// Token aliases shared by the MIDI panel (in drawer or Settings) and MIDI dialogs.
+// Every foreground/background pair targets WCAG AAA contrast (>= 7:1).
+#midi-tabs,
+dialog.midi-dialog {
+	--midi-bg: var(--shade-dark);
+	--midi-surface: color-mix(in srgb, var(--shade-white) 6%, var(--shade-dark));
+	--midi-field: color-mix(in srgb, var(--shade-white) 4%, var(--shade-dark));
+	--midi-hover: color-mix(in srgb, var(--shade-white) 10%, transparent);
+	--midi-ink: var(--shade-white);
+	--midi-muted: color-mix(in srgb, var(--shade-white) 88%, var(--shade-dark));
+	--midi-rule: color-mix(in srgb, var(--shade-white) 22%, transparent);
+	--midi-border: color-mix(in srgb, var(--shade-white) 38%, transparent);
+	--midi-accent: color-mix(in srgb, var(--shade-yellow) 42%, var(--shade-white));
+	--midi-on-accent: var(--shade-dark);
+	--midi-focus: color-mix(in srgb, var(--shade-selected) 35%, var(--shade-white));
+	--midi-active-bg: color-mix(in srgb, var(--shade-blue) 35%, var(--shade-dark));
+	--midi-ok-bg: color-mix(in srgb, var(--shade-green) 35%, var(--shade-dark));
+	--midi-ok-ink: color-mix(in srgb, var(--shade-green) 20%, var(--shade-white));
+	--midi-blue-ink: color-mix(in srgb, var(--shade-blue) 22%, var(--shade-white));
+	--midi-purple-ink: color-mix(in srgb, var(--shade-purple) 18%, var(--shade-white));
+	--midi-orange-ink: color-mix(in srgb, var(--shade-orange) 22%, var(--shade-white));
+	--midi-icon-plate: var(--shade-white);
+	--midi-target: 44px;
+	--midi-curve: var(--curve);
+	--midi-stroke: var(--stroke);
+	--midi-gap: var(--pad);
+	--midi-text-small: calc(1rem / var(--s1));
+	--tabs-border: var(--midi-rule);
+	--tabs-accent: var(--midi-accent);
+	--tabs-hover-background: var(--midi-hover);
+	--tabs-active-background: var(--midi-surface);
+	--tabs-radius: calc(var(--midi-curve) * .65);
 
-	.tabs-panel[hidden] { display: none; }
+	font-family: inherit;
+	font-size: 1rem;
+	line-height: 1.5;
+	color: var(--midi-ink);
+	text-align: start;
+	text-shadow: none;
+
+	*, *::before, *::after { box-sizing: border-box; }
 	[hidden] { display: none !important; }
+
+	:focus-visible {
+		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
+		outline-offset: calc(var(--midi-stroke) * 2);
+	}
+
+	:is(h2, h3, h4, h5, p, legend, label, button, summary, details, small) {
+		max-inline-size: none;
+		text-align: start;
+		text-shadow: none;
+	}
+	:is(h2, h3, h4, h5)::before { content: none; display: none; }
+	details { font-size: 1rem; line-height: 1.5; letter-spacing: normal; }
+	small { font-size: var(--midi-text-small); line-height: 1.45; letter-spacing: normal; }
+	a {
+		color: var(--midi-accent);
+		text-decoration: underline;
+		text-underline-offset: .2em;
+	}
 }
 
+html[data-a11y-theme]:not([data-a11y-theme='original']) :is(#midi-tabs, dialog.midi-dialog) {
+	--midi-bg: var(--a11y-background);
+	--midi-surface: var(--a11y-surface);
+	--midi-field: var(--a11y-background);
+	--midi-ink: var(--a11y-text);
+	--midi-muted: var(--a11y-text);
+	--midi-accent: var(--a11y-accent);
+	--midi-on-accent: var(--a11y-background);
+	--midi-focus: var(--a11y-focus);
+	--midi-ok-ink: var(--a11y-accent);
+	--midi-blue-ink: var(--a11y-accent);
+	--midi-purple-ink: var(--a11y-accent);
+	--midi-orange-ink: var(--a11y-accent);
+}
+
+// Drawer stacking & dismissal (matches panel-engine, panel-mouth, panel-head) ---
+html:has(
+	#control-panel-midi:not(.midi-dismissed):is(.open, .controls-list-folder-open, :focus-within),
+	#control-panel-midi:not(.midi-dismissed) #folder-midi:target
+) {
+	#feedback { visibility: hidden; }
+	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1300; }
+	#control-panel { z-index: 1300; }
+}
+
+#control-panel-midi.midi-dismissed:not(.controls-list-folder-open) #folder-midi {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+	animation: none;
+	* { visibility: hidden; pointer-events: none; }
+}
+
+// MIDI folder drawer frame (extends #control-panel .settings-folder) -----------
+#control-panel #folder-midi.settings-folder {
+	grid-template-rows: minmax(0, 1fr);
+	> #midi-tabs {
+		inline-size: 100%;
+		block-size: 100%;
+		min-inline-size: 0;
+		min-block-size: 0;
+	}
+}
+
+#control-panel.controls-list-open .controls-list-folder-open > #folder-midi.settings-folder {
+	padding: 0 0 calc(62px + env(safe-area-inset-bottom));
+	overflow: hidden;
+	> #midi-tabs {
+		block-size: 100%;
+		max-block-size: 100%;
+	}
+}
+
+// Panel shell: pinned header + pinned tabs + single scrollable content region --
 #midi-tabs {
-	max-block-size: calc(100dvh - var(--height, 88px) - 2rem);
-	> .tabs-panel { min-height: 0; }
-}
-
-#midi-panel {
-	box-sizing: border-box;
+	--midi-measure: 48rem;
+	--midi-gutter: max(var(--midi-gap), calc((100% - var(--midi-measure)) / 2));
 	display: grid;
-	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
 	min-inline-size: 0;
 	min-block-size: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	gap: 1rem;
+	overflow: hidden;
+	background: var(--midi-bg);
+
+	// Stop .controls label rules (panel-controls.scss) from leaking into panel labels.
+	label::before,
+	label::after { content: none; display: none; }
+
+	.tabs-list {
+		padding: calc(var(--midi-gap) * .5) var(--midi-gutter);
+		border-block-end: var(--midi-stroke) solid var(--midi-rule);
+		background: var(--midi-bg);
+	}
+	.tabs-panel[hidden] { display: none; }
 }
 
-#midi-devices-tabpanel,
-#midi-controls-tabpanel {
-	display: grid;
-	align-content: start;
-	gap: 1rem;
-	padding: var(--pad, 1rem);
+.midi-panel-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--midi-gap) * .65) var(--midi-gap);
+	padding: max(var(--midi-gap), env(safe-area-inset-top)) var(--midi-gutter) calc(var(--midi-gap) * .75);
+	border-block-end: var(--midi-stroke) solid var(--midi-rule);
+	background: var(--midi-bg);
+}
+
+.midi-panel-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--midi-gap) * .65);
+	min-inline-size: 0;
+
+	h2 {
+		margin: 0;
+		font-size: calc(var(--s3) * 1rem);
+		font-weight: 700;
+		line-height: 1.15;
+		color: var(--midi-ink);
+	}
 }
 
 .midi-toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: .75rem;
-	padding: var(--pad, 1rem) var(--pad, 1rem) 0;
-	.midi-enable { display: inline-flex; align-items: center; gap: .75rem; margin: 0; }
-	#midi-cc-open { margin-inline-start: auto; --bg: url(/source/assets/icons/view_list-24px.svg); }
+	gap: calc(var(--midi-gap) * .65);
+}
+
+#midi-tabs .midi-enable {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--midi-gap) * .65);
+	min-block-size: var(--midi-target);
+	margin: 0;
+	padding: 0;
+	font-weight: 600;
+	color: var(--midi-ink);
+	cursor: pointer;
 }
 
 .midi-device-badge {
-	padding: .2rem .65rem;
-	border: 1px solid var(--midi-border);
+	display: inline-flex;
+	align-items: center;
+	padding: calc(var(--midi-gap) * .2) calc(var(--midi-gap) * .65);
+	border: var(--midi-stroke) solid var(--midi-border);
 	border-radius: 999px;
+	background: var(--midi-surface);
 	color: var(--midi-muted);
-	font-size: .8rem;
+	font-size: var(--midi-text-small);
+	font-weight: 600;
 	white-space: nowrap;
 	&[data-connected="true"] {
-		border-color: var(--midi-ok);
-		background: color-mix(in srgb, var(--midi-ok) 35%, transparent);
+		border-color: var(--midi-ok-ink);
+		background: var(--midi-ok-bg);
 		color: var(--midi-ink);
 	}
 }
 
-[data-midi-open-cc] { --bg: url(/source/assets/icons/view_list-24px.svg); }
-#midi-cc-sync { --bg: url(/source/assets/icons/send.svg); }
-[data-midi-enable-cta] { --bg: url(/source/assets/icons/midi-copyright-free.svg); }
-[data-midi-guide] { --bg: url(/source/assets/icons/help_outline_black_24dp.svg); }
-[data-midi-test] { --bg: url(/source/assets/icons/music_note-24px.svg); }
-[data-midi-reset] { --bg: url(/source/assets/icons/autorenew_black_24dp.svg); }
+// Scrollable panel body (works inside #folder-midi AND inside #settings-dialog)
+#midi-tabs #midi-panel.control-settings {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	max-block-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 0;
+	margin: 0;
+	padding: calc(var(--midi-gap) * 1.15) var(--midi-gutter) calc(var(--midi-gap) * 2.5);
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: transparent;
+	overflow-y: auto;
+	overflow-x: hidden;
+	overscroll-behavior: contain;
+	scroll-padding-block: var(--midi-gap);
+
+	select {
+		position: static;
+		inset: auto;
+		opacity: 1;
+		appearance: auto;
+		inline-size: 100%;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		min-block-size: var(--midi-target);
+		padding: calc(var(--midi-gap) * .45) calc(var(--midi-gap) * .75);
+		border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+		border-radius: calc(var(--midi-curve) * .65);
+		background: var(--midi-field);
+		color: var(--midi-ink);
+		font: inherit;
+		text-align: start;
+		text-shadow: none;
+		&::picker-icon { opacity: 1; }
+		&:hover:not(:disabled) { border-color: var(--midi-accent); }
+		&:disabled { opacity: .5; cursor: not-allowed; }
+	}
+}
+
+#midi-devices-tabpanel,
+#midi-controls-tabpanel {
+	display: grid;
+	align-content: start;
+	gap: calc(var(--midi-gap) * 1.15);
+	overflow: visible;
+}
+
+// When borrowed into the full-screen Settings dialog, Settings owns the header & scroll.
+#settings-dialog .settings-host #midi-tabs {
+	--midi-gutter: 0px;
+	display: grid;
+	grid-template-rows: auto auto auto;
+	block-size: auto;
+	overflow: visible;
+	background: transparent;
+
+	.midi-panel-header {
+		padding: 0 0 calc(var(--midi-gap) * .75);
+		background: transparent;
+	}
+	#midi-panel-title,
+	.midi-panel-close { display: none; }
+	.tabs-list {
+		padding: calc(var(--midi-gap) * .4) 0;
+		background: transparent;
+	}
+	#midi-panel.control-settings {
+		block-size: auto;
+		max-block-size: none;
+		overflow: visible;
+		padding: var(--midi-gap) 0 0;
+	}
+}
+
+// Shared controls: buttons, switches, radios, checkboxes (panel + dialogs) -----
+:is(#midi-tabs, dialog.midi-dialog) .midi-button,
+dialog.midi-dialog form[method="dialog"] button.midi-button {
+	--bg: none;
+	--icon-visible: 0;
+	position: static;
+	inset: auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--midi-gap) * .45);
+	inline-size: auto;
+	min-inline-size: var(--midi-target);
+	max-inline-size: 100%;
+	block-size: auto;
+	min-block-size: var(--midi-target);
+	margin: 0;
+	padding: calc(var(--midi-gap) * .45) calc(var(--midi-gap) * 1);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+	border-radius: calc(var(--midi-curve) * .65);
+	background: var(--midi-surface);
+	background-image: none;
+	color: var(--midi-ink);
+	font-family: inherit;
+	font-size: var(--midi-text-small);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: normal;
+	text-transform: none;
+	text-shadow: none;
+	box-shadow: none;
+	opacity: 1;
+	z-index: auto;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
+
+	&::before, &::after { content: none; display: none; }
+	&:hover:not(:disabled) {
+		border-color: var(--midi-accent);
+		background: var(--midi-hover);
+	}
+	&:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+:is(#midi-tabs, dialog.midi-dialog) .midi-button-primary,
+dialog.midi-dialog form[method="dialog"] button.midi-button-primary {
+	background: var(--midi-accent);
+	border-color: var(--midi-accent);
+	color: var(--midi-on-accent);
+
+	&:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--midi-accent) 85%, var(--midi-ink));
+		border-color: var(--midi-ink);
+		color: var(--midi-on-accent);
+	}
+}
+
+:is(#midi-tabs, dialog.midi-dialog) .midi-button-ghost,
+dialog.midi-dialog form[method="dialog"] button.midi-button-ghost {
+	background: transparent;
+	border-color: var(--midi-rule);
+	color: var(--midi-ink);
+}
+
+// Switch (matches settings-dialog.scss .settings-toggle; overrides inputs-checkbox.scss)
+#midi-tabs input.midi-switch[type="checkbox"][role="switch"] {
+	all: unset;
+	box-sizing: border-box;
+	position: relative;
+	flex: none;
+	inline-size: calc(var(--s4) * 1.55rem);
+	block-size: calc(var(--s2) * 1.3rem);
+	min-inline-size: calc(var(--s4) * 1.55rem);
+	min-block-size: calc(var(--s2) * 1.3rem);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-muted);
+	border-radius: 999px;
+	background: var(--midi-field);
+	opacity: 1;
+	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: .2rem;
+		inline-size: calc(var(--s1) * 1.05rem);
+		block-size: calc(var(--s1) * 1.05rem);
+		border-radius: 50%;
+		background: var(--midi-muted);
+		transform: translateY(-50%);
+		transition: inset-inline-start var(--ease-m), background-color var(--ease-m);
+	}
+	&::after { content: none; display: none; }
+	&:checked {
+		background: var(--midi-accent);
+		border-color: var(--midi-accent);
+		&::before {
+			inset-inline-start: calc(100% - (var(--s1) * 1.05rem) - .2rem);
+			background: var(--midi-on-accent);
+		}
+	}
+	&:focus-visible {
+		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
+		outline-offset: calc(var(--midi-stroke) * 2);
+	}
+	&:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+// Radio & checkbox controls (override global inputs-radio.scss / inputs-checkbox.scss)
+:is(#midi-tabs, dialog.midi-dialog) input.midi-radio[type="radio"],
+:is(#midi-tabs, dialog.midi-dialog) input.midi-checkbox[type="checkbox"] {
+	appearance: none;
+	position: static;
+	inset: auto;
+	flex: 0 0 auto;
+	inline-size: 1.375rem;
+	block-size: 1.375rem;
+	min-inline-size: 1.375rem;
+	min-block-size: 1.375rem;
+	margin: .1rem 0 0;
+	padding: 0;
+	opacity: 1;
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-muted);
+	background: var(--midi-field);
+	box-shadow: none;
+	transform: none;
+	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m), box-shadow var(--ease-m);
+}
+
+:is(#midi-tabs, dialog.midi-dialog) input.midi-radio[type="radio"] {
+	border-radius: 50%;
+	&:checked {
+		border-color: var(--midi-accent);
+		background: var(--midi-accent);
+		box-shadow: inset 0 0 0 4px var(--midi-field);
+		transform: none;
+	}
+}
+
+:is(#midi-tabs, dialog.midi-dialog) input.midi-checkbox[type="checkbox"] {
+	display: grid;
+	place-items: center;
+	border-radius: calc(var(--midi-curve) * .3);
+	margin: 0;
+	&::after {
+		content: '';
+		display: block;
+		inline-size: .38rem;
+		block-size: .68rem;
+		border-inline-end: calc(var(--midi-stroke) * 2.5) solid var(--midi-on-accent);
+		border-block-end: calc(var(--midi-stroke) * 2.5) solid var(--midi-on-accent);
+		transform: translateY(-1px) rotate(45deg) scale(0);
+		transition: transform var(--ease-q);
+	}
+	&:checked {
+		border-color: var(--midi-accent);
+		background: var(--midi-accent);
+		&::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+	}
+}
+
+// Option cards, toggle chips, and check rows (used in device cards & guide dialog)
+.midi-choice-list {
+	display: grid;
+	gap: calc(var(--midi-gap) * .5);
+}
+
+.midi-choice-card,
+.midi-check-row {
+	display: flex;
+	align-items: flex-start;
+	gap: calc(var(--midi-gap) * .75);
+	min-block-size: var(--midi-target);
+	padding: calc(var(--midi-gap) * .65) calc(var(--midi-gap) * .85);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-rule);
+	border-radius: calc(var(--midi-curve) * .65);
+	background: var(--midi-surface);
+	color: var(--midi-ink);
+	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
+
+	&:hover {
+		border-color: var(--midi-border);
+		background: var(--midi-hover);
+	}
+	&:has(input:checked) {
+		border-color: var(--midi-accent);
+		background: var(--midi-active-bg);
+		.midi-choice-desc { color: var(--midi-ink); }
+	}
+	&:has(input:focus-visible) {
+		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
+		outline-offset: calc(var(--midi-stroke) * 2);
+	}
+}
+
+.midi-choice-copy {
+	display: grid;
+	gap: calc(var(--midi-gap) * .15);
+	min-inline-size: 0;
+	strong { font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--midi-ink); }
+}
+
+.midi-choice-desc {
+	font-size: var(--midi-text-small);
+	font-weight: 400;
+	line-height: 1.45;
+	color: var(--midi-muted);
+}
+
+.midi-chip-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--midi-gap) * .5);
+}
+
+.midi-check-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--midi-gap) * .5);
+	min-block-size: var(--midi-target);
+	padding: calc(var(--midi-gap) * .4) calc(var(--midi-gap) * .8);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-rule);
+	border-radius: calc(var(--midi-curve) * .65);
+	background: var(--midi-surface);
+	color: var(--midi-ink);
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
+
+	&:hover {
+		border-color: var(--midi-border);
+		background: var(--midi-hover);
+	}
+	&:has(input:checked) {
+		border-color: var(--midi-accent);
+		background: var(--midi-active-bg);
+		.midi-choice-desc { color: var(--midi-ink); }
+	}
+	&:has(input:focus-visible) {
+		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
+		outline-offset: calc(var(--midi-stroke) * 2);
+	}
+}
+
+.midi-field-hint {
+	margin: 0;
+	font-size: var(--midi-text-small);
+	color: var(--midi-muted);
+	line-height: 1.45;
+}
 
 // Empty state ------------------------------------------------------------------
 #midi-monitor {
 	display: grid;
 	align-content: start;
-	gap: 1rem;
+	gap: var(--midi-gap);
 }
 
 .midi-empty-state {
 	display: grid;
 	justify-items: center;
-	gap: .75rem;
+	gap: calc(var(--midi-gap) * .75);
 	padding: clamp(1.75rem, 5vw, 3rem) clamp(1rem, 4vw, 2rem);
-	border: 1px dashed var(--midi-border);
-	border-radius: var(--curve, .75rem);
-	background: var(--midi-surface-card);
+	border: calc(var(--midi-stroke) * 2) dashed var(--midi-border);
+	border-radius: var(--midi-curve);
+	background: var(--midi-surface);
 	text-align: center;
+	p { text-align: center; }
 }
 
 .midi-empty-graphics {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: .75rem;
-	margin-block-end: .25rem;
+	gap: calc(var(--midi-gap) * .75);
 }
 
 .midi-empty-badge {
@@ -120,14 +581,13 @@
 	inline-size: 3.5rem;
 	block-size: 3.5rem;
 	border-radius: 50%;
-	border: 1px solid var(--midi-border);
-	background: color-mix(in srgb, var(--midi-ink) 8%, transparent);
+	border: var(--midi-stroke) solid var(--midi-border);
+	background: var(--midi-hover);
 	&::before {
 		content: "";
 		inline-size: 1.9rem;
 		block-size: 1.9rem;
 		background-color: var(--midi-ink);
-		opacity: .85;
 		mask-position: center;
 		mask-repeat: no-repeat;
 		mask-size: contain;
@@ -147,30 +607,30 @@
 
 .midi-empty-title {
 	margin: 0;
-	font-size: 1.1rem;
+	font-size: calc(var(--s1) * 1rem);
 	font-weight: 700;
 	color: var(--midi-ink);
 }
 
 .midi-empty-copy {
 	margin: 0;
-	max-inline-size: 42ch;
+	max-inline-size: 46ch;
 	color: var(--midi-muted);
-	font-size: .9rem;
+	font-size: 1rem;
 	line-height: 1.5;
 }
 
 .midi-empty-listening {
 	display: inline-flex;
 	align-items: center;
-	gap: .45rem;
-	margin: .25rem 0 0;
-	padding: .35rem .8rem;
-	border: 1px solid color-mix(in srgb, var(--midi-ok) 75%, white);
+	gap: calc(var(--midi-gap) * .5);
+	margin: 0;
+	padding: calc(var(--midi-gap) * .35) calc(var(--midi-gap) * .85);
+	border: var(--midi-stroke) solid var(--midi-ok-ink);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--midi-ok) 25%, transparent);
+	background: var(--midi-ok-bg);
 	color: var(--midi-ink);
-	font-size: .82rem;
+	font-size: var(--midi-text-small);
 	font-weight: 600;
 }
 
@@ -178,44 +638,42 @@
 	inline-size: .55rem;
 	block-size: .55rem;
 	border-radius: 50%;
-	background: color-mix(in srgb, var(--midi-ok) 60%, #70df91);
-	box-shadow: 0 0 .5rem currentColor;
+	background: var(--midi-ok-ink);
 }
 
-#control-panel-midi.open .midi-status-dot,
-#folder-midi:target .midi-status-dot {
+#control-panel-midi:not(.midi-dismissed).open .midi-status-dot,
+#control-panel-midi:not(.midi-dismissed) #folder-midi:target .midi-status-dot {
 	animation: midi-device-pulse 2s ease-out infinite;
 }
 
-#folder-midi:has(#toggle-midi:checked) .midi-empty-enable { display: none; }
-#folder-midi:not(:has(#toggle-midi:checked)) .midi-empty-listening { display: none; }
+#midi-tabs:has(#toggle-midi:checked) .midi-empty-enable { display: none; }
+#midi-tabs:not(:has(#toggle-midi:checked)) .midi-empty-listening { display: none; }
 
-// Expression & CC settings groups (reuses .control-settings conventions) -------
-#folder-midi .midi-settings-group {
+// Expression & CC settings groups ----------------------------------------------
+#midi-tabs .midi-settings-group {
 	display: grid;
-	gap: 1rem;
+	gap: var(--midi-gap);
 	min-inline-size: 0;
 	margin: 0;
-	padding: 1.15rem;
-	border: 1px solid var(--midi-rule);
-	border-radius: var(--curve, .75rem);
-	background: var(--midi-surface-card);
+	padding: calc(var(--midi-gap) * 1.15);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: var(--midi-curve);
+	background: var(--midi-surface);
 	box-shadow: none;
 }
 
-#folder-midi .midi-section-heading {
+#midi-tabs .midi-section-heading {
 	float: left;
-	width: 100%;
+	inline-size: 100%;
 	display: flex;
 	align-items: center;
-	gap: .55rem;
-	margin: 0 0 .25rem;
+	gap: calc(var(--midi-gap) * .55);
+	margin: 0 0 calc(var(--midi-gap) * .25);
 	padding: 0;
 	color: var(--midi-ink);
-	font-size: 1.05rem;
+	font-size: calc(var(--s1) * 1rem);
 	font-weight: 700;
-	text-align: left;
-	text-shadow: none;
+	line-height: 1.3;
 	& + * { clear: both; }
 	&::before {
 		content: "";
@@ -231,11 +689,15 @@
 		-webkit-mask-size: contain;
 	}
 }
-#folder-midi .midi-heading-eyebrow::before {
+#midi-tabs #midi-sympathiser-title::before {
+	mask-image: url(/source/assets/icons/music_note-24px.svg);
+	-webkit-mask-image: url(/source/assets/icons/music_note-24px.svg);
+}
+#midi-tabs .midi-heading-eyebrow::before {
 	mask-image: url(/source/assets/icons/gesture.svg);
 	-webkit-mask-image: url(/source/assets/icons/gesture.svg);
 }
-#folder-midi .midi-heading-cc::before {
+#midi-tabs .midi-heading-cc::before {
 	mask-image: url(/source/assets/icons/settings_input_component_black_24dp.svg);
 	-webkit-mask-image: url(/source/assets/icons/settings_input_component_black_24dp.svg);
 }
@@ -245,11 +707,10 @@
 	display: grid;
 	grid-template-columns: 6.25rem minmax(0, 1fr);
 	align-items: center;
-	gap: 1rem 1.25rem;
+	gap: var(--midi-gap) calc(var(--midi-gap) * 1.25);
 }
 
-#folder-midi .midi-eyebrow-preview {
-	// base.scss fixes aria-hidden svgs in place; put this back into flow
+#midi-tabs .midi-eyebrow-preview {
 	position: static;
 	display: block;
 	inline-size: 100%;
@@ -258,7 +719,7 @@
 	pointer-events: none;
 }
 .midi-eyebrow-skull {
-	fill: color-mix(in srgb, var(--midi-ink) 8%, transparent);
+	fill: var(--midi-hover);
 	stroke: var(--midi-ink);
 	stroke-width: 2.5;
 }
@@ -266,7 +727,7 @@
 	stroke: var(--midi-accent);
 	stroke-width: 1.5;
 	stroke-dasharray: 4 4;
-	opacity: .75;
+	opacity: .8;
 }
 .midi-eyebrow-features {
 	fill: var(--midi-ink);
@@ -284,101 +745,125 @@
 .midi-fields-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-	gap: 1rem;
+	gap: var(--midi-gap);
 	min-inline-size: 0;
 }
 
-#folder-midi .midi-field {
+#midi-tabs .midi-field {
 	display: grid;
-	gap: .45rem;
+	gap: calc(var(--midi-gap) * .45);
 	align-content: start;
 	min-inline-size: 0;
-
 	> label {
-		font-size: .88rem;
+		font-size: var(--midi-text-small);
 		font-weight: 600;
 		color: var(--midi-ink);
 	}
 }
 
-#folder-midi .midi-toggle-row {
+#midi-tabs .midi-toggle-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: .75rem;
-	min-block-size: 44px;
-	padding: .45rem .75rem;
-	border: 1px solid var(--midi-rule);
-	border-radius: calc(var(--curve, .75rem) * .55);
-	background: color-mix(in srgb, var(--midi-ink) 5%, transparent);
-
+	gap: calc(var(--midi-gap) * .75);
+	min-block-size: var(--midi-target);
+	padding: calc(var(--midi-gap) * .5) calc(var(--midi-gap) * .75);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: calc(var(--midi-curve) * .65);
+	background: var(--midi-field);
 	> label {
-		font-size: .92rem;
+		font-size: 1rem;
 		font-weight: 600;
 		cursor: pointer;
 	}
 }
 
-// Selects and number inputs keep the app's own field styling; steppers reuse .volume-step-button.
-.midi-field > select,
-.midi-stepper input { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; }
+// Number steppers (reuses .volume-step-button; overrides inputs.scss 300% number)
 .midi-stepper {
 	display: grid;
-	grid-template-columns: 44px minmax(0, 1fr) 44px;
-	gap: .35rem;
+	grid-template-columns: var(--midi-target) minmax(0, 1fr) var(--midi-target);
+	gap: calc(var(--midi-gap) * .35);
 	align-items: stretch;
+
 	input[type="number"] {
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: var(--midi-target);
+		padding: calc(var(--midi-gap) * .4) calc(var(--midi-gap) * .5);
+		border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+		border-radius: calc(var(--midi-curve) * .65);
+		background: var(--midi-field);
+		color: var(--midi-ink);
+		font-family: inherit;
+		font-size: 1rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
 		text-align: center;
 		appearance: textfield;
 		&::-webkit-inner-spin-button,
 		&::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+		&:disabled { opacity: .5; cursor: not-allowed; }
 	}
+}
+
+#midi-tabs .midi-step-button {
+	min-inline-size: var(--midi-target);
+	min-block-size: var(--midi-target);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+	border-radius: calc(var(--midi-curve) * .65);
+	background: var(--midi-field);
+	color: var(--midi-ink);
+	font-size: calc(var(--s1) * 1rem);
+	font-weight: 700;
+	&:hover:not(:disabled) { border-color: var(--midi-accent); background: var(--midi-hover); }
 }
 
 .midi-help {
 	margin: 0;
+	max-inline-size: 65ch;
 	color: var(--midi-muted);
-	font-size: .86rem;
+	font-size: var(--midi-text-small);
 	line-height: 1.5;
 }
 
 .midi-cc-actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: .6rem;
+	gap: calc(var(--midi-gap) * .6);
 	align-items: center;
 }
 
-// Connected devices, presets & connection diagram ------------------------------
-#midi-routing-summary { margin: 0; color: var(--midi-muted); font-size: .88rem; line-height: 1.5; }
+// Connected devices, quick setup presets & connection diagram ------------------
+#midi-routing-summary { margin: 0; color: var(--midi-muted); font-size: var(--midi-text-small); line-height: 1.5; }
 
 #midi-monitor-devices {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	grid-auto-rows: max-content;
 	align-content: start;
-	gap: 1rem;
+	gap: calc(var(--midi-gap) * 1.15);
 }
 
 .midi-presets,
 .midi-connection-map {
 	display: grid;
-	gap: .6rem;
+	gap: calc(var(--midi-gap) * .65);
 	min-inline-size: 0;
 }
-.midi-presets h4,
+.midi-presets h3,
 .midi-presets p,
 .midi-connection-map > p { margin: 0; }
+.midi-presets h3 { font-size: calc(var(--s1) * 1rem); font-weight: 700; line-height: 1.3; }
 .midi-presets > p:first-of-type,
-.midi-connection-map > p { font-size: .84rem; line-height: 1.45; color: var(--midi-muted); }
+.midi-connection-map > p { font-size: var(--midi-text-small); line-height: 1.5; color: var(--midi-muted); }
 
 .midi-preset-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: .6rem;
+	gap: calc(var(--midi-gap) * .65);
 }
 
-#folder-midi button.midi-preset {
+#midi-tabs button.midi-preset {
 	--bg: none;
 	--icon-visible: 0;
 	display: grid;
@@ -386,17 +871,17 @@
 	grid-template-areas: "icon title" "desc desc" "note note";
 	align-items: center;
 	align-content: start;
-	gap: .35rem .55rem;
+	gap: calc(var(--midi-gap) * .35) calc(var(--midi-gap) * .55);
 	inline-size: 100%;
 	min-inline-size: 0;
 	max-inline-size: none;
 	block-size: auto;
-	min-block-size: 0;
+	min-block-size: var(--midi-target);
 	margin: 0;
-	padding: .75rem .85rem;
-	border: 1px solid var(--midi-rule);
-	border-radius: calc(var(--curve, .75rem) * .7);
-	background: var(--midi-surface-card);
+	padding: calc(var(--midi-gap) * .75) calc(var(--midi-gap) * .85);
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-rule);
+	border-radius: calc(var(--midi-curve) * .7);
+	background: var(--midi-surface);
 	background-image: none;
 	color: var(--midi-ink);
 	text-align: start;
@@ -407,14 +892,15 @@
 	text-shadow: none;
 	box-shadow: none;
 	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
 
 	&::before {
 		content: "";
 		grid-area: icon;
 		display: block;
 		position: static;
-		inline-size: 1.15rem;
-		block-size: 1.15rem;
+		inline-size: 1.25rem;
+		block-size: 1.25rem;
 		background-color: var(--midi-accent);
 		mask-position: center;
 		mask-repeat: no-repeat;
@@ -441,53 +927,57 @@
 		-webkit-mask-image: url(/source/assets/icons/route.svg);
 	}
 
-	> strong { grid-area: title; font-size: .92rem; }
-	> span { grid-area: desc; font-size: .8rem; line-height: 1.4; color: var(--midi-muted); }
-	> small { grid-area: note; font-size: .74rem; line-height: 1.35; color: var(--midi-accent); }
+	> strong { grid-area: title; font-size: 1rem; line-height: 1.3; }
+	> span { grid-area: desc; font-size: var(--midi-text-small); line-height: 1.45; color: var(--midi-muted); }
+	> small { grid-area: note; font-size: var(--midi-text-small); line-height: 1.4; color: var(--midi-accent); }
 
 	&:hover:not(:disabled) {
 		border-color: var(--midi-border);
-		background: var(--midi-surface-card);
+		background: var(--midi-hover);
 	}
 	&[aria-pressed="true"] {
 		border-color: var(--midi-accent);
-		background: color-mix(in srgb, var(--midi-active) 45%, var(--midi-surface));
-		box-shadow: inset 0 0 0 1px var(--midi-accent);
+		background: var(--midi-active-bg);
 	}
 	&:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 .midi-shared-target { max-inline-size: 25rem; }
-.midi-preset-status { color: var(--midi-accent); font-size: .84rem; font-weight: 600; }
+.midi-preset-status { color: var(--midi-accent); font-size: var(--midi-text-small); font-weight: 700; }
 
 // Visual connection diagram ----------------------------------------------------
 .midi-connection-map {
 	margin: 0;
-	padding: .9rem;
-	border: 1px solid var(--midi-rule);
-	border-radius: var(--curve, .75rem);
-	background: var(--midi-surface-card);
-	figcaption { font-size: 1rem; font-weight: 700; text-align: left; }
+	padding: var(--midi-gap);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: var(--midi-curve);
+	background: var(--midi-surface);
+	figcaption { font-size: calc(var(--s1) * 1rem); font-weight: 700; text-align: start; font-style: normal; }
 }
 
 .midi-map-row {
-	--route-colour: color-mix(in srgb, var(--midi-ink) 70%, var(--midi-active));
+	--route-colour: var(--midi-blue-ink);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(6.5rem, .65fr) minmax(0, 1fr);
 	align-items: center;
-	padding-block: .3rem;
+	padding-block: calc(var(--midi-gap) * .3);
+
+	&[data-midi-route-slot="0"] { --route-colour: var(--midi-blue-ink); }
+	&[data-midi-route-slot="1"] { --route-colour: var(--midi-purple-ink); }
+	&[data-midi-route-slot="2"] { --route-colour: var(--midi-orange-ink); }
+	&[data-midi-route-slot="3"] { --route-colour: var(--midi-ok-ink); }
 }
 
 .midi-map-node {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
-	gap: .15rem .55rem;
+	gap: calc(var(--midi-gap) * .15) calc(var(--midi-gap) * .55);
 	min-inline-size: 0;
-	padding: .6rem .7rem;
-	border: 1px solid color-mix(in srgb, var(--route-colour) 55%, var(--midi-rule));
-	border-radius: calc(var(--curve, .75rem) * .55);
-	background: var(--midi-surface-card);
+	padding: calc(var(--midi-gap) * .6) calc(var(--midi-gap) * .7);
+	border: var(--midi-stroke) solid color-mix(in srgb, var(--route-colour) 55%, var(--midi-rule));
+	border-radius: calc(var(--midi-curve) * .55);
+	background: var(--midi-field);
 	overflow-wrap: anywhere;
 
 	&:not(:has(.midi-map-node-icon)) { grid-template-columns: minmax(0, 1fr); }
@@ -499,8 +989,8 @@
 	}
 	img.midi-map-node-icon {
 		padding: .15rem;
-		border-radius: .3rem;
-		background: var(--shade-white, #fff);
+		border-radius: calc(var(--midi-curve) * .25);
+		background: var(--midi-icon-plate);
 	}
 	span.midi-map-node-icon {
 		display: block;
@@ -524,73 +1014,101 @@
 		mask-image: url(/source/assets/icons/piano-24px.svg);
 		-webkit-mask-image: url(/source/assets/icons/piano-24px.svg);
 	}
-	strong { font-size: .86rem; line-height: 1.25; }
-	small { font-size: .72rem; line-height: 1.35; color: var(--midi-muted); }
+	strong { font-size: var(--midi-text-small); line-height: 1.3; color: var(--midi-ink); }
+	small { font-size: var(--midi-text-small); line-height: 1.35; color: var(--midi-muted); }
 }
 
-.midi-map-person { border-inline-start: .3rem solid var(--route-colour); }
-.midi-map-targets { display: grid; gap: .45rem; }
+.midi-map-person { border-inline-start: calc(var(--midi-stroke) * 4) solid var(--route-colour); }
+.midi-map-targets { display: grid; gap: calc(var(--midi-gap) * .45); }
 
 .midi-map-wire {
 	min-inline-size: 0;
 	color: var(--route-colour);
 	text-align: center;
-	span { display: block; font-size: .72rem; padding: 0 .35rem .35rem; }
+	span { display: block; font-size: var(--midi-text-small); font-weight: 600; padding: 0 calc(var(--midi-gap) * .35) calc(var(--midi-gap) * .35); }
 	i {
 		position: relative;
 		display: block;
-		border-block-start: 2px solid currentColor;
+		border-block-start: calc(var(--midi-stroke) * 2) solid currentColor;
 		&::after {
 			content: "";
 			position: absolute;
-			right: 0;
-			top: -5px;
+			inset-inline-end: 0;
+			inset-block-start: -5px;
 			border-block: 4px solid transparent;
 			border-inline-start: 7px solid currentColor;
 		}
 	}
 }
-.midi-map-row.is-unrouted .midi-map-wire i { border-block-start-style: dashed; opacity: .5; }
+.midi-map-row.is-unrouted .midi-map-wire i { border-block-start-style: dashed; opacity: .65; }
 
 .midi-map-unused {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: .5rem;
-	border-block-start: 1px solid var(--midi-rule);
-	padding-block-start: .7rem;
-	font-size: .8rem;
+	gap: calc(var(--midi-gap) * .5);
+	border-block-start: var(--midi-stroke) solid var(--midi-rule);
+	padding-block-start: calc(var(--midi-gap) * .7);
+	font-size: var(--midi-text-small);
 	> span { grid-column: 1 / -1; color: var(--midi-muted); }
 }
 
 // Accordions & per-person fine-tuning ------------------------------------------
-#folder-midi details.accordion {
+#midi-tabs details.accordion {
 	display: grid;
-	gap: .65rem;
+	gap: calc(var(--midi-gap) * .65);
 	margin: 0;
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: var(--midi-curve);
+	background: var(--midi-surface);
+	padding: calc(var(--midi-gap) * .5);
+
 	> summary {
 		--bg: none;
 		--icon: none;
-		padding: .75rem 1rem;
-		font-size: .94rem;
+		min-block-size: var(--midi-target);
+		padding: calc(var(--midi-gap) * .65) calc(var(--midi-gap) * .85);
+		font-size: 1rem;
 		font-weight: 700;
-		border-radius: calc(var(--curve, .75rem) * .6);
+		border-radius: calc(var(--midi-curve) * .6);
+		background: var(--midi-field);
+		color: var(--midi-ink);
+		box-shadow: none;
+		border: var(--midi-stroke) solid var(--midi-rule);
+		&:hover, &:focus-visible {
+			background: var(--midi-hover);
+			color: var(--midi-ink);
+			border-color: var(--midi-accent);
+			box-shadow: none;
+		}
 	}
+	&[open] > summary {
+		background: var(--midi-active-bg);
+		color: var(--midi-ink);
+		border-color: var(--midi-accent);
+		box-shadow: none;
+	}
+}
+
+.midi-accordion-body {
+	display: grid;
+	gap: calc(var(--midi-gap) * .75);
+	padding: calc(var(--midi-gap) * .5);
 }
 
 .midi-person-route {
 	display: grid;
 	grid-template-columns: minmax(5rem, .7fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	gap: .65rem;
-	padding-block: .65rem;
-	border-block-end: 1px solid var(--midi-rule);
+	gap: calc(var(--midi-gap) * .65);
+	padding-block: calc(var(--midi-gap) * .65);
+	border-block-end: var(--midi-stroke) solid var(--midi-rule);
 	strong { overflow-wrap: anywhere; }
 }
 
 .midi-port-cards {
 	display: grid;
-	gap: .75rem;
-	padding-block: .25rem;
+	gap: var(--midi-gap);
+	padding: calc(var(--midi-gap) * .5);
 }
 
 // Device cards -----------------------------------------------------------------
@@ -599,26 +1117,25 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
-	gap: .65rem;
+	gap: calc(var(--midi-gap) * .75);
 	min-inline-size: 0;
-	padding: .85rem;
-	border: 1px solid var(--midi-border);
-	border-radius: calc(var(--curve, .75rem) * .7);
-	background: var(--midi-surface-card);
+	padding: var(--midi-gap);
+	border: var(--midi-stroke) solid var(--midi-border);
+	border-radius: calc(var(--midi-curve) * .75);
+	background: var(--midi-field);
 	color: var(--midi-ink);
-	overflow: hidden;
 
 	header {
 		display: flex;
 		align-items: start;
 		justify-content: space-between;
-		gap: .75rem;
+		gap: calc(var(--midi-gap) * .75);
 		&:has(.midi-device-icon) {
 			justify-content: start;
 			.midi-device-status { margin-inline-start: auto; }
 		}
 	}
-	h4 { margin: 0; color: inherit; font-size: 1.05rem; line-height: 1.15; overflow-wrap: anywhere; }
+	h4 { margin: 0; color: inherit; font-size: calc(var(--s1) * 1rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 }
 
 .midi-device-icon {
@@ -626,31 +1143,31 @@
 	inline-size: 2.5rem;
 	block-size: 2.5rem;
 	padding: .3rem;
-	border-radius: .4rem;
-	background: var(--shade-white, #fff);
+	border-radius: calc(var(--midi-curve) * .4);
+	background: var(--midi-icon-plate);
 	object-fit: contain;
 }
 .midi-device-name { min-inline-size: 0; }
-.midi-device-status { display: grid; justify-items: end; flex: 0 0 auto; gap: .3rem; }
+.midi-device-status { display: grid; justify-items: end; flex: 0 0 auto; gap: calc(var(--midi-gap) * .3); }
 .midi-device-kind {
-	padding: .1rem .45rem;
-	border: 1px solid var(--midi-rule);
+	padding: .15rem .55rem;
+	border: var(--midi-stroke) solid var(--midi-border);
 	border-radius: 999px;
-	font-size: .7rem;
+	font-size: var(--midi-text-small);
 	font-weight: 600;
-	letter-spacing: .04em;
 	color: var(--midi-muted);
 }
-.midi-device-manufacturer { margin: .2rem 0 0; color: var(--midi-muted); font-size: .78rem; line-height: 1.2; }
-.midi-device-connection { margin: 0; font-size: .8rem; color: var(--midi-muted); overflow-wrap: anywhere; }
+.midi-device-manufacturer { margin: .2rem 0 0; color: var(--midi-muted); font-size: var(--midi-text-small); line-height: 1.3; }
+.midi-device-connection { margin: 0; font-size: var(--midi-text-small); color: var(--midi-muted); overflow-wrap: anywhere; }
 
 .midi-device-activity {
 	display: flex;
 	align-items: center;
-	gap: .4rem;
-	min-block-size: 1rem;
-	max-inline-size: 15rem;
-	font: .72rem/1 ui-monospace, monospace;
+	gap: calc(var(--midi-gap) * .4);
+	min-block-size: 1.25rem;
+	max-inline-size: 16rem;
+	font-size: var(--midi-text-small);
+	font-variant-numeric: tabular-nums;
 	color: var(--midi-muted);
 	&::before {
 		content: "";
@@ -659,60 +1176,43 @@
 		flex: 0 0 auto;
 		border-radius: 50%;
 		background: currentColor;
-		box-shadow: 0 0 0 0 currentColor;
 	}
 	span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-.midi-device-card[data-activity="input"] .midi-device-activity { color: #70df91; }
-.midi-device-card[data-activity="output"] .midi-device-activity { color: #7fc8ff; }
+.midi-device-card[data-activity="input"] .midi-device-activity { color: var(--midi-ok-ink); }
+.midi-device-card[data-activity="output"] .midi-device-activity { color: var(--midi-blue-ink); }
 .midi-device-card.is-active .midi-device-activity::before { animation: midi-device-pulse .55s ease-out; }
 
 .midi-device-routes {
-	border-block-start: 1px solid var(--midi-rule);
-	padding-block-start: .55rem;
+	border-block-start: var(--midi-stroke) solid var(--midi-rule);
+	padding-block-start: calc(var(--midi-gap) * .75);
 	display: grid;
-	gap: .45rem;
-	p { margin: 0; font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+	gap: calc(var(--midi-gap) * .65);
+	> p { margin: 0; font-size: var(--midi-text-small); line-height: 1.5; overflow-wrap: anywhere; }
 }
 
 .midi-device-channel {
 	display: grid;
-	gap: .3rem;
-	color: inherit;
-	font-size: .82rem;
+	gap: calc(var(--midi-gap) * .35);
+	color: var(--midi-ink);
+	font-size: var(--midi-text-small);
 	font-weight: 600;
 }
 
 .midi-device-people {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .35rem .8rem;
-	margin: .25rem 0 0;
-	padding: .5rem .65rem;
-	border: 1px solid var(--midi-rule);
-	border-radius: .45rem;
-	font-size: .8rem;
-	legend { padding-inline: .3rem; font-weight: 700; }
-	label { display: inline-flex; align-items: center; gap: .35rem; min-block-size: 32px; cursor: pointer; }
-	input[type="checkbox"] { appearance: auto; inline-size: 1.05rem; block-size: 1.05rem; accent-color: var(--midi-accent); }
-	small { flex-basis: 100%; color: var(--midi-muted); }
-}
-
-.midi-device-echo {
-	display: flex;
-	align-items: center;
-	gap: .4rem;
-	margin-block-start: .25rem;
-	font-size: .82rem;
-	cursor: pointer;
-	input[type="checkbox"] { appearance: auto; inline-size: 1.05rem; block-size: 1.05rem; accent-color: var(--midi-accent); }
-	+ small { display: block; font-size: .74rem; color: var(--midi-muted); }
+	display: grid;
+	gap: calc(var(--midi-gap) * .5);
+	margin: 0;
+	padding: calc(var(--midi-gap) * .65);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: calc(var(--midi-curve) * .6);
+	legend { padding-inline: .3rem; font-size: var(--midi-text-small); font-weight: 700; }
 }
 
 .midi-device-match {
 	margin: 0;
-	font-size: .8rem;
-	line-height: 1.4;
+	font-size: var(--midi-text-small);
+	line-height: 1.45;
 	color: var(--midi-muted);
 	&[data-matched-by="unmatched"] { color: var(--midi-accent); }
 }
@@ -721,180 +1221,368 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: end;
-	gap: .6rem;
+	gap: calc(var(--midi-gap) * .65);
 	.midi-device-channel { flex: 1 1 14rem; min-inline-size: 0; }
 }
 
 .midi-device-about {
-	> summary { cursor: pointer; padding-block: .35rem; font-size: .84rem; font-weight: 700; }
-	&[open] { display: grid; gap: .6rem; }
-	section { display: grid; gap: .3rem; }
-	h5 { margin: 0; font-size: .74rem; letter-spacing: .05em; color: var(--midi-muted); }
-	p { margin: 0; font-size: .8rem; line-height: 1.45; }
+	border-block-start: var(--midi-stroke) solid var(--midi-rule);
+	padding-block-start: calc(var(--midi-gap) * .5);
+	> summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-block-size: var(--midi-target);
+		padding-inline: calc(var(--midi-gap) * .35);
+		cursor: pointer;
+		font-size: var(--midi-text-small);
+		font-weight: 700;
+	}
+	&[open] { display: grid; gap: calc(var(--midi-gap) * .75); }
+	section { display: grid; gap: calc(var(--midi-gap) * .35); }
+	h5 { margin: 0; font-size: var(--midi-text-small); font-weight: 700; color: var(--midi-muted); }
+	p { margin: 0; font-size: var(--midi-text-small); line-height: 1.5; }
 }
 .midi-device-identity {
 	display: grid;
 	grid-template-columns: max-content minmax(0, 1fr);
-	gap: .2rem .8rem;
+	gap: calc(var(--midi-gap) * .25) calc(var(--midi-gap) * .85);
 	margin: 0;
-	font-size: .78rem;
-	dt { color: var(--midi-muted); }
-	dd { margin: 0; overflow-wrap: anywhere; font-family: var(--font-mono, ui-monospace, monospace); }
+	font-size: var(--midi-text-small);
+	dt { color: var(--midi-muted); font-weight: 600; }
+	dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 }
 .midi-device-tags {
 	display: flex;
 	flex-wrap: wrap;
-	gap: .3rem;
+	gap: calc(var(--midi-gap) * .35);
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	li { padding: .15rem .55rem; border: 1px solid var(--midi-rule); border-radius: 999px; font-size: .74rem; }
+	li {
+		padding: .2rem .65rem;
+		border: var(--midi-stroke) solid var(--midi-border);
+		border-radius: 999px;
+		font-size: var(--midi-text-small);
+	}
 }
-.midi-device-list { display: grid; gap: .2rem; margin: 0; padding-inline-start: 1.1rem; font-size: .78rem; a { color: inherit; } }
+.midi-device-list {
+	display: grid;
+	gap: calc(var(--midi-gap) * .25);
+	margin: 0;
+	padding-inline-start: 1.2rem;
+	font-size: var(--midi-text-small);
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--midi-target);
+	}
+}
 .midi-device-mappings {
+	inline-size: 100%;
 	border-collapse: collapse;
-	font-size: .78rem;
-	th { padding: .15rem .8rem .15rem 0; font-weight: 400; text-align: start; }
-	td { font-family: var(--font-mono, ui-monospace, monospace); }
+	font-size: var(--midi-text-small);
+	th { padding: .35rem .8rem .35rem 0; font-weight: 600; text-align: start; border-block-end: var(--midi-stroke) solid var(--midi-rule); }
+	td { padding: .35rem 0; font-variant-numeric: tabular-nums; border-block-end: var(--midi-stroke) solid var(--midi-rule); }
 }
 .midi-device-diagrams {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	gap: .6rem;
-	figure { display: grid; gap: .3rem; margin: 0; }
-	img { inline-size: 100%; block-size: auto; max-block-size: 16rem; padding: .4rem; border-radius: .4rem; background: var(--shade-white, #fff); object-fit: contain; }
-	figcaption { font-size: .72rem; color: var(--midi-muted); }
+	gap: calc(var(--midi-gap) * .65);
+	margin: 0;
+	figure { display: grid; gap: calc(var(--midi-gap) * .35); margin: 0; }
+	img {
+		inline-size: 100%;
+		block-size: auto;
+		max-block-size: 16rem;
+		padding: calc(var(--midi-gap) * .45);
+		border-radius: calc(var(--midi-curve) * .5);
+		background: var(--midi-icon-plate);
+		object-fit: contain;
+	}
+	figcaption { font-size: var(--midi-text-small); color: var(--midi-muted); font-style: normal; }
 }
 
 // Legacy hidden container
-#no-midi-devices { display: flex; flex-direction: column; align-items: center; gap: var(--pad); box-shadow: none; &[hidden] { display: none; } }
+#no-midi-devices { display: flex; flex-direction: column; align-items: center; gap: var(--midi-gap); box-shadow: none; &[hidden] { display: none; } }
+
+// Shared MIDI dialogs (MIDI device guide & MIDI CC reference) ------------------
+dialog.midi-dialog {
+	inline-size: min(38rem, calc(100vw - var(--midi-gap) * 2));
+	max-inline-size: calc(100vw - var(--midi-gap) * 2);
+	max-block-size: calc(100dvh - var(--midi-gap) * 2);
+	block-size: auto;
+	padding: 0;
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+	border-radius: var(--midi-curve);
+	background: var(--midi-bg);
+	background-image: none;
+	color: var(--midi-ink);
+	overflow: hidden;
+
+	&:not([open]) { display: none; }
+	&[open] {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
+	}
+	&::after { display: none; }
+	&::backdrop {
+		background: color-mix(in srgb, var(--shade-dark) 78%, transparent);
+		pointer-events: auto;
+	}
+
+	.midi-dialog-form {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		inline-size: 100%;
+		max-block-size: calc(100dvh - var(--midi-gap) * 2);
+		min-block-size: 0;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.midi-dialog-header {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: calc(var(--midi-gap) * .8);
+		padding: var(--midi-gap) calc(var(--midi-target) + var(--midi-gap) * 1.5) var(--midi-gap) calc(var(--midi-gap) * 1.25);
+		border-block-end: var(--midi-stroke) solid var(--midi-rule);
+		background: var(--midi-bg);
+
+		.button-close {
+			inset: 50% var(--midi-gap) auto auto;
+			transform: translateY(-50%);
+		}
+	}
+
+	.midi-dialog-icon {
+		flex: 0 0 auto;
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		padding: .3rem;
+		border-radius: calc(var(--midi-curve) * .5);
+		background: var(--midi-icon-plate);
+		object-fit: contain;
+	}
+
+	.midi-dialog-heading {
+		display: grid;
+		gap: calc(var(--midi-gap) * .15);
+		min-inline-size: 0;
+		h2 {
+			visibility: visible;
+			opacity: 1;
+			margin: 0;
+			font-size: calc(var(--s2) * 1rem);
+			font-weight: 700;
+			line-height: 1.25;
+			color: var(--midi-ink);
+			overflow-wrap: anywhere;
+		}
+	}
+
+	.midi-dialog-subtitle {
+		margin: 0;
+		font-size: var(--midi-text-small);
+		color: var(--midi-muted);
+	}
+
+	.midi-dialog-body {
+		display: grid;
+		align-content: start;
+		gap: var(--midi-gap);
+		min-block-size: 0;
+		padding: var(--midi-gap) calc(var(--midi-gap) * 1.25);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: var(--midi-gap);
+
+		p { margin: 0; }
+	}
+
+	.midi-dialog-intro {
+		max-inline-size: 65ch;
+		font-size: 1rem;
+		line-height: 1.5;
+		color: var(--midi-ink);
+	}
+
+	.midi-dialog-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: calc(var(--midi-gap) * .6);
+		margin: 0;
+		padding: var(--midi-gap) calc(var(--midi-gap) * 1.25);
+		border-block-start: var(--midi-stroke) solid var(--midi-rule);
+		background: var(--midi-bg);
+	}
+}
+
+// MIDI device guide specifics --------------------------------------------------
+dialog.midi-device-guide {
+	.midi-guide-fieldset {
+		display: grid;
+		gap: calc(var(--midi-gap) * .6);
+		margin: 0;
+		padding: 0;
+		border: 0;
+
+		legend {
+			margin: 0 0 calc(var(--midi-gap) * .35);
+			padding: 0;
+			font-size: 1rem;
+			font-weight: 700;
+			line-height: 1.3;
+			color: var(--midi-ink);
+		}
+		&:disabled {
+			opacity: .55;
+			.midi-check-chip { cursor: not-allowed; }
+		}
+	}
+
+	.midi-guide-details {
+		border: var(--midi-stroke) solid var(--midi-rule);
+		border-radius: calc(var(--midi-curve) * .65);
+		background: var(--midi-surface);
+
+		> summary {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			min-block-size: var(--midi-target);
+			padding: calc(var(--midi-gap) * .5) calc(var(--midi-gap) * .85);
+			font-size: var(--midi-text-small);
+			font-weight: 700;
+			color: var(--midi-ink);
+			cursor: pointer;
+		}
+	}
+
+	.midi-guide-details-body {
+		display: grid;
+		gap: var(--midi-gap);
+		padding: 0 calc(var(--midi-gap) * .85) calc(var(--midi-gap) * .85);
+	}
+
+	.midi-guide-section {
+		display: grid;
+		gap: calc(var(--midi-gap) * .4);
+		h3 {
+			margin: 0;
+			font-size: var(--midi-text-small);
+			font-weight: 700;
+			color: var(--midi-muted);
+		}
+	}
+
+	.midi-device-guide-steps {
+		display: grid;
+		gap: calc(var(--midi-gap) * .45);
+		margin: 0;
+		padding: 0 0 0 1.35rem;
+		font-size: var(--midi-text-small);
+		line-height: 1.5;
+	}
+}
+
+// MIDI CC reference dialog specifics -------------------------------------------
+dialog#midi-cc-dialog {
+	inline-size: min(54rem, calc(100vw - var(--midi-gap) * 2));
+
+	.midi-dialog-form {
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.midi-cc-hint {
+		color: var(--midi-muted);
+		font-size: var(--midi-text-small);
+		line-height: 1.5;
+	}
+	.midi-cc-table-scroll {
+		max-block-size: 56dvh;
+		overflow: auto;
+		overscroll-behavior: contain;
+		border: var(--midi-stroke) solid var(--midi-rule);
+		border-radius: calc(var(--midi-curve) * .6);
+	}
+	table { inline-size: 100%; border-collapse: collapse; text-align: start; font-size: var(--midi-text-small); }
+	caption { padding: calc(var(--midi-gap) * .6) calc(var(--midi-gap) * .75); text-align: start; color: var(--midi-muted); }
+	th, td {
+		padding: calc(var(--midi-gap) * .6) calc(var(--midi-gap) * .75);
+		border-block-end: var(--midi-stroke) solid var(--midi-rule);
+		vertical-align: top;
+		text-align: start;
+	}
+	thead th {
+		position: sticky;
+		inset-block-start: 0;
+		background: var(--midi-surface);
+		color: var(--midi-ink);
+		z-index: 1;
+	}
+	tbody th {
+		color: var(--midi-accent);
+		font-variant-numeric: tabular-nums;
+	}
+	tbody tr:nth-child(even) { background: var(--midi-field); }
+	td:nth-child(2) { min-inline-size: 7rem; }
+	td:last-child { overflow-wrap: anywhere; }
+}
 
 // Responsive adjustments -------------------------------------------------------
-@media (max-width: 36rem) {
-	#folder-midi .midi-panel-header { gap: .45rem; padding: .55rem .65rem; }
-	#folder-midi .midi-panel-scroll { padding: .65rem; }
+@media (max-width: 38rem) {
+	.midi-panel-header {
+		padding-inline: var(--midi-gap);
+	}
+	.midi-preset-grid { grid-template-columns: minmax(0, 1fr); }
 	.midi-eyebrow-layout { grid-template-columns: minmax(0, 1fr); }
-	#folder-midi .midi-eyebrow-preview { max-inline-size: 5.5rem; justify-self: center; }
+	#midi-tabs .midi-eyebrow-preview { max-inline-size: 5.5rem; justify-self: center; }
 	.midi-person-route {
 		grid-template-columns: minmax(0, 1fr);
 		> span { display: none; }
 	}
-	.midi-map-row { grid-template-columns: minmax(0, .85fr) minmax(3.8rem, .6fr) minmax(0, 1.15fr); }
-	.midi-map-node { padding: .45rem; strong { font-size: .8rem; } small { font-size: .65rem; } }
-	.midi-map-wire span { font-size: .65rem; padding: 0 .15rem .3rem; }
+	.midi-map-row { grid-template-columns: minmax(0, .85fr) minmax(4.5rem, .6fr) minmax(0, 1.15fr); }
+	.midi-map-node { padding: calc(var(--midi-gap) * .45); }
+	.midi-map-wire span { padding: 0 calc(var(--midi-gap) * .15) calc(var(--midi-gap) * .25); }
+	dialog.midi-dialog .midi-dialog-actions {
+		.midi-button { flex: 1 1 auto; }
+	}
 }
 
+// Reduced motion & photosensitive-safe mode ------------------------------------
 @media (prefers-reduced-motion: reduce) {
+	.midi-eyebrow-brows,
+	.midi-status-dot,
+	.midi-device-card.is-active .midi-device-activity::before { animation: none; }
+	#midi-tabs input.midi-switch,
+	#midi-tabs input.midi-switch::before,
+	:is(#midi-tabs, dialog.midi-dialog) :is(.midi-button, .midi-choice-card, .midi-check-row, .midi-check-chip, input.midi-radio, input.midi-checkbox, input.midi-checkbox::after) { transition: none; }
+}
+:root:is(.a11y-reduce-motion, .a11y-photoSensitive) {
 	.midi-eyebrow-brows,
 	.midi-status-dot,
 	.midi-device-card.is-active .midi-device-activity::before { animation: none; }
 }
 
-// MIDI CC reference dialog (shares theme tokens) -------------------------------
-dialog#midi-cc-dialog {
-	--midi-surface: var(--shade-dark, #252225);
-	--midi-ink: var(--shade-white, #e7dbd5);
-	--midi-muted: color-mix(in srgb, var(--midi-ink) 72%, transparent);
-	--midi-rule: color-mix(in srgb, var(--midi-ink) 20%, transparent);
-	--midi-accent: var(--shade-yellow, #ab8e54);
-
-	width: min(54rem, calc(100vw - 2rem));
-	max-width: calc(100vw - 2rem);
-	max-height: calc(100dvh - 2rem);
-	height: auto;
-	padding: 1.15rem;
-	background: var(--midi-surface);
-	background-image: none;
-	color: var(--midi-ink);
-	border: 1px solid color-mix(in srgb, var(--midi-ink) 32%, transparent);
-	border-radius: var(--curve, .75rem);
-	font-size: 14px;
-	line-height: 1.5;
-	text-shadow: none;
-	overflow: auto;
+// Windows High Contrast / Forced Colors ----------------------------------------
+@media (forced-colors: active) {
+	:is(#midi-tabs, dialog.midi-dialog) input.midi-radio[type="radio"],
+	:is(#midi-tabs, dialog.midi-dialog) input.midi-checkbox[type="checkbox"] {
+		appearance: auto;
+		&::after { display: none; }
+	}
+	#midi-tabs input.midi-switch[type="checkbox"][role="switch"] {
+		border: 2px solid ButtonText;
+		&::before { background: ButtonText; }
+		&:checked { background: Highlight; border-color: Highlight; &::before { background: HighlightText; } }
+	}
+	:is(#midi-tabs, dialog.midi-dialog) :is(.midi-choice-card, .midi-check-row, .midi-check-chip):has(input:checked),
+	#midi-tabs button.midi-preset[aria-pressed="true"] {
+		border: 2px solid Highlight;
+	}
 }
-#midi-cc-dialog form { display: grid; gap: .8rem; margin: 0; padding: 0; }
-#midi-cc-dialog .midi-cc-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-inline-end: 3rem; }
-#midi-cc-dialog h2 { visibility: visible; opacity: 1; margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
-#midi-cc-dialog p { margin: 0; }
-#midi-cc-dialog .midi-cc-hint { color: var(--midi-muted); font-size: .82rem; }
-#midi-cc-dialog :focus-visible { outline: 2px solid var(--midi-accent); outline-offset: 2px; }
-#midi-cc-dialog .midi-cc-table-scroll { max-height: 58dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--midi-rule); border-radius: calc(var(--curve, .75rem) * .5); }
-#midi-cc-dialog table { width: 100%; border-collapse: collapse; text-align: start; font-size: .85rem; }
-#midi-cc-dialog caption { padding: .6rem .75rem; text-align: start; color: var(--midi-muted); }
-#midi-cc-dialog th, #midi-cc-dialog td { padding: .6rem .75rem; border-bottom: 1px solid var(--midi-rule); vertical-align: top; text-align: start; }
-#midi-cc-dialog thead th { position: sticky; top: 0; background: color-mix(in srgb, var(--midi-ink) 12%, var(--midi-surface)); z-index: 1; }
-#midi-cc-dialog tbody th { color: var(--midi-accent); font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-#midi-cc-dialog tbody tr:nth-child(even) { background: color-mix(in srgb, var(--midi-ink) 4%, transparent); }
-#midi-cc-dialog td:nth-child(2) { min-width: 7rem; }
-#midi-cc-dialog td:last-child { overflow-wrap: anywhere; }
-
-// First-connection MIDI device guide dialog (shares theme tokens) --------------
-dialog.midi-device-guide {
-	--midi-surface: var(--shade-dark, #252225);
-	--midi-ink: var(--shade-white, #e7dbd5);
-	--midi-muted: color-mix(in srgb, var(--midi-ink) 72%, transparent);
-	--midi-rule: color-mix(in srgb, var(--midi-ink) 22%, transparent);
-	--midi-accent: var(--shade-yellow, #ab8e54);
-
-	width: min(40rem, calc(100vw - 2rem));
-	max-width: calc(100vw - 2rem);
-	max-height: calc(100dvh - 2rem);
-	height: auto;
-	padding: 1.15rem;
-	background: var(--midi-surface);
-	background-image: none;
-	color: var(--midi-ink);
-	border: 1px solid color-mix(in srgb, var(--midi-ink) 32%, transparent);
-	border-radius: var(--curve, .75rem);
-	font-size: 14px;
-	line-height: 1.5;
-	text-shadow: none;
-	overflow: auto;
-}
-.midi-device-guide form { display: grid; gap: .8rem; margin: 0; padding: 0; }
-.midi-device-guide p { margin: 0; }
-.midi-device-guide h2 { visibility: visible; opacity: 1; margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
-.midi-device-guide h3 { margin: 0; font-size: .92rem; font-weight: 700; line-height: 1.3; }
-.midi-device-guide-header { display: flex; align-items: center; gap: .8rem; padding-inline-end: 3rem; }
-.midi-device-guide-header img { flex: 0 0 auto; padding: .3rem; border-radius: .4rem; background: var(--shade-white, #fff); object-fit: contain; }
-.midi-device-guide-header p { color: var(--midi-muted); font-size: .82rem; }
-.midi-device-guide-steps { display: grid; gap: .3rem; margin: 0; padding-inline-start: 1.3rem; }
-.midi-device-guide fieldset { display: grid; gap: .4rem; margin: 0; padding: .65rem .85rem; border: 1px solid var(--midi-rule); border-radius: .5rem; }
-.midi-device-guide legend { padding-inline: .3rem; font-weight: 700; }
-.midi-device-guide-modes label { display: flex; align-items: start; gap: .5rem; cursor: pointer; span { display: grid; } }
-.midi-device-guide-modes small,
-.midi-device-guide-people small { color: var(--midi-muted); font-size: .78rem; }
-.midi-device-guide-people { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); label { display: flex; align-items: center; gap: .4rem; min-block-size: 2rem; } small { grid-column: 1 / -1; } }
-.midi-device-guide-echo { display: flex; align-items: center; gap: .4rem; min-block-size: 2rem; font-weight: 700; + small { display: block; margin-block-start: -.4rem; color: var(--midi-muted); font-size: .78rem; } }
-.midi-device-guide input { accent-color: var(--midi-accent); }
-.midi-device-guide details summary { cursor: pointer; font-weight: 700; }
-.midi-device-guide a { color: var(--midi-accent); }
-.midi-device-guide-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
-.midi-device-guide-actions button {
-	--bg: none;
-	--icon-visible: 0;
-	position: static;
-	width: auto;
-	height: auto;
-	min-height: 44px;
-	margin: 0;
-	padding: .45rem .9rem;
-	border: 1px solid color-mix(in srgb, var(--midi-ink) 35%, transparent);
-	border-radius: calc(var(--curve, .75rem) * .5);
-	background: color-mix(in srgb, var(--midi-ink) 12%, var(--midi-surface));
-	background-image: none;
-	color: var(--midi-ink);
-	font: 600 .88rem/1.2 inherit;
-	box-shadow: none;
-	letter-spacing: normal;
-	text-shadow: none;
-	&::before, &::after { display: none; }
-}
-.midi-device-guide-actions button[value="save"],
-.midi-device-guide-actions button[value="seen"] {
-	background: var(--midi-accent);
-	border-color: var(--midi-accent);
-	color: var(--midi-surface);
-}
-.midi-device-guide :focus-visible { outline: 2px solid var(--midi-accent); outline-offset: 2px; }

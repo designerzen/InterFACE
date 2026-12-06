@@ -15,7 +15,7 @@ const DEVICE_GUIDES = {
 		mode: INTEGRATION_NOTES,
 		steps: [
 			'Turn the Strum on with its Power button. USB also charges it.',
-			'Choose who it plays for below, then press Start playing.',
+			'Choose how it plays above, then select Start playing.',
 			'Hold keys under your left hand and move the strum stick across the strings.',
 			'Melodic mode plays single notes; the Power button returns to Harmony mode. ♭ and ♯ transpose (hold for an octave), SeptaChords adds 7ths and the Dynamics switch makes volume follow your playing.',
 		],
@@ -30,32 +30,47 @@ const offered = new Set()
 let connected = new Set()
 let queue = []
 let dialog = null
+let returnFocus = null
 
 const getDialog = () => {
 	if (dialog?.isConnected) return dialog
 	dialog = document.createElement('dialog')
-	dialog.className = 'midi-device-guide'
+	dialog.className = 'midi-dialog midi-device-guide'
 	dialog.setAttribute('aria-labelledby', 'midi-device-guide-title')
-	dialog.addEventListener('close', () => setTimeout(showNextGuide))
+	dialog.setAttribute('aria-describedby', 'midi-device-guide-description')
+	dialog.addEventListener('close', () => {
+		const reason = dialog.returnValue
+		setTimeout(() => {
+			if (showNextGuide()) return
+			if (reason !== 'settings' && returnFocus?.isConnected) {
+				returnFocus.focus?.({ preventScroll: true })
+			}
+			returnFocus = null
+		})
+	})
 	document.body.append(dialog)
 	return dialog
 }
 
-const createStepsHTML = (profile, guide, group) => {
-	const connections = profile?.connections.filter(connection => /usb|midi|bluetooth/i.test(`${connection.label} ${connection.connector}`))
-	const steps = guide?.steps ?? [
-		connections?.length ? `Keep it connected by ${connections.map(connection => connection.label).join(' or ')}.` : 'Keep it connected and switched on.',
-		group.input ? 'Choose how it plays and who it plays for below, then press Start playing.' : 'Open MIDI settings to send people\'s notes to it.',
-		group.input ? 'Play the device. Its activity shows on screen, and you can change these choices in MIDI settings at any time.' : 'Use Send test note on its card to check that it receives notes.',
-	]
-	return `<ol class="midi-device-guide-steps">${steps.map(step => `<li>${escapeHTML(step)}</li>`).join('')}</ol>`
+const createModesHTML = selected => `<fieldset class="midi-guide-fieldset midi-device-guide-modes"><legend>How should it play?</legend><div class="midi-choice-list">${INTEGRATION_MODES.map(([mode, title, description]) => `<label class="midi-choice-card"><input class="midi-radio" type="radio" name="midi-guide-mode" value="${mode}"${mode === selected ? ' checked' : ''}><span class="midi-choice-copy"><strong>${escapeHTML(title)}</strong><span class="midi-choice-desc">${escapeHTML(description)}</span></span></label>`).join('')}</div></fieldset>`
+
+const createPeopleHTML = (people, selected) => `<fieldset class="midi-guide-fieldset midi-device-guide-people"><legend>Play for</legend><div class="midi-chip-grid">${people.map((person, index) => `<label class="midi-check-chip"><input class="midi-checkbox" type="checkbox" name="midi-guide-person" value="${person.playerNumber ?? index}"${selected.includes(person.playerNumber ?? index) ? ' checked' : ''}><span>${escapeHTML(personLabel(person, index))}</span></label>`).join('')}</div><p class="midi-field-hint">Leave everyone unticked to follow whoever is active.</p></fieldset>`
+
+const createEchoHTML = echoes => `<label class="midi-check-row midi-device-guide-echo"><input class="midi-checkbox" type="checkbox" name="midi-guide-echo"${echoes ? ' checked' : ''}><span class="midi-choice-copy"><strong>Loop protection (recommended)</strong><span class="midi-choice-desc">Prevents feedback if this device echoes MIDI back. Only untick if MIDI thru and echo are switched off on the device.</span></span></label>`
+
+const createDetailsHTML = (profile, guide, name) => {
+	const diagram = profile?.assets.connections ?? profile?.assets.diagram
+	const links = profile ? [linkHTML(profile.productUrl, 'Product page'), ...profile.documentation.map(({ url, title }) => linkHTML(url, title))].filter(Boolean) : []
+	const parts = [
+		guide?.steps?.length ? `<section class="midi-guide-section"><h3>Quick tips</h3><ol class="midi-device-guide-steps">${guide.steps.map(step => `<li>${escapeHTML(step)}</li>`).join('')}</ol></section>` : '',
+		profile?.abilities.length ? `<section class="midi-guide-section"><h3>What it can do</h3><ul class="midi-device-tags">${profile.abilities.map(ability => `<li>${escapeHTML(ability)}</li>`).join('')}</ul></section>` : '',
+		diagram ? `<figure class="midi-device-diagrams"><img src="${escapeHTML(midiDeviceAssetURL(diagram))}" alt="${escapeHTML(`${name} connections diagram`)}" loading="lazy" decoding="async"></figure>` : '',
+		profile?.notice ? `<section class="midi-guide-section"><h3>Setup notes</h3><p>${escapeHTML(profile.notice)}</p></section>` : '',
+		links.length ? `<section class="midi-guide-section"><h3>Manuals and support</h3><ul class="midi-device-list">${links.map(link => `<li>${link}</li>`).join('')}</ul></section>` : '',
+	].filter(Boolean).join('')
+	if (!parts) return ''
+	return `<details class="midi-guide-details"${guide?.steps?.length ? ' open' : ''}><summary>Device tips &amp; specs</summary><div class="midi-guide-details-body">${parts}</div></details>`
 }
-
-const createModesHTML = selected => `<fieldset class="midi-device-guide-modes"><legend>How should it play?</legend>${INTEGRATION_MODES.map(([mode, title, description]) => `<label><input type="radio" name="midi-guide-mode" value="${mode}"${mode === selected ? ' checked' : ''}><span><strong>${escapeHTML(title)}</strong><small>${escapeHTML(description)}</small></span></label>`).join('')}</fieldset>`
-
-const createPeopleHTML = (people, selected) => `<fieldset class="midi-device-guide-people"><legend>Who does it augment?</legend>${people.length ? people.map((person, index) => `<label><input type="checkbox" name="midi-guide-person" value="${person.playerNumber ?? index}"${selected.includes(person.playerNumber ?? index) ? ' checked' : ''}> ${escapeHTML(personLabel(person, index))}</label>`).join('') : ''}<small>Leave everyone unticked to follow whoever is active.</small></fieldset>`
-
-const createEchoHTML = echoes => `<label class="midi-device-guide-echo"><input type="checkbox" name="midi-guide-echo"${echoes ? ' checked' : ''}> Loop protection (recommended)</label><small>Assumes the device plays back whatever it receives (MIDI thru or echo), so it is never sent a note it is holding. Only untick if you have switched MIDI thru and echo off on the device.</small>`
 
 const createGuideHTML = (group, people) => {
 	const { profile, input, output } = group
@@ -65,26 +80,32 @@ const createGuideHTML = (group, people) => {
 	const integration = getMIDIDeviceIntegration(port)
 	const mode = integration.configured ? integration.mode : guide?.mode ?? INTEGRATION_NOTES
 	const direction = input && output ? 'Sends and receives MIDI' : input ? 'Sends MIDI to PhotoSYNTH' : 'Receives MIDI from PhotoSYNTH'
-	const diagram = profile?.assets.connections ?? profile?.assets.diagram
-	const links = profile ? [linkHTML(profile.productUrl, 'Product page'), ...profile.documentation.map(({ url, title }) => linkHTML(url, title))].filter(Boolean) : []
-	return `<form method="dialog">
-		<header class="midi-device-guide-header">
-			${profile?.assets.icon ? `<img src="${escapeHTML(midiDeviceAssetURL(profile.assets.icon))}" alt="" width="48" height="48">` : ''}
-			<div><h2 id="midi-device-guide-title">${escapeHTML(name)} connected</h2><p>${escapeHTML([profile?.manufacturer ?? port.manufacturer, direction].filter(Boolean).join(' · '))}</p></div>
-			<button class="button-close" type="submit" value="close" aria-label="Close device guide"></button>
+	const subtitle = [profile?.manufacturer ?? port.manufacturer, direction].filter(Boolean).join(' · ')
+	const intro = profile?.description ?? (input
+		? 'Ready to use. Choose how this device should play below, then select Start playing.'
+		: 'Ready to receive notes from PhotoSYNTH. Assign players to it in MIDI settings, or test it from its device card.')
+	const details = createDetailsHTML(profile, guide, name)
+	return `<form class="midi-dialog-form" method="dialog">
+		<header class="midi-dialog-header midi-device-guide-header">
+			${profile?.assets.icon ? `<img class="midi-dialog-icon" src="${escapeHTML(midiDeviceAssetURL(profile.assets.icon))}" alt="" width="44" height="44">` : ''}
+			<div class="midi-dialog-heading">
+				<h2 id="midi-device-guide-title">${escapeHTML(name)} connected</h2>
+				<p class="midi-dialog-subtitle">${escapeHTML(subtitle)}</p>
+			</div>
+			<button class="button-close" type="submit" value="close" aria-label="Close device guide" title="Close (Esc)"></button>
 		</header>
-		<p>${escapeHTML(profile?.description ?? 'PhotoSYNTH found a new MIDI device. It is not in the device list yet, but its notes still work.')}</p>
-		${profile?.abilities.length ? `<ul class="midi-device-tags" aria-label="What it can do">${profile.abilities.map(ability => `<li>${escapeHTML(ability)}</li>`).join('')}</ul>` : ''}
-		<h3>Get it working</h3>
-		${createStepsHTML(profile, guide, group)}
-		${input ? createModesHTML(mode) + createPeopleHTML(people, integration.people) : ''}
-		${input && output ? createEchoHTML(integration.echoes) : ''}
-		${diagram ? `<figure class="midi-device-diagrams"><img src="${escapeHTML(midiDeviceAssetURL(diagram))}" alt="${escapeHTML(`${name} connections diagram`)}" loading="lazy" decoding="async"></figure>` : ''}
-		${profile?.notice ? `<details><summary>Setup notes</summary><p>${escapeHTML(profile.notice)}</p></details>` : ''}
-		${links.length ? `<ul class="midi-device-list">${links.map(link => `<li>${link}</li>`).join('')}</ul>` : ''}
-		<menu class="midi-device-guide-actions">
-			${input ? '<button type="submit" value="save" autofocus>Start playing</button><button type="submit" value="monitor">Monitor only</button>' : '<button type="submit" value="seen" autofocus>Done</button>'}
-			<button type="button" data-midi-guide-settings>MIDI settings</button>
+		<div class="midi-dialog-body">
+			<p id="midi-device-guide-description" class="midi-dialog-intro">${escapeHTML(intro)}</p>
+			${input ? createModesHTML(mode) : ''}
+			${input && people.length ? createPeopleHTML(people, integration.people) : ''}
+			${input && output ? createEchoHTML(integration.echoes) : ''}
+			${details}
+		</div>
+		<menu class="midi-dialog-actions midi-device-guide-actions">
+			${input
+				? '<button class="midi-button midi-button-primary" type="submit" value="save" autofocus>Start playing</button><button class="midi-button midi-button-secondary" type="submit" value="monitor">Monitor only</button>'
+				: '<button class="midi-button midi-button-primary" type="submit" value="seen" autofocus>Done</button>'}
+			<button class="midi-button midi-button-ghost" type="button" data-midi-guide-settings>MIDI settings</button>
 		</menu>
 	</form>`
 }
@@ -96,9 +117,20 @@ const createGuideHTML = (group, people) => {
  */
 export const showMIDIDeviceGuide = (group, people = []) => {
 	const element = getDialog()
+	if (!element.open && document.activeElement && !element.contains(document.activeElement)) {
+		returnFocus = document.activeElement
+	}
 	if (element.open) element.close()
 	element.innerHTML = createGuideHTML(group, people)
 	const port = group.input ?? group.output
+	const peopleFieldset = element.querySelector('.midi-device-guide-people')
+	const syncModeState = () => {
+		if (!peopleFieldset) return
+		const selected = element.querySelector('[name="midi-guide-mode"]:checked')?.value
+		peopleFieldset.disabled = selected === INTEGRATION_MONITOR
+	}
+	element.querySelector('.midi-device-guide-modes')?.addEventListener('change', syncModeState)
+	syncModeState()
 	element.querySelector('[data-midi-guide-settings]')?.addEventListener('click', () => {
 		element.close('settings')
 		document.querySelector('[href="#folder-midi"]')?.click()
@@ -118,14 +150,17 @@ export const showMIDIDeviceGuide = (group, people = []) => {
 	})
 	if (typeof element.showModal === 'function') element.showModal()
 	else element.setAttribute('open', '')
+	const body = element.querySelector('.midi-dialog-body')
+	if (body) body.scrollTop = 0
 }
 
 function showNextGuide(){
 	// Skip devices unplugged while they waited
 	queue = queue.filter(({ group }) => connected.has(group.signature))
-	if ((dialog?.isConnected && dialog.open) || !queue.length) return
+	if ((dialog?.isConnected && dialog.open) || !queue.length) return false
 	const { group, people } = queue.shift()
 	showMIDIDeviceGuide(group, people)
+	return true
 }
 
 /**

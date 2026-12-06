@@ -287,4 +287,57 @@ describe('MIDI device monitor', () => {
 		expect(document.querySelector('[data-midi-port-id="in-ch"] [data-midi-integration-channel]').value).toBe('5')
 		expect(document.querySelector('.midi-map-input').textContent).toContain('Channel 5')
 	})
+
+	test('MIDI panel opens and closes via close button, return link, and Escape with focus restoration', () => {
+		document.body.innerHTML = `
+			<menu id="control-panel">
+				<div id="control-panel-midi" class="folder-menu">
+					<a class="folder-link" href="#folder-midi" aria-expanded="false">MIDI</a>
+					<menu id="folder-midi" class="folder-content settings-folder">
+						<div id="midi-tabs" class="tabs">
+							<header class="midi-panel-header">
+								<button type="button" data-midi-close aria-label="Close MIDI panel"></button>
+							</header>
+							<div class="tabs-list" role="tablist">
+								<button id="midi-devices-tab" role="tab" aria-selected="true" aria-controls="midi-devices-tabpanel">Devices</button>
+							</div>
+							<fieldset id="midi-panel">
+								<div id="midi-devices-tabpanel" role="tabpanel"><div id="midi-monitor-devices"></div></div>
+							</fieldset>
+						</div>
+						<a class="folder-return" href="#control-panel">Return</a>
+					</menu>
+				</div>
+			</menu>`
+		setupMIDIMenu()
+		const folder = document.getElementById('control-panel-midi')
+		const link = folder.querySelector('.folder-link')
+		const closeBtn = folder.querySelector('[data-midi-close]')
+		const returnLink = folder.querySelector('.folder-return')
+
+		expect(folder.classList.contains('midi-dismissed')).toBe(true)
+
+		link.click()
+		expect(folder.classList.contains('open')).toBe(true)
+		expect(folder.classList.contains('midi-dismissed')).toBe(false)
+		expect(link.getAttribute('aria-expanded')).toBe('true')
+
+		closeBtn.click()
+		expect(folder.classList.contains('open')).toBe(false)
+		expect(folder.classList.contains('midi-dismissed')).toBe(true)
+		expect(link.getAttribute('aria-expanded')).toBe('false')
+		expect(document.activeElement).toBe(link)
+
+		link.click()
+		folder.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+		expect(folder.classList.contains('open')).toBe(false)
+		expect(folder.classList.contains('midi-dismissed')).toBe(true)
+		expect(document.activeElement).toBe(link)
+
+		link.click()
+		returnLink.click()
+		expect(folder.classList.contains('open')).toBe(false)
+		expect(folder.classList.contains('midi-dismissed')).toBe(true)
+		expect(document.activeElement).toBe(link)
+	})
 })

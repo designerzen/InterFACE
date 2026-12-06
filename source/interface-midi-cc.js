@@ -244,13 +244,21 @@ export const setupMIDICC = ({ stateMachine, root = document }) => {
 			reference.appendChild(row)
 		}
 	}
+	let returnFocus = null
+	const onReferenceClose = () => {
+		const target = returnFocus?.isConnected ? returnFocus : referenceButton
+		returnFocus = null
+		target?.focus?.({ preventScroll: true })
+	}
 	const openReference = () => {
+		returnFocus = root.activeElement
 		renderReference()
 		syncSettings()
 		if (referenceDialog && !referenceDialog.open) referenceDialog.showModal()
 	}
 	renderReference()
 	referenceButton?.addEventListener('click', openReference)
+	referenceDialog?.addEventListener('close', onReferenceClose)
 	stateMachine.addEventListener(onState)
 	root.addEventListener('input', onUI)
 	root.addEventListener('change', onUI)
@@ -269,6 +277,7 @@ export const setupMIDICC = ({ stateMachine, root = document }) => {
 		channelInput?.removeEventListener('change', onChannel)
 		syncButton?.removeEventListener('click', onSync)
 		referenceButton?.removeEventListener('click', openReference)
+		referenceDialog?.removeEventListener('close', onReferenceClose)
 		sessions.delete(stateMachine)
 	}
 	sessions.set(stateMachine, dispose)

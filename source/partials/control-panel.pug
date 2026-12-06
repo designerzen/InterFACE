@@ -160,10 +160,10 @@ menu#control-panel
 		//- label(for="button-midi-menu" ) MIDI<span class="hide-text"> Menu</span>
 		//- 	input#button-midi-menu(type="checkbox" aria-label="Show MIDI Options")
 		#control-panel-midi.folder-menu.bottom.horizontal.right(data-advanced-mode-only)
-			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments") <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
-			menu.folder-content#folder-midi
+			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments" aria-expanded="false" aria-controls="folder-midi") <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
+			menu.folder-content.settings-folder#folder-midi(aria-labelledby="midi-panel-title")
 				include midi-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label="Close MIDI panel") Return to the control menu
 
 		label(for="button-points") Points<span class="hide-text"> and achievements</span>
 			input#button-points(type="checkbox" aria-label="Show and track points for players")
