@@ -58,7 +58,7 @@ main.midi-no-devices{
 		--col: var(--shade-brand, var(--shade-red, red));
 
 		overflow: visible;
-		animation:BGColours 4s linear infinite 0s both;
+		animation:BGColours 6s ease-in-out infinite 0s both;
 		
 		// we can show some extra text above the button
 		&:after{

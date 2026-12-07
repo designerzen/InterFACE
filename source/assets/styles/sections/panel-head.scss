@@ -51,20 +51,20 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 			transform-box: view-box;
 			transform-origin: 60px 84px;
 			rotate: calc(var(--swing) * var(--head-note-range, 90) * .5deg);
-			animation: HeadPreviewSwing 1.6s ease-in-out infinite alternate;
+			animation: HeadPreviewSwing 1.6s ease-in-out infinite alternate paused;
 		}
 	}
 	// Nod: the features slide up and down as the face tips
 	.head-preview-nod .head-preview-features {
 		translate: 0 calc(var(--swing) * var(--head-vertical-range, 90) * .12px);
-		animation: HeadPreviewSwing 1.6s ease-in-out infinite alternate;
+		animation: HeadPreviewSwing 1.6s ease-in-out infinite alternate paused;
 	}
 	// Centre: the guide marks the middle octave and the face lifts from level to meet it
 	.head-preview-centre {
 		.head-preview-guide { translate: 0 calc(var(--head-vertical-offset, 10) * -.4px); }
 		.head-preview-features {
 			translate: 0 calc(var(--lift) * var(--head-vertical-offset, 10) * -.4px);
-			animation: HeadPreviewLift 2.4s ease-in-out infinite alternate;
+			animation: HeadPreviewLift 2.4s ease-in-out infinite alternate paused;
 		}
 	}
 
@@ -106,6 +106,12 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 		height: 100%;
 		min-height: 160px;
 	}
+}
+
+#control-panel-head:not(.head-dismissed):is(.open, .controls-list-folder-open, :focus-within) #head-movement-settings :is(.head-preview-head, .head-preview-features),
+#control-panel-head:not(.head-dismissed) #folder-head:target #head-movement-settings :is(.head-preview-head, .head-preview-features),
+dialog#settings-dialog[open] #head-movement-settings :is(.head-preview-head, .head-preview-features) {
+	animation-play-state: running;
 }
 
 @media (prefers-reduced-motion: reduce) {

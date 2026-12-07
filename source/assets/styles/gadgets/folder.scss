@@ -101,11 +101,7 @@ nav#menu
 	background-image: linear-gradient(var(--col-bottom, #0000004d), var(--col-top, #ffffff4d));
 	// background-color: rgba(11,111,11,0.5);
 
-	animation: CloseFolder 495ms linear 0s both;
-	
-	transition:
-		transform var(--fade-speed) var(--ease),
-		opacity var(--fade-speed) linear;
+	animation: CloseFolder 110ms ease-in 0s both;
 	
 	// transform: translateY(100%);
 	
@@ -180,7 +176,7 @@ nav#menu
 	
 		&:hover,
 		&:focus{
-			animation:Pulse 0.9s infinite 0s both alternate;
+			animation:Pulse 1.4s ease-in-out infinite 0s both alternate;
 		}
 	}
 
@@ -281,7 +277,7 @@ nav#menu
 // .folder-link:hover + .folder-content{
 .folder-link:is(:focus, :focus-visible, :active) + .folder-content
 {
-	animation: OpenFolder 95ms linear 0ms both;
+	animation: OpenFolder 160ms var(--ease-out) 0ms both;
 	visibility:visible;
 	opacity:1;
 	pointer-events:auto;
@@ -313,13 +309,13 @@ nav#menu
 @keyframes OpenFolder {
 	from{
 		opacity:0;
-		transform:translateY( 50% );
+		transform:translateY( 8px );
 	}
 }
 
 @keyframes CloseFolder {
 	to{
 		opacity:0;
-		transform:translateY( 50% );
+		transform:translateY( 6px );
 	}
 }

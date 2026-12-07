@@ -558,7 +558,7 @@ label[for="toggle-automation-mode"]{
 		border-radius: 9px;
 		
 		@media (prefers-reduced-motion: no-preference) {
-			animation: CTA 2s infinite;
+			animation: CTA 3.2s ease-in-out infinite;
 		}
 
 		/*

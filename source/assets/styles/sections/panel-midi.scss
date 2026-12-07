@@ -329,13 +329,14 @@ dialog.midi-dialog form[method="dialog"] button.midi-button {
 	z-index: auto;
 	cursor: pointer;
 	touch-action: manipulation;
-	transition: background-color var(--ease-m), border-color var(--ease-m);
+	transition: background-color var(--ease-m), border-color var(--ease-m), transform var(--ease-q) var(--ease-out);
 
 	&::before, &::after { content: none; display: none; }
 	&:hover:not(:disabled) {
 		border-color: var(--midi-accent);
 		background: var(--midi-hover);
 	}
+	&:active:not(:disabled) { transform: scale(0.97); }
 	&:disabled { opacity: .5; cursor: not-allowed; }
 }
 
@@ -385,18 +386,19 @@ dialog.midi-dialog form[method="dialog"] button.midi-button-ghost {
 		block-size: calc(var(--s1) * 1.05rem);
 		border-radius: 50%;
 		background: var(--midi-muted);
-		transform: translateY(-50%);
-		transition: inset-inline-start var(--ease-m), background-color var(--ease-m);
+		transform: translateY(-50%) translateX(0);
+		transition: transform var(--ease-m) var(--ease-out), background-color var(--ease-m);
 	}
 	&::after { content: none; display: none; }
 	&:checked {
 		background: var(--midi-accent);
 		border-color: var(--midi-accent);
 		&::before {
-			inset-inline-start: calc(100% - (var(--s1) * 1.05rem) - .2rem);
+			transform: translateY(-50%) translateX(calc(var(--toggle-dir, 1) * (var(--s4) * 1.55rem - var(--midi-stroke) * 4 - var(--s1) * 1.05rem - .4rem)));
 			background: var(--midi-on-accent);
 		}
 	}
+	&:dir(rtl) { --toggle-dir: -1; }
 	&:focus-visible {
 		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
 		outline-offset: calc(var(--midi-stroke) * 2);
@@ -739,7 +741,13 @@ dialog.midi-dialog form[method="dialog"] button.midi-button-ghost {
 	stroke-width: 3;
 	stroke-linecap: round;
 	translate: 0 calc(var(--brow-lift) * 6px);
-	animation: MIDIBrowLift 2.6s ease-in-out infinite;
+	animation: MIDIBrowLift 2.6s ease-in-out infinite paused;
+}
+
+#control-panel-midi:not(.midi-dismissed):is(.open, .controls-list-folder-open, :focus-within) .midi-eyebrow-brows,
+#control-panel-midi:not(.midi-dismissed) #folder-midi:target .midi-eyebrow-brows,
+dialog#settings-dialog[open] .midi-eyebrow-brows {
+	animation-play-state: running;
 }
 
 .midi-fields-grid {

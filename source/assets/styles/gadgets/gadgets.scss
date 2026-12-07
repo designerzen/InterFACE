@@ -164,7 +164,7 @@ a[href="#help"]{
 
 	&:hover{
 		color:var(--shade-yellow);
-		animation:TextColours 4s infinite 0s forwards reverse;
+		animation:TextColours 6s ease-in-out infinite;
 	}
 
 	&::before{
@@ -236,8 +236,7 @@ a[href="#fund"]{
 	height:var(--icon-size,10%);
 	display: block;
 
-	animation:TagHide 1s 1 0.1s both;
-	animation-timing-function: var(--ease-out-back);
+	animation:TagHide var(--ease-s) var(--ease-out) 0s 1 both;
 	
 	filter:drop-shadow(0.15rem 0.15rem 0.4rem rgba(0, 0, 0, 0.5));
 
@@ -323,5 +322,5 @@ html.player-selection:not(.loaded):has(#load-progress:not([data-loaded="true"]) 
 a[href="#fund"]:is(:hover, :focus),
 .player-selection a[href="#fund"]{
 	border-color:currentColor;
-	animation:TagReveal 1s 1 0.1s both;
+	animation:TagReveal var(--ease-s) var(--ease-out) 0s 1 both;
 }

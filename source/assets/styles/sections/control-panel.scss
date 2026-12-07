@@ -38,7 +38,6 @@
 		auto
 	;
 
-	transition: grid-template-columns 450ms ease-out;
 	grid-template-columns: var(--panel-width) minmax(0, 1fr) var(--panel-width);
 
 	* {

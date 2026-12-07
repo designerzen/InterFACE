@@ -55,7 +55,7 @@
 			clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
 			color:var(--shade-brand, var(--shade-red, red));
 			background:var(--shade-white);
-			animation:Pulse 3s infinite 0s linear both;
+			animation:Pulse 3.5s ease-in-out 0s infinite alternate both;
 		}
 	}
 }

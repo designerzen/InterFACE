@@ -102,7 +102,7 @@
 		text-decoration: underline;
 		text-decoration-style: wavy;
 		color:var(--shade-blue);
-		animation: Throb 1s both 0s infinite;
+		animation: Throb 2.4s ease-in-out 0s infinite both;
 		border:1px var(--shade-gray) solid dashed;
 	}
 }

@@ -35,7 +35,8 @@
 	white-space: pre-line;
 
 	&.dragging{
-		will-change: top;
+		will-change: transform;
+		transition: none;
 	}
 	
 	// left:50%;
@@ -81,22 +82,9 @@
 		vertical-align:middle;
 	}
 
-	// cool animating carat
+	// Indicator caret removed to keep live status feedback calm and readable
 	&::after{
-		
-		display: inline-block;
-		content:'';
-
-		// prevent wrapping...yet keep inline
-		height:calc(2ch - 3px);
-		width: var(--indicator-width);
-		margin-right: calc( -1 * var(--indicator-width) );
-		margin-left:calc(var(--pad)/2);
-		margin-bottom:1px;
-		background-color:var(--shade-orange, orange);
-		
-		animation: Blink 1150ms 0s infinite normal both;
-		vertical-align:text-bottom;
+		display: none;
 	}
 	
 	&:empty{

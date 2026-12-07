@@ -40,15 +40,17 @@ describe("feedback dragging", () => {
 			clientY:490
 		})
 
-		expect(feedback.style.top).toBe("450px")
-		expect(feedback.style.bottom).toBe("auto")
+		// Initial top=100, height=50, innerHeight=500 -> clamped to 450px => offset +350px
+		expect(feedback.style.transform).toBe("translate3d(0, 350px, 0)")
 		expect(feedback.classList.contains("dragging")).toBe(true)
 
 		dispatchPointerEvent(feedback, "pointermove", {
 			pointerId:7,
 			clientY:0
 		})
-		expect(feedback.style.top).toBe("0px")
+		// Clamped to 0px from baseTop=100 => offset -100px
+		expect(feedback.style.transform).toBe("translate3d(0, -100px, 0)")
+		expect(feedback.getBoundingClientRect).toHaveBeenCalledTimes(1)
 
 		dispatchPointerEvent(feedback, "pointerup", { pointerId:7 })
 		expect(feedback.classList.contains("dragging")).toBe(false)

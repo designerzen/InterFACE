@@ -176,15 +176,17 @@ export const setupDraggableFeedback = feedbackElement => {
 
 	let pointerId = null
 	let pointerOffset = 0
+	let baseTop = 0
+	let elementHeight = 0
+	let currentOffsetY = 0
 	let hasCustomPosition = false
 
-	const setPosition = top => {
-		const bounds = feedbackElement.getBoundingClientRect()
-		const maximumTop = Math.max(0, window.innerHeight - bounds.height)
+	const applyOffset = top => {
+		const maximumTop = Math.max(0, window.innerHeight - elementHeight)
 		const clampedTop = Math.min(Math.max(0, top), maximumTop)
+		currentOffsetY = clampedTop - baseTop
 
-		feedbackElement.style.top = `${clampedTop}px`
-		feedbackElement.style.bottom = "auto"
+		feedbackElement.style.transform = `translate3d(0, ${currentOffsetY}px, 0)`
 		hasCustomPosition = true
 	}
 
@@ -200,6 +202,8 @@ export const setupDraggableFeedback = feedbackElement => {
 		}
 
 		const bounds = feedbackElement.getBoundingClientRect()
+		baseTop = bounds.top - currentOffsetY
+		elementHeight = bounds.height
 		pointerId = event.pointerId
 		pointerOffset = event.clientY - bounds.top
 		feedbackElement.setPointerCapture(pointerId)
@@ -210,7 +214,7 @@ export const setupDraggableFeedback = feedbackElement => {
 	const onPointerMove = event => {
 		if (event.pointerId === pointerId)
 		{
-			setPosition(event.clientY - pointerOffset)
+			applyOffset(event.clientY - pointerOffset)
 		}
 	}
 
@@ -231,7 +235,10 @@ export const setupDraggableFeedback = feedbackElement => {
 	const keepInViewport = () => {
 		if (hasCustomPosition)
 		{
-			setPosition(feedbackElement.getBoundingClientRect().top)
+			const bounds = feedbackElement.getBoundingClientRect()
+			baseTop = bounds.top - currentOffsetY
+			elementHeight = bounds.height
+			applyOffset(bounds.top)
 		}
 	}
 

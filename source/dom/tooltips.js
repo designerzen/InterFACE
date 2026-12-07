@@ -48,68 +48,17 @@ const layoutEvents = ["transitionrun", "transitionend", "transitioncancel", "ani
 			return
 		}
 		
-		// write the message letter by letter
-		function write ( index=0, speed=1, returnVisit=false){
+		// Render immediately so live status feedback is readable without per-frame DOM thrashing
+		cancelAnimationFrame( frame )
+		isAnimating = false
+		element.innerHTML = message
+		hasCompleted = false
 
-			// if (!returnVisit){
-			// 	console.log( index, "isAnimating", {interval}, letterRate, "tip", {message, previousMessage} )
-			// }
-			cancelAnimationFrame( frame )
-
-			const revealingMessage = message.slice(0, index)
-				
-			const isWriting = index < message.length 
-
-			//console.log( "draw",isWriting, message, index, message.length )
-
-			if (isWriting)
-			{
-				//console.log( index,  message.length, "wrting", {interval}, {message, previousMessage} )
-				// ok, so we have a new message and immediately we overwrite the previous message
-				element.innerHTML = revealingMessage
-				//write( index + speed, speed, true )
-				isAnimating = true
-				frame = requestAnimationFrame(()=>write( index + speed, speed, true ))
-			
-			}else{			
-
-				// ended!
-				isAnimating = false
-				element.innerHTML = message
-				// console.log( index,  message.length, "wrte end", {interval}, {message, previousMessage} )
-
-				// clear the previous interval after x chars read
-				const after = clearRate * message.length
-				// and then hide this after x seconds...
-				interval = setTimeout(()=>{			
-					element.innerHTML = ''
-					hasCompleted = true
-				}, after)
-
-			}
-		}
-		
-	
-		// if the letterRate is 0, then we just show the message
-		const reduceMotion = Boolean(
-			globalThis.document?.documentElement?.classList?.contains('a11y-reduce-motion') ||
-			globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-		)
-		if (letterRate < 1 || reduceMotion )
-		{	
-			write( message.length, 10 )
-		}else{
-
-			if (isAnimating){
-				// just animate the new characters
-				write( previousMessage.length, letterRate)
-			   	//write( 0, letterRate)
-		   }else{
-
-				// ended!?
-			   write( 0, letterRate)
-		   }
-		}
+		const after = clearRate * message.length
+		interval = setTimeout(()=>{
+			element.innerHTML = ''
+			hasCompleted = true
+		}, after)
 
 		previousMessage = message
 

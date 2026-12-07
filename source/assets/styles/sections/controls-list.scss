@@ -180,7 +180,7 @@ html.controls-list-open { overflow: hidden; }
 			opacity: 1;
 			transform: translateY(-50%);
 			pointer-events: none;
-			transition: background-position 160ms ease, background-color 160ms ease;
+			transition: background-color 120ms var(--ease-out);
 		}
 		&:has(> input:checked)::before {
 			background-color: var(--col-select, #247a52);
@@ -363,7 +363,9 @@ html.controls-list-transition::view-transition-new(*) {
 html.controls-list-transition::view-transition-old(*) { animation-duration: 200ms; animation-fill-mode: both; }
 html.controls-list-transition::view-transition-new(*) { animation-duration: 320ms; animation-fill-mode: both; }
 @media (prefers-reduced-motion: reduce) {
-	html.controls-list-transition::view-transition-group(*) { animation-duration: 0s; }
+	html.controls-list-transition::view-transition-group(*),
+	html.controls-list-transition::view-transition-old(*),
+	html.controls-list-transition::view-transition-new(*) { animation-duration: 0s; }
 }
 
 #control-panel.controls-list-open .keyboard-shortcut-control {

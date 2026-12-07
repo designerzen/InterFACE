@@ -14,7 +14,7 @@
 .person-b-sidebar.expanded a[href="#fund"],
 .person-d-sidebar.expanded a[href="#fund"]{
 	--y:-100%;
-	animation: TranslateY 1s 1 both reverse;
+	animation: TranslateY var(--ease-s) var(--ease-out) 1 both reverse;
 	&:focus, &:hover{
 		animation: none;
 	}
@@ -48,7 +48,7 @@
 	// max-width: 40%;
 	// max-height:calc( 100dvh - 44px );
 	// bottom:0;
-	transition: transform var(--ease-q) ease-in-out;
+	transition: transform var(--ease-s) var(--ease-out);
 
 	// isolate the scrolling to the contained region, 
 	// preventing continuing the scroll by moving it to
@@ -711,6 +711,7 @@
 			border-right:0;
 			line-height: 1;
 			position: relative;
+			transition: background-color 100ms var(--ease-out);
 
 			&:hover{
 				background-color: var(--shade-orange);
@@ -780,8 +781,8 @@
 @mixin panel-highlight{
 	background-color: rgba(255,255,255,0.4);
 	background-color: color-mix( var(--shade-brand, red), rgba(150,150,150,0.8) );
-	scale:1.1;
-	animation:Throb 3s infinite both;
+	scale:1.04;
+	animation:Throb 2.8s ease-in-out infinite both;
 }
 
 // Now if the user is hovered over the person's face

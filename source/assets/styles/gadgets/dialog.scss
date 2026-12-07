@@ -7,8 +7,6 @@ html:is(.error,.failure):has(dialog[open]) {
 
 // -
 dialog{
-	animation:DialogOut var(--ease-q) linear 0s 1 both;
-
 	box-sizing: border-box;
 	
 	margin:auto;//calc( 2 * var(--pad) );
@@ -193,10 +191,6 @@ dialog{
 
 	// pop over (is this accessible?)
 	&[open]{
-		
-		--y:-8%;
-		animation:DialogIn var(--ease-q) linear 0s 1 both;
-
 		opacity: 1;
 		pointer-events: auto;
 		
@@ -227,8 +221,8 @@ dialog{
 		box-shadow:var(--shadow) ;
 		
 		transition: 
-			opacity var(--ease-q) linear,
-			transform var(--ease-q) linear;
+			opacity 160ms var(--ease-out),
+			transform 160ms var(--ease-out);
 
 		// ON STAGE 
 		opacity: 1;
@@ -240,7 +234,7 @@ dialog{
 		// OFF STAGE
 		@starting-style {
 			opacity: 0;
-			transform: translateY( var(--y, 10px));
+			transform: translateY(6px) scale(0.98);
 			&::backdrop {
 				opacity: 0;
 			}
@@ -263,7 +257,6 @@ dialog{
 		
 		> *{
 			user-select: text;
-			animation:Fade var(--ease-q) linear 0s 1 both;
 		}
 	}
 }
@@ -295,15 +288,13 @@ dialog[open].fatal::backdrop {
 	radial-gradient(circle at center, var(--shade-white, white), var(--shade-dark, black));
 
 	//	background: radial-gradient(circle at center, hsl(220 50% 50% / 50%), hsl(220 50% 50% / 0%));
-	backdrop-filter: blur(25px);
-	//backdrop-filter: blur(3px);
+	backdrop-filter: blur(8px);
 
 	opacity: 0.5;
 	transition: 
-		display .3s allow-discrete, 
-		overlay .3s allow-discrete, 
-		opacity .3s,
-		transform .3s;
+		display 180ms allow-discrete, 
+		overlay 180ms allow-discrete, 
+		opacity 180ms var(--ease-out);
 
 	min-height: 100vh;
 	pointer-events: none;

@@ -34,7 +34,7 @@ const focusControl = (document, id, hash, openSettings = false) => {
 	const control = document.getElementById(id)
 	if (!control) return false
 	const focus = () => {
-		control.scrollIntoView?.({ block: "center", behavior: "smooth" })
+		control.scrollIntoView?.({ block: "center", behavior: "auto" })
 		control.focus({ preventScroll: true })
 	}
 	document.defaultView?.requestAnimationFrame ? document.defaultView.requestAnimationFrame(focus) : focus()

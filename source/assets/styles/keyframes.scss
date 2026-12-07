@@ -123,32 +123,17 @@
 
 // 
 @keyframes BGColours{
-	0%{
-		background-color:hsl(90, 60%, 40%);
+	0%, 100%{
+		background-color: var(--shade-green);
 	}
-	10%{
-		background-color: hsl(180, 60%, 40%);
-	}
-	20%{
-		background-color: hsl(180, 60%, 40%);
-	}
-	30%{
-		background-color: hsl(270, 60%, 40%);
-	}
-	40%{
-		background-color: hsl(270, 60%, 40%);
+	25%{
+		background-color: var(--shade-blue);
 	}
 	50%{
-		background-color: hsl(360, 60%, 40%);
+		background-color: var(--shade-purple);
 	}
-	70%{
-		background-color: hsl(360, 60%, 40%);
-	}
-	80%{
-		background-color:hsl(90, 60%, 40%);
-	}
-	100%{
-		background-color: hsl(90, 60%, 40%);
+	75%{
+		background-color: var(--shade-orange);
 	}
 }
 
@@ -167,49 +152,26 @@
 }
 
 @keyframes TextColours{
-	0%{
-		color:hsl(90, 60%, 40%);
+	0%, 100%{
+		color: var(--shade-yellow);
 	}
-	10%{
-		color: hsl(180, 60%, 40%);
-	}
-	20%{
-		color: hsl(180, 60%, 40%);
-	}
-	30%{
-		color: hsl(270, 60%, 40%);
-	}
-	40%{
-		color: hsl(270, 60%, 40%);
+	25%{
+		color: var(--shade-green);
 	}
 	50%{
-		color: hsl(360, 60%, 40%);
+		color: var(--shade-blue);
 	}
-	70%{
-		color: hsl(360, 60%, 40%);
+	75%{
+		color: var(--shade-orange);
 	}
-	80%{
-		color:hsl(90, 60%, 40%);
-	}
-	100%{
-		color: hsl(90, 60%, 40%);
-	}
-// 	0%{
-// 	 	color: hsl(0, 60%, 40%);
-// 	}
-// 	50%{
-// 		color: hsl(180, 60%, 40%);
-// 	}
-// 	100%{
-// 		color: hsl(360, 60%, 40%);
-//    }
 }
 
 @keyframes CTA{
-	
-	12%{
-		filter:saturate(200%);
-		// filter:hue-rotate(1turn) saturate(0%);
+	0%, 100%{
+		filter: brightness(1) saturate(100%);
+	}
+	50%{
+		filter: brightness(1.1) saturate(125%);
 	}
 }
 
@@ -244,7 +206,7 @@
 		scale:1;
 	}
 	50%{
-		scale:1.1;
+		scale:1.04;
 	}
 }
 
@@ -333,40 +295,23 @@
 @keyframes Loading{
 	0%{
 		transform:translateX( 0 );
-		//background-color: hsl(90, 60%, 40%);
-		background-image:linear-gradient(90deg, hsl(90, 60%, 40%), hsl(90, 60%, 40%));
+		background-color: var(--shade-green);
 	}
-	10%{
-		background-image:linear-gradient(90deg, hsl(180, 60%, 40%),hsl(180, 60%, 40%));
-	}
-	20%{
+	25%{
 		transform:translateX( calc(100% - var(--loader-size)) );
-		//background-color: hsl(180, 60%, 40%);
-		background-image:linear-gradient(90deg, hsl(180, 60%, 40%),hsl(180, 60%, 40%));
-	}
-	30%{
-		background-image:linear-gradient(90deg, hsl(270, 60%, 40%),hsl(270, 60%, 40%));
-	}
-	40%{
-		transform:translateX( calc(100% - var(--loader-size)) ) translateY( calc( 100% - var(--loader-size) ) );
-		//background-color: hsl(270, 60%, 40%);
-		background-image:linear-gradient(90deg, hsl(270, 60%, 40%),hsl(270, 60%, 40%));
+		background-color: var(--shade-blue);
 	}
 	50%{
-		background-image:linear-gradient(90deg, hsl(360, 60%, 40%), hsl(360, 60%, 40%));
+		transform:translateX( calc(100% - var(--loader-size)) ) translateY( calc( 100% - var(--loader-size) ) );
+		background-color: var(--shade-purple);
 	}
-	70%{
-		transform:translateX( 0 )  translateY( calc( 100% - var(--loader-size) ) );
-		//background-color: hsl(360, 60%, 40%);
-		background-image:linear-gradient(90deg, hsl(360, 60%, 40%), hsl(360, 60%, 40%));
-	}
-	80%{
-		background-image:linear-gradient(90deg, hsl(90, 60%, 40%),hsl(90, 60%, 40%));
+	75%{
+		transform:translateX( 0 ) translateY( calc( 100% - var(--loader-size) ) );
+		background-color: var(--shade-orange);
 	}
 	100%{
 		transform:translateX( 0 );
-		//background-color: hsl(90, 60%, 40%);
-		background-image:linear-gradient(90deg, hsl(90, 60%, 40%),hsl(90, 60%, 40%));
+		background-color: var(--shade-green);
 	}
 }
 

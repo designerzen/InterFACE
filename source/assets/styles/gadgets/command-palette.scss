@@ -42,6 +42,8 @@ html.keyboard-input-active .keyboard-shortcut-control > kbd.keyboard-shortcut {
 
 dialog.command-palette {
 	--palette-border: color-mix(in srgb, var(--shade-dark) 22%, transparent);
+	animation: none;
+	transition: none;
 	width: min(42rem, calc(100vw - 2 * var(--pad)));
 	max-width: none;
 	max-height: min(42rem, calc(100dvh - 2 * var(--pad)));
@@ -52,6 +54,12 @@ dialog.command-palette {
 	background: var(--shade-white);
 	border: 1px solid var(--palette-border);
 	border-radius: calc(var(--curve) * 1.25);
+
+	&[open] {
+		animation: none;
+		transition: none;
+		> * { animation: none; }
+	}
 
 	&::after { display: none; }
 

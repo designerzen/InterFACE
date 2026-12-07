@@ -25,7 +25,7 @@
 	grid-template-rows:minmax(0, 1fr) var(--button-size);
 	
 	transform:translateX(-50%) translateY(clamp(-100%, var(--_y), 0%));
-	transition:transform var(--ease-q) ease-in-out;
+	transition:transform var(--ease-s) var(--ease-out);
 	overscroll-behavior:contain;
 	pointer-events:auto;
 	user-select:none;
@@ -76,7 +76,7 @@
 		filter:invert(100%);
 		transform:rotate(var(--turn, 0turn));
 		transform-origin:center;
-		transition:transform var(--ease-q) ease-in-out;
+		transition:transform var(--ease-m) var(--ease-out);
 	}
 
 	&::after{
