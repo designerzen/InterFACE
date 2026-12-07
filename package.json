@@ -144,6 +144,7 @@
 		}
 	},
 	"scripts": {
+		"prepare": "node actions/install-git-hooks.cjs",
 		"locale:check": "node actions/check-locales.mjs",
 		"locale:add": "node actions/scaffold-locale.mjs",
 		"locale:enable": "node actions/scaffold-locale.mjs --enable",
