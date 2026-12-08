@@ -43,6 +43,8 @@ import {
 	DEFAULT_PEOPLE_OPTIONS,
 	DEFAULT_VOICE_OPTIONS,
 	NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC,
+	PLAY_MODE_AUTO,
+	normalisePlayModeOption,
 	normalisePointsOverride,
 	resolvePointsEnabled,
 	NAMES,
@@ -105,7 +107,7 @@ import {
 import { ParamaterRecorder } from '../parameter-recorder.js'
 
 // UI
-import { addInteractivityToInstrumentPanel, createDraggablePanel, hideExistingInstruments, hidePersonalControlPanel, populateInstrumentPanel, showPersonalControlPanel } from "../dom/ui.panel-instruments.js"
+import { addInteractivityToInstrumentPanel, createDraggablePanel, formatInstrumentDefaultPlayModeLabel, hideExistingInstruments, hidePersonalControlPanel, populateInstrumentPanel, showPersonalControlPanel } from "../dom/ui.panel-instruments.js"
 import { drawMousePressure } from '../dom/mouse-pressure.js'
 import { getNoteFeedbackColour, NOTE_FEEDBACK_MAX_OPACITY } from '../settings/palette.js'
 
@@ -358,6 +360,7 @@ export default class Person extends EventTarget{
 	// inputMode
 	#userMode = PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS
 	#inputMode = 0
+	#applyingAutomaticPlayMode = false
 
 	// Flags
 	active = false
@@ -518,7 +521,14 @@ export default class Person extends EventTarget{
 	}
 
 	get userModeDesicription(){
-		return this.userModeData.description
+		const base = this.userModeData.description
+		if (this.playMode === "strum") return `Strum (${base})`
+		if (this.playMode === "single-note") return `Single note (${base})`
+		return base
+	}
+
+	get defaultPlayMode(){
+		return this.activeInstrument?.defaultPlayMode ?? "chord"
 	}
 
 	get playMode(){
@@ -533,7 +543,7 @@ export default class Person extends EventTarget{
 	}
 
 	get nextPlayMode(){
-		const playModes = ["arpeggio", "harp", "chord", "single-note"]
+		const playModes = ["arpeggio", "harp", "strum", "chord", "single-note"]
 		const currentIndex = Math.max(playModes.indexOf(this.playMode), 0)
 		return playModes[(currentIndex + 1) % playModes.length]
 	}
@@ -1025,7 +1035,11 @@ export default class Person extends EventTarget{
 	set userMode( mode ){
 		const normalisedMode = normalisePersonOperatingMode(mode)
 		this.#userMode = normalisedMode
-		this.dispatchPersonEvent( EVENT_USER_MODE_CHANGED, {mode:normalisedMode, person:this} )
+		this.dispatchPersonEvent( EVENT_USER_MODE_CHANGED, {
+			mode:normalisedMode,
+			person:this,
+			automatic:this.#applyingAutomaticPlayMode === true
+		} )
 	}
 
 	set inputMode(mode){
@@ -1059,6 +1073,10 @@ export default class Person extends EventTarget{
 		}
 		const pointsWereEnabled = this.pointsEnabled
 		const emojiMoodChanged = Object.prototype.hasOwnProperty.call(options, "emojiMood") && options.emojiMood !== this.options.emojiMood
+		if (Object.prototype.hasOwnProperty.call(options, "playMode"))
+		{
+			options = { ...options, playMode:normalisePlayModeOption(options.playMode) }
+		}
 		if (Object.prototype.hasOwnProperty.call(options, "emojiMood"))
 		{
 			options = { ...options, emojiMood:normaliseEmojiMood(options.emojiMood) }
@@ -1126,7 +1144,13 @@ export default class Person extends EventTarget{
 		}
 		if (Object.prototype.hasOwnProperty.call(options, "harmonyMode") && options.harmonyMode !== "global-key")
 		{
-			configurePersonByOperatingMode(this, this.userMode)
+			this.#applyingAutomaticPlayMode = true
+			try {
+				configurePersonByOperatingMode(this, this.userMode)
+			} finally {
+				this.#applyingAutomaticPlayMode = false
+			}
+			this.applyInstrumentPlayMode()
 		}else{
 			configurePersonKey(this)
 		}
@@ -1298,7 +1322,7 @@ export default class Person extends EventTarget{
 			])
 			{
 				this.personControls.querySelector(selector)?.addEventListener('click', () => {
-					configurePersonByOperatingMode(this, this.userMode + direction)
+					this.setOperatingMode(this.userMode + direction)
 				}, {signal:this.abortController.signal})
 			}
 
@@ -2023,26 +2047,86 @@ export default class Person extends EventTarget{
 		return this.noteSequence === "circle-of-fifths"
 	}
 
-	setPlayMode(playMode){
-		const performanceMode = typeof playMode === "string" ? playMode : "chord"
+	syncPlayModeControls(){
+		const select = this.controls?.querySelector('[data-person-action="playMode"]')
+		if (!select) return
+		const autoOption = select.querySelector(`option[value="${PLAY_MODE_AUTO}"]`)
+		if (autoOption)
+		{
+			autoOption.textContent = formatInstrumentDefaultPlayModeLabel(this.defaultPlayMode)
+		}
+		select.value = normalisePlayModeOption(this.options?.playMode)
+	}
+
+	setPlayMode(playMode, { automatic = false } = {}){
+		const requestedMode = typeof playMode === "string" ? playMode : "chord"
+		const isAutoSelection = !automatic && requestedMode === PLAY_MODE_AUTO
+		const performanceMode = isAutoSelection ? this.defaultPlayMode : requestedMode
 		const nextMode = performanceMode === "harp" ?
 			(this.usesCircleOfFifthsSequence ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP) :
 			performanceMode === "arpeggio" ?
 				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO) :
 				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC)
-		// single note shares the chord operating modes so is saved as an option
-		this.options.singleNote = performanceMode === "single-note"
-		configurePersonByOperatingMode(this, nextMode)
-		if (this.activeInstrument)
+		if (!automatic)
 		{
-			if ("performanceMode" in this.activeInstrument)
+			this.options.playMode = isAutoSelection ? PLAY_MODE_AUTO : normalisePlayModeOption(performanceMode)
+			// single note shares the chord operating modes so is saved as an option when chosen explicitly
+			this.options.singleNote = !isAutoSelection && performanceMode === "single-note"
+		}
+		this.#applyingAutomaticPlayMode = automatic
+		try {
+			configurePersonByOperatingMode(this, nextMode)
+			if (this.activeInstrument)
 			{
-				this.activeInstrument.performanceMode = performanceMode
-			}else{
-				this.activeInstrument.arpeggiate = performanceMode === "arpeggio" || performanceMode === "harp"
+				if ("performanceMode" in this.activeInstrument)
+				{
+					this.activeInstrument.performanceMode = performanceMode
+				}else{
+					this.activeInstrument.arpeggiate = performanceMode === "arpeggio" || performanceMode === "harp"
+				}
 			}
+		} finally {
+			this.#applyingAutomaticPlayMode = false
+		}
+		this.syncPlayModeControls()
+		if (!automatic)
+		{
+			this.dispatchPersonEvent(EVENT_PERSON_OPTIONS_CHANGED, {
+				person:this,
+				options:{ playMode:this.options.playMode, singleNote:this.options.singleNote }
+			})
 		}
 		return performanceMode
+	}
+
+	applyInstrumentPlayMode(){
+		const requestedMode = normalisePlayModeOption(this.options?.playMode)
+		const targetMode = requestedMode === PLAY_MODE_AUTO ? this.defaultPlayMode : requestedMode
+		const nextMode = targetMode === "harp" ?
+			(this.usesCircleOfFifthsSequence ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP) :
+			targetMode === "arpeggio" ?
+				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO) :
+				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC)
+		if (this.playMode !== targetMode || this.userMode !== nextMode)
+		{
+			this.setPlayMode(targetMode, { automatic:true })
+		}else{
+			this.syncPlayModeControls()
+		}
+		return targetMode
+	}
+
+	setOperatingMode(operatingMode){
+		configurePersonByOperatingMode(this, operatingMode)
+		const playMode = this.playMode
+		this.options.playMode = normalisePlayModeOption(playMode)
+		this.options.singleNote = playMode === "single-note"
+		this.syncPlayModeControls()
+		this.dispatchPersonEvent(EVENT_PERSON_OPTIONS_CHANGED, {
+			person:this,
+			options:{ playMode:this.options.playMode, singleNote:this.options.singleNote }
+		})
+		return this.userMode
 	}
 
 	setNoteSequence(noteSequence){
@@ -2060,6 +2144,7 @@ export default class Person extends EventTarget{
 		{
 			this.activeInstrument.performanceMode = performanceMode
 		}
+		this.syncPlayModeControls()
 		return this.noteSequence
 	}
 
@@ -2255,8 +2340,7 @@ export default class Person extends EventTarget{
 			case "voicePatch":
 				return Promise.all(this.activeInstrument.instruments.map(instrument => instrument.loadPatch(value)))
 			case "userMode":
-				configurePersonByOperatingMode(this, value)
-				return this.userMode
+				return this.setOperatingMode(value)
 			case "playMode":
 				return this.setPlayMode(value)
 			case "noteSequence":
@@ -2583,7 +2667,9 @@ export default class Person extends EventTarget{
 			const notesToDisplay = displayNoteNumbers
 
 			const personData = this.userModeData
-			let style = personData.name
+			let style = this.playMode === "strum" ?
+				(this.usesCircleOfFifthsSequence ? "STRUM ◯" : "STRUM") :
+				personData.name
 
 			// TODO: highlight and select 
 			// this.isSelected
@@ -3254,6 +3340,7 @@ export default class Person extends EventTarget{
 	}
 
 	async setupInstrumnentForm( details ){
+		this.applyInstrumentPlayMode()
 		this.setInstrumentDetails(details)
 		this.markInstrumentPanelDirty(details)
 		this.setupInstrumentPanelShell()

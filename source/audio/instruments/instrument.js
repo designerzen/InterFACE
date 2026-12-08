@@ -124,6 +124,10 @@ export default class Instrument{
 		return this.options?.playbackMode ?? "continuous"
 	}
 
+	get defaultPlayMode(){
+		return this.options?.defaultPlayMode ?? null
+	}
+
 	get isOneShot(){
 		return this.playbackMode === "one-shot"
 	}

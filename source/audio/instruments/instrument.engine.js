@@ -15,6 +15,7 @@ export default class EngineInstrument extends Instrument {
 	}
 	getNoteRepeatDuration(note){ return this.host?.backend?.getNoteRepeatDuration?.(this, note) }
 	get playbackMode(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].playbackMode }
+	get defaultPlayMode(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].playMode }
 	get reverbSettings(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].reverb }
 	get lpfSettings(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].lpf }
 	get compressorSettings(){ return GENERAL_MIDI_INSTRUMENT_DATA[this.program].compressor }

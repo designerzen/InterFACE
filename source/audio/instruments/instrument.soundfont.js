@@ -88,6 +88,10 @@ export default class SoundFontInstrument extends SampleInstrument{
 		return this.activePresetData?.playbackMode ?? super.playbackMode
 	}
 
+	get defaultPlayMode(){
+		return this.activePresetData?.playMode ?? super.defaultPlayMode
+	}
+
 	get reverbSettings(){
 		if (this.engineReverb !== undefined) return this.engineReverb
 		return this.activePresetData?.reverb ?? false

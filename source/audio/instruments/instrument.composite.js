@@ -1,5 +1,5 @@
 import Instrument from "./instrument.js"
-import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate } from "../general-midi-instruments.data.js"
+import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate, getGeneralMIDIPlayMode } from "../general-midi-instruments.data.js"
 import {
 	GENERAL_MIDI_INSTRUMENT_LIST,
 	GENERAL_MIDI_INSTRUMENTS,
@@ -80,6 +80,10 @@ export default class CompositeInstrument extends Instrument{
 
 	get playbackMode(){
 		return this.activeInstrument?.playbackMode ?? super.playbackMode
+	}
+
+	get defaultPlayMode(){
+		return getGeneralMIDIPlayMode(this.activePresetProgram)
 	}
 
 	get reverbSettings(){

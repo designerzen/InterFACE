@@ -122,8 +122,10 @@ export const configurePersonByOperatingMode = (person, operatingMode=0 ) => {
 		if ("performanceMode" in person.activeInstrument)
 		{
 			const performanceMode = data.performanceMode ?? (data.arpeggiate ? "arpeggio" : "chord")
-			// single note is a variation of the chord modes kept in the options
-			person.activeInstrument.performanceMode = performanceMode === "chord" && person.options?.singleNote ? "single-note" : performanceMode
+			// single note and strum are variations of the chord modes kept in the options
+			const chordVariation = person.options?.singleNote ? "single-note" :
+				(person.options?.playMode === "strum" ? "strum" : "chord")
+			person.activeInstrument.performanceMode = performanceMode === "chord" ? chordVariation : performanceMode
 		}else{
 			person.activeInstrument.arpeggiate = data.arpeggiate
 		}

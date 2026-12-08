@@ -510,7 +510,12 @@ export const cyclePicadePersonMode = (application, event) => {
 		updatePicadeStatus(application, `Player ${player + 1}: mode unavailable`, true)
 		return false
 	}
-	configurePersonByOperatingMode(person, person.userMode + 1)
+	if (typeof person.setOperatingMode === 'function')
+	{
+		person.setOperatingMode(person.userMode + 1)
+	}else{
+		configurePersonByOperatingMode(person, person.userMode + 1)
+	}
 	const mode = person.userModeData?.description ?? `Mode ${person.userMode + 1}`
 	application.setFeedback?.(`Player ${player + 1} mode: ${mode}`, 0, 'gamepad')
 	updatePicadeStatus(application, `Player ${player + 1}: ${mode}`, true)

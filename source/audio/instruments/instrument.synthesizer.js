@@ -1,6 +1,7 @@
 import Instrument from './instrument.js'
 import {noteNumberToFrequency} from '../tuning/frequencies.js'
 import { GENERAL_MIDI_INSTRUMENTS } from '../midi/general-midi.constants.js'
+import { getGeneralMIDIPlayMode } from '../general-midi-instruments.data.js'
 
 export const OSCILLATOR_TYPES = ["sine","square","triangle","sawtooth" ] //,"custom"]
 
@@ -79,6 +80,10 @@ export default class SynthesizerInstrument extends Instrument{
 
 	get activePreset(){
 		return this.preset
+	}
+
+	get defaultPlayMode(){
+		return getGeneralMIDIPlayMode(this.activePreset)
 	}
 
 	get volume() {

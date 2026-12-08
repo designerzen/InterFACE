@@ -26,8 +26,13 @@ import { PredictionMatcher } from '../../packages/photosynth/src/matcher.js'
  */
 
 import Person, { EVENT_PERSON_BORN, EVENT_PERSON_DEAD } from "./person.js"
-import { configurePersonByIndex, configurePersonByOperatingMode } from "./person.presets.js"
-import { DEFAULT_PEOPLE_OPTIONS } from "../settings/options.people.js"
+import {
+	PERSON_TYPE_DATA,
+	configurePersonByIndex,
+	configurePersonByOperatingMode,
+	normalisePersonOperatingMode
+} from "./person.presets.js"
+import { DEFAULT_PEOPLE_OPTIONS, PLAY_MODE_AUTO } from "../settings/options.people.js"
 
 export const MAX_PERSON_TRIM = 5
 
@@ -156,14 +161,32 @@ export class PersonManager extends EventTarget{
 	configurePerson(person, personOptions, importedOptions){
 		const personData = person.exportData()
 		const importedUserMode = Number.parseInt(importedOptions?.userMode, 10)
+		const hasExplicitPlayMode = person.options?.playMode && person.options.playMode !== PLAY_MODE_AUTO
+		const hasLegacySingleNote = person.options?.singleNote === true && !hasExplicitPlayMode
+		if (hasLegacySingleNote)
+		{
+			person.options.playMode = "single-note"
+		}
 		if (Number.isInteger(importedUserMode) && importedUserMode > -1 )
 		{
 			console.info("@@@ Configuring person with URL data", {person, personData, personOptions, importedOptions} )
 			configurePersonByOperatingMode( person, importedUserMode )
+			if (!hasExplicitPlayMode && !hasLegacySingleNote)
+			{
+				const importedModeData = PERSON_TYPE_DATA[normalisePersonOperatingMode(importedUserMode)]
+				const importedPlayMode = importedModeData?.performanceMode ?? (importedModeData?.arpeggiate ? "arpeggio" : "chord")
+				const defaultPlayMode = person.defaultPlayMode ?? person.activeInstrument?.defaultPlayMode ?? "chord"
+				const sharesChordOperatingMode = importedPlayMode === "chord" && (defaultPlayMode === "strum" || defaultPlayMode === "single-note")
+				if (importedPlayMode !== defaultPlayMode && !sharesChordOperatingMode)
+				{
+					person.options.playMode = importedPlayMode
+				}
+			}
 		}else{
 			console.info("@@@ Configuring person by index", {person, personData, personOptions, importedOptions} )
-			configurePersonByIndex( person, this.people )		
+			configurePersonByIndex( person, this.people )
 		}
+		person.applyInstrumentPlayMode?.()
 	}
 
 	/**

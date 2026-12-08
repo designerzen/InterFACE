@@ -27,6 +27,18 @@ export const POINTS_OVERRIDE_INHERIT = "inherit"
 export const POINTS_OVERRIDE_ON = "on"
 export const POINTS_OVERRIDE_OFF = "off"
 
+export const PLAY_MODE_AUTO = "auto"
+export const PLAY_MODE_OPTIONS = Object.freeze([
+	["chord", "Chords"],
+	["strum", "Strum"],
+	["arpeggio", "Arpeggio"],
+	["harp", "Harp"],
+	["single-note", "Single note"]
+])
+const PLAY_MODE_VALUES = new Set([PLAY_MODE_AUTO, ...PLAY_MODE_OPTIONS.map(([value]) => value)])
+
+export const normalisePlayModeOption = value => PLAY_MODE_VALUES.has(value) ? value : PLAY_MODE_AUTO
+
 export const normalisePointsOverride = value => {
 	if (value === true || value === POINTS_OVERRIDE_ON)
 	{
@@ -167,6 +179,9 @@ export const DEFAULT_PERSON_OPTIONS = {
 
 	// display active harmonies as chord labels instead of listing each note
 	showChordNames:false,
+
+	// "auto" follows the active instrument's default play mode; explicit values override it
+	playMode:PLAY_MODE_AUTO,
 
 	// play one note at a time instead of chords in the chord play modes
 	singleNote:false,

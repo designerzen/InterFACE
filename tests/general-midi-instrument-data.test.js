@@ -1,6 +1,8 @@
 import {
 	GENERAL_MIDI_INSTRUMENT_DATA,
+	PLAY_MODES,
 	getGeneralMIDIInstrumentData,
+	getGeneralMIDIPlayMode,
 	getGeneralMIDIRepetitionRate,
 	getGeneralMIDIMaxRepetitionRate
 } from "../source/audio/general-midi-instruments.data.js"
@@ -16,6 +18,7 @@ describe("General MIDI SoundFont data", () => {
 				title:expect.any(String),
 				group:expect.any(String),
 				family:expect.any(String),
+				playMode:expect.stringMatching(/^(chord|strum|arpeggio|harp|single-note)$/),
 				repetitionRate:expect.any(Number),
 				maxRepetitionRate:expect.any(Number),
 				synthRepetitionRate:expect.any(Number),
@@ -86,5 +89,40 @@ describe("General MIDI SoundFont data", () => {
 		// Timpani can roll; pizzicato is plucked
 		expect(getGeneralMIDIMaxRepetitionRate(47)).toBe(8)
 		expect(getGeneralMIDIRepetitionRate(45)).toBe(2)
+	})
+
+	test("assigns musical default play modes across instrument families", () => {
+		for (const instrument of GENERAL_MIDI_INSTRUMENT_DATA)
+		{
+			expect(PLAY_MODES).toContain(instrument.playMode)
+		}
+		expect(getGeneralMIDIPlayMode("orchestral_harp-mp3")).toBe("harp")
+		expect(getGeneralMIDIPlayMode(46)).toBe("harp")
+		expect(getGeneralMIDIPlayMode(103)).toBe("harp")
+		expect(getGeneralMIDIPlayMode(104)).toBe("harp")
+		expect(getGeneralMIDIPlayMode(107)).toBe("harp")
+		for (let program = 24; program <= 31; program++)
+		{
+			expect(getGeneralMIDIPlayMode(program)).toBe("strum")
+		}
+		for (let program = 32; program <= 39; program++)
+		{
+			expect(getGeneralMIDIPlayMode(program)).toBe("arpeggio")
+		}
+		expect(getGeneralMIDIPlayMode(43)).toBe("arpeggio")
+		expect(getGeneralMIDIPlayMode(58)).toBe("arpeggio")
+		expect(getGeneralMIDIPlayMode(45)).toBe("arpeggio")
+		expect(getGeneralMIDIPlayMode(0)).toBe("chord")
+		expect(getGeneralMIDIPlayMode(16)).toBe("chord")
+		expect(getGeneralMIDIPlayMode(86)).toBe("chord")
+		expect(getGeneralMIDIPlayMode(88)).toBe("chord")
+		expect(getGeneralMIDIPlayMode(109)).toBe("chord")
+		expect(getGeneralMIDIPlayMode(47)).toBe("single-note")
+		expect(getGeneralMIDIPlayMode(55)).toBe("single-note")
+		for (let program = 120; program <= 127; program++)
+		{
+			expect(getGeneralMIDIPlayMode(program)).toBe("single-note")
+		}
+		expect(getGeneralMIDIPlayMode("unknown-preset")).toBe("chord")
 	})
 })

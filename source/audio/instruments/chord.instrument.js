@@ -4,19 +4,27 @@ import { Arpeggio, ARPEGGIO_VARIATION, HARP_ARPEGGIO_VARIATION } from "../../tim
 
 export const INSTRUMENT_TYPE_CHORD = "ChordInstrument"
 export const CHORD_PLAY_MODE = "chord"
+export const STRUM_PLAY_MODE = "strum"
 export const ARPEGGIO_PLAY_MODE = "arpeggio"
 export const HARP_PLAY_MODE = HARP_ARPEGGIO_VARIATION
 export const SINGLE_NOTE_PLAY_MODE = "single-note"
+export const DEFAULT_STRUM_SPREAD_MS = 22
+export const STRUM_UPSTROKE_VELOCITY_SCALE = 0.88
 
 export default class ChordInstrument extends Instrument{
 	
 	#arpeggio = new Arpeggio()
 	#singleNote = false
+	#strum = false
 	arpeggioIndex = 0
 	arpeggioChordKey = ""
 	arpeggioGateMs = 0
 	arpeggioGateTimeout = null
 	arpeggioGateToken = 0
+	strumSpreadMs = DEFAULT_STRUM_SPREAD_MS
+	strumDirection = 1
+	strumTimeouts = []
+	strumToken = 0
 
 	type = INSTRUMENT_TYPE_CHORD
 
@@ -65,6 +73,10 @@ export default class ChordInstrument extends Instrument{
 		return this.instruments?.[0]?.playbackMode ?? super.playbackMode
 	}
 
+	get defaultPlayMode(){
+		return this.instruments?.[0]?.defaultPlayMode ?? super.defaultPlayMode
+	}
+
 	get reverbSettings(){
 		return this.instruments?.[0]?.reverbSettings ?? super.reverbSettings
 	}
@@ -82,24 +94,40 @@ export default class ChordInstrument extends Instrument{
 	}
 	set arpeggiate( value ){
 		this.#singleNote = false
+		this.#strum = false
+		this.resetStrum()
 		this.#arpeggio.configure(value ? ARPEGGIO_VARIATION : false)
 		this.resetArpeggio()
 	}
 
 	get performanceMode(){
-		return this.#arpeggio.enabled ? this.#arpeggio.variation : (this.#singleNote ? SINGLE_NOTE_PLAY_MODE : CHORD_PLAY_MODE)
+		return this.#arpeggio.enabled ? this.#arpeggio.variation :
+			(this.#singleNote ? SINGLE_NOTE_PLAY_MODE : (this.#strum ? STRUM_PLAY_MODE : CHORD_PLAY_MODE))
 	}
 	set performanceMode(value){
 		if (value === SINGLE_NOTE_PLAY_MODE)
 		{
 			this.#singleNote = true
+			this.#strum = false
 			this.#arpeggio.configure(false)
 			this.resetArpeggio()
+			this.resetStrum()
+			return
+		}
+		if (value === STRUM_PLAY_MODE)
+		{
+			this.#singleNote = false
+			this.#strum = true
+			this.#arpeggio.configure(false)
+			this.resetArpeggio()
+			this.resetStrum()
 			return
 		}
 		this.#singleNote = false
+		this.#strum = false
 		this.#arpeggio.configure(value)
 		this.resetArpeggio()
+		this.resetStrum()
 	}
 
 	configureArpeggio(config){
@@ -140,6 +168,7 @@ export default class ChordInstrument extends Instrument{
 
 	async destroy(){
 		this.clearArpeggioGate()
+		this.clearStrumTimers()
 		await this.destroyInstruments()
 		this.mixer.disconnect()			
 		return await super.destroy()
@@ -310,6 +339,84 @@ export default class ChordInstrument extends Instrument{
 		return started
 	}
 
+	clearStrumTimers(){
+		for (const timeout of this.strumTimeouts)
+		{
+			clearTimeout(timeout)
+		}
+		this.strumTimeouts = []
+		this.strumToken++
+	}
+
+	resetStrum(){
+		this.clearStrumTimers()
+		this.strumDirection = 1
+	}
+
+	getStrumStrings(chordArray=[]){
+		const unique = new Map()
+		for (const chord of chordArray ?? [])
+		{
+			if (chord && Number.isFinite(chord.noteNumber) && !unique.has(chord.noteNumber))
+			{
+				unique.set(chord.noteNumber, chord)
+			}
+		}
+		return [...unique.values()]
+			.sort((a, b) => a.noteNumber - b.noteNumber)
+			.map((chord, stringIndex) => ({ chord, stringIndex }))
+	}
+
+	async strumChord(chordArray, velocity, { retrigger = false } = {}){
+		if (!chordArray?.length || !this.instruments?.length)
+		{
+			return []
+		}
+		this.clearStrumTimers()
+		if (!retrigger)
+		{
+			this.strumDirection = 1
+		}
+		const direction = this.strumDirection
+		const strings = this.getStrumStrings(chordArray)
+		if (!strings.length)
+		{
+			return []
+		}
+		const ordered = direction < 0 ? [...strings].reverse() : strings
+		const token = this.strumToken
+		const velocityScale = direction < 0 ? STRUM_UPSTROKE_VELOCITY_SCALE : 1
+		const stepMs = Number.isFinite(this.strumSpreadMs) && this.strumSpreadMs >= 0 ? this.strumSpreadMs : DEFAULT_STRUM_SPREAD_MS
+		this.strumDirection = -direction
+
+		const triggerString = ({ chord, stringIndex }) => {
+			const voiceIndex = stringIndex % this.instruments.length
+			const noteVelocity = Math.min(1, Math.max(0, this.getChordVelocity(chord, velocity) * velocityScale))
+			return (retrigger && this.activeNotes.has(chord.noteNumber)) ?
+				this.retrigger(chord.noteNumber, noteVelocity, voiceIndex) :
+				this.noteOn(chord.noteNumber, noteVelocity, voiceIndex)
+		}
+
+		const immediate = []
+		ordered.forEach((entry, stepIndex) => {
+			const delayMs = Math.round(stepMs * stepIndex)
+			if (delayMs <= 0)
+			{
+				immediate.push(triggerString(entry))
+			}else{
+				const timeout = setTimeout(() => {
+					if (token !== this.strumToken)
+					{
+						return
+					}
+					triggerString(entry)
+				}, delayMs)
+				this.strumTimeouts.push(timeout)
+			}
+		})
+		return Promise.all(immediate)
+	}
+
 	/**
 	 * Chord On 
 	 * @param {Array<Chord>} chordArray 
@@ -318,22 +425,24 @@ export default class ChordInstrument extends Instrument{
 	
 		// console.error("ChordInstrument:chordOn", chordArray, this.arpeggio )
 		
-		if (!this.#arpeggio.enabled)
+		if (this.#arpeggio.enabled)
 		{
-			const chordQuantity = chordArray.length
-			// console.error( "ChordInstrument:chordOn", chordQuantity, chordArray )
-		
-			await Promise.all(this.instruments.map( (instrument, index) => {
-				const chord = chordArray[index%chordQuantity]
-				if (chord)
-				{
-					return this.noteOn( chord.noteNumber, this.getChordVelocity(chord, velocity), index )
-				}
-			}))
-
-		}else{
 			return this.chordOnArpeggio(chordArray, velocity)
 		}
+		if (this.#strum)
+		{
+			return this.strumChord(chordArray, velocity, { retrigger:false })
+		}
+		const chordQuantity = chordArray.length
+		// console.error( "ChordInstrument:chordOn", chordQuantity, chordArray )
+	
+		await Promise.all(this.instruments.map( (instrument, index) => {
+			const chord = chordArray[index%chordQuantity]
+			if (chord)
+			{
+				return this.noteOn( chord.noteNumber, this.getChordVelocity(chord, velocity), index )
+			}
+		}))
 	}
 
 	/**
@@ -341,12 +450,14 @@ export default class ChordInstrument extends Instrument{
 	 * @param {Array<Chord>} chordArray 
 	 */
 	async chordOff( chordArray, velocity ){
+		this.clearStrumTimers()
 		const notes = new Map((chordArray ?? []).filter(Boolean).map(chord => [chord.noteNumber,chord]))
 		return Promise.all([...notes.values()].map(chord => this.noteOff(chord.noteNumber,this.getChordVelocity(chord,velocity))))
 	}
 
 	async allNotesOff(){
 		this.clearArpeggioGate()
+		this.clearStrumTimers()
 		const notesTurned = []
 		const activeNotes = [...this.activeNotes.entries()]
 		const noteOffs = []
@@ -540,6 +651,7 @@ export default class ChordInstrument extends Instrument{
 
 		// Swap synchronously only after the complete replacement is connected.
 		this.clearArpeggioGate()
+		this.clearStrumTimers()
 		this.instruments = instrumentsArray
 		this.activeNotes.clear()
 		this.active = false
@@ -592,6 +704,14 @@ export default class ChordInstrument extends Instrument{
 		if (!chordArray?.length)
 		{
 			return []
+		}
+		if (this.#arpeggio.enabled)
+		{
+			return this.chordOnArpeggio(chordArray, velocity)
+		}
+		if (this.#strum)
+		{
+			return this.strumChord(chordArray, velocity, { retrigger:true })
 		}
 		const chordQuantity = chordArray.length
 		return Promise.all(this.instruments.map((instrument, index) => {

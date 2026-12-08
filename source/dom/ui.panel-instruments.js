@@ -10,9 +10,12 @@ import { EMOJI_MOOD_ALL, EMOJI_MOOD_HAPPY, EMOJI_MOOD_SAD } from "../models/emoj
 import {
 	NOTE_PARTICLE_GRAPHIC_OPTIONS,
 	NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC,
+	PLAY_MODE_AUTO,
+	PLAY_MODE_OPTIONS,
 	POINTS_OVERRIDE_INHERIT,
 	POINTS_OVERRIDE_OFF,
 	POINTS_OVERRIDE_ON,
+	normalisePlayModeOption,
 	normalisePointsOverride
 } from "../settings/options.people.js"
 import {
@@ -121,6 +124,12 @@ const getMouthDynamicsOverrideValue = options => {
 	return override === LIP_SENSITIVITY_INHERIT ? override : getMouthDynamicsPresetId(override)
 }
 
+const PLAY_MODE_LABELS = Object.fromEntries(PLAY_MODE_OPTIONS)
+export const formatInstrumentDefaultPlayModeLabel = defaultPlayMode => {
+	const label = PLAY_MODE_LABELS[defaultPlayMode]
+	return label ? `Instrument default (${label})` : "Instrument default"
+}
+
 const createSummaryContent = (label) => `<span class="instrument-summary-title">${label}</span>`
 
 const createPersonOptionsHTML = (person) => {
@@ -130,8 +139,8 @@ const createPersonOptionsHTML = (person) => {
 	}
 
 	const options = person.options ?? {}
-	const playMode = person.activeInstrument?.performanceMode ??
-		(person.activeInstrument?.arpeggiate ? "arpeggio" : "chord")
+	const playModeOption = normalisePlayModeOption(options.playMode)
+	const defaultPlayMode = person.defaultPlayMode ?? person.activeInstrument?.defaultPlayMode ?? "chord"
 	const lowOctave = Number.isFinite(Number(options.octaveLow)) ? Number(options.octaveLow) : 2
 	const highOctave = Number.isFinite(Number(options.octaveHigh)) ? Number(options.octaveHigh) : 6
 	const midiDevice = options.midiDevice ?? MIDI_DEVICE_AUTO
@@ -158,7 +167,7 @@ const createPersonOptionsHTML = (person) => {
 			</label><p class="person-option-wide" data-dx7-status role="status" aria-live="polite"></p>` : ''}
 			${person.activeInstrument?.instruments?.[0]?.host?.engine === 'fm' ? `<label class="person-option person-option-wide"><span class="person-option-label">Load DX7 patches</span><input class="${PERSON_OPTION_CLASS}" type="file" accept=".syx,.dx7" data-person-action="dx7File" /></label><p class="person-option-wide" data-dx7-status role="status" aria-live="polite"></p>` : ''}
 			${createSelectControl("Note sequence", "noteSequence", person.noteSequence, SEQUENCE_OPTIONS, "data-person-action", "person-option-wide")}
-			${createSelectControl("Play", "playMode", playMode, [["chord", "Chords"], ["arpeggio", "Arpeggio"], ["harp", "Harp"]], "data-person-action")}
+			${createSelectControl("Play", "playMode", playModeOption, [[PLAY_MODE_AUTO, formatInstrumentDefaultPlayModeLabel(defaultPlayMode)], ...PLAY_MODE_OPTIONS], "data-person-action", "person-option-wide")}
 			${createSelectControl("Points", "showPointsOverride", normalisePointsOverride(options.showPointsOverride), [[POINTS_OVERRIDE_INHERIT, "Use global setting"], [POINTS_OVERRIDE_ON, "On"], [POINTS_OVERRIDE_OFF, "Off"]], "data-person-option", "person-option-wide")}
 			${createSelectControl("MIDI device", "midiDevice", midiDevice, createMIDIDeviceOptions(), "data-person-option", "person-option-wide")}
 			${createSelectControl("MIDI channel", "midiPort", midiPort, MIDI_PORT_OPTIONS, "data-person-option")}

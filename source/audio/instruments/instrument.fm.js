@@ -1,5 +1,5 @@
 import Instrument from './instrument.js'
-import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate } from '../general-midi-instruments.data.js'
+import { getGeneralMIDIRepetitionRate, getGeneralMIDIMaxRepetitionRate, getGeneralMIDIPlayMode } from '../general-midi-instruments.data.js'
 import { INSTRUMENT_TYPE_FM } from '../instrument-list.js'
 import { FM_FACTORY_PRESETS, parseDX7Presets } from './presets/dx7.js'
 
@@ -28,6 +28,7 @@ export default class FMInstrument extends Instrument {
 	get isGeneralMIDIBank(){ return this.presets === FM_FACTORY_PRESETS }
 	get repetitionRate(){ return this.isGeneralMIDIBank ? getGeneralMIDIRepetitionRate(this.presetIndex, false) : super.repetitionRate }
 	get maxRepetitionRate(){ return this.isGeneralMIDIBank ? getGeneralMIDIMaxRepetitionRate(this.presetIndex, false) : super.maxRepetitionRate }
+	get defaultPlayMode(){ return this.isGeneralMIDIBank ? getGeneralMIDIPlayMode(this.presetIndex) : super.defaultPlayMode }
 	get volume(){ return this.currentVolume }
 	set volume(value){
 		if (!Number.isFinite(value)) return

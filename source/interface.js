@@ -100,6 +100,7 @@ import {
 	getArpeggioTiming,
 	getArpeggioTimingOptionsForRate,
 	hasPresentArpeggioPlayer,
+	isArpeggioPlayMode,
 	normaliseArpeggioRate
 } from './timing/arpeggio.js'
 import { isPersonNoteRepeatDue, isPersonNoteRepeatDueAt, markPersonNoteRepeatedAt } from './timing/person-note-repeat.js'
@@ -2147,7 +2148,10 @@ export const createInterface = (
 			const exportData = person.exportData()
 			syncPersonQueryState()
 			console.info("Person", person, exportData )
-			setFeedback( `${person.userModeDesicription}`.toUpperCase(), 0, 'userMode' ) 
+			if (!detail.automatic)
+			{
+				setFeedback( `${person.userModeDesicription}`.toUpperCase(), 0, 'userMode' )
+			}
 		})
 		
 		//console.error(name, {instrument, person, savedOptions})
@@ -2238,13 +2242,14 @@ export const createInterface = (
 	 * @param {Person} person 
 	 * @returns {Object} of metadata
 	 */
-	const playPersonAudio = async ( person, repeatTick, scheduledTime ) => {
+	const playPersonAudio = async ( person, repeatTick, scheduledTime, arpeggioStepDue = false ) => {
 		if (musicFactory?.enabled) return
 		
 		// yaw, pitch, lipPercentage, eyeDirection etc
 		const modelData = person.sing()
 		person.markPlayPersonAudioInactive?.()
 		const isFreshAttack = person.state === STATE_INSTRUMENT_ATTACK
+		const isArpMode = isArpeggioPlayMode(person.playMode)
 		// Quantised calls carry a clock pulse; free play runs repeats from the last hit
 		const isQuantisedCall = Number.isInteger(repeatTick)
 		const repeatNow = performance.now()
@@ -2253,9 +2258,30 @@ export const createInterface = (
 			if (isQuantisedCall) person.lastNoteRepeatedTick = repeatTick
 			person.lastNoteRepeatedAt = repeatNow
 		}
-		const shouldRepeatNote = !isFreshAttack && (isQuantisedCall ?
-			isPersonNoteRepeatDue(person, repeatTick, clock?.totalDivisions, clock?.timeBetween) :
-			isPersonNoteRepeatDueAt(person, repeatNow, clock?.totalDivisions, clock?.timeBetween))
+		let unquantisedArpInterval = 0
+		let shouldRepeatNote = false
+		if (!isFreshAttack)
+		{
+			if (isQuantisedCall)
+			{
+				shouldRepeatNote = isArpMode ?
+					arpeggioStepDue :
+					isPersonNoteRepeatDue(person, repeatTick, clock?.totalDivisions, clock?.timeBetween)
+			}else if (isArpMode){
+				const arpeggioRateOptions = getArpeggioTimingOptionsForRate(getGlobalArpeggioRate(), person.playMode)
+				const arpeggioTiming = person.activeInstrument?.getArpeggioTiming?.(clock?.BPM, {
+					totalDivisions:clock?.totalDivisions,
+					tickDurationMs:clock?.timeBetween,
+					...arpeggioRateOptions
+				}) ?? getArpeggioTiming(clock?.BPM, arpeggioRateOptions)
+				person.activeInstrument?.setArpeggioGate?.(arpeggioTiming.gateMs)
+				unquantisedArpInterval = arpeggioTiming.intervalMs
+				shouldRepeatNote = person.singing && person.noteVelocity > 0 && unquantisedArpInterval > 0 &&
+					(!Number.isFinite(person.lastNoteRepeatedAt) || repeatNow - person.lastNoteRepeatedAt >= unquantisedArpInterval)
+			}else{
+				shouldRepeatNote = isPersonNoteRepeatDueAt(person, repeatNow, clock?.totalDivisions, clock?.timeBetween)
+			}
+		}
 		if (person.options?.muted)
 		{
 			stopPersonAudio(person)
@@ -2353,6 +2379,11 @@ export const createInterface = (
 				// Grid hits record when they really happened, ready for a switch to free play
 				person.lastNoteRepeatedTick = repeatTick
 				person.lastNoteRepeatedAt = repeatNow
+			}else if (isArpMode && unquantisedArpInterval > 0){
+				const last = person.lastNoteRepeatedAt
+				person.lastNoteRepeatedAt = Number.isFinite(last) && repeatNow - last < unquantisedArpInterval * 2 ?
+					last + unquantisedArpInterval :
+					repeatNow
 			}else{
 				markPersonNoteRepeatedAt(person, repeatNow, clock?.totalDivisions, clock?.timeBetween)
 			}
@@ -3780,7 +3811,7 @@ export const createInterface = (
 				// chcek if quarternote
 				const performanceMode = person.activeInstrument?.performanceMode ??
 					(person.activeInstrument?.arpeggiate ? "arpeggio" : "chord")
-				const arp = performanceMode !== "chord"
+				const arp = isArpeggioPlayMode(performanceMode)
 				const arpeggioRateOptions = getArpeggioTimingOptionsForRate(getGlobalArpeggioRate(), performanceMode)
 				const arpeggioTiming = arp ? (person.activeInstrument.getArpeggioTiming?.(clock.BPM, {
 					divisionsElapsed,
@@ -3798,8 +3829,9 @@ export const createInterface = (
 				}
 
 				const repeatPulse = clock.totalBarsElapsed * clock.totalDivisions + divisionsElapsed
-				const mouthRepeatDue = isPersonNoteRepeatDue(person, repeatPulse, clock.totalDivisions, clock.timeBetween)
-				let measure = arp ? arpeggioTiming.shouldTrigger || mouthRepeatDue : isQuarterNote || mouthRepeatDue
+				const mouthRepeatDue = !arp && isPersonNoteRepeatDue(person, repeatPulse, clock.totalDivisions, clock.timeBetween)
+				const arpeggioStepDue = arp && Boolean(arpeggioTiming?.shouldTrigger)
+				let measure = arp ? arpeggioStepDue : isQuarterNote || mouthRepeatDue
 
 				// console.info("quantise:person", person, "measure", measure, "arp", arp )
 
@@ -3809,7 +3841,7 @@ export const createInterface = (
 					if (person.alive)
 					{
 
-						playPersonAudio( person, repeatPulse, networkTiming?.room.active ? scheduledContextTimeSeconds : undefined )
+						playPersonAudio( person, repeatPulse, networkTiming?.room.active ? scheduledContextTimeSeconds : undefined, arpeggioStepDue )
 					}else{
 						stopPersonAudio( person )
 					}

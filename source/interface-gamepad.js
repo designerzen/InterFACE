@@ -187,7 +187,12 @@ const cyclePicadePersonMode = (application, person, playerIndex, gamePad) => {
 		setGamePadStatus(application, gamePad, playerIndex, `${getGamePadPlayerLabel(playerIndex)} / Mode unavailable`, true)
 		return null
 	}
-	configurePersonByOperatingMode(person, person.userMode + 1)
+	if (typeof person.setOperatingMode === 'function')
+	{
+		person.setOperatingMode(person.userMode + 1)
+	}else{
+		configurePersonByOperatingMode(person, person.userMode + 1)
+	}
 	const mode = person.userModeData?.description ?? `Mode ${person.userMode + 1}`
 	application.setFeedback?.(`${getGamePadPlayerLabel(playerIndex)} mode: ${mode}`, 0, 'gamepad')
 	setGamePadStatus(application, gamePad, playerIndex, `${getGamePadPlayerLabel(playerIndex)} / ${mode}`, true)
