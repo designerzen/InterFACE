@@ -21,6 +21,12 @@
 	@include button.button-with-icon-style;
 }
 
+// Default icon for the icon-right push button. Zero specificity, so an icon
+// subclass such as .button-upgrade only has to set --bg
+:where(.button-push.icon-right){
+	--bg:url(/source/assets/icons/forward_black_24dp.svg);
+}
+
 // Custom button with nice background
 // generic close button
 :where(

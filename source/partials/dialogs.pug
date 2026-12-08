@@ -203,8 +203,8 @@ dialog#pwa-updates(aria-labelledby="pwa-updates-title")
 		#changelog
 
 		menu.update-actions
-			li: button.button.button-push.text-always#button-update(autofocus type="button" title="Upgrade to the latest version") Upgrade
-			li: button.button.button-push.text-always.dismiss-update(onclick="this.closest('dialog').close('close')" type="button" title="Close dialog") Continue without update
+			li: button.button.button-push.button-upgrade.icon-right.text-always#button-update(autofocus type="button" title="Upgrade to the latest version") Upgrade
+			li: button.button.button-push.icon-right.text-always.dismiss-update(onclick="this.closest('dialog').close('close')" type="button" title="Close dialog") Continue without update
 		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
 	
 dialog#errors(aria-labelledby="error-title" aria-describedby="error-message error-solution")
