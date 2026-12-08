@@ -559,12 +559,23 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 
 	const open = ({ tab, focus } = {}) => {
 		if (!dialog.open) {
+			// Close any open control drawer before borrowing its panel into the dialog.
+			const controlPanel = document.getElementById('control-panel')
+			controlPanel?.controlsList?.closeFolder?.(false)
+			for (const folder of controlPanel?.querySelectorAll('.folder-menu.open') ?? []) {
+				folder.classList.remove('open')
+				folder.querySelector('.folder-link')?.setAttribute('aria-expanded', 'false')
+			}
+			if (/^#folder-/.test(window?.location?.hash || '')) {
+				window.history?.replaceState?.(null, '', window.location.pathname + window.location.search)
+			}
 			for (const host of hosts) attachHost(host)
 			for (const entry of rows) entry.initial = readValue(entry.kind, entry.control)
 			if (search) search.value = ''
 			currentTab = null
 			selectTab(tab ?? readStorage() ?? tabViews[0]?.tab.id)
 			syncAll()
+			dialog.removeAttribute('inert')
 			if (dialog.showModal) dialog.showModal()
 			else dialog.setAttribute('open', '')
 			tabViews.find(view => view.tab.id === currentTab)?.tabButton.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -584,6 +595,7 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 		timer = null
 		for (const host of hosts) detachHost(host)
 		document.getElementById('button-open-settings')?.setAttribute('aria-expanded', 'false')
+		document.getElementById('control-panel')?.controlsList?.refresh?.()
 	})
 	dialog.addEventListener('click', event => {
 		if (event.target.closest('[data-settings-close]')) close()

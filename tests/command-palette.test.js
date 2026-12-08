@@ -95,4 +95,59 @@ describe('command palette', () => {
 		expect(percussion.checked).toBe(true)
 		expect(window.location.hash).toBe('#percussion-settings')
 	})
+
+	test('switches between list and grid views and opens folders in whichever view is active', () => {
+		setupDOM()
+		const panel = document.createElement('menu')
+		panel.id = 'control-panel'
+		panel.innerHTML = `
+			<div id="shared-controls">
+				<div id="control-panel-tempo" class="folder-menu"><a class="folder-link" href="#folder-tempo">Tempo</a><menu id="folder-tempo"></menu></div>
+			</div>
+			<section id="settings">
+				<div id="control-panel-engine" class="folder-menu engine-dismissed"><a class="folder-link" href="#folder-engine">Engine</a><menu id="folder-engine"><select id="select-voice-engine"></select></menu></div>
+			</section>
+		`
+		const closeSettings = jest.fn()
+		const settingsDialog = document.createElement('dialog')
+		settingsDialog.id = 'settings-dialog'
+		settingsDialog.settingsScreen = { close: closeSettings }
+		document.body.append(panel, settingsDialog)
+
+		let listOpen = false
+		const openFolder = jest.fn(() => true)
+		panel.controlsList = {
+			open: jest.fn(() => { listOpen = true; panel.classList.add('controls-list-open') }),
+			close: jest.fn(() => { listOpen = false; panel.classList.remove('controls-list-open') }),
+			get isOpen() { return listOpen },
+			openFolder,
+			closeFolder: jest.fn(),
+		}
+
+		const { commands } = setupCommandPalette(document)
+		const toList = commands.find(command => command.label === 'View controls as a list')
+		const toGrid = commands.find(command => command.label === 'View controls as a grid')
+
+		expect(toList.isDisabled()).toBe(false)
+		expect(toGrid.isDisabled()).toBe(true)
+
+		// In Grid view, opening Engine closes Settings dialog, opens Options, and removes dismissed state.
+		commands.find(command => command.label === 'Open Engine settings').run()
+		expect(closeSettings).toHaveBeenCalled()
+		expect(document.getElementById('button-settings').checked).toBe(true)
+		expect(document.getElementById('control-panel-engine').classList.contains('open')).toBe(true)
+		expect(document.getElementById('control-panel-engine').classList.contains('engine-dismissed')).toBe(false)
+
+		// Switching to List view enables grid toggle and routes folder commands into List view.
+		toList.run()
+		expect(listOpen).toBe(true)
+		expect(toList.isDisabled()).toBe(true)
+		expect(toGrid.isDisabled()).toBe(false)
+
+		commands.find(command => command.label === 'Open Tempo controls').run()
+		expect(openFolder).toHaveBeenCalledWith('folder-tempo')
+
+		toGrid.run()
+		expect(listOpen).toBe(false)
+	})
 })

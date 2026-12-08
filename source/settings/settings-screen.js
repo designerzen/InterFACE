@@ -83,6 +83,7 @@ export const SETTINGS_TABS = [
 					{ control: 'button-metronome', label: 'Metronome', keywords: ['click'] },
 					{ control: 'button-quantise', label: 'Quantise', keywords: ['snap', 'grid', 'rhythm'] },
 					{ control: 'select-arp-rate', label: 'Arpeggio speed', keywords: ['arp'] },
+					{ control: 'button-mouth-repeat-rate', label: 'Mouth repeats', keywords: ['repeat', 'retrigger', 'speed', 'mouth'] },
 				]
 			},
 			{

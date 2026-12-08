@@ -14,7 +14,8 @@ export const setupControlsList = (document = globalThis.document) => {
 	const window = document.defaultView
 	const root = document.documentElement
 	const chrome = [...panel.querySelectorAll('.controls-list-header, .controls-list-section, .controls-list-footer')]
-	const groups = [...panel.querySelectorAll('#shared-controls > *, #settings > *, #percussion-settings > *, .transport-session-controls, #session-replay-progress')]
+	const getGroups = () => [...panel.querySelectorAll('#shared-controls > *, #settings > *, #percussion-settings > *, .transport-session-controls, #session-replay-progress, #session-recording-error')]
+	const skipInert = /^(SCRIPT|STYLE|LINK|DIALOG|TEMPLATE)$/
 	const originalAttributes = new Map(['role', 'aria-modal', 'aria-labelledby'].map(name => [name, panel.getAttribute(name)]))
 	const inertElements = new Map()
 	const folderAttributes = new Map()
@@ -38,9 +39,32 @@ export const setupControlsList = (document = globalThis.document) => {
 		panel.scrollTop = folderScroll
 		if (restoreFocus) folder.querySelector('.folder-link')?.focus({ preventScroll: true })
 	}
+	const dismissGridFolders = (except = null) => {
+		for (const folder of panel.querySelectorAll('.folder-menu.open')) {
+			if (folder === except) continue
+			folder.classList.remove('open')
+			folder.querySelector('.folder-link')?.setAttribute('aria-expanded', 'false')
+		}
+		if (!except && /^#folder-/.test(window?.location?.hash || '')) {
+			window.history?.replaceState?.(null, '', window.location.pathname + window.location.search)
+		}
+	}
+	const resolveFolderLink = target => {
+		if (!target) return null
+		if (typeof target === 'string') {
+			const id = target.replace(/^#/, '')
+			const content = document.getElementById(id)
+			return content?.closest('.folder-menu')?.querySelector('.folder-link')
+				?? panel.querySelector(`.folder-link[href="#${id}"]`)
+		}
+		return target.matches?.('.folder-link')
+			? target
+			: target.closest?.('.folder-menu')?.querySelector('.folder-link') ?? null
+	}
 	const openFolder = link => {
 		closeFolder(false)
 		activeFolder = link.closest('.folder-menu')
+		if (!activeFolder) return
 		folderScroll = panel.scrollTop
 		activeFolder.classList.add('controls-list-folder-open')
 		link.setAttribute('aria-expanded', 'true')
@@ -50,10 +74,10 @@ export const setupControlsList = (document = globalThis.document) => {
 		panel.classList.toggle('controls-list-panel-has-return', !!returnControl)
 		closeButton.hidden = !!returnControl
 		if (title) title.textContent = ({ 'folder-tempo': 'Tempo', 'folder-volume': 'Volume', 'folder-midi': 'MIDI', 'folder-engine':'Engine', 'folder-mouth':'Mouth dynamics', 'folder-head':'Head movement' })[content?.id] || link.textContent.trim()
-		// Keep the existing header available while isolating the open panel.
+		// Keep the existing header and top-layer dialogs available while isolating the open panel.
 		for (let branch = content; branch && branch !== panel; branch = branch.parentElement) {
 			for (const sibling of branch.parentElement.children) {
-				if (sibling === branch || sibling === launcher || sibling.classList.contains('controls-list-header')) continue
+				if (sibling === branch || sibling === launcher || sibling.classList.contains('controls-list-header') || skipInert.test(sibling.tagName)) continue
 				folderInertElements.set(sibling, sibling.hasAttribute('inert'))
 				sibling.setAttribute('inert', '')
 			}
@@ -83,19 +107,26 @@ export const setupControlsList = (document = globalThis.document) => {
 	}
 
 	const visible = element => !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden'
-	const order = element => {
+	const order = (element, groups = getGroups()) => {
 		const group = groups.find(group => group === element || group.contains(element))
 		if (element === closeButton) return 0
 		if (element.id === 'button-share') return 10000
 		if (element.id === 'button-fullscreen') return 10001
 		return Number(group && window.getComputedStyle(group).getPropertyValue('--controls-list-order')) || 9999
 	}
-	const focusables = () => activeFolder
-		? [closeButton, ...activeFolder.querySelector('.folder-content').querySelectorAll(focusableSelector)].filter(visible)
-		: [...panel.querySelectorAll(focusableSelector)].filter(visible).sort((a, b) => order(a) - order(b))
+	const focusables = () => {
+		if (activeFolder) return [closeButton, ...activeFolder.querySelector('.folder-content').querySelectorAll(focusableSelector)].filter(visible)
+		const groups = getGroups()
+		return [...panel.querySelectorAll(focusableSelector)].filter(visible).sort((a, b) => order(a, groups) - order(b, groups))
+	}
 	const setAttribute = (element, name, value) => value === null ? element.removeAttribute(name) : element.setAttribute(name, value)
 	const setOpen = next => {
 		if (!next) closeFolder(false)
+		else {
+			// Return any panels borrowed by the full-screen Settings dialog and clear compact drawers.
+			document.getElementById('settings-dialog')?.settingsScreen?.close()
+			dismissGridFolders()
+		}
 		open = next
 		panel.classList.toggle('controls-list-open', next)
 		root.classList.toggle('controls-list-open', next)
@@ -108,18 +139,19 @@ export const setupControlsList = (document = globalThis.document) => {
 			panel.setAttribute('role', 'dialog')
 			panel.setAttribute('aria-modal', 'true')
 			panel.setAttribute('aria-labelledby', 'controls-list-title')
-			// Inert siblings at each ancestor without moving any existing controls.
+			// Inert non-dialog siblings at each ancestor; modal dialogs open in the top layer above the list.
 			for (let branch = panel; branch.parentElement; branch = branch.parentElement) {
 				for (const sibling of branch.parentElement.children) {
-					if (sibling === branch || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName)) continue
+					if (sibling === branch || skipInert.test(sibling.tagName)) continue
 					inertElements.set(sibling, sibling.hasAttribute('inert'))
 					sibling.setAttribute('inert', '')
 				}
 			}
 			// aria-owns gives the visual sections the same accessible reading order.
+			const groups = getGroups()
 			for (const section of panel.querySelectorAll('.controls-list-section')) {
 				const name = section.id.replace('controls-list-', '')
-				const owned = groups.filter(group => window.getComputedStyle(group).getPropertyValue('--controls-list-section').trim() === name).sort((a, b) => order(a) - order(b))
+				const owned = groups.filter(group => window.getComputedStyle(group).getPropertyValue('--controls-list-section').trim() === name).sort((a, b) => order(a, groups) - order(b, groups))
 				owned.forEach((group, index) => {
 					if (!group.id) { group.id = `controls-list-${name}-${index}`; generatedIds.add(group) }
 				})
@@ -196,15 +228,18 @@ export const setupControlsList = (document = globalThis.document) => {
 	panel.addEventListener('change', () => { if (open) updateValues() })
 	launcher.addEventListener('click', () => activeFolder ? closeFolder() : change(!requestedOpen))
 	panel.addEventListener('click', event => {
-		if (!open) return
-		// Existing app dialogs retain their own focus handling and stacking.
-		if (event.target.closest('#button-help, #button-accessibility, #button-command-palette, #button-share')) {
+		const link = event.target.closest('.folder-link')
+		if (!open) {
+			if (link) dismissGridFolders(link.closest('.folder-menu'))
+			return
+		}
+		// Share renders inside the page footer, which is inert while the list is open.
+		if (event.target.closest('#button-share')) {
 			requestedOpen = false
 			transition?.skipTransition()
 			setOpen(false)
 			return
 		}
-		const link = event.target.closest('.folder-link')
 		if (link) {
 			event.preventDefault()
 			openFolder(link)
@@ -241,6 +276,21 @@ export const setupControlsList = (document = globalThis.document) => {
 		}
 	})
 	stageObserver.observe(root, { attributes: true, attributeFilter: ['class'] })
-	panel.controlsList = { open: () => change(true), close: () => change(false) }
+	panel.controlsList = {
+		open: () => change(true),
+		close: () => change(false),
+		get isOpen() { return open },
+		openFolder: target => {
+			const link = resolveFolderLink(target)
+			if (!open || !link) return false
+			openFolder(link)
+			return true
+		},
+		closeFolder,
+		refresh: () => {
+			if (open) updateValues()
+			gadgetDescriptions.refresh()
+		}
+	}
 	return panel.controlsList
 }

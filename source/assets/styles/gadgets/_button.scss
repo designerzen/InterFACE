@@ -81,7 +81,7 @@
 
 	// add icon, gradient UP and gradient DOWN
 	background-image:
-		var( --icon, var(--bg, "") ),
+		var( --icon, var(--bg, none) ),
 		linear-gradient( 
 			var(--col-top, rgba(255,255,255, 0.3) ), 
 			var(--col-bottom, rgba(0,0,0, 0.3) )
@@ -162,7 +162,7 @@
 	 
 	// Fancy gradient backgrounds with icon above all
 	background-image: 
-		var(--bg, ""),
+		var(--bg, none),
 		linear-gradient( var(--col-inner-top), var(--col-inner-bottom)), 
 		linear-gradient( var(--col-pad-top), var(--col-pad-bottom) ), 
 		linear-gradient( var(--col-back-top), var(--col-back-bottom) );

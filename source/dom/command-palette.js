@@ -28,9 +28,16 @@ const setControlState = (document, id, checked) => {
 	return true
 }
 
-const focusControl = (document, id, hash, openSettings = false) => {
-	if (openSettings) setControlState(document, "button-settings", true)
-	if (hash && document.defaultView) document.defaultView.location.hash = hash
+const closeSettingsDialog = document => {
+	document.getElementById("settings-dialog")?.settingsScreen?.close()
+}
+
+const isControlsListOpen = document => {
+	const panel = document.getElementById("control-panel")
+	return Boolean(panel?.controlsList?.isOpen || panel?.classList.contains("controls-list-open"))
+}
+
+const focusElement = (document, id) => {
 	const control = document.getElementById(id)
 	if (!control) return false
 	const focus = () => {
@@ -41,25 +48,81 @@ const focusControl = (document, id, hash, openSettings = false) => {
 	return true
 }
 
+const focusControl = (document, id, hash, openSettings = false) => {
+	closeSettingsDialog(document)
+	if (openSettings) setControlState(document, "button-settings", true)
+	if (hash && document.defaultView) document.defaultView.location.hash = hash
+	return focusElement(document, id)
+}
+
+const openFolderControl = (document, id, folderId) => {
+	closeSettingsDialog(document)
+	const panel = document.getElementById("control-panel")
+	if (isControlsListOpen(document) && panel?.controlsList?.openFolder?.(folderId)) {
+		return focusElement(document, id)
+	}
+	const content = document.getElementById(folderId)
+	const folder = content?.closest(".folder-menu")
+	if (folder) {
+		if (folder.closest("#settings")) setControlState(document, "button-settings", true)
+		for (const other of panel?.querySelectorAll(".folder-menu.open") ?? []) {
+			if (other !== folder) {
+				other.classList.remove("open")
+				other.querySelector(".folder-link")?.setAttribute("aria-expanded", "false")
+			}
+		}
+		for (const name of [...folder.classList]) {
+			if (name.endsWith("-dismissed")) folder.classList.remove(name)
+		}
+		folder.classList.add("open")
+		folder.querySelector(".folder-link")?.setAttribute("aria-expanded", "true")
+	}
+	return focusControl(document, id, folderId)
+}
+
 const createCommands = document => {
 	const commands = [
 		{ group: "Go to", label: "Open Help", description: "Show instructions and troubleshooting", keywords: ["support"], run: () => document.getElementById("help")?.showModal() },
 		{ group: "Go to", label: "Open Settings", description: "Every setting on one full screen, arranged in tabs", keywords: ["preferences", "configure", "all settings"], run: () => openSettingsScreen(undefined, document) },
-		{ group: "Go to", label: "Open Options", description: "Show the quick options panel", keywords: ["controls", "panel"], run: () => focusControl(document, "select-camera", "settings", true) },
+		{ group: "Go to", label: "View controls as a list", description: "Show every control in one grouped list", keywords: ["list", "all controls", "menu"], isDisabled: () => !document.getElementById("control-panel")?.controlsList || isControlsListOpen(document), run: () => {
+			closeSettingsDialog(document)
+			document.getElementById("control-panel")?.controlsList?.open()
+			return true
+		} },
+		{ group: "Go to", label: "View controls as a grid", description: "Return to the compact control bar", keywords: ["grid", "compact", "bar"], isDisabled: () => !isControlsListOpen(document), run: () => {
+			closeSettingsDialog(document)
+			document.getElementById("control-panel")?.controlsList?.close()
+			return true
+		} },
+		{ group: "Go to", label: "Open Options", description: "Show the quick options panel", keywords: ["controls", "panel"], run: () => {
+			closeSettingsDialog(document)
+			if (isControlsListOpen(document)) document.getElementById("control-panel")?.controlsList?.close()
+			return focusControl(document, "select-camera", "settings", true)
+		} },
 		{ group: "Go to", label: "Open Beats and Drumkit", description: "Choose percussion and its sound", keywords: ["percussion", "drums", "backing track"], run: () => {
+			closeSettingsDialog(document)
+			if (isControlsListOpen(document)) {
+				document.getElementById("control-panel")?.controlsList?.closeFolder?.(false)
+				setControlState(document, "button-percussion", true)
+				return focusElement(document, "select-percussion-preset")
+			}
 			setControlState(document, "button-settings", false)
 			setControlState(document, "button-percussion", true)
 			return focusControl(document, "select-percussion-preset", "percussion-settings")
 		} },
-		{ group: "Go to", label: "Open Volume controls", description: "Adjust volume or mute audio", keywords: ["sound", "audio"], run: () => focusControl(document, "mixer-master-volume", "folder-volume") },
-		{ group: "Go to", label: "Open Tempo controls", description: "Adjust BPM, swing, or tap tempo", keywords: ["timing", "rhythm"], run: () => focusControl(document, "tempo-input-text", "folder-tempo") },
-		{ group: "Go to", label: "Open Engine settings", description: "Choose the voice engine and its effects", keywords: ["sound", "reverb", "synth"], run: () => focusControl(document, "select-voice-engine", "folder-engine") },
-		{ group: "Go to", label: "Open Mouth dynamics", description: "Shape how mouth opening sets loudness", keywords: ["volume", "curve", "quiet", "lips", "gate"], run: () => focusControl(document, "select-mouth-dynamics", "folder-mouth") },
-		{ group: "Go to", label: "Open Head movement", description: "Set head lean and nod ranges and the neutral height", keywords: ["tracking", "octave", "angle", "tilt", "face"], run: () => focusControl(document, "head-note-range", "folder-head") },
+		{ group: "Go to", label: "Open Volume controls", description: "Adjust volume or mute audio", keywords: ["sound", "audio"], run: () => openFolderControl(document, "mixer-master-volume", "folder-volume") },
+		{ group: "Go to", label: "Open Tempo controls", description: "Adjust BPM, swing, or tap tempo", keywords: ["timing", "rhythm"], run: () => openFolderControl(document, "tempo-input-text", "folder-tempo") },
+		{ group: "Go to", label: "Open Engine settings", description: "Choose the voice engine and its effects", keywords: ["sound", "reverb", "synth"], run: () => openFolderControl(document, "select-voice-engine", "folder-engine") },
+		{ group: "Go to", label: "Open Mouth dynamics", description: "Shape how mouth opening sets loudness", keywords: ["volume", "curve", "quiet", "lips", "gate"], run: () => openFolderControl(document, "select-mouth-dynamics", "folder-mouth") },
+		{ group: "Go to", label: "Open Head movement", description: "Set head lean and nod ranges and the neutral height", keywords: ["tracking", "octave", "angle", "tilt", "face"], run: () => openFolderControl(document, "head-note-range", "folder-head") },
 		// Recording controls are temporarily hidden until the panel is ready.
-		// { group: "Go to", label: "Open Recording controls", description: "Record audio or video", keywords: ["save", "capture"], run: () => focusControl(document, "button-record-audio", "folder-record") },
-		{ group: "Go to", label: "Open MIDI controls", description: "Connect or configure MIDI", keywords: ["device", "instrument"], run: () => focusControl(document, "toggle-midi", "folder-midi") },
-		{ group: "Go to", label: "Open Player instruments", description: "Choose instruments for each player", keywords: ["people", "sounds"], run: () => focusControl(document, "face-buttons", "control-panel") },
+		// { group: "Go to", label: "Open Recording controls", description: "Record audio or video", keywords: ["save", "capture"], run: () => openFolderControl(document, "button-record-audio", "folder-record") },
+		{ group: "Go to", label: "Open MIDI controls", description: "Connect or configure MIDI", keywords: ["device", "instrument"], run: () => openFolderControl(document, "toggle-midi", "folder-midi") },
+		{ group: "Go to", label: "Open Player instruments", description: "Choose instruments for each player", keywords: ["people", "sounds"], run: () => {
+			closeSettingsDialog(document)
+			if (isControlsListOpen(document)) document.getElementById("control-panel")?.controlsList?.close()
+			return focusControl(document, "face-buttons", "control-panel")
+		} },
 	]
 
 	for (const [label, id, keywords] of CONTROL_ACTIONS) {
@@ -115,6 +178,7 @@ export const setupCommandPalette = (document = globalThis.document) => {
 	}
 
 	let executedCommand = false
+	let lastFocus = null
 
 	const runCommand = command => {
 		if (!command || command.isDisabled?.()) return
@@ -166,8 +230,10 @@ export const setupCommandPalette = (document = globalThis.document) => {
 
 	const open = () => {
 		if (dialog.open) return
+		lastFocus = document.activeElement
 		input.value = ""
 		render()
+		dialog.removeAttribute("inert")
 		dialog.showModal()
 		input.focus()
 	}
@@ -196,7 +262,8 @@ export const setupCommandPalette = (document = globalThis.document) => {
 			executedCommand = false
 			return
 		}
-		launcher.focus()
+		if (!launcher.hidden && !launcher.closest("[hidden], [inert]")) launcher.focus()
+		else if (lastFocus?.isConnected && typeof lastFocus.focus === "function") lastFocus.focus()
 	})
 
 	return { open, render, commands }
