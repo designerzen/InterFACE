@@ -7,18 +7,43 @@ import * as protocol from '../source/audio/fetch.audio.protocol.js'
 const source = readFileSync('source/audio/sound-font-instruments.js','utf8')
 const pcm = source.slice(source.indexOf('const createAudioBufferFromPCM'),source.indexOf('/**',source.indexOf('const createAudioBufferFromPCM')))
 const loader = source.slice(source.indexOf('export const loadInstrumentFromSoundFontSamplesViaWorker = async( offlineAudioContext'),source.indexOf('/**',source.indexOf('export const loadInstrumentFromSoundFontSamplesViaWorker = async( offlineAudioContext')))
-const setup = (options={decodeInWorker:true}) => {
+const setup = (options={decodeInWorker:true}, environment={location:{href:'https://example.test/app.html'}}, path='samples') => {
  let worker
  class Worker {
   constructor(){worker=this;this.terminate=jest.fn();this.postMessage=jest.fn()}
  }
  const convert=jest.fn(async()=>({decoded:true}))
- const load=new Function('Worker','convertArrayToBuffer','globalThis',...Object.keys(protocol),pcm+loader.replace('export const','const').replace('import.meta.url',JSON.stringify('file:///audio/source.js'))+';return loadInstrumentFromSoundFontSamplesViaWorker')(Worker,convert,{location:{href:'https://example.test/app.html'}},...Object.values(protocol))
+ const load=new Function('Worker','convertArrayToBuffer','globalThis',...Object.keys(protocol),pcm+loader.replace('export const','const').replace('import.meta.url',JSON.stringify('file:///audio/source.js'))+';return loadInstrumentFromSoundFontSamplesViaWorker')(Worker,convert,environment,...Object.values(protocol))
  const context={createBuffer:jest.fn(()=>({copyToChannel:jest.fn()}))}
- const promise=load(context,'samples',options)
+ const promise=load(context,path,options)
  return {worker,promise,context,convert,send:data=>worker.onmessage({data})}
 }
 const part={event:protocol.EVENT_DECODED_PART,part:'C4',progress:1,audio:{channelData:[new Float32Array(4)],sampleRate:44100}}
+
+test('sample workers resolve locale and room paths against the document base URL',async()=>{
+ for (const page of ['/en/gb/','/en/us/','/room/shared']) {
+  for (const preset of ['dulcimer','electric_bass_pick']) {
+   const s=setup({}, {location:{href:`https://example.test${page}`},document:{baseURI:'https://example.test/'}},`./assets/audio/OpenGM24/${preset}-mp3/`)
+   assert.equal(s.worker.postMessage.mock.calls[0].arguments[0].path,`https://example.test/assets/audio/OpenGM24/${preset}-mp3`)
+   s.send({event:protocol.EVENT_DECODED})
+   await s.promise
+  }
+ }
+})
+
+test('sample workers preserve external URLs, deployment bases and location fallback',async()=>{
+ const cases=[
+  [{location:{href:'https://example.test/en/gb/'},document:{baseURI:'https://example.test/app/'}},'./samples/','https://example.test/app/samples'],
+  [{location:{href:'https://example.test/app.html'}},'samples','https://example.test/samples'],
+  [{location:{href:'https://example.test/en/gb/'},document:{baseURI:'https://example.test/'}},'https://samples.test/piano/','https://samples.test/piano']
+ ]
+ for (const [environment,path,expected] of cases) {
+  const s=setup({},environment,path)
+  assert.equal(s.worker.postMessage.mock.calls[0].arguments[0].path,expected)
+  s.send({event:protocol.EVENT_DECODED})
+  await s.promise
+ }
+})
 
 test('AudioBuffer allocation failures reject loading and terminate its worker',async()=>{
  const s=setup()

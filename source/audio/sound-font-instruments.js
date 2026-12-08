@@ -692,7 +692,9 @@ export const loadInstrumentFromSoundFontSamplesViaWorker = async( offlineAudioCo
 
 		const workerOptions = { ...options }
 		delete workerOptions.abortController
-		const absolutePresetSamplePath = new URL(presetSamplePath, globalThis.location.href).href.replace(/\/$/, '')
+		// Match document fetches, including the base URL on locale and room pages.
+		const baseURI = globalThis.document?.baseURI ?? globalThis.location.href
+		const absolutePresetSamplePath = new URL(presetSamplePath, baseURI).href.replace(/\/$/, '')
 		decoderWorker.postMessage({ command: workerCommand, path: absolutePresetSamplePath, options: workerOptions }, [])
 	})
 

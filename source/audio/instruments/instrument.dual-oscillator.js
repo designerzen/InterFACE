@@ -119,11 +119,10 @@ export default class DualOscillatorInstrument extends OscillatorInstrument{
 	 */
     async destroy(){
 		
-		[this.oscillator, this.oscillator2].forEach( (oscillator, i) =>{
+		[this.oscillator, this.oscillator2].forEach( oscillator =>{
 			oscillator.stop()
 			oscillator.disconnect()
 			oscillator = null
-			console.error(i, "DESTROYING oscillator", this)
 	 	} )
 
 		this.filter.disconnect()
