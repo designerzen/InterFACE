@@ -71,6 +71,9 @@ window.addEventListener('pagehide', stopVideoObserver, { once: true })
 let installWaitingUpdate = null
 
 const runUpgrade = async upgradeButtons => {
+	// swap the prompt for the loader, so nothing else can be pressed before the reload
+	document.getElementById("pwa-updates")?.close()
+	document.getElementById("pwa-installing")?.showModal()
 	upgradeButtons.forEach(button => {
 		button.disabled = true
 		button.setAttribute('aria-busy', 'true')

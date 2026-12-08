@@ -32,16 +32,16 @@ input[type="checkbox" i].toggle{
 	--saturation:50%;
 
 	// brighter towards the bottom
-	--col-inner-top:hsla( var(--hue), var(--saturation, 50%), 35%, 100% );
-	--col-inner-bottom:hsla( var(--hue), var(--saturation, 50%), 45%, 100% );
+	--col-inner-top:hsla( var(--hue), var(--saturation, 50%), 38%, 100% );
+	--col-inner-bottom:hsla( var(--hue), var(--saturation, 50%), 42%, 100% );
 
 	// Padding : brighter towards the top
-	--col-pad-top:hsla( var(--hue), var(--saturation, 50%), 45%, 100%);
-	--col-pad-bottom:hsla( var(--hue), var(--saturation, 50%), 35%, 100%);
+	--col-pad-top:hsla( var(--hue), var(--saturation, 50%), 42%, 100%);
+	--col-pad-bottom:hsla( var(--hue), var(--saturation, 50%), 38%, 100%);
 		
 	// BEVEL :brighter towards the bottom
-	--col-back-top:hsla( var(--hue), var(--saturation, 50%), 35%, 40% );
-	--col-back-bottom:hsla( var(--hue), var(--saturation, 50%), 55%, 10% );
+	--col-back-top:hsla( var(--hue), var(--saturation, 50%), 38%, 40% );
+	--col-back-bottom:hsla( var(--hue), var(--saturation, 50%), 50%, 10% );
 
 	--col-ring:hsla( var(--hue), var(--saturation, 50%), 15%, 100%);
 	

@@ -207,6 +207,11 @@ dialog#pwa-updates(aria-labelledby="pwa-updates-title")
 			li: button.button.button-push.icon-right.text-always.dismiss-update(onclick="this.closest('dialog').close('close')" type="button" title="Close dialog") Continue without update
 		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
 	
+//- Stays up until the page reloads with the new version
+dialog#pwa-installing(aria-labelledby="pwa-installing-title" closedby="none" oncancel="event.preventDefault()")
+	h5#pwa-installing-title(role="status") Installing update…
+	progress.donut(style="--progress:0.5" aria-labelledby="pwa-installing-title")
+
 dialog#errors(aria-labelledby="error-title" aria-describedby="error-message error-solution")
 	form(method="dialog")
 		h5#error-title Something went wrong

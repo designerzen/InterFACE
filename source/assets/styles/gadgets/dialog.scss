@@ -325,6 +325,11 @@ dialog[open].failure::backdrop {
 	}
 }
 
+// The update cannot be cancelled, so drop the decorative close cross
+dialog#pwa-installing::after{
+	display: none;
+}
+
 // PWA update prompt : keep the changelog scrollable so the actions stay visible
 dialog#pwa-updates[open] > form{
 	display: flex;

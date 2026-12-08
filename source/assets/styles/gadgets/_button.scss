@@ -140,16 +140,16 @@
 	@extend %button-border;
 
 	// brighter towards the bottom
-	--col-inner-top:hsla( var(--hue), var(--saturation, 50%), 35%, 100% );
-	--col-inner-bottom:hsla( var(--hue), var(--saturation, 50%), 45%, 100% );
+	--col-inner-top:hsla( var(--hue), var(--saturation, 50%), 38%, 100% );
+	--col-inner-bottom:hsla( var(--hue), var(--saturation, 50%), 42%, 100% );
 
 	// Padding : brighter towards the top
-	--col-pad-top:hsla( var(--hue), var(--saturation, 50%), 45%, 100%);
-	--col-pad-bottom:hsla( var(--hue), var(--saturation, 50%), 35%, 100%);
+	--col-pad-top:hsla( var(--hue), var(--saturation, 50%), 42%, 100%);
+	--col-pad-bottom:hsla( var(--hue), var(--saturation, 50%), 38%, 100%);
 		
 	// BEVEL :brighter towards the bottom
-	--col-back-top:hsla( var(--hue), var(--saturation, 50%), 35%, 40% );
-	--col-back-bottom:hsla( var(--hue), var(--saturation, 50%), 55%, 10% );
+	--col-back-top:hsla( var(--hue), var(--saturation, 50%), 38%, 40% );
+	--col-back-bottom:hsla( var(--hue), var(--saturation, 50%), 50%, 10% );
 
 	// outer ring colour
 	--col-ring:hsla( var(--hue), var(--saturation, 50%), 15%, 100%);
@@ -359,7 +359,7 @@
 	--line:0;
 
 	// lightness range for gradient depth
-	--range:12%;
+	--range:6%;
 	
 	// horizontal and vertical background shadow offset
 	// that affects the icon and the text
@@ -1203,12 +1203,12 @@
 			content: "";
 			--hue: #{palette.$hue-green};
 			// --lighten shifts every stop together so :active is the same surface, only brighter
-			--col-inner-top: hsla(var(--hue), var(--saturation, 50%), calc(35% + var(--lighten, 0%)), 100%);
-			--col-inner-bottom: hsla(var(--hue), var(--saturation, 50%), calc(45% + var(--lighten, 0%)), 100%);
-			--col-pad-top: hsla(var(--hue), var(--saturation, 50%), calc(45% + var(--lighten, 0%)), 100%);
-			--col-pad-bottom: hsla(var(--hue), var(--saturation, 50%), calc(35% + var(--lighten, 0%)), 100%);
-			--col-back-top: hsla(var(--hue), var(--saturation, 50%), calc(35% + var(--lighten, 0%)), 40%);
-			--col-back-bottom: hsla(var(--hue), var(--saturation, 50%), calc(55% + var(--lighten, 0%)), 10%);
+			--col-inner-top: hsla(var(--hue), var(--saturation, 50%), calc(38% + var(--lighten, 0%)), 100%);
+			--col-inner-bottom: hsla(var(--hue), var(--saturation, 50%), calc(42% + var(--lighten, 0%)), 100%);
+			--col-pad-top: hsla(var(--hue), var(--saturation, 50%), calc(42% + var(--lighten, 0%)), 100%);
+			--col-pad-bottom: hsla(var(--hue), var(--saturation, 50%), calc(38% + var(--lighten, 0%)), 100%);
+			--col-back-top: hsla(var(--hue), var(--saturation, 50%), calc(38% + var(--lighten, 0%)), 40%);
+			--col-back-bottom: hsla(var(--hue), var(--saturation, 50%), calc(50% + var(--lighten, 0%)), 10%);
 
 			background: inherit;
 			background-image:
