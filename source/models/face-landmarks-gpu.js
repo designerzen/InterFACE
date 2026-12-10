@@ -386,5 +386,11 @@ export const loadFaceLandmarksModel = async (inputElement, options = {}, progres
 		}
 	}
 	fetchModelData.lastMetrics = lastMetrics
+	// options are read every frame, so changes such as numFaces apply from the next one
+	fetchModelData.setOptions = async newOptions => {
+		if (newOptions && newOptions !== options) Object.assign(options, newOptions)
+		const maxFaces = Math.max(1, options.numFaces ?? 1)
+		if (engine.tracks.length > maxFaces) engine.tracks.length = maxFaces
+	}
 	return fetchModelData
 }

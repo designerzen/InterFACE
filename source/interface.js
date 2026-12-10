@@ -6032,7 +6032,8 @@ export const createInterface = (
 		modelOptions.maxFaces = modelOptions.numFaces = selectedPlayers
 		if (needsModelReconfigure)
 		{
-			await setFaceLandmarkerOptions( modelOptions )
+			// MediaPipe and GPU face tracking each provide their own setter
+			await (fetchPrediction?.setOptions ?? setFaceLandmarkerOptions)( modelOptions )
 		}
 		// console.info("Players", stateMachine.get('players'), modelOptions )
 		
