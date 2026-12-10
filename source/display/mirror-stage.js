@@ -5,6 +5,7 @@ import { createWalls, disposeWalls, animateWallStripe } from './walls.js'
 import { fitHumanHeadToLandmarks } from './fit-human-head.js'
 import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
 import { createHumanHeadDepthPass } from './human-head-depth-pass.js'
+import { isFiniteLandmark } from './display-landmarks.js'
 
 export function disposeMirrorStage(host) {
   host.mirrorDepthPass?.dispose()
@@ -26,6 +27,16 @@ export function updateMirrorFrame(host) {
     return
   }
   const calibration = host.mirrorCalibration
+  const depthScale = calibration ? host.options.wallDepthScale ?? 1.25 : undefined
+  // Everything the walls are built from. This runs every frame, so compare the
+  // values directly and only describe the walls when one of them changes.
+  const signature = [
+    Boolean(calibration), calibration?.targetDiam, calibration?.aspect, calibration?.targetZ,
+    calibration?.targetX, calibration?.targetY, depthScale,
+    host.camera.aspect, host.camera.fov, host.camera.zoom
+  ]
+  const previous = host.mirrorFrameSignature
+  if (previous && signature.every((value, i) => Object.is(value, previous[i]))) return
   const frame = calibration
     ? {
         wallAttachToCamera: false,
@@ -36,12 +47,10 @@ export function updateMirrorFrame(host) {
         wallCenterX: calibration.targetX,
         wallCenterY: calibration.targetY,
         wallCenterZ: undefined,
-        wallDepth: calibration.targetDiam * (host.options.wallDepthScale ?? 1.25),
+        wallDepth: calibration.targetDiam * depthScale,
         wallBackScale: 1
       }
     : { wallAttachToCamera: true, wallBackScale: 1 }
-  const signature = JSON.stringify([frame, host.camera.aspect, host.camera.fov, host.camera.zoom])
-  if (host.mirrorFrameSignature === signature) return
   disposeWalls(host.walls)
   host.walls = createWalls(THREE, { ...host.options, ...frame }, host.camera)
   if (host.walls) {
@@ -128,7 +137,7 @@ export function updateMirrorStage(host, now = performance.now()) {
       minimum.set(Infinity, Infinity, Infinity)
       maximum.set(-Infinity, -Infinity, -Infinity)
       for (const p of points) {
-        if (![p.x, p.y, p.z ?? 0].every(Number.isFinite)) continue
+        if (!isFiniteLandmark(p)) continue
         point.set(p.x, p.y, p.z ?? 0)
         minimum.min(point)
         maximum.max(point)
@@ -149,7 +158,7 @@ export function updateMirrorStage(host, now = performance.now()) {
         for (let i = 0; i < count; i++) {
           const candidate = particlePoints[i % particlePoints.length],
             k = i * 3
-          const p = [candidate.x, candidate.y, candidate.z ?? 0].every(Number.isFinite) ? candidate : centre
+          const p = isFiniteLandmark(candidate) ? candidate : centre
           state.targets[k] = (p.x - centre.x) * zoom + anchor.x
           state.targets[k + 1] = -(p.y - centre.y) * zoom + anchor.y
           state.targets[k + 2] = -((p.z ?? 0) - centre.z) * zoom + anchor.z

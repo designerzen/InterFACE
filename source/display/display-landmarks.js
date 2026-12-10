@@ -1,11 +1,22 @@
+const EMPTY_LANDMARKS = Object.freeze([])
+
+export const isFiniteLandmark = point => Boolean(point &&
+	Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z ?? 0))
+
 export const getPredictionLandmarks = prediction => {
 	if (!prediction)
 	{
-		return []
+		return EMPTY_LANDMARKS
 	}
 
-	return [prediction.faceLandmarks, prediction.keypoints, prediction.landmarks, prediction.allKeypoints]
-		.find(points => Array.isArray(points) && points.length > 0) ?? []
+	const faceLandmarks = prediction.faceLandmarks
+	if (Array.isArray(faceLandmarks) && faceLandmarks.length) return faceLandmarks
+	const keypoints = prediction.keypoints
+	if (Array.isArray(keypoints) && keypoints.length) return keypoints
+	const landmarks = prediction.landmarks
+	if (Array.isArray(landmarks) && landmarks.length) return landmarks
+	const allKeypoints = prediction.allKeypoints
+	return Array.isArray(allKeypoints) && allKeypoints.length ? allKeypoints : EMPTY_LANDMARKS
 }
 
 export const getDisplayColourAlpha = (colours = {}, options = {}) => {

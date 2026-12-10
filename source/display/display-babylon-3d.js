@@ -2,9 +2,17 @@ import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_BABYLON_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
-import { applyWebGPUParticleMarch } from './webgpu-particle-motion.js'
+import { getDisplayColourAlpha, getPredictionLandmarks, isFiniteLandmark } from './display-landmarks.js'
+import { applyWebGPUParticleMarch, PARTICLE_MARCH_OPTION_KEYS } from './webgpu-particle-motion.js'
+import { pickOptions } from '../../packages/photosynth/src/utils/utils.js'
 import * as BABYLON from '@babylonjs/core'
+
+// The only merged options drawPerson reads, so a Person's whole options object
+// is not copied for every face on every frame
+const PERSON_OPTION_KEYS = Object.freeze([
+	'drawMask', 'geometrySubdivisions', 'particleSmoothing', 'particleSize', 'alpha', 'opacity',
+	...PARTICLE_MARCH_OPTION_KEYS
+])
 
 /** One thin-instance mesh per player, rather than one mesh per landmark. */
 export default class DisplayBabylon3D extends AbstractDisplay {
@@ -68,7 +76,7 @@ export default class DisplayBabylon3D extends AbstractDisplay {
 	}
 	drawPerson(person, beatJustPlayed, colours = {}, options = {}){
 		if (!this.available) return
-		const settings = { ...this.options, ...person.options, ...options }
+		const settings = pickOptions(PERSON_OPTION_KEYS, this.options, person.options, options)
 		const landmarks = getPredictionLandmarks(person.data)
 		if (!landmarks.length || settings.drawMask === false) return
 		if (this.count % this.options.updateFaceButtonAfter === 0) this.movePersonButton(person, person.data)
@@ -84,9 +92,12 @@ export default class DisplayBabylon3D extends AbstractDisplay {
 		const smoothing = state.initialized ? Math.min(1, Math.max(0.01, settings.particleSmoothing ?? 0.4)) : 1
 		for (let i = 0; i < points.length; i++) {
 			const p = i * 3
-			state.positions[p] += (points[i].x * this.width - state.positions[p]) * smoothing
-			state.positions[p + 1] += ((1 - points[i].y) * this.height - state.positions[p + 1]) * smoothing
-			state.positions[p + 2] += ((points[i].z ?? 0) * 100 - state.positions[p + 2]) * smoothing
+			// Smoothing carries over between frames, so one NaN would stick for good
+			const point = points[i]
+			if (!isFiniteLandmark(point)) continue
+			state.positions[p] += (point.x * this.width - state.positions[p]) * smoothing
+			state.positions[p + 1] += ((1 - point.y) * this.height - state.positions[p + 1]) * smoothing
+			state.positions[p + 2] += ((point.z ?? 0) * 100 - state.positions[p + 2]) * smoothing
 		}
 		state.initialized = true
 		const animated = state.animated

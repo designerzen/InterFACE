@@ -1132,83 +1132,43 @@ export default class DisplayWebGL3D extends AbstractDisplay{
 			// if singing project some bubbles out of the mouth!
 			if (prediction.isMouthOpen)
 			{
-				// const C = new Three.Vector3()
-				// C.lerpVectors(A, B, a)
 				const points = this.particles.geometry.attributes.position.array
 				const pointQuantity = points.length
 				const voxels = this.particles.geometry.userData.particles
 				const lastVoxelIndex = voxels.length-1
-				const headCenterPoint = new Vector3()
-				const mouthCenterPoint = new Vector3()
-				
-				const topLipCenter = new Vector3( points[TLC], points[TLC+1], points[TLC+2] ) 
-				const bottomLipCenter = new Vector3( points[BLC], points[BLC+1], points[BLC+2] ) 
-				
-				const rightHeadMidPoint = new Vector3( points[TLC], points[TLC+1], points[TLC+2] ) 
-				const leftHeadMidPoint = new Vector3( points[BLC], points[BLC+1], points[BLC+2] ) 
-				
-				mouthCenterPoint.addVectors( topLipCenter, bottomLipCenter ).divideScalar( 2 )
-				headCenterPoint.addVectors( leftHeadMidPoint, rightHeadMidPoint ).divideScalar( 2 )
-				//.midpoint.lerpVectors(topLipCenter, bottomLipCenter, 0.5 )
 
-				const spitRate = prediction.mouthRatio * 10 ?? 0.01
-				const c = Math.round(this.count * spitRate)%lastVoxelIndex
+				const mouthX = (points[TLC] + points[BLC]) / 2
+				const mouthY = (points[TLC+1] + points[BLC+1]) / 2
+				const mouthZ = (points[TLC+2] + points[BLC+2]) / 2
 
 				// discover the throat point behind the mouth where sound is generaated from
-				const throatPoint = mouthCenterPoint.clone()
-				throatPoint.z -= 0.5
-				throatPoint.y -= 0.0001
-		
-				this.setParticleColorsFromHSL( hueNormalised, saturation, lightness )
-				
-				// this.tracker.geometry.attributes.position.setXYZ(0, throatPoint.x, throatPoint.y, throatPoint.z)
-				// this.tracker.geometry.attributes.position.setXYZ(1, mouthCenterPoint.x, mouthCenterPoint.y, mouthCenterPoint.z)
-				// this.tracker.geometry.attributes.position.needsUpdate = true
-			
-				// // rotate like face mesh
-				// this.tracker.rotation.x = prediction.pitch + ( this.mouseY * VIEW_CONE_ANGLE ) - 0.3
-				// this.tracker.rotation.y = prediction.yaw + ( this.mouseX * VIEW_CONE_ANGLE )	
-				// this.tracker.rotation.z = prediction.roll * VIEW_CONE_ANGLE_Z
-				
-				// const direction = new Vector3().subVectors( midpoint,throatPoint ).normalize() // direction from A to B is a normalized vector
+				const throatY = mouthY - 0.0001
+				const throatZ = mouthZ - 0.5
 
-				// const Aext = A.clone().addScaledVector(direction, -extend_val)
-				// const Bext = B.clone().addScaledVector(direction, extend_val)
-			
 				for (let i=0; i<3; ++i)
 				{
 					const offset = i * 6
 					const pointIndex = pointQuantity - offset
 					const voxel = voxels[lastVoxelIndex - offset]
 					
+					// project a point from the throat out towards the mouth
 					const percent = 1 - (( prediction.mouthRatio + i * 0.1 * this.count * 0.05) % 1)
-					const distanceToProject = throatPoint.distanceTo(mouthCenterPoint) * percent // + 0.5
-					const endPoint = (new Vector3()).subVectors(mouthCenterPoint, throatPoint).normalize().multiplyScalar(distanceToProject).add(throatPoint)
+					const endY = throatY + (mouthY - throatY) * percent
+					const endZ = throatZ + (mouthZ - throatZ) * percent
 				
-					// voxel.setPosition( midpoint.x, midpoint.y, midpoint.z, true )
-					voxel.setPosition( endPoint.x, endPoint.y, endPoint.z, false )
+					voxel.setPosition( mouthX, endY, endZ, false )
 					voxel.update()
-		
-					// find point at back of throat...
-					// points[ points.length-9 ] = throatPoint.x
-					// points[ points.length-8 ] = throatPoint.y
-					// points[ points.length-7 ] = throatPoint.z
 
 					// find projected point at the front.
-					points[ pointIndex-6 ] = endPoint.x
-					points[ pointIndex-5 ] = endPoint.y
-					points[ pointIndex-4 ] = endPoint.z
+					points[ pointIndex-6 ] = mouthX
+					points[ pointIndex-5 ] = endY
+					points[ pointIndex-4 ] = endZ
 
 					// find point at back of throat...
 					points[ pointIndex-3 ] = voxel.x
 					points[ pointIndex-2 ] = voxel.y
 					points[ pointIndex-1 ] = voxel.z
 				}
-
-				// points[ points.length-3 ] = midpoint.x
-				// points[ points.length-2 ] = midpoint.y
-				// points[ points.length-1 ] = midpoint.z
-				// console.info("mouth", mouthCenterPoint, {topLipCenter, bottomLipCenter} )
 			}else{
 				this.particles.material.color.setHSL( hueNormalised, saturation, lightness )
 			}

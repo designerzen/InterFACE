@@ -276,7 +276,8 @@ export const updateLookingGlassEmoticonParticles = (host, THREE, {
 
 	const state = host.lookingGlassEmoticonState
 	const style = host.options?.lookingGlassEmoticonStyle ?? DEFAULT_LOOKING_GLASS_EMOTICON_PARTICLES.lookingGlassEmoticonStyle
-	const fontReady = document.fonts?.check?.(`900 72px ${EMOJI_FONT}`) ?? true
+	// check() parses the font string, so stop asking every frame once it has loaded
+	const fontReady = state.fontReady || (state.fontReady = document.fonts?.check?.(`900 72px ${EMOJI_FONT}`) ?? true)
 	const key = `${style}:${fontReady}:${emoji}:${activeCircleIndex}:${numberOfNotesInKey}:${noteRangeDegrees}:${activeNoteColour}`
 	if (state.key !== key)
 	{

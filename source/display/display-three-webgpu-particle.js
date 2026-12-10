@@ -7,6 +7,7 @@ import AbstractDisplay from "./display-abstract.js"
 import { DISPLAY_THREE_WEBGPU_PARTICLE } from "./display-types.js"
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from "../settings/options.displays.js"
 import { getDisplayColourAlpha, getPredictionLandmarks } from "./display-landmarks.js"
+import { hslToRgba } from "./display-colour.js"
 
 import {
 	Scene,
@@ -79,6 +80,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	// Emoticon particles
 	emoticonParticles = []
 	emoticonMeshes = new Map()
+	emoticonSlot = 0
 	people = new Map()
 
 	// Event handlers
@@ -167,6 +169,8 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	}
 
 	onResize(width, height) {
+		// The stage can size us before create() has finished; it reads these then
+		if (!this.camera) return
 		this.camera.left = 0
 		this.camera.right = width
 		this.camera.top = 0
@@ -263,9 +267,9 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 
 			const landmark = landmarks[i]
 
-			positionData[i * 3] = landmark.x * this.canvasWidth
-			positionData[i * 3 + 1] = landmark.y * this.canvasHeight
-			positionData[i * 3 + 2] = (landmark.z || 0) * 100
+			positionData[i * 3] = (Number.isFinite(landmark?.x) ? landmark.x : 0) * this.canvasWidth
+			positionData[i * 3 + 1] = (Number.isFinite(landmark?.y) ? landmark.y : 0) * this.canvasHeight
+			positionData[i * 3 + 2] = (Number.isFinite(landmark?.z) ? landmark.z : 0) * 100
 		}
 
 		applyWebGPUParticleMarch({
@@ -307,42 +311,19 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	}
 
 	hslToRgb(h, s, l) {
-		h = ((h % 360) + 360) % 360
-		s = s / 100
-		l = l / 100
-
-		const c = (1 - Math.abs(2 * l - 1)) * s
-		const hp = h / 60
-		const x = c * (1 - Math.abs((hp % 2) - 1))
-
-		let r = 0
-		let g = 0
-		let b = 0
-
-		if (hp < 1) { r = c; g = x }
-		else if (hp < 2) { r = x; g = c }
-		else if (hp < 3) { g = c; b = x }
-		else if (hp < 4) { g = x; b = c }
-		else if (hp < 5) { r = x; b = c }
-		else { r = c; b = x }
-
-		const m = l - c / 2
-		return {
-			r: Math.max(0, Math.min(1, r + m)),
-			g: Math.max(0, Math.min(1, g + m)),
-			b: Math.max(0, Math.min(1, b + m))
-		}
+		const [r, g, b] = hslToRgba(h, s, l)
+		return { r, g, b }
 	}
 
 	/**
 	 * Draw person with updated particle positions
 	 */
 	drawPerson(person, beatJustPlayed, colours, options = {}) {
-		const settings = { ...this.options, ...person.options, ...options }
-		if (settings.drawMask === false) return
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
 
 		const prediction = person.data
-		const hue = colours?.h ?? person.hue
+		const hue = colours?.h ?? person.hue ?? 0
 
 		if (!prediction) return
 
@@ -357,17 +338,22 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 
-		const state = this.people.get(person)
+		let state = this.people.get(person)
 		if (state) Object.assign(this, state)
 		else this.createParticleSystem(pointLandmarks.length)
 		this.particleMesh.visible = true
 		this.updateParticlePositions(pointLandmarks)
 		this.updateParticleColours(person, hue, colours)
-		this.people.set(person, Object.fromEntries([
-			'particleMesh', 'particleGeometry', 'particleMaterial', 'instanceCount',
-			'positionBuffer', 'velocityBuffer', 'colourBuffer'
-		].map(key => [key, this[key]])))
-		this.people.get(person).seen = true
+		if (!state || state.particleGeometry !== this.particleGeometry) {
+			state = {
+				particleMesh:this.particleMesh, particleGeometry:this.particleGeometry,
+				particleMaterial:this.particleMaterial, instanceCount:this.instanceCount,
+				positionBuffer:this.positionBuffer, velocityBuffer:this.velocityBuffer,
+				colourBuffer:this.colourBuffer, seen:true
+			}
+			this.people.set(person, state)
+		}
+		state.seen = true
 	}
 
 	/**
@@ -382,6 +368,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 				this.people.delete(person)
 			} else state.seen = false
 		}
+		this.hideUnusedEmoticons()
 		this.count++
 		this.elapsedTime += 0.016
 
@@ -389,6 +376,18 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 			this.renderer.render(this.scene, this.camera)
 		}
 		super.render()
+	}
+
+	/** Hide the groups of faces that drew no emoticon this frame */
+	hideUnusedEmoticons() {
+		const used = this.emoticonSlot ?? 0
+		this.emoticonSlot = 0
+		if (!this.emoticonMeshes || this.emoticonMeshes.size <= used) return
+		for (const [slot, group] of this.emoticonMeshes) {
+			if (slot < used) continue
+			for (const mesh of group.meshes) mesh.visible = false
+			if (group.activeNoteMarker) group.activeNoteMarker.visible = false
+		}
 	}
 
 	/**
@@ -440,14 +439,16 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	 */
 	drawEmoticon(x, y, emoji, rotationZ = 0, rotationY = 0, rotationX = 0, activeCircleIndex = -1, numberOfNotesInKey = 12, flipX = false, noteRangeDegrees = 90, activeNoteColour = '#fff') {
 
-		const emoticonKey = `${emoji}_${x}_${y}`
+		// Faces draw in turn, so the call order identifies a reusable group. A key
+		// made from the position would allocate new meshes whenever a face moved.
+		const emoticonKey = this.emoticonSlot ?? 0
+		this.emoticonSlot = emoticonKey + 1
 		const emoticonSize = 54
 
 		// Get or create emoticon particle group
 		let emoticonGroup = this.emoticonMeshes.get(emoticonKey)
 		if (!emoticonGroup) {
 			emoticonGroup = {
-				particles: [],
 				meshes: [],
 				activeNoteMarker: null,
 				key: emoticonKey
@@ -483,35 +484,13 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 				const particleMesh = new Mesh(particleGeometry, particleMaterial)
 				this.scene.add(particleMesh)
 				emoticonGroup.meshes.push(particleMesh)
-
-				emoticonGroup.particles.push({
-					currentX: notePoint.x,
-					currentY: notePoint.y,
-					currentZ: 0,
-					targetX: notePoint.x,
-					targetY: notePoint.y,
-					targetZ: 0,
-					size: particleSize
-				})
 			}
-
-			// Update particle position and size
-			const particle = emoticonGroup.particles[i]
-			particle.targetX = notePoint.x
-			particle.targetY = notePoint.y
-			particle.size = particleSize
-
-			// Smooth interpolation
-			const speed = 0.2
-			particle.currentX += (particle.targetX - particle.currentX) * speed
-			particle.currentY += (particle.targetY - particle.currentY) * speed
-			particle.currentZ += (particle.targetZ - particle.currentZ) * speed
 
 			// Update mesh
 			const mesh = emoticonGroup.meshes[i]
 			mesh.visible = true
-			mesh.position.set(particle.currentX, particle.currentY, particle.currentZ)
-			mesh.scale.set(particle.size, particle.size, particle.size)
+			mesh.position.set(notePoint.x, notePoint.y, 0)
+			mesh.scale.set(particleSize, particleSize, particleSize)
 
 			// Apply rotations
 			mesh.rotation.order = 'ZYX'

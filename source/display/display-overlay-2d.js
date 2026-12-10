@@ -109,6 +109,43 @@ const getPercussionRippleColour = lane => {
 	return `hsl(${Math.abs(hash) % 360} 92% 65%)`
 }
 
+// Everything a particle reads. Copying just these is far cheaper than spreading
+// a Person's whole options object every time a note emits.
+const NOTE_PARTICLE_OPTION_KEYS = Object.freeze([
+	...Object.keys(DEFAULT_NOTE_PARTICLE_OPTIONS),
+	'noteParticleNoteName',
+	'noteParticleNotesEnabled',
+	'noteParticleFaceGlyph'
+])
+const RANDOM_NOTE_PARTICLE_GRAPHICS = Object.freeze([
+	NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC,
+	NOTE_PARTICLE_GRAPHICS_MUSIC_AND_STARS,
+	NOTE_PARTICLE_GRAPHICS_MUSIC,
+	NOTE_PARTICLE_GRAPHICS_STARS,
+	NOTE_PARTICLE_GRAPHICS_SHAPES,
+	NOTE_PARTICLE_GRAPHICS_BUBBLES,
+	NOTE_PARTICLE_GRAPHICS_POPPING_BUBBLES,
+	NOTE_PARTICLE_GRAPHICS_BEES,
+	NOTE_PARTICLE_GRAPHICS_DINOSAURS,
+	NOTE_PARTICLE_GRAPHICS_FACE,
+	NOTE_PARTICLE_GRAPHICS_EMOJI,
+	NOTE_PARTICLE_GRAPHICS_NUMBERS,
+	NOTE_PARTICLE_GRAPHICS_NOTE_NAME
+])
+const NOTE_PARTICLE_SHAPES = Object.freeze(['circle', 'triangle', 'diamond', 'square', 'pentagon', 'hexagon', 'cross', 'plus', 'ring', 'line', 'crescent', 'heart'])
+const EMOJI_PARTICLE_TYPES = new Set(['bee', 'dinosaur', 'face', 'emoji'])
+const TEXT_PARTICLE_TYPES = new Set([...EMOJI_PARTICLE_TYPES, 'number', 'note-name'])
+// Outline of a plus sign as x,y pairs in units of its radius
+const CROSS_ARM = 0.36
+const CROSS_OUTLINE = Object.freeze([
+	-CROSS_ARM, -1, CROSS_ARM, -1, CROSS_ARM, -CROSS_ARM, 1, -CROSS_ARM,
+	1, CROSS_ARM, CROSS_ARM, CROSS_ARM, CROSS_ARM, 1, -CROSS_ARM, 1,
+	-CROSS_ARM, CROSS_ARM, -1, CROSS_ARM, -1, -CROSS_ARM, -CROSS_ARM, -CROSS_ARM
+])
+
+const isNoteParticleSilent = (amplitude, options) => (Number(amplitude) || 0) <=
+	(options?.noteParticleAmplitudeThreshold ?? DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleAmplitudeThreshold)
+
 const EMPTY_BEAT_SEQUENCE = Object.freeze([])
 const EMPTY_PERCUSSION_LANES = Object.freeze([])
 const beatMetadataCache = new WeakMap()
@@ -211,13 +248,14 @@ export default class DisplayOverlay2d {
 	}
 
 	getNoteParticleOptions(options = {}) {
-		return {
-			...DEFAULT_NOTE_PARTICLE_OPTIONS,
-			...options,
-			noteParticleGlyphs:Array.isArray(options.noteParticleGlyphs) ?
-				options.noteParticleGlyphs :
-				DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleGlyphs
+		// A snapshot, since callers reuse their options object between frames
+		const result = { ...DEFAULT_NOTE_PARTICLE_OPTIONS }
+		for (const key of NOTE_PARTICLE_OPTION_KEYS) {
+			const value = options[key]
+			if (value !== undefined) result[key] = value
 		}
+		if (!Array.isArray(result.noteParticleGlyphs)) result.noteParticleGlyphs = DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleGlyphs
+		return result
 	}
 
 	constructor(canvas, initialWidth = canvas.width, initialHeight = canvas.height) {
@@ -252,6 +290,10 @@ export default class DisplayOverlay2d {
 	}
 
 	setSize(width, height) {
+		if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return
+		// The canvas truncates fractions, so compare whole pixels or every call resets it
+		width = Math.floor(width)
+		height = Math.floor(height)
 		this.canvasWidth = width
 		this.canvasHeight = height
 
@@ -306,7 +348,8 @@ export default class DisplayOverlay2d {
 		this.pendingClear = this.dirtyRects.length > 0
 		this.drewThisFrame = false
 		this.batchingFrame = true
-		this.frameCommands = []
+		this.frameCommands ??= []
+		this.frameCommands.length = 0
 	}
 
 	drawBeatProgress(progress=0, beats=16, options={}) {
@@ -648,13 +691,15 @@ export default class DisplayOverlay2d {
 		}
 
 		this.beatRipples ??= []
-		if (!reducedMotion && elapsedSteps > 0) {
-			this.beatRipples.forEach(ripple => ripple.age += elapsedSteps)
+		let activeRipples = 0
+		for (const ripple of this.beatRipples) {
+			if (!reducedMotion && elapsedSteps > 0) ripple.age += elapsedSteps
+			if (ripple.age < 2.4) this.beatRipples[activeRipples++] = ripple
 		}
-		this.beatRipples = this.beatRipples.filter(ripple => ripple.age < 2.4)
+		this.beatRipples.length = activeRipples
 
 		if (this.lastBeatRippleStep !== currentStep) {
-			if (reducedMotion) this.beatRipples = []
+			if (reducedMotion) this.beatRipples.length = 0
 			for (const hit of metadata.beatHits[currentStep] ?? EMPTY_PERCUSSION_LANES) {
 				this.beatRipples.push({
 					lane:hit.lane,
@@ -754,7 +799,6 @@ export default class DisplayOverlay2d {
 		}
 
 		const commands = this.frameCommands
-		this.frameCommands = []
 		this.batchingFrame = false
 
 		if (this.pendingClear) {
@@ -762,10 +806,13 @@ export default class DisplayOverlay2d {
 		}
 
 		this.renderingBatch = true
-		for (const command of commands) {
-			command()
+		const hadCommands = commands.length > 0
+		try {
+			for (const command of commands) command()
+		} finally {
+			this.renderingBatch = false
+			commands.length = 0
 		}
-		this.renderingBatch = false
 		// Particle positions are in overlay pixels; renderers can independently
 		// resize their backing canvas for the viewport or device pixel ratio.
 		const target = effectsContext?.canvas
@@ -784,11 +831,11 @@ export default class DisplayOverlay2d {
 		} else {
 			drewParticles = this.drawNoteParticleFrame(performance.now(), effectsContext)
 		}
-		this.drewThisFrame = commands.length > 0 || drewParticles
+		this.drewThisFrame = hadCommands || drewParticles
 	}
 
 	drawElement(element, x = 0, y = 0) {
-		if (this.queueFrameCommand(() => this.drawElement(element, x, y))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawElement(element, x, y))) {
 			return
 		}
 
@@ -803,7 +850,7 @@ export default class DisplayOverlay2d {
 	}
 
 	drawInstrument(x, y, instrumentName, extra = '', fontSize = 24) {
-		if (this.queueFrameCommand(() => this.drawInstrument(x, y, instrumentName, extra, fontSize))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawInstrument(x, y, instrumentName, extra, fontSize))) {
 			return
 		}
 
@@ -816,7 +863,7 @@ export default class DisplayOverlay2d {
 	}
 
 	drawParagraph(x, y, paragraph = [], size = 8, lineHeight = 20, invertColours = false, align = 'center', font = 'oxanium', maxWidth) {
-		if (this.queueFrameCommand(() => this.drawParagraph(x, y, paragraph, size, lineHeight, invertColours, align, font, maxWidth))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawParagraph(x, y, paragraph, size, lineHeight, invertColours, align, font, maxWidth))) {
 			return
 		}
 
@@ -835,7 +882,7 @@ export default class DisplayOverlay2d {
 	}
 
 	drawText(x, y, text, size = 24, align = 'center', font = 'oxanium', invertColours = false) {
-		if (this.queueFrameCommand(() => this.drawText(x, y, text, size, align, font, invertColours))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawText(x, y, text, size, align, font, invertColours))) {
 			return
 		}
 
@@ -847,7 +894,7 @@ export default class DisplayOverlay2d {
 	}
 
 	drawNotation(x, y, noteNumbers = [], octave, size = 32) {
-		if (this.queueFrameCommand(() => this.drawNotation(x, y, noteNumbers, octave, size))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawNotation(x, y, noteNumbers, octave, size))) {
 			return
 		}
 
@@ -860,7 +907,7 @@ export default class DisplayOverlay2d {
 
 	drawEmoticon(x, y, emoji, rotationZ = 0, rotationY = 0, rotationX = 0, activeCircleIndex = -1, numberOfNotesInKey = 12, flipX = false, noteRangeDegrees = 90, activeNoteColour = '#fff') {
 		if (this.skipEmoticons) return
-		if (this.queueFrameCommand(() => this.drawEmoticon(x, y, emoji, rotationZ, rotationY, rotationX, activeCircleIndex, numberOfNotesInKey, flipX, noteRangeDegrees, activeNoteColour))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawEmoticon(x, y, emoji, rotationZ, rotationY, rotationX, activeCircleIndex, numberOfNotesInKey, flipX, noteRangeDegrees, activeNoteColour))) {
 			return
 		}
 
@@ -895,7 +942,7 @@ export default class DisplayOverlay2d {
 
 	drawOctaveIndicator(x, y, octave, octaveLow, octaveHigh, height=54) {
 		if (this.skipEmoticons) return
-		if (this.queueFrameCommand(() => this.drawOctaveIndicator(x, y, octave, octaveLow, octaveHigh, height))) {
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawOctaveIndicator(x, y, octave, octaveLow, octaveHigh, height))) {
 			return
 		}
 
@@ -912,7 +959,9 @@ export default class DisplayOverlay2d {
 	}
 
 	drawNoteParticles(x, y, amplitude = 0, colour = '#fff', options = {}) {
-		if (this.queueFrameCommand(() => this.drawNoteParticles(x, y, amplitude, colour, options))) {
+		// A silent face emits nothing, and flushFrame animates existing particles anyway
+		if (this.batchingFrame && !this.renderingBatch && isNoteParticleSilent(amplitude, options)) return
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawNoteParticles(x, y, amplitude, colour, options))) {
 			return
 		}
 
@@ -970,7 +1019,7 @@ export default class DisplayOverlay2d {
 			}
 		}
 
-		this.dirtyRects = []
+		this.dirtyRects.length = 0
 		this.pendingClear = false
 	}
 
@@ -1012,12 +1061,12 @@ export default class DisplayOverlay2d {
 	}
 
 	spawnNoteParticles(x, y, amplitude = 0, colour = '#fff', options = {}) {
-		const particleOptions = this.getNoteParticleOptions(options)
-		const rawAmplitude = Number(amplitude) || 0
-		if (rawAmplitude <= particleOptions.noteParticleAmplitudeThreshold) {
+		if (isNoteParticleSilent(amplitude, options) || !Number.isFinite(x) || !Number.isFinite(y)) {
 			return
 		}
 
+		const particleOptions = this.getNoteParticleOptions(options)
+		const rawAmplitude = Number(amplitude) || 0
 		const amplitudeRatio = clamp(rawAmplitude, 0, 1)
 		const quantity = Math.ceil(particleOptions.noteParticleMinQuantity + amplitudeRatio * particleOptions.noteParticleQuantityRange)
 		const baseSize = particleOptions.noteParticleMinSize + amplitudeRatio * particleOptions.noteParticleSizeRange
@@ -1094,22 +1143,7 @@ export default class DisplayOverlay2d {
 		{
 			return particleOptions.noteParticleGraphics
 		}
-		const options = [
-			NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC,
-			NOTE_PARTICLE_GRAPHICS_MUSIC_AND_STARS,
-			NOTE_PARTICLE_GRAPHICS_MUSIC,
-			NOTE_PARTICLE_GRAPHICS_STARS,
-			NOTE_PARTICLE_GRAPHICS_SHAPES,
-			NOTE_PARTICLE_GRAPHICS_BUBBLES,
-			NOTE_PARTICLE_GRAPHICS_POPPING_BUBBLES,
-			NOTE_PARTICLE_GRAPHICS_BEES,
-			NOTE_PARTICLE_GRAPHICS_DINOSAURS,
-			NOTE_PARTICLE_GRAPHICS_FACE,
-			NOTE_PARTICLE_GRAPHICS_EMOJI,
-			NOTE_PARTICLE_GRAPHICS_NUMBERS,
-			NOTE_PARTICLE_GRAPHICS_NOTE_NAME
-		]
-		return options[Math.floor(Math.random() * options.length)]
+		return RANDOM_NOTE_PARTICLE_GRAPHICS[Math.floor(Math.random() * RANDOM_NOTE_PARTICLE_GRAPHICS.length)]
 	}
 
 	getNoteParticleType(particleOptions, notesEnabled = true, graphics = particleOptions.noteParticleGraphics) {
@@ -1184,8 +1218,7 @@ export default class DisplayOverlay2d {
 	}
 
 	getNoteParticleShape() {
-		const shapes = ['circle', 'triangle', 'diamond', 'square', 'pentagon', 'hexagon', 'cross', 'plus', 'ring', 'line', 'crescent', 'heart']
-		return shapes[Math.floor(Math.random() * shapes.length)]
+		return NOTE_PARTICLE_SHAPES[Math.floor(Math.random() * NOTE_PARTICLE_SHAPES.length)]
 	}
 
 	drawNoteParticleFrame(now = performance.now(), context = null) {
@@ -1203,8 +1236,10 @@ export default class DisplayOverlay2d {
 		)
 		this.lastParticleFrameTime = now
 
-		const particles = []
-		for (const particle of this.noteParticles) {
+		// Compact survivors in place rather than building a new array every frame
+		const particles = this.noteParticles
+		let alive = 0
+		for (const particle of particles) {
 			particle.previousX = particle.x
 			particle.previousY = particle.y
 			particle.age += deltaSeconds
@@ -1243,10 +1278,10 @@ export default class DisplayOverlay2d {
 			// Effects belong to the face canvas and its feedback history. The text
 			// overlay must never clear their bounds or become a fallback target.
 			if (context) this.drawNoteParticle(particle, size, alpha, progress, context)
-			particles.push(particle)
+			particles[alive++] = particle
 		}
 
-		this.noteParticles = particles
+		particles.length = alive
 		return true
 	}
 
@@ -1311,8 +1346,8 @@ export default class DisplayOverlay2d {
 			}else{
 				this.drawPoppingBubbleParticle(context, size * 0.5, popProgress)
 			}
-		} else if (['bee', 'dinosaur', 'face', 'emoji', 'number', 'note-name'].includes(particle.type)) {
-			this.drawTextParticleGlyph(context, particle.glyph, size, ['bee', 'dinosaur', 'face', 'emoji'].includes(particle.type), particle.type === 'note-name')
+		} else if (TEXT_PARTICLE_TYPES.has(particle.type)) {
+			this.drawTextParticleGlyph(context, particle.glyph, size, EMOJI_PARTICLE_TYPES.has(particle.type), particle.type === 'note-name')
 		} else {
 			this.drawTextParticleGlyph(context, particle.glyph, size, false)
 		}
@@ -1431,26 +1466,16 @@ export default class DisplayOverlay2d {
 	}
 
 	drawCrossParticlePath(context, radius, diagonal = false) {
-		const arm = radius * 0.36
-		const outer = radius
-		const points = [
-			[-arm, -outer], [arm, -outer], [arm, -arm], [outer, -arm],
-			[outer, arm], [arm, arm], [arm, outer], [-arm, outer],
-			[-arm, arm], [-outer, arm], [-outer, -arm], [-arm, -arm]
-		]
 		context.save()
 		if (diagonal)
 		{
 			context.rotate(Math.PI / 4)
 		}
 		context.beginPath()
-		points.forEach(([x, y], index) => {
-			if (index === 0) {
-				context.moveTo(x, y)
-			}else{
-				context.lineTo(x, y)
-			}
-		})
+		context.moveTo(CROSS_OUTLINE[0] * radius, CROSS_OUTLINE[1] * radius)
+		for (let i = 2; i < CROSS_OUTLINE.length; i += 2) {
+			context.lineTo(CROSS_OUTLINE[i] * radius, CROSS_OUTLINE[i + 1] * radius)
+		}
 		context.closePath()
 		context.restore()
 	}

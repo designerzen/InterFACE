@@ -20,6 +20,17 @@ export const DEFAULT_WEBGPU_PARTICLE_MOTION = {
 	webgpuParticleMarchingPause: 38
 }
 
+// Every option applyWebGPUParticleMarch reads, including its Looking Glass fallbacks
+export const PARTICLE_MARCH_OPTION_KEYS = Object.freeze([
+	'webgpuParticleMarchingParticles', 'lookingGlassMarchingParticles',
+	'webgpuParticleMarchingParticleCount', 'lookingGlassMarchingParticleCount',
+	'webgpuParticleMarchingTrailLength', 'lookingGlassMarchingTrailLength',
+	'webgpuParticleMarchingSpeed', 'lookingGlassMarchingSpeed',
+	'webgpuParticleMarchingDepth', 'lookingGlassMarchingDepth',
+	'webgpuParticleMarchingOrbit', 'lookingGlassMarchingOrbit',
+	'webgpuParticleMarchingPause', 'lookingGlassMarchingPause'
+])
+
 export const createWebGPUParticleMotionState = () => ({
 	mode: "falling",
 	lastTime: 0,

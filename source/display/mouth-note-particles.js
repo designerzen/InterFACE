@@ -1,3 +1,5 @@
+import { isFiniteLandmark } from './display-landmarks.js'
+
 // A bounded, reused pool. All note bursts share one small draw and animate once
 // per frame, before the holographic views render the same scene.
 export function createMouthNoteEmitter(host, THREE) {
@@ -22,10 +24,9 @@ export function createMouthNoteEmitter(host, THREE) {
     emit(person, { at = performance.now(), velocity = person.noteVelocity ?? .7 } = {}) {
       if (disposed || person.dead || person.alive === false || !(velocity > 0)) return false
       const points = person.data?.keypoints ?? person.data?.faceLandmarks
-      const finite = p => p && [p.x, p.y, p.z ?? 0].every(Number.isFinite)
-      if (!finite(points?.[13]) || !finite(points?.[14])) return false
+      if (!isFiniteLandmark(points?.[13]) || !isFiniteLandmark(points?.[14])) return false
       let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity
-      for (const p of points) if (finite(p)) {
+      for (const p of points) if (isFiniteLandmark(p)) {
         minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x)
         minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y)
         minZ = Math.min(minZ, p.z ?? 0); maxZ = Math.max(maxZ, p.z ?? 0)
@@ -39,7 +40,8 @@ export function createMouthNoteEmitter(host, THREE) {
       }
       origin.copy(world(13, scratch)).add(world(14, scratch)).multiplyScalar(.5)
       direction.set(0, 0, 1)
-      if ([234, 454, 10, 152].every(i => finite(points[i]))) {
+      if (isFiniteLandmark(points[234]) && isFiniteLandmark(points[454]) &&
+          isFiniteLandmark(points[10]) && isFiniteLandmark(points[152])) {
         across.copy(world(454, scratch)).sub(world(234, scratch))
         up.copy(world(10, scratch)).sub(world(152, scratch))
         direction.crossVectors(across, up)
