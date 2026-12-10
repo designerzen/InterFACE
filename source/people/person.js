@@ -465,6 +465,8 @@ export default class Person extends EventTarget{
 
 	data = null
 	midi = null
+	// the note sing() is currently holding on external MIDI gear
+	sungMIDINote = null
 
 	// default MIDI settings
 	midiChannel = "all"
@@ -876,12 +878,33 @@ export default class Person extends EventTarget{
 			options
 	}
 
-	sendMIDIToPlaybackOutputs(method, note, options = {}, source = 'person-sendMIDI'){
-		const midiOptions = this.getMIDIPortOptionsForPlayback(options)
-		this.getMIDIOutputsForPlayback().forEach(output => {
-			sendGuardedMIDIOutput(output, method, note, midiOptions, source)
-		})
-		return midiOptions
+	// Note-offs go where the note-on went, even if routing has since changed
+	playSungMIDINote(noteName){
+		this.stopSungMIDINote()
+		const outputs = this.getMIDIOutputsForPlayback()
+		const options = this.getMIDIPortOptionsForPlayback()
+		outputs.forEach(output => sendGuardedMIDIOutput(output, 'playNote', noteName, options, 'person-sendMIDI'))
+		this.sungMIDINote = { noteName, outputs, options }
+	}
+
+	stopSungMIDINote(){
+		const held = this.sungMIDINote
+		if (!held)
+		{
+			return
+		}
+		this.sungMIDINote = null
+		// release velocity, between 0 and 1
+		const options = { ...held.options, release:0.2 }
+		held.outputs.forEach(output => sendGuardedMIDIOutput(output, 'stopNote', held.noteName, options, 'person-sendMIDI'))
+	}
+
+	// Note-repeat and arpeggio steps strike the held note again
+	retriggerSungMIDINote(){
+		if (this.sungMIDINote)
+		{
+			this.playSungMIDINote(this.sungMIDINote.noteName)
+		}
 	}
 
 	/**
@@ -1396,6 +1419,7 @@ export default class Person extends EventTarget{
 		this.singing = false
 		this.active = false
 		this.state = STATE_INSTRUMENT_SILENT
+		if (this.sungMIDINote) this.stopSungMIDINote()
 
 		this.yaw = 0
 		this.pitch = 0
@@ -1623,6 +1647,7 @@ export default class Person extends EventTarget{
 		// console.info("Person lost", this)
 		this.active = false
 		this.setState(STATE_INSTRUMENT_SILENT)
+		if (this.sungMIDINote) this.stopSungMIDINote()
 		this.onLost()
 		return false
 	}
@@ -3072,7 +3097,8 @@ export default class Person extends EventTarget{
 				//console.log("note not found!", {noteName, roll, octave:this.octave, isMinor})
 			}
 
-			if (!this.active)
+			const isFreshAttack = !this.active
+			if (isFreshAttack)
 			{
 				// fresh note playing
 				this.active = true
@@ -3107,16 +3133,14 @@ export default class Person extends EventTarget{
 			{
 				// https://github.com/djipco/webmidi/blob/develop/src/Output.js
 				//console.log("MIDI",amp, noteNumber, INSTRUMENT_NAMES.length, noteName, this.midiChannel)
-				const midiOptions = { 
-					//attack:newVolume // amp
-				}
 
-				// https://webmidijs.org/api/classes/Output#playNote
-				this.sendMIDIToPlaybackOutputs('playNote', noteName, midiOptions, 'person-sendMIDI')
-				//console.log(this.midi, "MIDI noteOn", noteName, "Channel:"+this.midiChannel, { newVolume, midiOptions, channel:this.midiChannel, hasMIDI:this.hasMIDI} )
-	
-				// console.info("MIDI note on", noteName, midiOptions )
-		
+				// This runs every frame, so only a fresh attack or a new note sends a note-on.
+				// NB. not this.state, which reports ATTACK for two frames after a note change
+				if (isFreshAttack || this.sungMIDINote?.noteName !== noteName)
+				{
+					// https://webmidijs.org/api/classes/Output#playNote
+					this.playSungMIDINote(noteName)
+				}
 
 				if (this.isMIDIActive)
 				{
@@ -3134,6 +3158,9 @@ export default class Person extends EventTarget{
 				// 	//this.midi.setPitchBend( eyeDirection )
 				// 	this.midi.sendKeyAftertouch(noteName, (eyeDirection + 1 ) * 0.5 )
 				// }
+			}else if (this.sungMIDINote){
+				// MIDI was switched off while a note was held
+				this.stopSungMIDINote()
 			}
 			
 			this.isMouthOpen = true
@@ -3160,42 +3187,18 @@ export default class Person extends EventTarget{
 				// this.setState(STATE_INSTRUMENT_ATTACK)
 				// this.setState(STATE_INSTRUMENT_DECAY)
 				
-				//&& this.midiActive If the user has stopped singing we need to stop the midi too!
-				if (this.options.sendMIDI && this.hasMIDI)
+				// If the user has stopped singing we need to stop the midi too!
+				if (this.sungMIDINote)
 				{
-					// this.midi.sendClock( )
-					//this.midi.setSongPosition( getBarProgress() * 16383 )
-						
-					if (!this.singing)
-					{
-						const midiStopOptions = {
-							release:0.2
-						}
-						this.sendMIDIToPlaybackOutputs('stopNote', noteName, {
-							// The velocity at which to release the note (between `0` * and `1`). If the `rawValue` option is `true`, the value should be specified as an integer
-							// between `0` and `127`. An invalid velocity value will silently trigger the default of `0.5`.
-							...midiStopOptions
-						}, 'person-sendMIDI')
-
-						// console.info("MIDI note off", noteName)
-		
-						// immediate mute, but doesn't block (sounds better)
-						//this.midi.turnSoundOff()
-		
-						// fade out but prevents new notes...
-						//this.midi.turnNotesOff()
-						
-						// prevent flooding the off bus
-						this.midiActive = false
-		
-						//console.log(this.midi, "MIDI turnSoundOff", noteName, "Channel:"+this.midiChannel,{ channel:this.midiChannel, hasMIDI:this.hasMIDI, MIDIDeviceName:this.MIDIDeviceName} )
-					}		
+					this.stopSungMIDINote()
+					this.midiActive = false
 				}
 			}
 		
 		}else{
 
 			this.setState(STATE_INSTRUMENT_SILENT)
+			if (this.sungMIDINote) this.stopSungMIDINote()
 
 			// no instrument available or mouth totally closed
 			newVolume = 0
@@ -3792,6 +3795,7 @@ export default class Person extends EventTarget{
 		this.setState(STATE_INSTRUMENT_SILENT)
 		this.clearMIDIRootNoteOverride()
 		this.activeNotes.clear()
+		if (this.sungMIDINote) this.stopSungMIDINote()
 
 		this.instruments.forEach(instrument => {
 			instrument?.noteOff?.()
