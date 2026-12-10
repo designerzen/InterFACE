@@ -1,5 +1,6 @@
 import Instrument from './instrument.js'
 import {noteNumberToFrequency} from '../tuning/frequencies.js'
+import { pitchBendToRatio } from '../tuning/pitch-bend.js'
 import { GENERAL_MIDI_INSTRUMENTS } from '../midi/general-midi.constants.js'
 
 export const OSCILLATOR_TYPES = ["sine","square","triangle","sawtooth" ] //,"custom"]
@@ -44,6 +45,10 @@ export default class MonotronInstrument extends Instrument{
 
 	type = "synthesizer"
 	#title = "Monotron"
+
+	// unbent frequency of the latest note, and the current bend as a multiplier
+	baseFrequency = null
+	pitchBendRatio = 1
 
 	/* 
 	envelope
@@ -149,17 +154,19 @@ export default class MonotronInstrument extends Instrument{
 		// console.error("Oscillator", this, this.options, this.oscillatorA.frequency.value, {frequency, noteNumber, velocity})
 		const startAtTime = this.context.currentTime + this.options.slideDuration
 			
+		if (Number.isFinite(frequency) && frequency > 0) this.baseFrequency = frequency
+		const bentFrequency = frequency * this.pitchBendRatio
 		this.vco.frequency.cancelScheduledValues(now)
 		if (isNewNote)
 		{
 			// instantly or with slide?
 			// this.vco.frequency.value = frequency
-			this.vco.frequency.setValueAtTime(frequency, now )
+			this.vco.frequency.setValueAtTime(bentFrequency, now )
 			  
 		}else{
 
 			// slide to pitch at time
-			this.vco.frequency.exponentialRampToValueAtTime( frequency, startAtTime )
+			this.vco.frequency.exponentialRampToValueAtTime( bentFrequency, startAtTime )
 			// this.lfo.frequency.exponentialRampToValueAtTime( frequency, startAtTime )
 		}
 
@@ -200,25 +207,27 @@ export default class MonotronInstrument extends Instrument{
 	
 	/**
 	 * Pitch Bend Change. 
-	 * This message is sent to indicate a change
-	 * in the pitch bender (wheel or lever, typically). 
-	 * The pitch bender is measured by a fourteen bit value. 
-	 * Center (no pitch change) is 2000H. 
-	 * Sensitivity is a function of the receiver, 
-	 * but may be set using RPN 0. 
-	 * (lllllll) are the least significant 7 bits. 
-	 * (mmmmmmm) are the most significant 7 bits.
-	 * @param {Number} pitch 
+	 * Bends the current and following notes by up to two semitones.
+	 * @param {Number} amount -1 to 1, where 0 is no bend
 	 */
-	pitchBend(pitch){
-		// this.oscillatorA.frequency.value = noteNumberToFrequencyFast(pitch)
-		// this.oscillatorB.frequency.value = noteNumberToFrequencyFast(pitch)
-		this.vco.frequency.cancelScheduledValues(this.currentTime)
-		this.vco.frequency.cancelScheduledValues(this.currentTime)
-		
-		this.vco.frequency.exponentialRampToValueAtTime( pitch, this.options.slideDuration )
-		this.lfo.frequency.exponentialRampToValueAtTime( pitch, this.options.slideDuration )
-		super.pitchBend(pitch)
+	pitchBend(amount){
+		// AudioParams throw on NaN
+		if (!Number.isFinite(amount)) return
+		const ratio = pitchBendToRatio(amount)
+		if (ratio !== this.pitchBendRatio)
+		{
+			this.pitchBendRatio = ratio
+			if (this.baseFrequency)
+			{
+				const now = this.currentTime
+				const frequency = this.vco.frequency
+				frequency.cancelScheduledValues(now)
+				frequency.setValueAtTime(frequency.value, now)
+				// slideDuration lasts seconds here, far too slow to follow a bend
+				frequency.linearRampToValueAtTime(this.baseFrequency * ratio, now + Math.min(this.options.slideDuration, 0.1))
+			}
+		}
+		return super.pitchBend(amount)
 	}
 	
 	/**

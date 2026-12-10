@@ -1,5 +1,6 @@
 import Instrument from './instrument.js'
 import {noteNumberToFrequency} from '../tuning/frequencies.js'
+import { pitchBendToRatio } from '../tuning/pitch-bend.js'
 
 export const OSCILLATOR_TYPES = [
 	"sine",
@@ -86,6 +87,10 @@ export default class OscillatorInstrument extends Instrument{
 	// oscillator 
 
 	currentVolume = 0.5
+
+	// unbent frequency of the latest note, and the current bend as a multiplier
+	baseFrequency = null
+	pitchBendRatio = 1
 
 	attack = 0.001
 	decay = 0.1
@@ -241,6 +246,8 @@ export default class OscillatorInstrument extends Instrument{
 		{
 			return noteStarted
 		}
+		this.baseFrequency = frequency
+		const bentFrequency = frequency * this.pitchBendRatio
 		// console.error("oscillator",this,  this.options, this.oscillator.frequency.value, {noteNumber, velocity})
 	
 		// this.envelope.gain.setValueAtTime(1, 0)
@@ -250,7 +257,7 @@ export default class OscillatorInstrument extends Instrument{
 		this.oscillator.frequency.cancelScheduledValues(now)
 		if (!noteStarted)
 		{
-			this.oscillator.frequency.exponentialRampToValueAtTime( frequency, now + this.options.slideDuration )
+			this.oscillator.frequency.exponentialRampToValueAtTime( bentFrequency, now + this.options.slideDuration )
 		}else{
 				// shape envelope
 			this.envelope.gain.cancelScheduledValues(now)
@@ -258,7 +265,7 @@ export default class OscillatorInstrument extends Instrument{
 			this.envelope.gain.linearRampToValueAtTime( this.options.amplitude, now+this.attack )
 			this.envelope.gain.linearRampToValueAtTime( this.sustain, now+this.attack+this.decay )
 			
-			this.oscillator.frequency.setValueAtTime( frequency, now )
+			this.oscillator.frequency.setValueAtTime( bentFrequency, now )
 		}
 		this.oscillator.detune.value = this.options.detune ?? 0
 	
@@ -305,27 +312,31 @@ export default class OscillatorInstrument extends Instrument{
 	
 	/**
 	 * Pitch Bend Change. 
-	 * This message is sent to indicate a change
-	 * in the pitch bender (wheel or lever, typically). 
-	 * The pitch bender is measured by a fourteen bit value. 
-	 * Center (no pitch change) is 2000H. 
-	 * Sensitivity is a function of the receiver, 
-	 * but may be set using RPN 0. 
-	 * (lllllll) are the least significant 7 bits. 
-	 * (mmmmmmm) are the most significant 7 bits.
-	 * @param {number} pitch 
+	 * Bends the current and following notes by up to two semitones.
+	 * @param {number} amount -1 to 1, where 0 is no bend
 	 */
-	pitchBend(pitch){
+	pitchBend(amount){
 		// AudioParams throw on NaN
-		if (!Number.isFinite(pitch)) return
+		if (!Number.isFinite(amount)) return
+		const ratio = pitchBendToRatio(amount)
+		// this arrives every frame, so only automate when the bend moves
+		if (ratio !== this.pitchBendRatio)
+		{
+			this.pitchBendRatio = ratio
+			if (this.baseFrequency) this.applyPitchBend()
+		}
+		return super.pitchBend(amount)
+	}
+
+	applyPitchBend(){
+		this.glideFrequency( this.oscillator.frequency, this.baseFrequency * this.pitchBendRatio )
+	}
+
+	glideFrequency( param, frequency ){
 		const now = this.currentTime
-		const frequency = pitch// - (this.options.detune ?? 0)
-		// this.oscillator.frequency.value = noteNumberToFrequencyFast(pitch)
-		// console.error(frequency, "pitchBend", typeof frequency, isFinite(frequency) )
-		// this.oscillator.frequency.exponentialRampToValueAtTime( frequency, this.options.slideDuration )
-		this.oscillator.frequency.cancelScheduledValues( now )
-		this.oscillator.frequency.linearRampToValueAtTime( frequency, now + this.options.slideDuration )
-		return super.pitchBend(pitch)
+		param.cancelScheduledValues( now )
+		param.setValueAtTime( param.value, now )
+		param.linearRampToValueAtTime( frequency, now + this.options.slideDuration )
 	}
 	
 	// to load a new sample we can use the traditional midi methods...
