@@ -141,6 +141,9 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			clockSource.removeListener("clock", onMIDIClockEvent)
 		}
 
+		// Never stack a second repeating timer on top of the previous source's.
+		clearInterval(interval)
+
 		const isInternal = !inputPort
 		if (!isInternal)
 		{
@@ -159,8 +162,6 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			document.querySelector(".form-tempo").setAttribute("disabled", true )
 	
 		}else{
-
-			clearInterval(interval)
 
 			// return to internal clock
 			timer.bypass(false)
@@ -397,12 +398,15 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 
 	// -- add some midi
 	const connectMIDI = async () => {
+		if (!midiManager) return
 		const midiConnections = await midiManager.enable(MIDIConnectionClasses, onMIDIDeviceListUpdated)
 		//- const midiConnections = await midiManager.enable(MIDIConnectionClasses, onMIDIDeviceListUpdated)
 		console.info("Main>MIDI:Devices", {midiConnections, midiManager, onMIDIDeviceListUpdated} )
 	}
 
 	const disconnectMIDI = () => {
+		clockSource?.removeListener("clock", onMIDIClockEvent)
+		clearInterval(interval)
 		clockSource = null
 		// update ui to prevent tempo input
 		document.querySelector(".form-tempo").removeAttribute("disabled")

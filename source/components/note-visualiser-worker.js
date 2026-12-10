@@ -3,7 +3,9 @@ import { VISUALISER_OPTIONS } from "../settings"
 let notes
 let firstNoteNumber
 
-let loop = false
+let loop = true
+let frame = null
+let hidden = false
 let vertical = false
 let notesOn = new Map()
 let wave = 0
@@ -38,7 +40,7 @@ let lastRenderTime = 0
 function renderVertical(time) {
     const lurch = wave === 0 ? 
         0 : 
-        this.wave * (Math.sin(this.counter++ * 0.05))
+        wave * (Math.sin(counter++ * 0.05))
 
     // copy the canvas to the mirror
     mirrorContext.drawImage( canvas, 0, 0, mirror.width, mirror.height, 0, 0, mirror.width, mirror.height ) 
@@ -107,6 +109,8 @@ function renderHorizontal(time) {
 const throttle = 1000 / 60
 
 function render(time) {
+    frame = null
+    if (hidden || !loop) return
     
     const dt = time - lastRenderTime
 
@@ -135,20 +139,20 @@ function render(time) {
     //     Math.random() * 400
     
     if (loop) {
-        requestAnimationFrame(render)
+        frame = requestAnimationFrame(render)
     }
 }
 
 const determineNoteSize = (isVertical) => {
     return isVertical ? 
-        Math.floor(canvas.width / notes.length) : 
-        Math.floor(canvas.height / notes.length)
+        Math.max(1, Math.floor(canvas.width / (notes.length || 1))) : 
+        Math.max(1, Math.floor(canvas.height / (notes.length || 1)))
 }
 
 const determineMirrorSize = (isVertical) => {
     return isVertical ?
-        { width:canvas.width, height:canvas.height - gap} :
-        { width:canvas.width - gap, height:canvas.height} 
+        { width:canvas.width, height:Math.max(1, canvas.height - gap)} :
+        { width:Math.max(1, canvas.width - gap), height:canvas.height} 
 }
 
 const setBlendMode = (blendMode)=> {
@@ -165,7 +169,8 @@ onmessage = (evt) => {
         context = canvas.getContext('2d')
     
         notes = evt.data?.notes ?? []
-        firstNoteNumber = notes[0].number
+        firstNoteNumber = notes[0]?.number ?? 0
+        vertical = Boolean(evt.data.vertical)
         // console.info("firstNoteNumber", firstNoteNumber, notes[0], {notes})
 
         const mirrorDimensions = determineMirrorSize(vertical)
@@ -184,7 +189,7 @@ onmessage = (evt) => {
 
         loop = true
 
-        requestAnimationFrame( time => {
+        frame = requestAnimationFrame( time => {
             lastRenderTime = time
             render(time) 
         })
@@ -196,9 +201,17 @@ onmessage = (evt) => {
         return
     }
 
-    vertical = evt.data.vertical
+    if (evt.data.type === "visibility") {
+        hidden = Boolean(evt.data.hidden)
+        if (hidden && frame !== null) cancelAnimationFrame(frame)
+        if (hidden) frame = null
+        else if (loop && frame === null && context) frame = requestAnimationFrame(render)
+        return
+    }
+
+    if (evt.data.vertical !== undefined) vertical = Boolean(evt.data.vertical)
  
-    const transposedNoteNumber = Math.max( firstNoteNumber, evt.data.note - firstNoteNumber )
+    const transposedNoteNumber = Math.max(0, evt.data.note - firstNoteNumber)
     // console.info("fillrect", transposedNoteNumber, firstNoteNumber, evt.data.note, firstNoteNumber ) 
     // console.info("note-vis",evt.data.type, evt )
         

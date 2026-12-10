@@ -1,4 +1,3 @@
-import { easeOutSine } from "../maths/easing.js"
 
 const TAU = Math.PI * 2
 const FRICTION = 0.3
@@ -36,6 +35,11 @@ let context
 const notes = new Set()
 
 let countDown = 0
+let frame = null
+let hidden = false
+const schedule = () => {
+    if (!hidden && context && frame === null && mouseX !== -1 && mouseY !== -1) frame = requestAnimationFrame(render)
+}
 
 /**
  * Draw mouse circle onto canvas and lerp towards
@@ -143,10 +147,12 @@ function renderMouse(x, y, radius=MAX_RADIUS, nodeTypeHovered=null, mouseDown=fa
  * Loop starts when mouse event and continues until cursor is in position
  */
 function render() {
+    frame = null
+    if (hidden) return
 
     if (mouseX === -1 || mouseY === -1)
     {
-        return requestAnimationFrame(render)
+        return
     }
 
     // clear previous shape
@@ -181,7 +187,12 @@ function render() {
     //     requestAnimationFrame(render)
     // }
 
-    requestAnimationFrame(render)
+    if (Math.abs(mouseX - currentX) > 0.1 || Math.abs(mouseY - currentY) > 0.1 || countDown > 0) {
+        schedule()
+    }else{
+        currentX = mouseX
+        currentY = mouseY
+    }
 }
 
 
@@ -191,12 +202,17 @@ onmessage = (evt) => {
     {
         canvas = evt.data.canvas
         context = canvas.getContext('2d')
-        requestAnimationFrame(render)
+        schedule()
         return
     }
    
     switch (evt.data.type)
     {
+        case "visibility":
+            hidden = Boolean(evt.data.hidden)
+            if (hidden && frame !== null) cancelAnimationFrame(frame)
+            if (hidden) frame = null
+            break
         case "noteOn":
             lastNoteColour = evt.data.colour
             notes.add( evt.data.colour )
@@ -234,4 +250,5 @@ onmessage = (evt) => {
             scaleFactor = evt.data.scaleFactor
             break
     }
+    schedule()
 }

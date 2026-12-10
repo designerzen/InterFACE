@@ -13,7 +13,7 @@ export const createProceduralBackground = ({ root = document.documentElement, ap
 	}
 	const resetPointer = () => scroll.reset()
 	const cssPalette = () => readCssPalette?.(root) ?? {}
-	let wallpaperState = { selection: false, size: 400, beginner: true, automated: false, visitCount, colors: cssPalette() }
+	let wallpaperState = null
 	let renderer, canvas, frame = null, stopped = false, disposed = false, last = -Infinity
 	let videoStarted = false
 	let elapsed = 0, previous = null
@@ -62,6 +62,12 @@ export const createProceduralBackground = ({ root = document.documentElement, ap
 		const loading = root.classList.contains('loading') && !selection
 		const active = loading || selection
 		if (root.classList.contains('procedural-background') !== active) root.classList.toggle('procedural-background', active)
+		if (sensitive() || motion.matches) stop()
+		if (videoStarted && !selection) { release(); return }
+		if (stopped) return
+		if (!active) { release(); return }
+		// Reading the palette forces a style recalculation, and this runs on every
+		// app class change, so only do it while the wallpaper is actually drawing.
 		wallpaperState = {
 			selection,
 			size: root.classList.contains('quartet') ? 100 : root.classList.contains('trio') ? 200 : root.classList.contains('duet') ? 300 : 400,
@@ -70,10 +76,6 @@ export const createProceduralBackground = ({ root = document.documentElement, ap
 			visitCount,
 			colors: cssPalette()
 		}
-		if (sensitive() || motion.matches) stop()
-		if (videoStarted && !selection) { release(); return }
-		if (stopped) return
-		if (!active) { release(); return }
 		if (!renderer) {
 			try {
 				canvas = document.createElement('canvas')

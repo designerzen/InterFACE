@@ -31,5 +31,5 @@ export const appendPhotographElement = (canvas) => {
 	const photo = createPhotographElement( canvas )
 	document.getElementById("taken-photographs").appendChild( photo )
 	// Scroll the photograph frame into view
-	requestAnimationFrame( ()=>document.getElementById(photo.id).scrollIntoView() )
+	requestAnimationFrame( ()=>photo.isConnected && photo.scrollIntoView() )
 }

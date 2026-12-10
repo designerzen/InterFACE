@@ -100,7 +100,10 @@ export const createMouthCurveEditor = (container, {points, onInput=()=>{}, onCha
 	const movePoint = (index, x, y) => {
 		const min = curve[index - 1][0] + MOUTH_CURVE_MIN_GAP
 		const max = curve[index + 1][0] - MOUTH_CURVE_MIN_GAP
-		curve[index] = [round(clamp(x, min, max)), round(clamp(y, 0, 100))]
+		const nextX = round(clamp(x, min, max))
+		const nextY = round(clamp(y, 0, 100))
+		if (curve[index][0] === nextX && curve[index][1] === nextY) return
+		curve[index] = [nextX, nextY]
 		render()
 		onInput(getPoints())
 	}
@@ -173,13 +176,15 @@ export const createMouthCurveEditor = (container, {points, onInput=()=>{}, onCha
 	 */
 	const setMarker = opening => {
 		if (!Number.isFinite(opening) || opening <= 0) {
-			marker.setAttribute('visibility', 'hidden')
+			if (marker.getAttribute('visibility') !== 'hidden') marker.setAttribute('visibility', 'hidden')
 			return
 		}
 		const t = clamp(opening, 0, 1)
-		marker.setAttribute('cx', toX(t * 100))
-		marker.setAttribute('cy', toY(evaluateMouthCurve(curve, t) * 100))
-		marker.setAttribute('visibility', 'visible')
+		const x = String(toX(t * 100))
+		const y = String(toY(evaluateMouthCurve(curve, t) * 100))
+		if (marker.getAttribute('cx') !== x) marker.setAttribute('cx', x)
+		if (marker.getAttribute('cy') !== y) marker.setAttribute('cy', y)
+		if (marker.getAttribute('visibility') !== 'visible') marker.setAttribute('visibility', 'visible')
 	}
 
 	const addMidpoint = () => {

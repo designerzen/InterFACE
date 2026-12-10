@@ -220,7 +220,8 @@ export const setupCommandPalette = (document = globalThis.document) => {
 				hint.textContent = `${shortcut.display} · F1 mode (toggle)`
 				option.append(hint)
 			}
-			option.addEventListener("pointermove", () => selectActive(index))
+			// pointermove fires continuously; only react when the highlighted option changes.
+			option.addEventListener("pointermove", () => { if (index !== activeIndex) selectActive(index) })
 			option.addEventListener("click", () => runCommand(command))
 			results.append(option)
 		})
