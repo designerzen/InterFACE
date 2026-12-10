@@ -4035,7 +4035,12 @@ export const createInterface = (
 			// midi.setSongPosition( clock.barProgress * 16383 , {})
 			// SEND OUT Midi to every connected MIDI device
 			//sendMIDIEventToAllDevices("clock")
-			getMIDIOutputs().forEach(MIDIoutput => sendGuardedMIDIOutput(MIDIoutput, 'sendClock', 'clock', undefined, 'interface-midiClock') ) // {time:clock.now}
+			// Runs 24 times a beat, so a plain loop rather than a closure per tick
+			const midiOutputs = getMIDIOutputs()
+			for (let i = 0, l = midiOutputs.length; i < l; ++i)
+			{
+				sendGuardedMIDIOutput(midiOutputs[i], 'sendClock', 'clock', undefined, 'interface-midiClock')
+			}
 			//console.info("midi clock",  WebMidi.time)
 		}
 
