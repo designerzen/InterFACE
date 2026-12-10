@@ -184,29 +184,38 @@ export default class SoundFontInstrument extends SampleInstrument{
 		this.reverbGainNode = this.context.createGain()
 		this.effectOutput = this.context.createGain()
 
-		let source = this.gainNode
-		if (this.lpfNode)
-		{
-			source.connect(this.lpfNode)
-			source = this.lpfNode
-		}
-		if (this.compressorNode)
-		{
-			source.connect(this.compressorNode)
-			source = this.compressorNode
-		}
-
-		source.connect(this.dryGainNode)
 		this.dryGainNode.connect(this.effectOutput)
 		if (this.reverbNode)
 		{
-			source.connect(this.reverbNode)
-			this.reverbInput = source
-			this.reverbConnected = true
 			this.reverbNode.connect(this.reverbGainNode)
 			this.reverbGainNode.connect(this.effectOutput)
 		}
+		// configurePresetEffects() wires the voice through whichever are in use
 		return true
+	}
+
+	/**
+	 * Patch only the effects this preset uses into the voice path. A neutral
+	 * compressor, an all-pass filter or an idle convolver still costs DSP for
+	 * every player, and the compressor adds look-ahead latency.
+	 * @param {Boolean} useReverb Whether the convolver has a non-zero send
+	 */
+	routeEffects(useReverb){
+		if (!this.gainNode?.connect || !this.dryGainNode?.connect) return
+		const chain = []
+		if (this.lpfSettings && this.lpfNode) chain.push(this.lpfNode)
+		if (this.compressorSettings && this.compressorNode) chain.push(this.compressorNode)
+		const links = []
+		let tail = this.gainNode
+		for (const node of chain) { links.push([tail, node]); tail = node }
+		links.push([tail, this.dryGainNode])
+		if (useReverb && this.reverbNode) links.push([tail, this.reverbNode])
+		const previous = this.effectLinks ?? []
+		const has = (list, [from, to]) => list.some(link => link[0] === from && link[1] === to)
+		// Connect the new path before dropping the old one so no quantum is silent
+		for (const link of links) if (!has(previous, link)) link[0].connect(link[1])
+		for (const link of previous) if (!has(links, link)) link[0].disconnect(link[1])
+		this.effectLinks = links
 	}
 
 	setAudioParam(parameter, value){
@@ -248,12 +257,7 @@ export default class SoundFontInstrument extends SampleInstrument{
 		this.setAudioParam(this.dryGainNode?.gain, 1 - mix)
 		this.setAudioParam(this.reverbGainNode?.gain, mix)
 		// An idle convolver with a buffer still convolves silence for every voice
-		if (this.reverbInput && this.reverbConnected !== mix > 0)
-		{
-			if (mix > 0) this.reverbInput.connect(this.reverbNode)
-			else this.reverbInput.disconnect(this.reverbNode)
-			this.reverbConnected = mix > 0
-		}
+		this.routeEffects(mix > 0)
 		if (this.reverbNode && reverb)
 		{
 			if (this.engineReverbImpulse) {

@@ -1,3 +1,4 @@
+import { ELECTRONIC_VOICE_VARIANTS } from './percussion-voicings.js'
 export const DEFAULT_ELECTRONIC_PERCUSSION_OPTIONS = Object.freeze({
 	name:'Syndrum',
 	velocity:1,
@@ -101,6 +102,8 @@ export const PRESET_TELEPORT = preset('Teleport', {
 	overtoneRatio:2.01, overtoneLevel:0.15, noiseLevel:0.16, noiseFrequency:7200, outputGain:0.22,
 })
 
+export const RESEARCH_ELECTRONIC_PERCUSSION = ELECTRONIC_VOICE_VARIANTS.map(options => Object.freeze({ ...DEFAULT_ELECTRONIC_PERCUSSION_OPTIONS, ...options }))
+
 export const PRESET_ELECTRONIC_PERCUSSION = Object.freeze([
 	PRESET_SYNDRUM,
 	PRESET_SIMMONS_TOM,
@@ -122,4 +125,5 @@ export const PRESET_ELECTRONIC_PERCUSSION = Object.freeze([
 	PRESET_ASTEROID_IMPACT,
 	PRESET_ROBOT_BONK,
 	PRESET_TELEPORT,
+	...RESEARCH_ELECTRONIC_PERCUSSION,
 ])

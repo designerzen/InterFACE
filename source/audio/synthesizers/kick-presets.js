@@ -1,3 +1,4 @@
+import { KICK_VOICE_VARIANTS } from './percussion-voicings.js'
 /**
  * Kick drum presets
  *
@@ -994,6 +995,8 @@ export const PRESET_ELASTIC_KICK = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_KICKS = KICK_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESETS_KICKS = [
 	DEFAULT_KICK_OPTIONS,
 
@@ -1066,6 +1069,7 @@ export const PRESETS_KICKS = [
 	PRESET_TICK_KICK,
 	PRESET_PITCH_DIVE_KICK,
 	PRESET_ELASTIC_KICK,
+	...RESEARCH_KICKS,
 ]
 
 export function getKickPresets() {

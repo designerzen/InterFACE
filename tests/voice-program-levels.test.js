@@ -59,17 +59,10 @@ test('Native applies its program trim between the voice and its reverb',async()=
 })
 
 test('SuperSonic note-on and aftertouch both apply the program trim',async()=>{
-	const previousContext=global.AudioContext
-	global.AudioContext=class {
-		sampleRate=48000
-		async resume(){}
-		async close(){}
-		createChannelSplitter(){return audioNode()}
-		createChannelMerger(){return audioNode()}
-		createMediaStreamDestination(){return {...audioNode(),stream:{getTracks:()=>[]}}}
-	}
 	messages.length=0
-	const backend=await createSuperSonicBackend({currentTime:0,createMediaStreamSource:audioNode},FM_FACTORY_PRESETS)
+	const context={currentTime:0,sampleRate:48000,state:'running',async resume(){},async close(){},
+		createChannelSplitter:audioNode,createChannelMerger:audioNode}
+	const backend=await createSuperSonicBackend(context,FM_FACTORY_PRESETS)
 	try {
 		// Breath Noise is the quietest raw program in this renderer.
 		const handle={program:121,patch:'gm',currentTime:0,output:audioNode()}
@@ -80,7 +73,7 @@ test('SuperSonic note-on and aftertouch both apply the program trim',async()=>{
 		expect(voiceProgramGain('supersonic',121)).toBeGreaterThan(10)
 		backend.pressure(handle,60,0.5)
 		expect(messages.at(-1)).toEqual(['/n_set',note[2],'amp',amp])
-	}finally{await backend.destroy();global.AudioContext=previousContext}
+	}finally{await backend.destroy()}
 })
 
 describe('Yoshimi part controls',()=>{

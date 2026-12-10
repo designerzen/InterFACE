@@ -30,8 +30,8 @@ const createAudioContext = () => {
 		gains,
 		filters,
 		shapers,
-		createOscillator:jest.fn(() => createNode({ frequency:createAudioParam(), start:jest.fn() })),
-		createBufferSource:jest.fn(() => createNode({ start:jest.fn() })),
+		createOscillator:jest.fn(() => createNode({ frequency:createAudioParam(), start:jest.fn(), stop:jest.fn() })),
+		createBufferSource:jest.fn(() => createNode({ start:jest.fn(), stop:jest.fn() })),
 		createBuffer:jest.fn((channels, length) => {
 			const data = new Float32Array(length)
 			return { getChannelData:() => data }

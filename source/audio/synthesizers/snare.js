@@ -1,3 +1,4 @@
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { createQueue } from '../synthesizers'
 import { createRetriggerableDecay, getVelocityTone } from './percussion-envelope.js'
@@ -89,10 +90,9 @@ export const createSnareSaturationCurve = (size=SATURATION_CURVE_SIZE) => {
 export const createSnare = ( audioContext, output ) => {
 	const strike = createPercussionDynamics()
 
-	let isRunning = false
-    const oscillator = audioContext.createOscillator()
+    let oscillator = audioContext.createOscillator()
     const gainTriangle = audioContext.createGain()
-	const shellOscillator = audioContext.createOscillator()
+	let shellOscillator = audioContext.createOscillator()
 	const shellGain = audioContext.createGain()
     const filterGain = audioContext.createGain()
 	const crackGain = audioContext.createGain()
@@ -103,7 +103,7 @@ export const createSnare = ( audioContext, output ) => {
 	const crunchTone = audioContext.createBiquadFilter()
 	const crunchGain = audioContext.createGain()
 	const outputGain = audioContext.createGain()
-	const noise = audioContext.createBufferSource()
+	let noise = audioContext.createBufferSource()
 	const buffer = getPercussionNoiseBuffer(audioContext)
 
 	const bandpass = audioContext.createBiquadFilter()
@@ -156,6 +156,8 @@ export const createSnare = ( audioContext, output ) => {
 	crunchGain.connect(outputGain)
 	outputGain.connect(output)
 
+	const sources = createPercussionSources(audioContext, [oscillator, shellOscillator, noise], [[gainTriangle], [shellGain], [bandpass, crackFilter]], [null, null, () => Math.random() * 4])
+
 	const snare = ( options = DEFAULT_SNARE_OPTIONS ) => {
 
 		options = Object.assign({}, DEFAULT_SNARE_OPTIONS, options)
@@ -167,19 +169,7 @@ export const createSnare = ( audioContext, output ) => {
 		const dynamics = strike(options, time)
 		const endAt = time + Math.max(0.002, options.length * dynamics.wireDecay)
 		
-		if (!isRunning)
-		{
-			//gainNode.gain.value = 1			
-			try{
-				oscillator.start(time)
-				shellOscillator.start(time)
-				//osc3.stop(audioContext.currentTime + 0.2)
-				noise.start(time, Math.random() * 4)
-				//node.stop(audioContext.currentTime + 0.2)	
-			}catch(error){
-			}
-			isRunning = true
-		}	
+		;[oscillator, shellOscillator, noise] = sources.start(time, endAt)
 
 		// console.log("SNARE",{options})
 
@@ -212,7 +202,9 @@ export const createSnare = ( audioContext, output ) => {
 			options.shellLength * dynamics.ringDecay, options.crackLength * dynamics.attackDecay]
 		const peaks = [levels.noise, levels.body, levels.shell, levels.crack]
 		envelopes.forEach((envelope, index) => envelope.trigger(
-			time, peaks[index], Math.min(endAt, time + Math.max(attack, durations[index])), attack, audioContext.currentTime
+			time + (index === 0 ? Math.min(options.wireDelay ?? 0, options.length * 0.2) : 0),
+			peaks[index], Math.min(endAt, time + Math.max(attack, durations[index])),
+			index === 0 ? (options.wireAttack ?? attack) : attack, audioContext.currentTime
 		))
 		crackFilter.Q.setValueAtTime(options.crackQ, time)
 		crackFilter.frequency.cancelScheduledValues(time)
@@ -236,7 +228,7 @@ export const createSnare = ( audioContext, output ) => {
 		oscillator.frequency.setValueAtTime(options.triStart * pitchResponse * dynamics.pitchAttack, time)
 		oscillator.frequency.exponentialRampToValueAtTime(
 			Math.max(20, options.triEnd * pitchResponse),
-			Math.min(endAt, time + 0.09)
+			Math.min(endAt, time + (options.bodyPitchDecay ?? 0.09))
 		)
 		shellOscillator.type = options.shellType
 		shellOscillator.frequency.cancelScheduledValues(time)
@@ -252,11 +244,13 @@ export const createSnare = ( audioContext, output ) => {
 		return options
 	}
 	snare.cancel = () => {
+		sources.stop(0.005)
 		strike.reset()
 		const now = audioContext.currentTime
 		envelopes.forEach(envelope => envelope.choke(now))
 	}
 	snare.choke = (duration, chokeAt) => {
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
 		const time = Math.max(audioContext.currentTime, chokeAt ?? audioContext.currentTime)
 		envelopes.forEach(envelope => envelope.choke(time, duration))
 	}

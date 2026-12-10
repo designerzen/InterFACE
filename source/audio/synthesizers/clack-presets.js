@@ -1,3 +1,4 @@
+import { CLACK_VOICE_VARIANTS } from './percussion-voicings.js'
 /**
  * Clack presets
  *
@@ -231,6 +232,8 @@ export const PRESET_GLITCH_CLACK = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_CLACKS = CLACK_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESET_CLACKS = [
 	DEFAULT_CLACK_OPTIONS,
 
@@ -258,6 +261,7 @@ export const PRESET_CLACKS = [
 	PRESET_HIGH_CLACK,
 	PRESET_PERC_CLACK,
 	PRESET_GLITCH_CLACK,
+	...RESEARCH_CLACKS,
 ]
 
 export const getRandomClackPreset = () => {

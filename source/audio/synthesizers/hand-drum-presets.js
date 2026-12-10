@@ -1,3 +1,4 @@
+import { CONGA_VOICE_VARIANTS, BONGO_VOICE_VARIANTS } from './percussion-voicings.js'
 export const DEFAULT_HAND_DRUM_OPTIONS = Object.freeze({
 	name:"Open Conga",
 	frequency:210,
@@ -59,17 +60,27 @@ export const PRESET_BRIGHT_HIGH_BONGO = preset("Bright High Bongo", {
 	noiseLevel:0.27, noiseFrequency:4700, decay:0.022, sustain:0.22, length:0.125,
 })
 
+export const RESEARCH_CONGAS = CONGA_VOICE_VARIANTS.map(options => Object.freeze({ ...DEFAULT_HAND_DRUM_OPTIONS, ...options }))
+export const RESEARCH_BONGOS = BONGO_VOICE_VARIANTS.map(options => Object.freeze({ ...DEFAULT_HAND_DRUM_OPTIONS, ...options }))
+
 export const PRESET_CONGAS = Object.freeze([
 	PRESET_808_LOW_CONGA, PRESET_808_HIGH_CONGA, PRESET_808_MUTE_CONGA,
 	PRESET_727_LOW_CONGA, PRESET_727_HIGH_CONGA, PRESET_727_MUTE_CONGA,
+	...RESEARCH_CONGAS,
 ])
 
 export const PRESET_BONGOS = Object.freeze([
 	PRESET_WARM_LOW_BONGO, PRESET_727_LOW_BONGO,
 	PRESET_BRIGHT_HIGH_BONGO, PRESET_727_HIGH_BONGO,
+	...RESEARCH_BONGOS,
 ])
-export const PRESET_LOW_CONGAS = Object.freeze([PRESET_808_LOW_CONGA, PRESET_727_LOW_CONGA])
-export const PRESET_HIGH_CONGAS = Object.freeze([PRESET_808_HIGH_CONGA, PRESET_727_HIGH_CONGA])
-export const PRESET_MUTE_CONGAS = Object.freeze([PRESET_808_MUTE_CONGA, PRESET_727_MUTE_CONGA])
-export const PRESET_LOW_BONGOS = Object.freeze([PRESET_WARM_LOW_BONGO, PRESET_727_LOW_BONGO])
-export const PRESET_HIGH_BONGOS = Object.freeze([PRESET_BRIGHT_HIGH_BONGO, PRESET_727_HIGH_BONGO])
+export const PRESET_LOW_CONGAS = Object.freeze([PRESET_808_LOW_CONGA, PRESET_727_LOW_CONGA,
+	...RESEARCH_CONGAS.filter(preset => preset.articulation === 'low'),])
+export const PRESET_HIGH_CONGAS = Object.freeze([PRESET_808_HIGH_CONGA, PRESET_727_HIGH_CONGA,
+	...RESEARCH_CONGAS.filter(preset => preset.articulation === 'high'),])
+export const PRESET_MUTE_CONGAS = Object.freeze([PRESET_808_MUTE_CONGA, PRESET_727_MUTE_CONGA,
+	...RESEARCH_CONGAS.filter(preset => preset.articulation === 'mute'),])
+export const PRESET_LOW_BONGOS = Object.freeze([PRESET_WARM_LOW_BONGO, PRESET_727_LOW_BONGO,
+	...RESEARCH_BONGOS.filter(preset => preset.articulation === 'low'),])
+export const PRESET_HIGH_BONGOS = Object.freeze([PRESET_BRIGHT_HIGH_BONGO, PRESET_727_HIGH_BONGO,
+	...RESEARCH_BONGOS.filter(preset => preset.articulation === 'high'),])

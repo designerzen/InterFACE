@@ -9,6 +9,8 @@ export const resolvePercussionPitchEnvelope = (options, startAt, voiceEndAt) => 
 		startRatio:positive(options.pitchStartRatio, 1),
 		endRatio:positive(options.pitchEndRatio, 1),
 		endAt:startAt + Math.min(available, requestedDecay),
+		sighRatio:positive(options.pitchSighRatio, 1),
+		sighTime:positive(options.pitchSighTime, 0.012),
 	}
 }
 
@@ -22,6 +24,15 @@ export const schedulePercussionPitchEnvelope = (parameter, frequencies, timing) 
 	if (duration === 0)
 	{
 		parameter.setValueAtTime(end, startAt)
+		return
+	}
+
+	// The 808 has a fast frequency jump and a separate slower pitch sigh.
+	// Keep those time scales independent instead of stretching one pitch dive.
+	if (timing.sighRatio > 1) {
+		const knee = Math.min(endAt, startAt + Math.max(0.001, timing.sighTime))
+		parameter.exponentialRampToValueAtTime(end * timing.sighRatio, knee)
+		parameter.exponentialRampToValueAtTime(end, endAt)
 		return
 	}
 

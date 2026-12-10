@@ -1,3 +1,4 @@
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 import { getVelocityTone } from './percussion-envelope.js'
@@ -38,9 +39,13 @@ import { DEFAULT_CLAP_OPTIONS } from './clap-presets.js'
  */
 export const createClap = ( audioContext, output ) => {
 	
-	let isRunning = false
 	const noiseGain = audioContext.createGain()
-	const noise = audioContext.createBufferSource()
+	const tailGain = audioContext.createGain()
+	const tailFilter = audioContext.createBiquadFilter()
+	tailFilter.type = "bandpass"
+	tailFilter.Q.value = 0.55
+	tailGain.gain.value = ZERO
+	let noise = audioContext.createBufferSource()
 	const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate)
 
 	// Classic analogue claps are a cluster of short, band-limited noise bursts.
@@ -64,9 +69,14 @@ export const createClap = ( audioContext, output ) => {
 	noise.loop = true
 	
 	noise.connect(bandpassFilter)
+	noise.connect(tailFilter)
+	tailFilter.connect(tailGain)
+	tailGain.connect(output)
 	bandpassFilter.connect(highpassFilter)
 	highpassFilter.connect(noiseGain)
 	noiseGain.connect(output)
+
+	const sources = createPercussionSources(audioContext, [noise], [[bandpassFilter, tailFilter]])
 
 	const clap = ( options=DEFAULT_CLAP_OPTIONS) => {
 	
@@ -75,15 +85,7 @@ export const createClap = ( audioContext, output ) => {
 		const requestedTime = options.triggerAt > 0 ? options.triggerAt : audioContext.currentTime + ZERO
 		const time = Math.max(audioContext.currentTime, requestedTime)
 		const endAt = time + options.length
-		if (!isRunning)	
-		{
-			try{
-				noise.start(time)
-			}catch(error){
-			}
-			isRunning = true
-		}
-
+		noise = sources.start(time, endAt)[0]
 		// Older presets used `6` as if BiquadFilter.gain controlled a high-pass.
 		// Preserve those presets with a musically useful cutoff instead.
 		const highpass = options.highpass > 20 ? options.highpass : DEFAULT_CLAP_OPTIONS.highpass
@@ -94,6 +96,7 @@ export const createClap = ( audioContext, output ) => {
 		bandpassFilter.frequency.setValueAtTime(options.bandpass * brightness, time)
 		bandpassFilter.Q.cancelScheduledValues(time)
 		bandpassFilter.Q.setValueAtTime(options.bandpassQ, time)
+		tailFilter.frequency.setValueAtTime((options.tailBandpass ?? options.bandpass * 0.82) * brightness, time)
 
 		const peak = Math.max(ZERO, options.velocity * options.noiseLevel)
 		const burstFloor = Math.max(ZERO, peak * options.burstFloor)
@@ -109,18 +112,28 @@ export const createClap = ( audioContext, output ) => {
 			noiseGain.gain.setValueAtTime(peak, burstAt)
 			noiseGain.gain.exponentialRampToValueAtTime(burstFloor, burstEndAt)
 		})
-		noiseGain.gain.setValueAtTime(Math.max(ZERO, peak * options.tailLevel), tailAt)
-		noiseGain.gain.exponentialRampToValueAtTime(ZERO, endAt)
+		noiseGain.gain.exponentialRampToValueAtTime(ZERO, tailAt)
+		// Roland's clap block has separate burst and tail VCAs. The filtered
+		// diffuse tail overlaps the individual claps instead of replacing them.
+		const tailStart = Math.min(endAt, time + (options.tailDelay ?? 0.018))
+		tailGain.gain.cancelScheduledValues(time)
+		tailGain.gain.setValueAtTime(ZERO, time)
+		tailGain.gain.setValueAtTime(Math.max(ZERO, peak * options.tailLevel), tailStart)
+		tailGain.gain.exponentialRampToValueAtTime(ZERO, endAt)
 
 		return options
 	}
 	clap.cancel = () => {
+		sources.stop()
 		const now = audioContext.currentTime
 		noiseGain.gain.cancelScheduledValues(now)
 		noiseGain.gain.setValueAtTime(ZERO, now)
+		tailGain.gain.cancelScheduledValues(now)
+		tailGain.gain.setValueAtTime(ZERO, now)
 	}
 	clap.choke = (duration, chokeAt) => {
-		chokeGains(audioContext, [noiseGain.gain], duration, chokeAt)
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
+		chokeGains(audioContext, [noiseGain.gain, tailGain.gain], duration, chokeAt)
 	}
 	return clap
 }

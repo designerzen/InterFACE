@@ -50,7 +50,7 @@ const createAudioContext = () => {
 		filters,
 		panners,
 		createOscillator:jest.fn(() => {
-			const node = createNode({ frequency:createAudioParam(), start:jest.fn() })
+			const node = createNode({ frequency:createAudioParam(), start:jest.fn(), stop:jest.fn() })
 			oscillators.push(node)
 			return node
 		}),
@@ -76,7 +76,7 @@ const createAudioContext = () => {
 			return { duration:length / 8000, getChannelData:jest.fn(() => data) }
 		}),
 		createBufferSource:jest.fn(() => {
-			const node = createNode({ playbackRate:createAudioParam(), start:jest.fn() })
+			const node = createNode({ playbackRate:createAudioParam(), start:jest.fn(), stop:jest.fn() })
 			bufferSources.push(node)
 			return node
 		}),
@@ -158,20 +158,29 @@ describe('auxiliary percussion voices', () => {
 		expect(PRESET_OPEN_TRIANGLE.length).toBeGreaterThanOrEqual(0.45)
 		expect(PRESET_OPEN_TRIANGLE.length).toBeLessThanOrEqual(0.5)
 		expect(PRESET_OPEN_TRIANGLE.reverb).toBeGreaterThan(0)
-		expect(Math.min(...PRESET_TRIANGLES.map(preset => preset.frequency))).toBeGreaterThanOrEqual(2800)
+		expect(Math.min(...PRESET_TRIANGLES.map(preset => preset.frequency))).toBeGreaterThanOrEqual(2400)
 		expect(Math.max(...PRESET_TRIANGLES.map(preset => preset.outputGain))).toBeLessThanOrEqual(0.043)
-		expect(Math.max(...PRESET_TRIANGLES.map(preset => preset.length))).toBeLessThanOrEqual(0.6)
+		expect(Math.max(...PRESET_TRIANGLES.map(preset => preset.length))).toBeLessThanOrEqual(1)
 
 		const context = createAudioContext()
 		const voice = createTriangle(context, createNode(), () => 0.5)
 		voice(PRESET_OPEN_TRIANGLE)
 		expect(context.oscillators).toHaveLength(PRESET_OPEN_TRIANGLE.partialRatios.length)
 		expect(context.oscillators[1].frequency.setValueAtTime).toHaveBeenCalledWith(
-			PRESET_OPEN_TRIANGLE.frequency * PRESET_OPEN_TRIANGLE.partialRatios[1], 1 + ZERO
+			Math.min(context.sampleRate * 0.45, PRESET_OPEN_TRIANGLE.frequency * PRESET_OPEN_TRIANGLE.partialRatios[1]), 1 + ZERO
 		)
 		expect(context.createConvolver).toHaveBeenCalledTimes(1)
 		expect(context.createConvolver.mock.results[0].value.normalize).toBe(true)
 		expect(context.gains[1].gain.setValueAtTime).toHaveBeenCalledWith(PRESET_OPEN_TRIANGLE.reverb, 1 + ZERO)
+	})
+
+	test('open and muted triangles on one output share a single shimmer convolver', () => {
+		const context = createAudioContext(), output = createNode(), other = createNode()
+		createTriangle(context, output)
+		createTriangle(context, output)
+		expect(context.createConvolver).toHaveBeenCalledTimes(1)
+		createTriangle(context, other)
+		expect(context.createConvolver).toHaveBeenCalledTimes(2)
 	})
 
 	test('varies triangle pitch, modes, levels and decay within preset bounds', () => {
@@ -200,6 +209,39 @@ describe('auxiliary percussion voices', () => {
 		expect(context.oscillators.length + context.bufferSources.length).toBeGreaterThan(0)
 		expect(voice.cancel).toEqual(expect.any(Function))
 		expect(voice.choke).toEqual(expect.any(Function))
+	})
+
+	test.each([
+		['hand drum', createHandDrum], ['triangle', createTriangle],
+		['jingle', createJingle], ['scrape', createScrape],
+		['cuica', createFrictionDrum], ['whistle', createWhistle],
+		['chime', createChime], ['electronic percussion', createElectronicPercussion],
+	])('%s restarts after release without replacing filters, gains or buffers', (name, factory) => {
+		const context = createAudioContext()
+		const voice = factory(context, createNode(), () => 0.5)
+		voice({ triggerAt:1.1, length:0.1 })
+		const oldSources = [...context.oscillators, ...context.bufferSources]
+		for (const node of oldSources) {
+			expect(node.stop).toHaveBeenCalled()
+			node.onended()
+			expect(node.disconnect).toHaveBeenCalledTimes(1)
+		}
+		const graphCounts = [context.gains.length, context.filters.length, context.createBuffer.mock.calls.length]
+		context.currentTime = 10
+		voice({ triggerAt:10.1, length:0.1 })
+		expect([context.gains.length, context.filters.length, context.createBuffer.mock.calls.length]).toEqual(graphCounts)
+		const replacements = [...context.oscillators, ...context.bufferSources].filter(node => !oldSources.includes(node))
+		expect(replacements).toHaveLength(oldSources.length)
+		for (const node of replacements) expect(node.start).toHaveBeenCalledWith(10.1)
+	})
+
+	test('keeps chime sources alive through the last staggered partial', () => {
+		const context = createAudioContext()
+		const voice = createChime(context, createNode(), () => 0.5)
+		voice({ triggerAt:1.1, length:0.1, stagger:0.2 })
+		const count = context.oscillators.length
+		const expected = 1.1 + (count - 1) * 0.2 + 0.08
+		for (const node of context.oscillators) expect(node.stop.mock.calls.at(-1)[0]).toBeCloseTo(expected)
 	})
 
 	test('registers every expanded voice as an arranger lane and uses them in grooves', () => {

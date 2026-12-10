@@ -232,6 +232,11 @@ const CHORD_NAME_BY_INTERVAL_SIGNATURE = new Map([
 	["0,4,7,11", "maj7"]
 ])
 const CHORD_NAME_CACHE = new Map()
+// Tracking frames arrive at ~30 fps; stepping the gain per frame is audible as
+// zipper crackle, so glide to each new level at audio rate instead. Rises are
+// quick so note and drum attacks keep their transient; falls are gentler.
+const EXPRESSION_RISE_TIME = 0.003
+const EXPRESSION_FALL_TIME = 0.012
 
 /*
 // https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Web_audio_spatialization_basics
@@ -3162,7 +3167,9 @@ export default class Person extends EventTarget{
 		//console.log("Gain", this.gainNode.gain.value, "newVolume", newVolume, "Precision", this.precision )
 		
 		this.noteVelocity = newVolume
-		this.gainNode.gain.value = newVolume
+		const expression = this.gainNode.gain
+		if (expression.setTargetAtTime) expression.setTargetAtTime(newVolume, this.gainNode.context.currentTime, newVolume > expression.value ? EXPRESSION_RISE_TIME : EXPRESSION_FALL_TIME)
+		else expression.value = newVolume
 
 		this.yaw = yaw
 		this.pitch = octaveNumber

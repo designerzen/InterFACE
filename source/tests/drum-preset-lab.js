@@ -33,8 +33,10 @@ export const collectPresetExports = (module, collection) => {
 	const candidates = collection
 		? collection.map(value => {
 			const entry = entries.find(([, exportedValue]) => exportedValue === value)
-			if (!entry || !isPresetValue(value)) return null
-			return { exportName:entry[0], value }
+			if (!isPresetValue(value)) return null
+			const parent = entry ? null : entries.find(([, exportedValue]) => Array.isArray(exportedValue) && exportedValue.includes(value))
+			if (!entry && !parent) return null
+			return { exportName:entry?.[0] ?? `${parent[0]}[${parent[1].indexOf(value)}]`, value }
 		}).filter(Boolean)
 		: entries.filter(isPreset).map(([exportName, value]) => ({ exportName, value }))
 	const presets = new WeakSet()

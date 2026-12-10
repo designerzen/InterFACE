@@ -1,3 +1,4 @@
+import { TRIANGLE_VOICE_VARIANTS } from './percussion-voicings.js'
 export const DEFAULT_TRIANGLE_OPTIONS = Object.freeze({
 	name:"Open Triangle",
 	frequency:3350,
@@ -38,11 +39,16 @@ export const PRESET_BRIGHT_TRIANGLE = preset("Bright Small Triangle", {
 	frequency:4300, highpass:3500, decay:0.035, sustain:0.085, length:0.34, outputGain:0.035, reverb:0.15,
 })
 
+export const RESEARCH_TRIANGLES = TRIANGLE_VOICE_VARIANTS.map(options => Object.freeze({ ...DEFAULT_TRIANGLE_OPTIONS, ...options }))
+
 export const PRESET_TRIANGLES = Object.freeze([
 	PRESET_MUTED_TRIANGLE, PRESET_727_MUTED_TRIANGLE, PRESET_DARK_TRIANGLE,
 	PRESET_OPEN_TRIANGLE, PRESET_727_OPEN_TRIANGLE, PRESET_BRIGHT_TRIANGLE,
+	...RESEARCH_TRIANGLES,
 ])
-export const PRESET_MUTED_TRIANGLES = Object.freeze([PRESET_MUTED_TRIANGLE, PRESET_727_MUTED_TRIANGLE])
+export const PRESET_MUTED_TRIANGLES = Object.freeze([PRESET_MUTED_TRIANGLE, PRESET_727_MUTED_TRIANGLE,
+	...RESEARCH_TRIANGLES.filter(preset => preset.articulation === 'mute'),])
 export const PRESET_OPEN_TRIANGLES = Object.freeze([
 	PRESET_DARK_TRIANGLE, PRESET_OPEN_TRIANGLE, PRESET_727_OPEN_TRIANGLE, PRESET_BRIGHT_TRIANGLE,
+	...RESEARCH_TRIANGLES.filter(preset => preset.articulation === 'open'),
 ])

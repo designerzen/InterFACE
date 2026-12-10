@@ -18,14 +18,14 @@ const renderCymbal = (context, options, variant) => {
 	const ratios = options.ratios
 	const modeCount = ratios.length * 4
 	const metallicLevel = 1.35 * options.metallicGain / Math.sqrt(modeCount)
-	const families = options.type === 'sine' ? [2.3, 5.1, 11.27, 19.43] : [5.1, 11.27, 19.43, 31.87]
+	const families = options.modeFamilies ?? (options.type === 'sine' ? [2.3, 5.1, 11.27, 19.43] : [5.1, 11.27, 19.43, 31.87])
 	for (let mode=0; mode<modeCount; mode++) {
 		const family = Math.floor(mode / ratios.length)
 		const frequency = options.fundamental * ratios[mode % ratios.length] * families[family]
 			* (1 + (variant ? 1 : -1) * 0.0015 * (mode % 3))
 		if (frequency >= sampleRate * 0.45) continue
 		const angle = 2 * Math.PI * frequency / sampleRate
-		const decay = Math.exp(-(3.5 + family * 2.1) / length)
+		const decay = Math.exp(-(options.modeDecays?.[family] ?? (3.5 + family * 2.1)) / length)
 		const coefficient = 2 * decay * Math.cos(angle)
 		const squaredDecay = decay * decay
 		const phase = mode * 1.618 + variant * 0.73
@@ -76,7 +76,8 @@ const getBank = (context, options) => {
 		caches.set(context, cache)
 	}
 	const key = [options.length, options.fundamental, options.ratios.join(','), options.type, options.metallicGain,
-		options.noiseGain, options.noiseHighpass, options.noiseLowpass, options.noiseAttack, options.noiseDecay].join(':')
+		options.noiseGain, options.noiseHighpass, options.noiseLowpass, options.noiseAttack, options.noiseDecay,
+		options.modeFamilies?.join(','), options.modeDecays?.join(',')].join(':')
 	let bank = cache.banks.get(key)
 	if (bank) {
 		cache.banks.delete(key)

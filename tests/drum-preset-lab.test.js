@@ -50,6 +50,16 @@ describe('drum preset lab catalogue', () => {
 		}, [crash, crash])).toEqual([{ exportName:'OPEN_HIHAT_CRASH', value:crash }])
 	})
 
+	test('includes original voicings exported as collection members', () => {
+		const voice = { name:'Collection Voice', length:0.2 }
+		expect(collectPresetExports({ RESEARCH_PRESETS:[voice] }, [voice])).toEqual([
+			{ exportName:'RESEARCH_PRESETS[0]', value:voice },
+		])
+		for (const instrument of DRUM_LAB_INSTRUMENTS) {
+			expect(instrument.presets.some(preset => preset.exportName.includes('['))).toBe(true)
+		}
+	})
+
 	test('creates useful numeric bounds from the selected instrument presets', () => {
 		expect(getNumericRange('frequency', [{ frequency:100 }, { frequency:800 }], 400)).toMatchObject({
 			min:0,

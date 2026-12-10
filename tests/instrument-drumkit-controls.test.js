@@ -1,6 +1,6 @@
 import DrumkitInstrument, { drumPitchBendToRatio } from '../source/audio/instruments/instrument.drumkit.js'
 import Instrument from '../source/audio/instruments/instrument.js'
-import { PERCUSSION_SOUND_PRESETS } from '../source/audio/synthesizers/percussion-presets.js'
+import { PERCUSSION_SOUND_PRESETS, PERCUSSION_RESEARCH_KITS } from '../source/audio/synthesizers/percussion-presets.js'
 import * as MIDICommands from '../source/audio/midi/midi-commands.js'
 
 const createDrumkitState = () => {
@@ -69,6 +69,18 @@ describe('drumkit MIDI performance controls', () => {
 		const drumkit = createDrumkitState()
 		const preset = await drumkit.programChange(127)
 		expect(preset).toBe(PERCUSSION_SOUND_PRESETS[127 % PERCUSSION_SOUND_PRESETS.length])
+	})
+
+	test('material kits route every named sound, including claps and secondary toms', async () => {
+		for (const preset of PERCUSSION_RESEARCH_KITS) {
+			const drumkit = createDrumkitState()
+			await drumkit.programChange(preset.id)
+			for (const [part, name] of Object.entries(preset.kit)) {
+				const selected = part === 'kick' ? drumkit.kickOptions : part === 'snare' ? drumkit.snareOptions : part === 'hat' ? drumkit.hatOptions : drumkit.voiceOptions[part]
+				if (name === false) expect(selected).toBeNull()
+				else expect(selected?.name).toBe(name)
+			}
+		}
 	})
 
 	test('base MIDI dispatch wires channel pressure and decoded pitch-bend values', async () => {

@@ -34,7 +34,7 @@ describe('clack output level', () => {
 			})),
 			createOscillator:jest.fn(() => createNode({
 				frequency:createAudioParam(),
-				start:jest.fn(),
+				start:jest.fn(), stop:jest.fn(),
 			})),
 		}
 		const clack = createClack(audioContext, createNode())
@@ -61,7 +61,7 @@ describe('clack output level', () => {
 			}),
 			createOscillator:jest.fn(() => createNode({
 				frequency:createAudioParam(),
-				start:jest.fn(),
+				start:jest.fn(), stop:jest.fn(),
 			})),
 		}
 		const clack = createClack(audioContext, createNode())
@@ -69,8 +69,8 @@ describe('clack output level', () => {
 		clack(PRESET_METRONOME_CLACK)
 
 		expect(PRESET_METRONOME_CLACK.highpass).toBeLessThan(PRESET_METRONOME_CLACK.ratios[0])
-		expect(filters[0].frequency.value).toBe(PRESET_METRONOME_CLACK.bandpass)
-		expect(filters[1].frequency.value).toBe(PRESET_METRONOME_CLACK.highpass)
+		expect(filters[0].frequency.setValueAtTime).toHaveBeenCalledWith(PRESET_METRONOME_CLACK.bandpass, expect.any(Number))
+		expect(filters[1].frequency.setValueAtTime).toHaveBeenCalledWith(PRESET_METRONOME_CLACK.highpass, expect.any(Number))
 		const [level, triggerAt] = gain.setValueAtTime.mock.calls[0]
 		const [, releaseAt] = gain.exponentialRampToValueAtTime.mock.calls[0]
 		expect(level).toBeCloseTo(1.76)

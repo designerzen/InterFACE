@@ -6,6 +6,8 @@ import { voiceEngineGain } from '../voice-engine-levels.js'
 // Old returns fade out rather than being cut, so switching spaces never clicks
 const RELEASE_FADE = 0.08
 const RELEASE_DELAY = 300
+// Per-frame Person controls glide over a little under one animation frame
+const CONTROL_GLIDE = 0.01
 
 const ramp = (param, value, context, time) => {
 	param.cancelScheduledValues?.(context.currentTime)
@@ -76,13 +78,17 @@ export const createVoiceReverb = (context, source, destination, {wetDestination=
 	const ensureTap = () => {
 		if (tap) return
 		expression = context.createGain()
+		// Controlled taps glide up from silence rather than down from full level
+		if (handle) expression.gain.value = 0
 		pan = handle && context.createStereoPanner ? context.createStereoPanner() : null
 		source.connect(expression)
 		if (pan) expression.connect(pan)
 		tap = pan ?? expression
+		// Controls are sampled once per frame, so glide between samples: writing
+		// .value directly steps the wet send and is heard as zipper crackle.
 		controls = handle ? watchVoiceControls(context, handle, (gain, position) => {
-			if (expression.gain.value !== gain*level) expression.gain.value = gain*level
-			if (pan && pan.pan.value !== position) pan.pan.value = position
+			expression.gain.setTargetAtTime(gain*level, context.currentTime, CONTROL_GLIDE)
+			pan?.pan.setTargetAtTime(position, context.currentTime, CONTROL_GLIDE)
 		}) : null
 	}
 	const removeTap = () => {

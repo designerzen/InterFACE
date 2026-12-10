@@ -1,3 +1,4 @@
+import { COWBELL_VOICE_VARIANTS } from './percussion-voicings.js'
 import { getVelocityEnvelopeLevels } from './percussion-envelope.js'
 
 /**
@@ -573,6 +574,8 @@ export const PRESET_ACOUSTIC_SMALL_COWBELL = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_COWBELLS = COWBELL_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESET_COWBELLS = [
 	DEFAULT_COWBELL_OPTIONS,
 
@@ -634,6 +637,7 @@ export const PRESET_COWBELLS = [
 	PRESET_ORBITAL_BELL,
 	PRESET_INDUSTRIAL_PLATE,
 	PRESET_ACOUSTIC_SMALL_COWBELL,
+	...RESEARCH_COWBELLS,
 ]
 
 export const getRandomCowbellPreset = () => {

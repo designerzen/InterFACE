@@ -1,3 +1,4 @@
+import { SNARE_VOICE_VARIANTS } from './percussion-voicings.js'
 import { getVelocityTone } from './percussion-envelope.js'
 
 /**
@@ -1017,6 +1018,8 @@ export const PRESET_AMBIENT_SNARE = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_SNARES = SNARE_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESET_SNARES = [
 	DEFAULT_SNARE_OPTIONS,
 
@@ -1081,6 +1084,7 @@ export const PRESET_SNARES = [
 	PRESET_ELECTRO_SNARE,
 	PRESET_INDUSTRIAL_SNARE,
 	PRESET_AMBIENT_SNARE,
+	...RESEARCH_SNARES,
 ]
 
 // retain legacy alias names so external imports keep working

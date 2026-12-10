@@ -1,3 +1,4 @@
+import { SHAKER_VOICE_VARIANTS } from './percussion-voicings.js'
 export const DEFAULT_SHAKER_OPTIONS = Object.freeze({
 	name:"Studio Shaker",
 	length:0.13,
@@ -48,9 +49,14 @@ export const PRESET_BRIGHT_SHAKER = preset("Bright Metal Shaker", {
 	bandpass:7900, bandpassQ:1.15, highpass:3500, outputGain:0.14,
 })
 
+export const RESEARCH_SHAKERS = SHAKER_VOICE_VARIANTS.map(options => Object.freeze({ ...DEFAULT_SHAKER_OPTIONS, ...options }))
+
 export const PRESET_SHAKERS = Object.freeze([
 	PRESET_SOFT_SHAKER, DEFAULT_SHAKER_OPTIONS, PRESET_808_MARACAS,
 	PRESET_727_MARACAS, PRESET_727_CABASA, PRESET_BRIGHT_SHAKER,
+	...RESEARCH_SHAKERS,
 ])
-export const PRESET_MARACAS = Object.freeze([PRESET_808_MARACAS, PRESET_727_MARACAS])
-export const PRESET_CABASAS = Object.freeze([PRESET_727_CABASA, PRESET_SOFT_SHAKER, PRESET_BRIGHT_SHAKER])
+export const PRESET_MARACAS = Object.freeze([PRESET_808_MARACAS, PRESET_727_MARACAS,
+	...RESEARCH_SHAKERS.filter(preset => preset.articulation === 'maracas'),])
+export const PRESET_CABASAS = Object.freeze([PRESET_727_CABASA, PRESET_SOFT_SHAKER, PRESET_BRIGHT_SHAKER,
+	...RESEARCH_SHAKERS.filter(preset => preset.articulation === 'cabasa'),])

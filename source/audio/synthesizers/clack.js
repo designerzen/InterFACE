@@ -1,3 +1,5 @@
+import { partialDecay, percussionFrequency } from './percussion-articulation.js'
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 
@@ -36,7 +38,6 @@ import { DEFAULT_CLACK_OPTIONS, getClackOutputLevel } from './clack-presets.js'
  */
 export const createClack = (audioContext, output ) => {
 
-	let isRunning = false
 	const gainNode = audioContext.createGain()
  
     const bandpass = audioContext.createBiquadFilter()
@@ -51,11 +52,13 @@ export const createClack = (audioContext, output ) => {
 	const fundamental = 1
     const baseRatios = DEFAULT_CLACK_OPTIONS.ratios
 
-    const oscillators = baseRatios.map((ratio) => {
+    const partialGains = baseRatios.map(() => audioContext.createGain())
+    let oscillators = baseRatios.map((ratio, index) => {
         const oscillator = audioContext.createOscillator()
         oscillator.type = "triangle"
 		oscillator.frequency.value = fundamental * ratio
-		oscillator.connect(bandpass)
+		oscillator.connect(partialGains[index])
+		partialGains[index].connect(bandpass)
 		return oscillator
     })
 
@@ -63,6 +66,8 @@ export const createClack = (audioContext, output ) => {
     highpass.connect(gainNode)
 	gainNode.connect(output)
 	
+	const sources = createPercussionSources(audioContext, oscillators, partialGains.map(gain => [gain]))
+
 	const clack = ( options=DEFAULT_CLACK_OPTIONS)=>{
 		
 		options = Object.assign({},DEFAULT_CLACK_OPTIONS,options)
@@ -72,40 +77,41 @@ export const createClack = (audioContext, output ) => {
 			? Math.max(requestedTime, audioContext.currentTime)
 			: audioContext.currentTime + ZERO
 			
-		if (!isRunning)
-		{
-			try{
-				oscillators.forEach( oscillator => oscillator.start(time) )
-			}catch(error){}	
-			isRunning = true
-		}
-
-		// honour bandpass / highpass tweaks if present
-		if (options.bandpass !== undefined) bandpass.frequency.value = options.bandpass
-		if (options.bandpassQ !== undefined) bandpass.Q.value = options.bandpassQ
-		if (options.highpass !== undefined) highpass.frequency.value = options.highpass
-
-		// clear anything from previous plays
+		oscillators = sources.start(time, time + options.length)
 		gainNode.gain.cancelScheduledValues(time)
+		gainNode.gain.setValueAtTime(getClackOutputLevel(options), time)
+		// honour bandpass / highpass tweaks if present
+		if (options.bandpass !== undefined) bandpass.frequency.setValueAtTime(percussionFrequency(audioContext, options.bandpass), time)
+		if (options.bandpassQ !== undefined) bandpass.Q.value = options.bandpassQ
+		if (options.highpass !== undefined) highpass.frequency.setValueAtTime(percussionFrequency(audioContext, options.highpass), time)
+
+		// Set each resonance independently; the master envelope was reset above.
 		const ratios = options.ratios || baseRatios
 		oscillators.forEach( (oscillator,i) =>{ 
 			const ratio = ratios[i] !== undefined ? ratios[i] : baseRatios[i]
 			oscillator.frequency.cancelScheduledValues(time) 
-			oscillator.frequency.value = (options.octave || 1) * ratio
+			oscillator.type = options.waveform ?? 'triangle'
+			oscillator.frequency.setValueAtTime(percussionFrequency(audioContext, (options.octave || 1) * ratio), time)
+			const gain = partialGains[i].gain
+			gain.cancelScheduledValues(time)
+			gain.setValueAtTime(Math.max(ZERO, options.partialLevels?.[i] ?? 1), time)
+			if (options.partialDecayRatios) gain.exponentialRampToValueAtTime(ZERO, time + options.length * partialDecay(options, i))
 		})
 		
-		// set new envelopes
-		gainNode.gain.setValueAtTime(getClackOutputLevel(options), time)
+		// Let the modes provide their own decay instead of damping them twice.
+		if (options.partialDecayRatios) gainNode.gain.setValueAtTime(getClackOutputLevel(options), Math.max(time, time + options.length - 0.003))
 		gainNode.gain.exponentialRampToValueAtTime(ZERO, time + options.length)
 
 		return options
 	}
 	clack.cancel = () => {
+		sources.stop()
 		const now = audioContext.currentTime
 		gainNode.gain.cancelScheduledValues(now)
 		gainNode.gain.setValueAtTime(ZERO, now)
 	}
 	clack.choke = (duration, chokeAt) => {
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
 		chokeGains(audioContext, [gainNode.gain], duration, chokeAt)
 	}
 	return clack

@@ -1,3 +1,4 @@
+import { CLOSED_HIHAT_VOICE_VARIANTS, OPEN_HIHAT_VOICE_VARIANTS, CYMBAL_VOICE_VARIANTS } from './percussion-voicings.js'
 /**
  * Hi-hat presets
  *
@@ -896,6 +897,9 @@ export const OPEN_HIHAT_CHINA = open({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_HIHATS_CLOSED = CLOSED_HIHAT_VOICE_VARIANTS.map(options => Object.freeze(closed(options)))
+export const RESEARCH_HIHATS_OPEN = [...OPEN_HIHAT_VOICE_VARIANTS, ...CYMBAL_VOICE_VARIANTS].map(options => Object.freeze(open(options)))
+
 export const PRESET_HIHATS_CLOSED = [
 	DEFAULT_CLOSED_HIHAT,
 	CLOSED_HIHAT_TINY,
@@ -925,6 +929,7 @@ export const PRESET_HIHATS_CLOSED = [
 	CLOSED_HIHAT_GLASS,
 	CLOSED_HIHAT_DARK,
 	CLOSED_HIHAT_CHATTERY,
+	...RESEARCH_HIHATS_CLOSED,
 ]
 
 export const PRESET_HIHATS_OPEN = [
@@ -965,6 +970,7 @@ export const PRESET_HIHATS_OPEN = [
 	OPEN_HIHAT_RIDE,
 	OPEN_HIHAT_SPLASH,
 	OPEN_HIHAT_CHINA,
+	...RESEARCH_HIHATS_OPEN,
 ]
 
 export const PRESET_HIHATS = [

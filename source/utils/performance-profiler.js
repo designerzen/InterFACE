@@ -68,6 +68,9 @@ export const createPerformanceProfiler = ({
 		activePlayers: 0,
 		audioLagMs: 0,
 		audioDriftMs: 0,
+		// null until the browser reports underruns
+		audioUnderruns: null,
+		audioStrained: false,
 		audioState: 'unknown',
 		audioSampleRate: 0,
 		audioBaseLatencyMs: 0,

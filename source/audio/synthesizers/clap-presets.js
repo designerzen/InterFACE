@@ -1,3 +1,4 @@
+import { CLAP_VOICE_VARIANTS } from './percussion-voicings.js'
 /**
  * Clap presets
  *
@@ -308,6 +309,8 @@ export const PRESET_DRY_CLAP = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_CLAPS = CLAP_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESET_CLAPS = [
 	DEFAULT_CLAP_OPTIONS,
 
@@ -339,6 +342,7 @@ export const PRESET_CLAPS = [
 	PRESET_AGGRESSIVE_CLAP,
 	PRESET_AMBIENT_CLAP,
 	PRESET_DRY_CLAP,
+	...RESEARCH_CLAPS,
 ]
 
 export const getRandomClapPreset = () => {

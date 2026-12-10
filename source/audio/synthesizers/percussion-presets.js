@@ -185,7 +185,21 @@ export const PERCUSSION_MACHINE_PRESETS = [
 	{ id:"simmons-sds-v", group:"Simmons", title:"Simmons SDS-V", soundOnly:true, kit:{kick:"Simmons SDS-V Kick",snare:"Simmons SDS-V Snare",hat:"Simmons SDS-V Closed Hihat",cowbell:false,syndrum:"Simmons-style Tom",laserTom:"Laser Tom",metalHit:"Metallic Hit"}, intent:{energy:0.86,density:0.62,tension:0.7} },
 ]
 
-const ALL_PERCUSSION_PRESETS = [...PERCUSSION_PRESETS, ...PERCUSSION_MACHINE_PRESETS]
+// Ready-to-play collections of the circuit/material-inspired voicings.
+export const PERCUSSION_RESEARCH_KITS = [
+	{ id:'resonator-circuit', group:'Circuit & Materials', title:'Resonator Circuit', soundOnly:true,
+		kit:{kick:'Bridged-T Sigh Kick',snare:'Twin Resonator Snare',hat:'Schmitt Bank Closed Hihat',cowbell:'Schmitt Pair Cowbell',clap:'Dual Envelope Circuit Clap',tomFloorLow:'Bridged-T Concert Tom',claves:'Rosewood Claves',congaLow:'Skin Low Conga',congaHigh:'Skin High Conga',congaMute:'Heel Muted Conga'}, intent:{energy:0.55,density:0.5,tension:0.25} },
+	{ id:'skin-and-wood', group:'Circuit & Materials', title:'Skin and Wood', soundOnly:true,
+		kit:{kick:'Damped Felt Kick',snare:'Maple Centre Snare',hat:'Dark Felt Closed Hihat',cowbell:'Damped Mambo Bell',bongoLow:'Wood Shell Low Bongo',bongoHigh:'Rim Slap High Bongo',congaLow:'Palm Low Conga',congaHigh:'Open Slap Conga',maracas:'Sparse Gourd Maracas',guiroLong:'Wood Guiro Forward',woodblockHigh:'Hollow Woodblock'}, intent:{energy:0.44,density:0.5,tension:0.2} },
+	{ id:'bronze-and-glass', group:'Circuit & Materials', title:'Bronze and Glass', soundOnly:true,
+		kit:{kick:'Low Resonator Kick',snare:'Soft Brush Swish Snare',hat:'Paper Thin Closed Hihat',cowbell:'Thin Steel Agogo',crash:'Hammered Bronze Crash',ride:'Dry Bell Tip Ride',splash:'Small Brass Splash',triangleOpen:'Large Orchestral Triangle',starChime:'Glass Bar Chimes',windChime:'Small Temple Bells',tambourine:'Double Row Tambourine'}, intent:{energy:0.35,density:0.4,tension:0.15} },
+	{ id:'dry-session', group:'Circuit & Materials', title:'Dry Session', soundOnly:true,
+		kit:{kick:'Hard Beater Kick',snare:'Dry Wire Snare',hat:'Loose Pedal Closed Hihat',cowbell:false,clap:'Dry Knuckle Snap',crossStick:'Resonant Cross Stick',tomMidHigh:'Coated Rack Tom',triangleMute:'Finger Choked Triangle',cabasa:'Fine Sand Shaker',tambourine:'Dry Frame Tambourine',crash:'Muted Cymbal Stack'}, intent:{energy:0.63,density:0.54,tension:0.3} },
+	{ id:'friction-and-air', group:'Circuit & Materials', title:'Friction and Air', soundOnly:true,
+		kit:{kick:'Damped Felt Kick',snare:'Soft Brush Swish Snare',hat:'Dark Felt Closed Hihat',cowbell:'Large Low Bell',cuicaOpen:'Bowed Low Cuica',cuicaMute:'Muted Stick Rub',whistleLong:'Breathy Samba Whistle',whistleShort:'Short Bird Chirp',chekere:'Beaded Gourd Chekere',quijada:'Loose Jawbone Rattle',maracas:'Long Rainstick Shake',starChime:'Bamboo Tube Chimes',syndrum:'Dual Envelope Synth Tom'}, intent:{energy:0.4,density:0.46,tension:0.22} },
+]
+
+const ALL_PERCUSSION_PRESETS = [...PERCUSSION_PRESETS, ...PERCUSSION_MACHINE_PRESETS, ...PERCUSSION_RESEARCH_KITS]
 
 const createPresetLookupKey = value => String(value ?? "")
 	.toLowerCase()
@@ -280,6 +294,7 @@ const SOUND_GROUP_BY_STYLE = new Map([
 
 export const PERCUSSION_SOUND_PRESET_GROUPS = [
 	{ group:"Drum Machines", presets:[] },
+	{ group:"Circuit & Materials", presets:[] },
 	{ group:"Ambient & Space", presets:[] },
 	{ group:"Acoustic & Organic", presets:[] },
 	{ group:"Classic & Regional", presets:[] },
@@ -295,6 +310,6 @@ const SOUND_PRESET_GROUPS_BY_NAME = new Map(
 
 for (const preset of PERCUSSION_SOUND_PRESETS)
 {
-	const groupName = preset.soundOnly ? "Drum Machines" : (SOUND_GROUP_BY_STYLE.get(preset.group) ?? "Other")
+	const groupName = preset.group === "Circuit & Materials" ? "Circuit & Materials" : preset.soundOnly ? "Drum Machines" : (SOUND_GROUP_BY_STYLE.get(preset.group) ?? "Other")
 	SOUND_PRESET_GROUPS_BY_NAME.get(groupName).presets.push(preset)
 }

@@ -91,6 +91,8 @@ import { normaliseHeadNoteRangeDegrees, normaliseHeadVerticalOffsetDegrees, norm
 // TIMING
 // import {midiLikeEvents} from './timing/rhythm'
 import { AudioTimer } from 'netronome'
+import { resolveAudioLatencyHint } from './audio/audio-latency.js'
+import { createAudioGlitchMonitor } from './audio/audio-glitches.js'
 import { playNextPart, getKitSequence, getBeatTriggerTime } from './timing/patterns.js'
 import { applyDrumSubHitEnvelope, createDrumArranger } from './timing/drum-arranger.js'
 import { createDrumStepScheduler, getDrumPartTime } from './timing/drum-feel.js'
@@ -184,9 +186,9 @@ import {
 import {
 	PRESET_TRIANGLES, PRESET_MUTED_TRIANGLES, PRESET_OPEN_TRIANGLES,
 } from './audio/synthesizers/triangle-presets.js'
-import { PRESET_CLACKS, PRESET_METRONOME_CLACK, PRESET_RIM_CLACK, PRESET_CROSS_STICK, PRESET_CLAVE_CLACK, PRESET_WOODBLOCK_CLACK, PRESET_CASTANET_CLACK } from './audio/synthesizers/clack-presets.js'
-import { PRESET_CLAPS, PRESET_FINGER_SNAP } from './audio/synthesizers/clap-presets.js'
-import { PRESETS_TOMS, PRESET_727_HIGH_TIMBALE, PRESET_727_LOW_TIMBALE, PRESET_OPEN_SURDO, PRESET_MUTED_SURDO } from './audio/synthesizers/tom-presets.js'
+import { DEFAULT_CLACK_OPTIONS, PRESET_CLACKS, PRESET_METRONOME_CLACK, PRESET_RIM_CLACK, PRESET_CROSS_STICK, PRESET_CLAVE_CLACK, PRESET_WOODBLOCK_CLACK, PRESET_CASTANET_CLACK } from './audio/synthesizers/clack-presets.js'
+import { DEFAULT_CLAP_OPTIONS, PRESET_CLAPS, PRESET_FINGER_SNAP } from './audio/synthesizers/clap-presets.js'
+import { PRESET_LOW_TOM, PRESET_MID_TOM, PRESET_HIGH_TOM, PRESETS_TOMS, PRESET_727_HIGH_TIMBALE, PRESET_727_LOW_TIMBALE, PRESET_OPEN_SURDO, PRESET_MUTED_SURDO } from './audio/synthesizers/tom-presets.js'
 import { PRESET_JINGLES, PRESET_707_TAMBOURINE, PRESET_CHEKERE } from './audio/synthesizers/jingle-presets.js'
 import { PRESET_SCRAPES, PRESET_SHORT_GUIRO, PRESET_LONG_GUIRO, PRESET_727_QUIJADA } from './audio/synthesizers/scrape-presets.js'
 import { PRESET_FRICTION_DRUMS, PRESET_MUTED_CUICA, PRESET_OPEN_CUICA } from './audio/synthesizers/friction-drum-presets.js'
@@ -202,13 +204,15 @@ import {
 import { PERCUSSION_PRESETS, PERCUSSION_SOUND_PRESET_GROUPS, getPercussionPreset } from './audio/synthesizers/percussion-presets.js'
 
 const EXTENDED_PERCUSSION_PRESET_COLLECTIONS = Object.freeze({
-	kickAcoustic:[PRESET_ACOUSTIC_BASS_DRUM], snareElectric:[PRESET_ELECTRIC_SNARE],
-	tomFloorLow:[PRESET_LOW_FLOOR_TOM], tomFloorHigh:[PRESET_HIGH_FLOOR_TOM], tomMidHigh:[PRESET_HIGH_MID_TOM],
-	hatPedal:[PRESET_PEDAL_HIHAT],
+	clap:PRESET_CLAPS, clack:PRESET_CLACKS,
+	tomLow:PRESETS_TOMS, tomMid:PRESETS_TOMS, tomHigh:PRESETS_TOMS,
+	kickAcoustic:[PRESET_ACOUSTIC_BASS_DRUM, ...PRESETS_KICKS], snareElectric:[PRESET_ELECTRIC_SNARE, ...PRESET_SNARES],
+	tomFloorLow:[PRESET_LOW_FLOOR_TOM, ...PRESETS_TOMS], tomFloorHigh:[PRESET_HIGH_FLOOR_TOM, ...PRESETS_TOMS], tomMidHigh:[PRESET_HIGH_MID_TOM, ...PRESETS_TOMS],
+	hatPedal:[PRESET_PEDAL_HIHAT, ...PRESET_HIHATS_CLOSED],
 	rimshot:PRESET_CLACKS, crossStick:PRESET_CLACKS, claves:PRESET_CLACKS,
 	woodblockHigh:PRESET_CLACKS, woodblockLow:PRESET_CLACKS, castanets:PRESET_CLACKS,
-	crash:PRESET_HIHATS_OPEN, crash2:[PRESET_CRASH_CYMBAL_2],
-	ride:PRESET_HIHATS_OPEN, ride2:[PRESET_RIDE_CYMBAL_2], rideBell:[PRESET_RIDE_BELL],
+	crash:PRESET_HIHATS_OPEN, crash2:[PRESET_CRASH_CYMBAL_2, ...PRESET_HIHATS_OPEN.filter(preset => preset.cymbal)],
+	ride:PRESET_HIHATS_OPEN, ride2:[PRESET_RIDE_CYMBAL_2, ...PRESET_HIHATS_OPEN.filter(preset => preset.cymbal)], rideBell:[PRESET_RIDE_BELL, ...PRESET_COWBELLS],
 	splash:PRESET_HIHATS_OPEN, china:PRESET_HIHATS_OPEN,
 	tambourine:PRESET_JINGLES, chekere:PRESET_JINGLES,
 	agogoHigh:PRESET_COWBELLS, agogoLow:PRESET_COWBELLS,
@@ -219,11 +223,13 @@ const EXTENDED_PERCUSSION_PRESET_COLLECTIONS = Object.freeze({
 	surdoMute:PRESETS_TOMS, surdoOpen:PRESETS_TOMS,
 	quijada:PRESET_SCRAPES, starChime:PRESET_CHIMES, windChime:PRESET_CHIMES,
 	fingerSnap:PRESET_CLAPS,
-	jingleBell:[PRESET_JINGLE_BELL], vibraslap:[PRESET_VIBRASLAP],
+	jingleBell:[PRESET_JINGLE_BELL, ...PRESET_JINGLES], vibraslap:[PRESET_VIBRASLAP, ...PRESET_SCRAPES],
 	syndrum:PRESET_ELECTRONIC_PERCUSSION, laserTom:PRESET_ELECTRONIC_PERCUSSION, metalHit:PRESET_ELECTRONIC_PERCUSSION,
 })
 
 const DEFAULT_EXTENDED_PERCUSSION_TIMBRES = Object.freeze({
+	clap:DEFAULT_CLAP_OPTIONS, clack:DEFAULT_CLACK_OPTIONS,
+	tomLow:PRESET_LOW_TOM, tomMid:PRESET_MID_TOM, tomHigh:PRESET_HIGH_TOM,
 	kickAcoustic:PRESET_ACOUSTIC_BASS_DRUM, snareElectric:PRESET_ELECTRIC_SNARE,
 	tomFloorLow:PRESET_LOW_FLOOR_TOM, tomFloorHigh:PRESET_HIGH_FLOOR_TOM, tomMidHigh:PRESET_HIGH_MID_TOM,
 	hatPedal:PRESET_PEDAL_HIHAT,
@@ -435,6 +441,8 @@ export const createInterface = (
 
 	let audioContext
 	let offlineAudioContext
+	// Browser-reported audio underruns, shown in the performance HUD
+	let audioGlitches = null
 	let audioChain
 	let sampleOutput
 	let analyser
@@ -1505,13 +1513,13 @@ export const createInterface = (
 				})
 
 			case 'low-tom':
-				return play('low-tom', kit.tomLow)
+				return play('low-tom', kit.tomLow, extendedPercussionTimbreOptions.tomLow)
 
 			case 'mid-tom':
-				return play('mid-tom', kit.tomMid)
+				return play('mid-tom', kit.tomMid, extendedPercussionTimbreOptions.tomMid)
 
 			case 'high-tom':
-				return play('high-tom', kit.tomHigh)
+				return play('high-tom', kit.tomHigh, extendedPercussionTimbreOptions.tomHigh)
 
 			case 'snare':
 				return play('snare', kit.snare, eyeControlledTimbres.snare)
@@ -3747,6 +3755,10 @@ export const createInterface = (
 		statistics.lag = lag
 		statistics.drift = drift
 		performanceProfiler.recordAudioTiming({ lag, drift })
+		if (audioGlitches?.supported) {
+			audioGlitches.update()
+			performanceProfiler.updateMetadata({ audioUnderruns:audioGlitches.underruns, audioStrained:audioGlitches.strained })
+		}
 
 		// The app has been running for over x amount of time
 		// if (elapsed > TIME_BEFORE_REFRESH)
@@ -3944,7 +3956,7 @@ export const createInterface = (
 				if (parts.clap > 0) {
 					const velocity = parts.clap / 255
 					notifyBackingDrumPart('clap', velocity, partTime('clap'))
-					triggerDrumVoice(kit.clap, undefined, velocity, partTime('clap'))
+					triggerDrumVoice(kit.clap, extendedPercussionTimbreOptions.clap, velocity, partTime('clap'))
 				}
 				if (parts.cowbell > 0 && cowbellTimbreOptions) {
 					const velocity = parts.cowbell / 255
@@ -4093,8 +4105,10 @@ export const createInterface = (
 
 		// set up forked web audio context, for multiple browsers
 		// window. is needed otherwise Safari explodes
-		// { latencyHint: 'playback' } tells the context to try and smooth playback
-		audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' })
+		// 'playback' (the default) asks for a buffer that favours smooth playback
+		const latencyHint = resolveAudioLatencyHint(stateMachine.get('audioLatency'))
+		audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint })
+		audioGlitches = createAudioGlitchMonitor(audioContext)
 
 		// check to see if we have an offline context...
 		offlineAudioContext = OfflineAudioContext ?? new OfflineAudioContext(2, 44100 * 40, 44100)

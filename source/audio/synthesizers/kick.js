@@ -170,8 +170,8 @@ export const createKick = (audioContext, output, poolOptions={}) => {
 		const subOscillator = audioContext.createOscillator()
 		const gainTriangle = audioContext.createGain()
 		const gainSine = audioContext.createGain()
-		mainOscillator.type = "triangle"
-		subOscillator.type = "sine"
+		mainOscillator.type = options.bodyType ?? "triangle"
+		subOscillator.type = options.subType ?? "sine"
 		mainOscillator.connect(gainTriangle)
 		gainTriangle.connect(output)
 		subOscillator.connect(gainSine)

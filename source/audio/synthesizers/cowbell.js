@@ -1,3 +1,5 @@
+import { partialDecay } from './percussion-articulation.js'
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 
@@ -72,7 +74,6 @@ const centsRatio = cents => 2 ** (cents / 1200)
  */
 export const createCowbell = (audioContext, output ) => {
 	
-	let isRunning = false
 	const cowbellGainNode = audioContext.createGain()
  
     const bandpass = audioContext.createBiquadFilter()
@@ -84,7 +85,7 @@ export const createCowbell = (audioContext, output ) => {
     const ratios = DEFAULT_COWBELL_OPTIONS.ratios
 
 	const partialGains = []
-	const oscillators = ratios.map((ratio, index) => {
+	let oscillators = ratios.map((ratio, index) => {
         const oscillator = audioContext.createOscillator()
 		const partialGain = audioContext.createGain()
 		partialGain.gain.value = DEFAULT_COWBELL_OPTIONS.partialLevels[index] ?? 1
@@ -99,6 +100,8 @@ export const createCowbell = (audioContext, output ) => {
 	bandpass.connect(cowbellGainNode)
 	cowbellGainNode.connect(output)
 	
+	const sources = createPercussionSources(audioContext, oscillators, partialGains.map(gain => [gain]))
+
 	const cowbell = ( options=DEFAULT_COWBELL_OPTIONS)=>{
 		
 		options = resolveCowbellHitOptions(options)
@@ -108,17 +111,7 @@ export const createCowbell = (audioContext, output ) => {
 			? Math.max(audioContext.currentTime, requestedTime)
 			: audioContext.currentTime + ZERO
 		
-		if (!isRunning)
-		{			
-			try{
-				oscillators.forEach( oscillator => oscillator.start(time) )
-				isRunning = true
-				//osc4.stop(time + 0.05)  			
-			}catch(error){
-
-			}
-		}
-
+		oscillators = sources.start(time, time + options.length)
 		bandpass.frequency.cancelScheduledValues(time)
 		bandpass.frequency.setValueAtTime(options.bandpass, time)
 		bandpass.frequency.exponentialRampToValueAtTime(Math.max(40, options.bandpass * options.filterSweep), time + Math.min(options.length, options.filterSweepTime))
@@ -129,7 +122,9 @@ export const createCowbell = (audioContext, output ) => {
 			const ratio = options.ratios[i] !== undefined ? options.ratios[i] : DEFAULT_COWBELL_OPTIONS.ratios[i]
 			const endFrequency = options.fundamental * ratio
 			oscillator.type = options.waveforms[i] ?? DEFAULT_COWBELL_OPTIONS.waveforms[i] ?? "square"
-			partialGains[i].gain.setValueAtTime(options.partialLevels[i] ?? 1, time)
+			partialGains[i].gain.cancelScheduledValues(time)
+			partialGains[i].gain.setValueAtTime(Math.max(ZERO, options.partialLevels[i] ?? 1), time)
+			partialGains[i].gain.exponentialRampToValueAtTime(ZERO, time + options.length * partialDecay(options, i, i ? 0.62 : 1))
 			oscillator.frequency.cancelScheduledValues(time) 
 			oscillator.frequency.setValueAtTime(endFrequency * centsRatio(options.pitchSweep), time)
 			oscillator.frequency.exponentialRampToValueAtTime(endFrequency, time + Math.min(options.pitchSweepTime, options.length * 0.35))
@@ -145,11 +140,13 @@ export const createCowbell = (audioContext, output ) => {
 		return options
 	}
 	cowbell.cancel = () => {
+		sources.stop()
 		const now = audioContext.currentTime
 		cowbellGainNode.gain.cancelScheduledValues(now)
 		cowbellGainNode.gain.setValueAtTime(ZERO, now)
 	}
 	cowbell.choke = (duration, chokeAt) => {
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
 		chokeGains(audioContext, [cowbellGainNode.gain], duration, chokeAt)
 	}
 	return cowbell

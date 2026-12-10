@@ -1,3 +1,4 @@
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 
@@ -93,7 +94,6 @@ const MAX_NOISE_VOICES = 4
 
 const createLiveHihat = (audioContext, output) => {
 
-	let isRunning = false
 	const noiseVoices = []
     const gainNode = audioContext.createGain()
 	gainNode.gain.value = ZERO
@@ -138,7 +138,7 @@ const createLiveHihat = (audioContext, output) => {
 		return oldest
 	}
 
-    const oscillators = ratios.map((ratio) => {
+    let oscillators = ratios.map((ratio) => {
         const oscillator = audioContext.createOscillator()
         oscillator.type = type
 		oscillator.frequency.value = fundamental * ratio
@@ -153,6 +153,8 @@ const createLiveHihat = (audioContext, output) => {
 	lowpassFilter.connect(gainNode)
 	gainNode.connect(output)
 	
+	const sources = createPercussionSources(audioContext, oscillators, oscillators.map(() => [bandpassFilter]))
+
 	const hihat = ( options=DEFAULT_CLOSED_HIHAT )=>{
 
 		options = Object.assign({},DEFAULT_CLOSED_HIHAT,options)
@@ -164,13 +166,7 @@ const createLiveHihat = (audioContext, output) => {
 			? Math.max(audioContext.currentTime, requestedTime)
 			: audioContext.currentTime + ZERO
 
-		if (!isRunning)
-		{
-			try{
-				oscillators.forEach( oscillator => oscillator.start(time) )			
-			}catch(error){}
-			isRunning = true
-		}
+		oscillators = sources.start(time, time + options.length)
 		
 		bandpassFilter.frequency.cancelScheduledValues(time)
 		bandpassFilter.frequency.setValueAtTime(safeFrequency(options.bandpass), time)
@@ -185,6 +181,7 @@ const createLiveHihat = (audioContext, output) => {
 		const safeLowpass = safeFrequency(options.lowpass)
 		lowpassFilter.frequency.cancelScheduledValues(time)
 		lowpassFilter.frequency.setValueAtTime(safeLowpass, time)
+		if (options.lowpassEnd) lowpassFilter.frequency.exponentialRampToValueAtTime(safeFrequency(options.lowpassEnd), time + options.length)
 	
 		// clear anything from previous plays
 		oscillators.forEach((oscillator, i) => {
@@ -199,9 +196,13 @@ const createLiveHihat = (audioContext, output) => {
 		const levels = getVelocityEnvelopeLevels(options, SATURATE * options.metallicGain)
 		gainNode.gain.cancelScheduledValues(time)
 		gainNode.gain.setValueAtTime( ZERO, time)
-		gainNode.gain.exponentialRampToValueAtTime(levels.peak, time + options.attack )
-		gainNode.gain.linearRampToValueAtTime(levels.sustain, time + options.attack + options.decay)
-		gainNode.gain.linearRampToValueAtTime(levels.sustain, time + options.length - options.release)
+		const endAt = time + options.length
+		const attackAt = Math.min(endAt, time + options.attack)
+		const decayAt = Math.min(endAt, attackAt + options.decay)
+		const releaseAt = Math.max(decayAt, endAt - options.release)
+		gainNode.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak), attackAt)
+		gainNode.gain.linearRampToValueAtTime(levels.sustain, decayAt)
+		gainNode.gain.linearRampToValueAtTime(levels.sustain, releaseAt)
 		gainNode.gain.linearRampToValueAtTime( ZERO, time + options.length)
 
 		if (options.noiseGain > 0) {
@@ -238,6 +239,7 @@ const createLiveHihat = (audioContext, output) => {
 		return options
 	}
 	hihat.cancel = () => {
+		sources.stop()
 		const now = audioContext.currentTime
 		gainNode.gain.cancelScheduledValues(now)
 		gainNode.gain.setValueAtTime(ZERO, now)
@@ -247,6 +249,7 @@ const createLiveHihat = (audioContext, output) => {
 		}
 	}
 	hihat.choke = (duration, chokeAt) => {
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
 		chokeGains(audioContext, [gainNode.gain, ...noiseVoices.map(voice => voice.gain.gain)], duration, chokeAt)
 	}
 	return hihat

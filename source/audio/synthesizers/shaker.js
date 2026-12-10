@@ -35,9 +35,9 @@ const createParticleBufferPair = (audioContext, options, density, random) => {
 	const coarseData = coarseBuffer.getChannelData(0)
 	const attackRatio = clamp((Number(options.attack) || 0.012) / duration, 0.025, 0.35)
 	const releaseRatio = clamp(1 - (Number(options.release) || 0.045) / duration, attackRatio + 0.08, 0.94)
-	const collisionCount = Math.max(5, Math.round((8 + duration * 70) * (0.45 + density * 0.75)))
-	const fineDecay = clamp((Number(options.decay) || 0.05) * 0.05, 0.0018, 0.006)
-	const coarseDecay = clamp((Number(options.decay) || 0.05) * 0.12, 0.004, 0.012)
+	const collisionCount = Math.max(5, Math.round((8 + duration * 70) * (0.45 + density * 0.75) * clamp(options.collisionDensity ?? 1, 0.25, 3)))
+	const fineDecay = clamp((Number(options.decay) || 0.05) * 0.05 * (options.collisionDecay ?? 1), 0.0008, 0.009)
+	const coarseDecay = clamp((Number(options.decay) || 0.05) * 0.12 * (options.collisionDecay ?? 1), 0.002, 0.018)
 
 	for (let collision=0; collision<collisionCount; collision++) {
 		let phase = 0.5
@@ -54,7 +54,7 @@ const createParticleBufferPair = (audioContext, options, density, random) => {
 		const coarseAttack = Math.max(1, Math.round(sampleRate * (0.0004 + random() * 0.0007)))
 		const fineLength = Math.max(fineAttack + 1, Math.round(sampleRate * fineDecay * (0.75 + random() * 0.5)))
 		const coarseLength = Math.max(coarseAttack + 1, Math.round(sampleRate * coarseDecay * (0.75 + random() * 0.5)))
-		const coarseHold = 3 + Math.floor(random() * 6)
+		const coarseHold = Math.max(1, Math.round((3 + random() * 6) * (options.grainSize ?? 1)))
 		let coarseNoise = random() * 2 - 1
 
 		for (let offset=0; offset<Math.max(fineLength, coarseLength) && start+offset<sampleCount; offset++) {
@@ -101,6 +101,7 @@ const getParticleBank = (audioContext, options, density, random) => {
 		Math.round(Math.max(0.003, options.decay) * 1000),
 		Math.round(Math.max(0.003, options.release) * 1000),
 		density,
+		options.collisionDensity ?? 1, options.collisionDecay ?? 1, options.grainSize ?? 1,
 		variants,
 	].join(':')
 	let bank = contextBanks.get(key)

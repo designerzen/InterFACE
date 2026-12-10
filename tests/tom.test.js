@@ -30,7 +30,7 @@ const createAudioContext = () => {
 		currentTime:1,
 		oscillators,
 		createOscillator:jest.fn(() => {
-			const oscillator = createNode({ frequency:createAudioParam(), start:jest.fn() })
+			const oscillator = createNode({ frequency:createAudioParam(), start:jest.fn(), stop:jest.fn() })
 			oscillators.push(oscillator)
 			return oscillator
 		}),

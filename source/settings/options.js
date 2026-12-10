@@ -253,6 +253,9 @@ export const DEFAULT_OPTIONS = {
 
 	// cancel audio playback (not midi)
 	muted:false,
+	// Output buffer size, read when audio starts: interactive, balanced,
+	// playback, stable, or seconds. Larger buffers crackle less on slow machines.
+	audioLatency:'playback',
 	// Output level for triggered sample banks (keyboard and Cosmo).
 	sampleVolume:0.2,
 

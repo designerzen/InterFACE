@@ -1,3 +1,4 @@
+import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 
@@ -57,16 +58,17 @@ import { createPercussionDynamics } from './percussion-dynamics.js'
 export const createTom = (audioContext, output ) => {
 	const strike = createPercussionDynamics()
 
-	const triangleOscillator = audioContext.createOscillator()
-	const sineOscillator = audioContext.createOscillator()
+	let triangleOscillator = audioContext.createOscillator()
+	let sineOscillator = audioContext.createOscillator()
 	const gainTriangle = audioContext.createGain()
 	const gainSine = audioContext.createGain()
-	let isRunning = false
 
 	triangleOscillator.type = "triangle"
 	sineOscillator.type = "sine"
 	
 	// sustain measured in volume rather than time
+	const sources = createPercussionSources(audioContext, [triangleOscillator, sineOscillator], [[gainTriangle], [gainSine]])
+
 	const tom = ( options=DEFAULT_TOM_OPTIONS ) => {
 
 		options = Object.assign({}, DEFAULT_TOM_OPTIONS, options )
@@ -74,26 +76,16 @@ export const createTom = (audioContext, output ) => {
 		const time = Math.max(audioContext.currentTime, requestedTime)
 		const endAt = time + options.length
 		const dynamics = strike(options, time)
-		const bodyEndAt = time + options.length * dynamics.bodyDecay
-		const ringEndAt = time + options.length * dynamics.ringDecay
+		const bodyEndAt = time + options.length * dynamics.bodyDecay * options.bodyLengthRatio
+		const ringEndAt = time + options.length * dynamics.ringDecay * options.ringLengthRatio
 		const bodyAttackAt = Math.min(bodyEndAt, time + options.attack)
 		const ringAttackAt = Math.min(ringEndAt, time + options.attack)
 		
 		// console.log("KICK", options )
 
-		if (!isRunning)
-		{
-			try{
-				triangleOscillator.start(time)
-				sineOscillator.start(time)
-
-				//osc4.stop(time + 0.05)  			
-			}catch(error){
-	
-			}
-			isRunning = true
-		}
- 
+		;[triangleOscillator, sineOscillator] = sources.start(time, Math.max(bodyEndAt, ringEndAt))
+		triangleOscillator.type = options.ringType
+		sineOscillator.type = options.bodyType
 		// clear anything from previous plays
 		gainTriangle.gain.cancelScheduledValues(time)
 		gainSine.gain.cancelScheduledValues(time)
@@ -102,12 +94,12 @@ export const createTom = (audioContext, output ) => {
 		sineOscillator.frequency.cancelScheduledValues(time)
 
 		// set new envelopes
-		const levels = getVelocityEnvelopeLevels(options)
+		const levels = getVelocityEnvelopeLevels(options, options.outputGain)
 
 		// TRIANGLE
 		gainTriangle.gain.setValueAtTime(ZERO, time)
-		gainTriangle.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak * dynamics.ringGain), ringAttackAt)
-		gainTriangle.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain * dynamics.ringGain), Math.min(ringEndAt, ringAttackAt + options.decay))
+		gainTriangle.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak * dynamics.ringGain * options.ringGain), ringAttackAt)
+		gainTriangle.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain * dynamics.ringGain * options.ringGain), Math.min(ringEndAt, ringAttackAt + options.decay))
 		gainTriangle.gain.exponentialRampToValueAtTime(ZERO, ringEndAt)
 
 		const pitch = resolvePercussionPitchEnvelope(options, time, endAt)
@@ -119,8 +111,8 @@ export const createTom = (audioContext, output ) => {
 	
 		// SINE
 		gainSine.gain.setValueAtTime(ZERO, time)
-		gainSine.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak * dynamics.bodyGain), bodyAttackAt)
-		gainSine.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain * dynamics.bodyGain), Math.min(bodyEndAt, bodyAttackAt + options.decay))
+		gainSine.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak * dynamics.bodyGain * options.bodyGain), bodyAttackAt)
+		gainSine.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain * dynamics.bodyGain * options.bodyGain), Math.min(bodyEndAt, bodyAttackAt + options.decay))
 		gainSine.gain.exponentialRampToValueAtTime(ZERO, bodyEndAt)
 
 		schedulePercussionPitchEnvelope(sineOscillator.frequency, {
@@ -142,6 +134,7 @@ export const createTom = (audioContext, output ) => {
 	gainSine.connect(output)
 
 	tom.cancel = () => {
+		sources.stop()
 		strike.reset()
 		const now = audioContext.currentTime
 		gainTriangle.gain.cancelScheduledValues(now)
@@ -150,6 +143,7 @@ export const createTom = (audioContext, output ) => {
 		gainSine.gain.setValueAtTime(ZERO, now)
 	}
 	tom.choke = (duration, chokeAt) => {
+		sources.stop(Math.max(0.001, duration ?? 0.005), chokeAt)
 		chokeGains(audioContext, [gainTriangle.gain, gainSine.gain], duration, chokeAt)
 	}
 

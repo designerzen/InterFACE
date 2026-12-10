@@ -217,7 +217,7 @@ export const createPerformanceHud = (profiler, { doc = globalThis.document, onCl
 			['DROPS >20MS', `${(summary.dropped.ratio * 100).toFixed(0)}% (${summary.dropped.over33} >33ms)`],
 			['HEAP / DOM', `${heapStr}${domStr}`],
 			['DISPLAY', `${shortDisplay} ${meta.canvasWidth}×${meta.canvasHeight}`],
-			['AUDIO / LT', `lag ${meta.audioLagMs.toFixed(1)}ms · LT ${summary.longTasks.count}`],
+			['AUDIO / LT', `lag ${meta.audioLagMs.toFixed(1)}ms · xrun ${meta.audioUnderruns ?? 'n/a'} · LT ${summary.longTasks.count}`],
 		]
 
 		const colW = (w - pad * 2 - 6) / 2

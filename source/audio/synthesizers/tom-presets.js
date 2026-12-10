@@ -1,3 +1,4 @@
+import { TOM_VOICE_VARIANTS } from './percussion-voicings.js'
 /**
  * Tom drum presets
  *
@@ -26,6 +27,8 @@ export const DEFAULT_TOM_OPTIONS = {
 	sineSustain:170,
 	sineEnd:115,
 
+	bodyType:"sine", ringType:"triangle", bodyGain:0.9, ringGain:0.4,
+	bodyLengthRatio:1, ringLengthRatio:0.72, outputGain:0.52,
 	triggerAt:0,
 }
 
@@ -561,6 +564,8 @@ export const PRESET_LASER_DROP_TOM = preset({
 // COLLECTIONS
 // ============================================================
 
+export const RESEARCH_TOMS = TOM_VOICE_VARIANTS.map(options => Object.freeze(preset(options)))
+
 export const PRESETS_TOMS = [
 	DEFAULT_TOM_OPTIONS,
 
@@ -605,6 +610,7 @@ export const PRESETS_TOMS = [
 	PRESET_RAVE_TOM,
 	PRESET_PITCH_DROP_TOM,
 	PRESET_LASER_DROP_TOM,
+	...RESEARCH_TOMS,
 ]
 
 export const getRandomKTomPreset = () => {

@@ -37,3 +37,24 @@ test('shared audio routes engines through the safety limiter, analyser and mixer
 	expect(createCompressor).toHaveBeenCalledWith(context, -1, 0, 20, 0.001, 0.05)
 	expect(chain).toHaveBeenCalledWith([limiter,analyser,mixer],context)
 })
+
+test('SoundFont voices bypass a neutral filter, compressor and silent reverb', () => {
+	const node = name => ({name, connect:jest.fn(), disconnect:jest.fn(), gain:{value:0}, frequency:{}, Q:{},
+		threshold:{}, knee:{}, ratio:{}, attack:{}, release:{}})
+	const voice = Object.create(SoundFontInstrument.prototype)
+	voice.context = {currentTime:0, sampleRate:48000, createGain:() => node('gain'), createBiquadFilter:() => node('lpf'),
+		createDynamicsCompressor:() => node('compressor'), createConvolver:() => node('reverb'), createBuffer:() => null}
+	voice.gainNode = node('voice')
+	voice.createReverbImpulse = () => ({room:true})
+	voice.activePresetData = {}
+	voice.setupEffectChain()
+	voice.configurePresetEffects()
+	expect(voice.effectLinks.map(([from,to]) => `${from.name}>${to.name}`)).toEqual(['voice>gain'])
+	expect(voice.gainNode.connect).toHaveBeenCalledWith(voice.dryGainNode)
+
+	voice.activePresetData = {compressor:{threshold:-20,knee:6,ratio:4,attack:0.01,release:0.2}, reverb:{mix:0.2}}
+	voice.configurePresetEffects()
+	expect(voice.effectLinks.map(([from,to]) => `${from.name}>${to.name}`)).toEqual(['voice>compressor','compressor>gain','compressor>reverb'])
+	expect(voice.gainNode.disconnect).toHaveBeenCalledWith(voice.dryGainNode)
+	expect(voice.lpfNode.connect).not.toHaveBeenCalled()
+})

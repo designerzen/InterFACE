@@ -470,7 +470,7 @@
 		"node-abi": "^4.43.0",
 		"node-addon-api": "^8.9.2",
 		"node-html-parser": "^9.0.15",
-		"open-gm": "github:designerzen/Open-GeneralMIDI-SoundFont#4711727852e0b5678e6189965c8ff9e6a4c79ffa",
+		"open-gm": "github:designerzen/Open-GeneralMIDI-SoundFont#d80a382a25a563b8668a10b5e3d825d31bb72260",
 		"parcel": "^2.16.4",
 		"parcel-reporter-static-files-copy": "^1.5.3",
 		"parse5": "^8.1.1",

@@ -26,11 +26,11 @@ test.each(['native','fm','wam2','supersonic'])('%s output trim scales dry and we
 	const level = voiceEngineGain(engine,{outputGainDb:-6})
 	// a 20% mix adds reverb without thinning the dry voice
 	expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(level,0,0.01)
-	expect(expression.gain.value).toBeCloseTo(0.2*level)
+	expect(expression.gain.setTargetAtTime.mock.calls.at(-1)[0]).toBeCloseTo(0.2*level)
 	expect(send.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.2,0,0.01)
 	person.gainNode.gain.value = 0
 	reverb.sync()
-	expect(expression.gain.value).toBe(0)
+	expect(expression.gain.setTargetAtTime).toHaveBeenLastCalledWith(0,0,0.01)
 	await reverb.configure({...settings,outputGainDb:6,reverbMode:'off'},0)
 	expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(voiceEngineGain(engine,{outputGainDb:6}),0,0.01)
 	expect(handle.volume).toBe(0.5)
@@ -165,7 +165,7 @@ test('wet return bypasses the downstream mouth gate while its input follows expr
 	expect(dry.connect).toHaveBeenCalledWith(mouthGate)
 	expect(wet.connect).toHaveBeenCalledWith(master)
 	expect(wet.connect).not.toHaveBeenCalledWith(mouthGate)
-	expect(expression.gain.value).toBeCloseTo(0.16)
+	expect(expression.gain.setTargetAtTime.mock.calls.at(-1)[0]).toBeCloseTo(0.16)
 	expect(expression.connect).toHaveBeenCalledWith(send)
 	expect(send.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.15,0,0.01)
 	expect(send.connect).toHaveBeenCalledWith(ctx.createConvolver.mock.results[0].value)

@@ -8,6 +8,7 @@ class FMProcessor extends AudioWorkletProcessor {
 		this.events = []
 		this.eventIndex = 0
 		this.running = true
+		this.mix = new Float64Array(128)
 		this.port.onmessage = ({data}) => {
 			if (data.type === 'destroy') { this.running = false; this.parts.clear(); this.activeParts.clear(); this.events.length = 0; this.eventIndex = 0; return }
 			if (data.type === 'panic' || data.type === 'releasePart') {
@@ -51,24 +52,48 @@ class FMProcessor extends AudioWorkletProcessor {
 			case 'bend': part.bend = event.value; break
 		}
 	}
+	// First sample index in [from, frames) at which an event is due
+	dueAt(event, from, frames){
+		let index = Math.min(frames, Math.max(from, Math.ceil((event.time-currentTime)*sampleRate)))
+		while (index > from && event.time <= currentTime+(index-1)/sampleRate) index--
+		while (index < frames && event.time > currentTime+index/sampleRate) index++
+		return index
+	}
+	// Each voice renders its whole span before the next, rather than every
+	// voice per sample: no per-sample Map entries or iterators reach the GC.
+	renderSpan(outputs, from, to){
+		const mix = this.mix
+		for (const part of this.activeParts) {
+			mix.fill(0, from, to)
+			const voices = part.voices, bend = part.bend
+			for (const [note, voice] of voices) {
+				for (let i=from; i<to; i++) {
+					mix[i] += voice.next(bend)
+					if (voice.released && voice.finished) { voices.delete(note); break }
+				}
+			}
+			const channels = outputs[part.id]
+			if (channels) for (let i=from; i<to; i++) {
+				const sample = Math.tanh(mix[i])
+				for (let c=0; c<channels.length; c++) channels[c][i] = sample
+			}
+			if (!voices.size) this.activeParts.delete(part)
+		}
+	}
 	process(inputs, outputs){
 		const frames = outputs[0]?.[0]?.length ?? 128
 		for (const channels of outputs) for (const channel of channels) channel.fill(0)
 		if (!this.activeParts.size && this.eventIndex === this.events.length) return this.running
 		if (!this.activeParts.size && this.events[this.eventIndex].time > currentTime+(frames-1)/sampleRate) return this.running
-		for (let i=0; i<frames; i++) {
-			const time = currentTime+i/sampleRate
-			while (this.eventIndex < this.events.length && this.events[this.eventIndex].time <= time) this.apply(this.events[this.eventIndex++])
-			for (const part of this.activeParts) {
-				let sample = 0
-				for (const [note, voice] of part.voices) {
-					sample += voice.next(part.bend)
-					if (voice.finished) part.voices.delete(note)
-				}
-				const channels = outputs[part.id]
-				if (channels) for (const channel of channels) channel[i] = Math.tanh(sample)
-				if (!part.voices.size) this.activeParts.delete(part)
-			}
+		if (this.mix.length < frames) this.mix = new Float64Array(frames)
+		// Split the quantum only where an event lands, so notes keep their exact
+		// sample offset while voices render in contiguous runs.
+		let from = 0
+		while (from < frames) {
+			while (this.eventIndex < this.events.length && this.events[this.eventIndex].time <= currentTime+from/sampleRate) this.apply(this.events[this.eventIndex++])
+			const to = this.eventIndex < this.events.length ? Math.max(from+1, this.dueAt(this.events[this.eventIndex], from+1, frames)) : frames
+			if (this.activeParts.size) this.renderSpan(outputs, from, to)
+			from = to
 		}
 		if (this.eventIndex === this.events.length) { this.events.length = 0; this.eventIndex = 0 }
 		return this.running

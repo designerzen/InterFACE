@@ -624,8 +624,8 @@ importers:
         specifier: ^9.0.15
         version: 9.0.15
       open-gm:
-        specifier: github:designerzen/Open-GeneralMIDI-SoundFont#4711727852e0b5678e6189965c8ff9e6a4c79ffa
-        version: https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/4711727852e0b5678e6189965c8ff9e6a4c79ffa
+        specifier: github:designerzen/Open-GeneralMIDI-SoundFont#d80a382a25a563b8668a10b5e3d825d31bb72260
+        version: https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/d80a382a25a563b8668a10b5e3d825d31bb72260
       parcel:
         specifier: ^2.16.4
         version: 2.16.4(@swc/helpers@0.5.24)
@@ -9949,8 +9949,8 @@ packages:
   onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
     resolution: {integrity: sha512-0uS76OPgH0hWCPrFKlL8kYVV7ckM7t/36HfbgoFw6Nd0CZVVbQC4PkrR8mBX8LtNUFZO25IQBqV2Hx2ho3FlbQ==}
 
-  open-gm@https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/4711727852e0b5678e6189965c8ff9e6a4c79ffa:
-    resolution: {gitHosted: true, integrity: sha512-iry2/WhLJCAqBXA5tAUpb52qKUgyD5AXVAjJo0uwK/UnQ4vM97wSc7sF1JH4tNe8odIKwlmULuyghvE6ks/5Kg==, tarball: https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/4711727852e0b5678e6189965c8ff9e6a4c79ffa}
+  open-gm@https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/d80a382a25a563b8668a10b5e3d825d31bb72260:
+    resolution: {gitHosted: true, integrity: sha512-s6q8j2FHIxgmJrcNtgwTqUexwApB8XDdCTXQ/AZhsU1cQPGeZCgm+SGTaEukRYO6W1F/0Uqy5XX2ERQmtGXOrw==, tarball: https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/d80a382a25a563b8668a10b5e3d825d31bb72260}
     version: 0.0.0
 
   open@8.4.2:
@@ -23117,7 +23117,7 @@ snapshots:
       platform: 1.3.6
       protobufjs: 7.6.6
 
-  open-gm@https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/4711727852e0b5678e6189965c8ff9e6a4c79ffa: {}
+  open-gm@https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/d80a382a25a563b8668a10b5e3d825d31bb72260: {}
 
   open@8.4.2:
     dependencies:

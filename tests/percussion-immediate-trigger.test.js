@@ -21,7 +21,7 @@ const createAudioContext = () => {
 	const createSource = properties => {
 		const source = createNode({
 			frequency:createAudioParam(),
-			start:jest.fn(),
+			start:jest.fn(), stop:jest.fn(),
 			...properties,
 		})
 		sources.push(source)

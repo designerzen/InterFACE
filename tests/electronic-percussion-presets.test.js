@@ -10,7 +10,7 @@ describe('electronic percussion presets', () => {
 	test('offers a broad selection of zaps, reverse toms and space effects', () => {
 		const names = PRESET_ELECTRONIC_PERCUSSION.map(preset => preset.name)
 
-		expect(PRESET_ELECTRONIC_PERCUSSION).toHaveLength(20)
+		expect(PRESET_ELECTRONIC_PERCUSSION).toHaveLength(24)
 		expect(names).toEqual(expect.arrayContaining([
 			'Short Zap', 'Long Laser Zap', 'Alien Zap', 'Ion Blaster',
 			'Reverse Tom', 'Reverse Tom Low', 'Reverse Tom High', 'Reverse Metal Tom',
