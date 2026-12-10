@@ -1,155 +1,370 @@
 /**
- * LiteRT.js face landmark detection using WebGPU acceleration
- * Mirrors face-landmarks.js functionality but uses LiteRT instead of MediaPipe
+ * LiteRT.js face landmarks on WebGPU, as an alternative to the MediaPipe
+ * FaceLandmarker in face-landmarks.js. Follows the same contract: the loader
+ * returns `fetchModelData(time)` resolving to enhanced predictions, with a
+ * `lastMetrics` object for the performance profiler.
+ *
+ * MediaPipe ships the three models inside face_landmarker.task (a zip), so the
+ * graph around them is rebuilt here: BlazeFace finds new faces, the landmark
+ * model runs on a rotated square crop that then follows each face from its
+ * own landmarks, and the blendshape model scores the 52 expressions the app
+ * reads. No facial transformation matrix is produced; Mirror stage falls back
+ * to its own pose estimate when it is missing.
  * https://ai.google.dev/edge/litert/web
  */
 
-import * as tf from '@tensorflow/tfjs'
-import '@tensorflow/tfjs-backend-webgpu'
-
-import { loadLiteRt, loadAndCompile, setWebGpuDevice } from '@litertjs/core'
-import { runWithTfjsTensors } from '@litertjs/tfjs-interop'
+import { unzipSync } from 'fflate'
+import { loadLiteRt, loadAndCompile, setWebGpuDevice, Tensor } from '@litertjs/core'
+import FACE_LANDMARK_TASK from "url:./tasks/face_landmarker.task"
 import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculations'
+import {
+	DETECTOR_INPUT_SIZE,
+	DETECTOR_VALUES_PER_ANCHOR,
+	createBlazeFaceAnchors,
+	decodeDetections,
+	getLetterbox,
+	getRegionCropTransform,
+	getRegionFromDetection,
+	getRegionFromLandmarks,
+	intersectionOverUnion,
+	presenceFromLogit,
+	projectLandmarks,
+	weightedNonMaxSuppression
+} from './face-landmarks-gpu-maths.js'
 
-const FACE_LANDMARK_WASM = window.location.origin + "/@litertjs/"
-const FACE_LANDMARK_MODEL_PATH = "url:./tasks/face_landmark.tflite"
-// const FACE_LANDMARK_MODEL_PATH = "url:./tasks/face_landmark_with_attention.tflite"
+const DETECTOR_MODEL = 'face_detector.tflite'
+const LANDMARK_MODEL = 'face_landmarks_detector.tflite'
+const BLENDSHAPE_MODEL = 'face_blendshapes.tflite'
+const LANDMARK_COUNT = 478
 
-let model
-let lastVideoTime = 0
+// The 146 landmarks the blendshape model reads, in pixel coordinates
+const BLENDSHAPE_LANDMARK_INDICES = Uint16Array.of(
+	0, 1, 4, 5, 6, 7, 8, 10, 13, 14, 17, 21, 33, 37, 39,
+	40, 46, 52, 53, 54, 55, 58, 61, 63, 65, 66, 67, 70, 78, 80,
+	81, 82, 84, 87, 88, 91, 93, 95, 103, 105, 107, 109, 127, 132, 133,
+	136, 144, 145, 146, 148, 149, 150, 152, 153, 154, 155, 157, 158, 159, 160,
+	161, 162, 163, 168, 172, 173, 176, 178, 181, 185, 191, 195, 197, 234, 246,
+	249, 251, 263, 267, 269, 270, 276, 282, 283, 284, 285, 288, 291, 293, 295,
+	296, 297, 300, 308, 310, 311, 312, 314, 317, 318, 321, 323, 324, 332, 334,
+	336, 338, 356, 361, 362, 365, 373, 374, 375, 377, 378, 379, 380, 381, 382,
+	384, 385, 386, 387, 388, 389, 390, 397, 398, 400, 402, 405, 409, 415, 454,
+	466, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477
+)
+
+// Same order and names as MediaPipe's FaceLandmarker categories
+const BLENDSHAPE_NAMES = Object.freeze([
+	'_neutral', 'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight',
+	'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight',
+	'eyeLookDownLeft', 'eyeLookDownRight', 'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft',
+	'eyeLookOutRight', 'eyeLookUpLeft', 'eyeLookUpRight', 'eyeSquintLeft', 'eyeSquintRight',
+	'eyeWideLeft', 'eyeWideRight', 'jawForward', 'jawLeft', 'jawOpen', 'jawRight', 'mouthClose',
+	'mouthDimpleLeft', 'mouthDimpleRight', 'mouthFrownLeft', 'mouthFrownRight', 'mouthFunnel',
+	'mouthLeft', 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
+	'mouthPucker', 'mouthRight', 'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower',
+	'mouthShrugUpper', 'mouthSmileLeft', 'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight',
+	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut'
+])
+
+// While at least one face is tracked, look for extra faces on every Nth frame only
+const DETECT_INTERVAL_WHILE_TRACKING = 3
+
+let enginePromise = null
 let previousPrediction = []
 
-/**
- * Run inference on video frame and extract face landmarks
- * @param {HTMLVideoElement} inputElement 
- * @param {Object} liteRtModel - Compiled LiteRT model
- * @param {Boolean} flipHorizontally 
- * @returns {Array} Array of people with enhanced face landmark data
- */
-const predict = async (inputElement, liteRtModel, flipHorizontally=true) => {
-	
-	if (lastVideoTime !== inputElement.currentTime) {
-		// const time = now()
-		lastVideoTime = inputElement.currentTime
-		
-		// Convert video frame to tensor and run inference
-		const inputTensor = tf.browser.fromPixels(inputElement)
-		const outputs = await runWithTfjsTensors(liteRtModel, [inputTensor])
-		inputTensor.dispose()
-		
-		// Parse outputs (faceLandmarks, faceBlendshapes, facialTransformationMatrixes)
-		// Note: Output format depends on the specific .tflite model
-		const faceLandmarksArray = await outputs[0].array()
-		const faceBlendshapesArray = outputs.length > 1 ? await outputs[1].array() : []
-		const faceMatrixArray = outputs.length > 2 ? await outputs[2].array() : []
-		
-		// Clean up output tensors
-		outputs.forEach(output => output.dispose())
-		
-		const people = []
-		const faceQuantity = Array.isArray(faceLandmarksArray[0]) ? faceLandmarksArray.length : 1
-		
-		for (let i = 0; i < faceQuantity; ++i) {
-			const faceLandmarks = faceQuantity > 1 ? faceLandmarksArray[i] : faceLandmarksArray
-			const faceBlendshapes = faceQuantity > 1 ? faceBlendshapesArray[i] : faceBlendshapesArray
-			const faceMatrix = faceQuantity > 1 ? faceMatrixArray[i] : faceMatrixArray
-			
-			people[i] = enhanceFaceLandmarksModelPrediction(faceLandmarks, faceBlendshapes, faceMatrix, inputElement.currentTime, flipHorizontally)
-		}
-		
-		previousPrediction = people
-		return people
+const getLiteRtPath = () => new URL('./@litertjs/', globalThis.document?.baseURI ?? globalThis.location?.href).href
+
+const createCanvas = (width, height) => {
+	const canvas = typeof OffscreenCanvas === 'function' ?
+		new OffscreenCanvas(width, height) :
+		Object.assign(document.createElement('canvas'), { width, height })
+	// read back every frame, so keep the pixels on the CPU side
+	const context = canvas.getContext('2d', { willReadFrequently: true, alpha: false })
+	if (!context) throw new Error('Canvas 2D is unavailable for face tracking')
+	return { canvas, context }
+}
+
+const requestWebGpuDevice = async () => {
+	try {
+		const adapter = await globalThis.navigator?.gpu?.requestAdapter()
+		if (!adapter) return null
+		const device = await adapter.requestDevice()
+		setWebGpuDevice(device)
+		return device
+	} catch (error) {
+		console.warn('WebGPU is unavailable for face tracking, using WebAssembly', error)
+		return null
 	}
-	
-	return previousPrediction
+}
+
+const compileModel = async (bytes, name, preferGpu) => {
+	if (!bytes) throw new Error(`${name} is missing from face_landmarker.task`)
+	if (preferGpu)
+	{
+		try {
+			return { model: await loadAndCompile(bytes, { accelerator: 'webgpu' }), accelerator: 'webgpu' }
+		} catch (error) {
+			console.warn(`${name} could not compile for WebGPU, using WebAssembly`, error)
+		}
+	}
+	return { model: await loadAndCompile(bytes, { accelerator: 'wasm' }), accelerator: 'wasm' }
 }
 
 /**
- * Load and initialize the LiteRT face landmark model
- * Before we can use the model we must wait for it to finish loading.
- * Machine Learning models can be large and take a moment to get everything needed to run.
- * 
- * @param {HTMLVideoElement} inputElement 
- * @param {Object} options - Configuration options for the model
- * @param {Function} progressCallback - Callback to report loading progress
- * @param {Boolean} flipHorizontally - Should we flip the x direction of the model? 
- * @returns {Function} Async function to fetch model predictions
+ * Run one model and copy every output into a plain typed array
  */
-export const loadFaceLandmarksModel = async (inputElement, options, progressCallback, flipHorizontally=true) => {
-	
-	const startLoadProgress = 0.5
-	const loadRange = 0.3
-	const loadTotal = 4
-	let loadIndex = 0
+const runModel = async (entry, data, shape) => {
+	const hostInput = new Tensor(data, shape)
+	let input = hostInput
+	let outputs
+	try {
+		if (entry.accelerator === 'webgpu') input = await hostInput.copyTo('webgpu')
+		outputs = await entry.model.run(input)
+	} finally {
+		if (input !== hostInput) input.delete()
+		hostInput.delete()
+	}
+	const results = new Array(outputs.length)
+	for (let i = 0; i < outputs.length; i++)
+	{
+		// copy: the tensor's memory is released below
+		results[i] = Float32Array.from(await outputs[i].data())
+		outputs[i].delete()
+	}
+	return results
+}
 
-	progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Checking Brains")
+const getInputShape = entry => Array.from(entry.model.getInputDetails()[0].shape)
 
-	// try {
-		// Initialize WebGPU adapter BEFORE loading LiteRT
-		let backend = null
-		let device = null
-		
-		try {
-			const adapter = await navigator.gpu.requestAdapter()
-			if (!adapter) {
-				throw new Error('WebGPU adapter not found')
-			}
-			console.log('WebGPU adapter found', {adapter} )
-			
-			device = await adapter.requestDevice()
-			console.log('WebGPU device created', {device})
-			
-			// Set LiteRT WebGPU device BEFORE loadLiteRt()
-			setWebGpuDevice(device)
-			console.log('WebGPU device set for LiteRT', {device})
-			
-		} catch (e) {
-			console.warn('WebGPU not available:', e)
-			device = null
+const findOutput = (outputs, length) => outputs.find(output => output.length === length)
+
+const loadEngine = async progress => {
+	const device = await requestWebGpuDevice()
+	progress?.("Loading Brains")
+	await loadLiteRt(getLiteRtPath())
+
+	progress?.("Loading Face tracking")
+	const response = await fetch(FACE_LANDMARK_TASK)
+	if (!response.ok) throw new Error(`Unable to fetch the face model: ${response.status}`)
+	const files = unzipSync(new Uint8Array(await response.arrayBuffer()))
+	const preferGpu = Boolean(device)
+	const [detector, landmarker, blendshapes] = await Promise.all([
+		compileModel(files[DETECTOR_MODEL], DETECTOR_MODEL, preferGpu),
+		compileModel(files[LANDMARK_MODEL], LANDMARK_MODEL, preferGpu),
+		// tiny fully connected model: the GPU hand-off costs more than it saves
+		compileModel(files[BLENDSHAPE_MODEL], BLENDSHAPE_MODEL, false)
+	])
+
+	const detectorShape = getInputShape(detector)
+	const landmarkShape = getInputShape(landmarker)
+	const detectorSize = detectorShape[2] ?? DETECTOR_INPUT_SIZE
+	const landmarkSize = landmarkShape[2] ?? 256
+	return {
+		accelerator: preferGpu ? 'webgpu' : 'wasm',
+		detector: { ...detector, shape: detectorShape, size: detectorSize, data: new Float32Array(detectorSize * detectorSize * 3), ...createCanvas(detectorSize, detectorSize) },
+		landmarker: { ...landmarker, shape: landmarkShape, size: landmarkSize, data: new Float32Array(landmarkSize * landmarkSize * 3), ...createCanvas(landmarkSize, landmarkSize) },
+		blendshapes: { ...blendshapes, shape: getInputShape(blendshapes), data: new Float32Array(BLENDSHAPE_LANDMARK_INDICES.length * 2) },
+		anchors: createBlazeFaceAnchors(detectorSize),
+		tracks: [],
+		frame: 0
+	}
+}
+
+/**
+ * Copy canvas RGB into a float tensor buffer, mapping 0-255 onto [min, max]
+ */
+const readPixels = (context, size, target, min, max) => {
+	const pixels = context.getImageData(0, 0, size, size).data
+	const scale = (max - min) / 255
+	for (let p = 0, t = 0; p < pixels.length; p += 4, t += 3)
+	{
+		target[t] = pixels[p] * scale + min
+		target[t + 1] = pixels[p + 1] * scale + min
+		target[t + 2] = pixels[p + 2] * scale + min
+	}
+	return target
+}
+
+const detectFaces = async (engine, source, width, height, options) => {
+	const { detector } = engine
+	const { context, size } = detector
+	const letterbox = getLetterbox(width, height, size)
+	context.setTransform(1, 0, 0, 1, 0, 0)
+	context.fillStyle = '#000'
+	context.fillRect(0, 0, size, size)
+	context.drawImage(source, letterbox.x, letterbox.y, letterbox.width, letterbox.height)
+	// BlazeFace expects [-1, 1]
+	const outputs = await runModel(detector, readPixels(context, size, detector.data, -1, 1), detector.shape)
+	const anchorCount = engine.anchors.length / 2
+	const boxes = findOutput(outputs, anchorCount * DETECTOR_VALUES_PER_ANCHOR)
+	const scores = findOutput(outputs, anchorCount)
+	if (!boxes || !scores) throw new Error('Unexpected face detector outputs')
+	const detections = decodeDetections(boxes, scores, engine.anchors, letterbox, options.minFaceDetectionConfidence ?? 0.5, size)
+	return weightedNonMaxSuppression(detections, options.numFaces ?? 1)
+}
+
+const trackFace = async (engine, region, source, width, height, options) => {
+	const { landmarker, blendshapes } = engine
+	const { context, size } = landmarker
+	const transform = getRegionCropTransform(region, size)
+	context.setTransform(1, 0, 0, 1, 0, 0)
+	context.fillStyle = '#000'
+	context.fillRect(0, 0, size, size)
+	context.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f)
+	context.drawImage(source, 0, 0, width, height)
+	context.setTransform(1, 0, 0, 1, 0, 0)
+	// the landmark model expects [0, 1]
+	const outputs = await runModel(landmarker, readPixels(context, size, landmarker.data, 0, 1), landmarker.shape)
+	const values = findOutput(outputs, LANDMARK_COUNT * 3)
+	const presence = findOutput(outputs, 1)
+	if (!values) throw new Error('Unexpected face landmark outputs')
+	const presenceScore = presence ? presenceFromLogit(presence[0]) : 1
+	if (presenceScore < (options.minFacePresenceConfidence ?? options.minTrackingConfidence ?? 0.5)) return null
+
+	const landmarks = projectLandmarks(values, region, size, width, height, LANDMARK_COUNT)
+
+	const input = blendshapes.data
+	for (let i = 0; i < BLENDSHAPE_LANDMARK_INDICES.length; i++)
+	{
+		const point = landmarks[BLENDSHAPE_LANDMARK_INDICES[i]]
+		input[i * 2] = point.x * width
+		input[i * 2 + 1] = point.y * height
+	}
+	const [scores] = await runModel(blendshapes, input, blendshapes.shape)
+	const categories = new Array(BLENDSHAPE_NAMES.length)
+	for (let i = 0; i < BLENDSHAPE_NAMES.length; i++)
+	{
+		categories[i] = { index:i, score:scores[i] ?? 0, categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
+	}
+	return { landmarks, blendshapes:{ categories, headIndex:-1, headName:'' }, presence:presenceScore }
+}
+
+const getRegionBounds = region => ({
+	xMin: region.centreX - region.size / 2,
+	yMin: region.centreY - region.size / 2,
+	width: region.size,
+	height: region.size
+})
+
+// Natural size of the camera frame; the crops are drawn straight from it
+const getInferenceSize = inputElement => {
+	const width = inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
+	const height = inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
+	return { width, height }
+}
+
+const isInputElementReady = inputElement => {
+	if (!inputElement) return false
+	if (typeof inputElement.readyState === 'number' && inputElement.readyState < 2) return false
+	const { width, height } = getInferenceSize(inputElement)
+	return width > 0 && height > 0
+}
+
+let lastVideoTime = -1
+
+const predict = async (engine, inputElement, options, flipHorizontally, metrics) => {
+	metrics.didRun = false
+	metrics.inferenceMs = 0
+	metrics.faceCalcMs = 0
+	if (!isInputElementReady(inputElement) || lastVideoTime === inputElement.currentTime) return previousPrediction
+	lastVideoTime = inputElement.currentTime
+
+	const { width, height } = getInferenceSize(inputElement)
+	const startedAt = performance.now()
+	const maxFaces = Math.max(1, options.numFaces ?? 1)
+	engine.frame++
+
+	// Look for new faces when there is room for them
+	const tracks = engine.tracks
+	const shouldDetect = tracks.length === 0 ||
+		(tracks.length < maxFaces && engine.frame % DETECT_INTERVAL_WHILE_TRACKING === 0)
+	if (shouldDetect)
+	{
+		const detections = await detectFaces(engine, inputElement, width, height, options)
+		for (const detection of detections)
+		{
+			if (tracks.length >= maxFaces) break
+			const region = getRegionFromDetection(detection, width, height)
+			const bounds = getRegionBounds(region)
+			// skip faces that are already being followed
+			if (tracks.some(track => intersectionOverUnion(getRegionBounds(track), bounds) > 0.3)) continue
+			tracks.push(region)
 		}
-		
-		progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loading Brains")
-
-		// Load LiteRT's Wasm files from your server
-		// Host the wasm/ folder (from node_modules/@litertjs/core/wasm/) on your server
-		console.log('Loading LiteRT from:', FACE_LANDMARK_WASM)
-		await loadLiteRt(FACE_LANDMARK_WASM)
-		
-		// Set TensorFlow.js backend
-		try {
-			await tf.setBackend('webgpu')
-			backend = tf.backend()
-			console.log('TensorFlow.js WebGPU backend set')
-		} catch (e) {
-			console.warn('TensorFlow.js WebGPU backend failed, falling back to CPU:', e)
-			await tf.setBackend('cpu')
-		}
-
-		progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loading Face tracking")
-
-		// Load the LiteRT model (.tflite file) from your server
-		// This makes an HTTP(S) request to fetch the model
-		// The model can also be loaded from a Uint8Array if you want to fetch it yourself
-		model = await loadAndCompile(FACE_LANDMARK_MODEL_PATH, {
-			accelerator: 'webgpu' // or 'wasm' for XNNPack CPU inference
-		})
-
-		progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loaded Brains")
-
-		// Log model input/output details for debugging
-		console.log('LiteRT Model Input Details:', model.getInputDetails())
-		console.log('LiteRT Model Output Details:', model.getOutputDetails())
-
-	// } catch (error) {
-	// 	console.error('Failed to load LiteRT face landmark model:', error)
-	// 	throw error
-	// }
-
-	// Return a function that runs predictions on the video stream
-	const fetchModelData = async (time) => { 
-		const prediction = await predict(time, inputElement, model, flipHorizontally)
-		return prediction
 	}
 
+	const people = []
+	const nextTracks = []
+	for (const region of tracks)
+	{
+		const face = await trackFace(engine, region, inputElement, width, height, options)
+		if (!face) continue
+		// follow the face from its own landmarks next frame (before they are mirrored)
+		const next = getRegionFromLandmarks(face.landmarks, width, height)
+		if (next && next.size > 0) nextTracks.push(next)
+		people.push(face)
+	}
+	engine.tracks = nextTracks
+	const inferenceEndedAt = performance.now()
+
+	for (let i = 0; i < people.length; i++)
+	{
+		const { landmarks, blendshapes } = people[i]
+		people[i] = enhanceFaceLandmarksModelPrediction(landmarks, blendshapes, undefined, lastVideoTime, flipHorizontally)
+	}
+
+	metrics.didRun = true
+	metrics.inferenceMs = inferenceEndedAt - startedAt
+	metrics.faceCalcMs = performance.now() - inferenceEndedAt
+	metrics.inferenceWidth = width
+	metrics.inferenceHeight = height
+	previousPrediction = people
+	return people
+}
+
+/**
+ * Load the LiteRT face pipeline. Same signature and return contract as
+ * loadFaceLandmarksModel in face-landmarks.js, so the two are interchangeable.
+ * @param {HTMLVideoElement} inputElement
+ * @param {Object} options numFaces and the min*Confidence thresholds
+ * @param {Function} progressCallback
+ * @param {Boolean} flipHorizontally mirror x after inference
+ * @returns {Function} async (time) => predictions
+ */
+export const loadFaceLandmarksModel = async (inputElement, options = {}, progressCallback, flipHorizontally = true) => {
+	const startLoadProgress = 0.5
+	const loadRange = 0.3
+	const steps = 3
+	let step = 0
+	const progress = message => progressCallback?.(startLoadProgress + loadRange * (step++ / steps), message)
+
+	progress("Checking Brains")
+	// Single flight: concurrent or repeated start-up shares one runtime and model set
+	if (!enginePromise)
+	{
+		enginePromise = loadEngine(progress).catch(error => {
+			enginePromise = null
+			throw error
+		})
+	}
+	const engine = await enginePromise
+	console.info(`Face tracking: LiteRT on ${engine.accelerator}`)
+
+	const lastMetrics = {
+		didRun: false,
+		inferenceMs: 0,
+		faceCalcMs: 0,
+		inferenceWidth: 0,
+		inferenceHeight: 0,
+		accelerator: engine.accelerator,
+	}
+	const fetchModelData = async () => {
+		try {
+			return await predict(engine, inputElement, options, flipHorizontally, lastMetrics)
+		} catch (error) {
+			// lose the tracked faces so the next frame starts again from detection
+			engine.tracks = []
+			throw error
+		}
+	}
+	fetchModelData.lastMetrics = lastMetrics
 	return fetchModelData
 }

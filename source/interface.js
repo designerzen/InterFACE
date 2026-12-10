@@ -5359,7 +5359,9 @@ export const createInterface = (
 		// its MediaPipe bundle/WASM runtime during startup until it is active.
 		if (stateMachine.get("trackFace"))
 		{
-			modelTypes.push("face")
+			// ?faceModel=gpu runs LiteRT on WebGPU instead of MediaPipe
+			const faceModel = String(stateMachine.get("faceModel") ?? "").toLowerCase()
+			modelTypes.push(["gpu", "litert", "webgpu"].includes(faceModel) ? "face-gpu" : "face")
 		}
 
 		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
