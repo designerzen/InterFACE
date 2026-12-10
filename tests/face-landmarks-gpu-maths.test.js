@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { unzipSync } from 'fflate'
 import {
-	createBlazeFaceAnchors, getLetterbox, decodeDetections, intersectionOverUnion,
+	createBlazeFaceAnchors, pinDynamicDimensions, getShapeSignatures, getLetterbox, decodeDetections, intersectionOverUnion,
 	weightedNonMaxSuppression, getRegionFromDetection, getRegionFromLandmarks,
 	getRegionCropTransform, projectLandmarks, presenceFromLogit,
 	DETECTOR_VALUES_PER_ANCHOR, LANDMARK_RIGHT_EYE, LANDMARK_LEFT_EYE
@@ -145,5 +148,29 @@ describe('region of interest', () => {
 		expect(region.size).toBeCloseTo(Math.max(0.2 * W, 0.4 * H) * 1.5)
 		expect(region.rotation).toBeCloseTo(0)
 		expect(getRegionFromLandmarks(landmarks.slice(0, 10), W, H)).toBeNull()
+	})
+})
+
+describe('shipped models', () => {
+	const models = unzipSync(readFileSync(resolve(__dirname, '../source/models/tasks/face_landmarker.task')))
+	const isDynamic = shape => shape.some(size => size < 0)
+
+	test('pins the dynamic batch of the landmark model so LiteRT.js can run it', () => {
+		const bytes = models['face_landmarks_detector.tflite'].slice()
+		const before = getShapeSignatures(bytes)
+		expect(before[0]).toEqual([-1, 256, 256, 3])
+		expect(pinDynamicDimensions(bytes)).toBeGreaterThan(0)
+		const after = getShapeSignatures(bytes)
+		expect(after).toHaveLength(before.length)
+		expect(after.filter(isDynamic)).toHaveLength(0)
+		expect(after[0]).toEqual([1, 256, 256, 3])
+		// only the -1 values change; the file keeps its size
+		expect(bytes.length).toBe(models['face_landmarks_detector.tflite'].length)
+	})
+
+	test.each(['face_detector.tflite', 'face_blendshapes.tflite'])('leaves the static %s untouched', name => {
+		const bytes = models[name].slice()
+		expect(pinDynamicDimensions(bytes)).toBe(0)
+		expect(bytes).toEqual(models[name])
 	})
 })

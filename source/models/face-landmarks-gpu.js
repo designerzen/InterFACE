@@ -27,6 +27,7 @@ import {
 	getRegionFromDetection,
 	getRegionFromLandmarks,
 	intersectionOverUnion,
+	pinDynamicDimensions,
 	presenceFromLogit,
 	projectLandmarks,
 	weightedNonMaxSuppression
@@ -51,7 +52,7 @@ const BLENDSHAPE_LANDMARK_INDICES = Uint16Array.of(
 	466, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477
 )
 
-// Same order and names as MediaPipe's FaceLandmarker categories
+// Same order and names as MediaPipe's FaceLandmarker categories (52, with no tongueOut)
 const BLENDSHAPE_NAMES = Object.freeze([
 	'_neutral', 'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight',
 	'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight',
@@ -62,7 +63,7 @@ const BLENDSHAPE_NAMES = Object.freeze([
 	'mouthLeft', 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
 	'mouthPucker', 'mouthRight', 'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower',
 	'mouthShrugUpper', 'mouthSmileLeft', 'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight',
-	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut'
+	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight'
 ])
 
 // While at least one face is tracked, look for extra faces on every Nth frame only
@@ -98,15 +99,17 @@ const requestWebGpuDevice = async () => {
 
 const compileModel = async (bytes, name, preferGpu) => {
 	if (!bytes) throw new Error(`${name} is missing from face_landmarker.task`)
+	// the landmark model's batch is dynamic, which LiteRT.js cannot run
+	pinDynamicDimensions(bytes)
 	if (preferGpu)
 	{
 		try {
-			return { model: await loadAndCompile(bytes, { accelerator: 'webgpu' }), accelerator: 'webgpu' }
+			return { name, model: await loadAndCompile(bytes, { accelerator: 'webgpu' }), accelerator: 'webgpu' }
 		} catch (error) {
 			console.warn(`${name} could not compile for WebGPU, using WebAssembly`, error)
 		}
 	}
-	return { model: await loadAndCompile(bytes, { accelerator: 'wasm' }), accelerator: 'wasm' }
+	return { name, model: await loadAndCompile(bytes, { accelerator: 'wasm' }), accelerator: 'wasm' }
 }
 
 /**
@@ -119,6 +122,8 @@ const runModel = async (entry, data, shape) => {
 	try {
 		if (entry.accelerator === 'webgpu') input = await hostInput.copyTo('webgpu')
 		outputs = await entry.model.run(input)
+	} catch (error) {
+		throw new Error(`${entry.name} failed on ${entry.accelerator} with input [${shape}]`, { cause: error })
 	} finally {
 		if (input !== hostInput) input.delete()
 		hostInput.delete()
@@ -138,9 +143,10 @@ const getInputShape = entry => Array.from(entry.model.getInputDetails()[0].shape
 const findOutput = (outputs, length) => outputs.find(output => output.length === length)
 
 const loadEngine = async progress => {
-	const device = await requestWebGpuDevice()
 	progress?.("Loading Brains")
 	await loadLiteRt(getLiteRtPath())
+	// LiteRT must be loaded before it is handed a device
+	const device = await requestWebGpuDevice()
 
 	progress?.("Loading Face tracking")
 	const response = await fetch(FACE_LANDMARK_TASK)
@@ -215,7 +221,8 @@ const trackFace = async (engine, region, source, width, height, options) => {
 	// the landmark model expects [0, 1]
 	const outputs = await runModel(landmarker, readPixels(context, size, landmarker.data, 0, 1), landmarker.shape)
 	const values = findOutput(outputs, LANDMARK_COUNT * 3)
-	const presence = findOutput(outputs, 1)
+	// the face flag is the second output; a later single value is not presence
+	const presence = outputs[1]?.length === 1 ? outputs[1] : findOutput(outputs, 1)
 	if (!values) throw new Error('Unexpected face landmark outputs')
 	const presenceScore = presence ? presenceFromLogit(presence[0]) : 1
 	if (presenceScore < (options.minFacePresenceConfidence ?? options.minTrackingConfidence ?? 0.5)) return null
@@ -273,12 +280,7 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 	const maxFaces = Math.max(1, options.numFaces ?? 1)
 	engine.frame++
 
-	// Look for new faces when there is room for them
-	const tracks = engine.tracks
-	const shouldDetect = tracks.length === 0 ||
-		(tracks.length < maxFaces && engine.frame % DETECT_INTERVAL_WHILE_TRACKING === 0)
-	if (shouldDetect)
-	{
+	const detectNewFaces = async tracks => {
 		const detections = await detectFaces(engine, inputElement, width, height, options)
 		for (const detection of detections)
 		{
@@ -289,18 +291,34 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 			if (tracks.some(track => intersectionOverUnion(getRegionBounds(track), bounds) > 0.3)) continue
 			tracks.push(region)
 		}
+		return tracks
 	}
+	const trackFaces = async (tracks, people, nextTracks) => {
+		for (const region of tracks)
+		{
+			const face = await trackFace(engine, region, inputElement, width, height, options)
+			if (!face) continue
+			// follow the face from its own landmarks next frame (before they are mirrored)
+			const next = getRegionFromLandmarks(face.landmarks, width, height)
+			if (next && next.size > 0) nextTracks.push(next)
+			people.push(face)
+		}
+	}
+
+	// Look for new faces when there is room for them
+	let tracks = engine.tracks
+	const shouldDetect = tracks.length === 0 ||
+		(tracks.length < maxFaces && engine.frame % DETECT_INTERVAL_WHILE_TRACKING === 0)
+	if (shouldDetect) await detectNewFaces(tracks)
 
 	const people = []
 	const nextTracks = []
-	for (const region of tracks)
+	await trackFaces(tracks, people, nextTracks)
+	// every followed face was lost: look again now rather than a frame late
+	if (people.length === 0 && !shouldDetect)
 	{
-		const face = await trackFace(engine, region, inputElement, width, height, options)
-		if (!face) continue
-		// follow the face from its own landmarks next frame (before they are mirrored)
-		const next = getRegionFromLandmarks(face.landmarks, width, height)
-		if (next && next.size > 0) nextTracks.push(next)
-		people.push(face)
+		tracks = await detectNewFaces([])
+		await trackFaces(tracks, people, nextTracks)
 	}
 	engine.tracks = nextTracks
 	const inferenceEndedAt = performance.now()

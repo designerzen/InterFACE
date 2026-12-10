@@ -284,3 +284,97 @@ export const projectLandmarks = (values, region, inputSize, imageWidth, imageHei
 }
 
 export const presenceFromLogit = sigmoid
+
+// TFLite flatbuffer field indices (tensorflow/lite/schema/schema.fbs)
+const MODEL_SUBGRAPHS = 2
+const SUBGRAPH_TENSORS = 0
+const TENSOR_SHAPE = 0
+const TENSOR_SHAPE_SIGNATURE = 7
+
+/**
+ * Minimal flatbuffer reader: enough to walk Model > SubGraph > Tensor
+ */
+const createFlatbufferReader = bytes => {
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+	// byte position of a table's field, or 0 when the field is absent
+	const field = (table, index) => {
+		const vtable = table - view.getInt32(table, true)
+		const vtableSize = view.getUint16(vtable, true)
+		const entry = 4 + index * 2
+		if (entry >= vtableSize) return 0
+		const offset = view.getUint16(vtable + entry, true)
+		return offset ? table + offset : 0
+	}
+	// {start, length} of a vector field, or null when absent
+	const vector = (table, index) => {
+		const position = field(table, index)
+		if (!position) return null
+		const start = position + view.getUint32(position, true)
+		return { start: start + 4, length: view.getUint32(start, true) }
+	}
+	const tables = (table, index) => {
+		const list = vector(table, index)
+		if (!list) return []
+		const result = new Array(list.length)
+		for (let i = 0; i < list.length; i++)
+		{
+			const position = list.start + i * 4
+			result[i] = position + view.getUint32(position, true)
+		}
+		return result
+	}
+	return { view, vector, tables, root: view.getUint32(0, true) }
+}
+
+/**
+ * LiteRT.js only runs inputs whose shape matches the model exactly, and cannot
+ * make a tensor with a dynamic (-1) dimension, so a model such as MediaPipe's
+ * face landmarker (batch -1) can never run. This pins every dynamic dimension
+ * in each tensor's shape_signature to the static size in its shape (or 1), in
+ * place; nothing moves, so the flatbuffer stays valid.
+ * @param {Uint8Array} bytes a .tflite model
+ * @returns {Number} how many dimensions were pinned
+ */
+export const pinDynamicDimensions = bytes => {
+	const { view, vector, tables, root } = createFlatbufferReader(bytes)
+	let pinned = 0
+	for (const subgraph of tables(root, MODEL_SUBGRAPHS))
+	{
+		for (const tensor of tables(subgraph, SUBGRAPH_TENSORS))
+		{
+			const signature = vector(tensor, TENSOR_SHAPE_SIGNATURE)
+			if (!signature) continue
+			const shape = vector(tensor, TENSOR_SHAPE)
+			for (let i = 0; i < signature.length; i++)
+			{
+				const position = signature.start + i * 4
+				if (view.getInt32(position, true) >= 0) continue
+				const size = shape && i < shape.length ? view.getInt32(shape.start + i * 4, true) : 1
+				view.setInt32(position, size > 0 ? size : 1, true)
+				pinned++
+			}
+		}
+	}
+	return pinned
+}
+
+/**
+ * Every tensor's shape signature, for checking a model before compiling it
+ * @param {Uint8Array} bytes a .tflite model
+ * @returns {Array<Array<Number>>}
+ */
+export const getShapeSignatures = bytes => {
+	const { view, vector, tables, root } = createFlatbufferReader(bytes)
+	const signatures = []
+	for (const subgraph of tables(root, MODEL_SUBGRAPHS))
+	{
+		for (const tensor of tables(subgraph, SUBGRAPH_TENSORS))
+		{
+			const signature = vector(tensor, TENSOR_SHAPE_SIGNATURE) ?? vector(tensor, TENSOR_SHAPE)
+			const dimensions = []
+			for (let i = 0; signature && i < signature.length; i++) dimensions.push(view.getInt32(signature.start + i * 4, true))
+			signatures.push(dimensions)
+		}
+	}
+	return signatures
+}

@@ -3528,9 +3528,17 @@ export const createInterface = (
 		peoplePredictions = updatedPrediction
 		isPredictionEngineBusy = false
 	}
+	// a failing engine rejects every frame, so report it at most every few seconds
+	let lastPredictionErrorAt = -Infinity
+	let predictionErrorsSinceReport = 0
 	const onPredictionRejected = error => {
-		console.error('Face prediction failed', error)
 		isPredictionEngineBusy = false
+		predictionErrorsSinceReport++
+		const now = performance.now()
+		if (now - lastPredictionErrorAt < 5000) return
+		console.error(predictionErrorsSinceReport > 1 ? `Face prediction failed (${predictionErrorsSinceReport} times)` : 'Face prediction failed', error)
+		lastPredictionErrorAt = now
+		predictionErrorsSinceReport = 0
 	}
 	const runPredictionFrame = ()=>{
 		frameStallMonitor.beginFrame(inputElement.currentTime)
