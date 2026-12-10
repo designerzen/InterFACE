@@ -163,4 +163,13 @@ describe('existing clock scheduling and cache reuse', () => {
 		arranger.next({bpm:120})
 		expect(arranger.getBeatSequence()).not.toBe(first)
 	})
+	test('bumps the beat-display revision whenever live cells are patched in place', () => {
+		const arranger=make('amen')
+		arranger.next({bpm:120})
+		const beats=arranger.getBeatSequence()
+		const before=beats.revision ?? 0
+		arranger.next({bpm:120})
+		expect(arranger.getBeatSequence()).toBe(beats)
+		expect(beats.revision).toBeGreaterThan(before)
+	})
 })

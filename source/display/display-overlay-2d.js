@@ -193,11 +193,15 @@ const createBeatMetadata = (sequence, requestedLanes) => {
 }
 
 const getBeatMetadata = (sequence, requestedLanes=EMPTY_PERCUSSION_LANES) => {
-	let metadataByLanes = beatMetadataCache.get(sequence)
-	if (!metadataByLanes) {
-		metadataByLanes = new WeakMap()
-		beatMetadataCache.set(sequence, metadataByLanes)
+	// The drum arranger patches live cells in place and bumps `revision`,
+	// so identity alone would keep showing a stale bar
+	const revision = sequence?.revision ?? 0
+	let cachedLanes = beatMetadataCache.get(sequence)
+	if (!cachedLanes || cachedLanes.revision !== revision) {
+		cachedLanes = { revision, metadataByLanes:new WeakMap() }
+		beatMetadataCache.set(sequence, cachedLanes)
 	}
+	const metadataByLanes = cachedLanes.metadataByLanes
 	const laneKey = Array.isArray(requestedLanes) ? requestedLanes : EMPTY_PERCUSSION_LANES
 	let metadata = metadataByLanes.get(laneKey)
 	if (!metadata) {
