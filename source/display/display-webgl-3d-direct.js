@@ -8,7 +8,7 @@ import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_WEB_GL_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { MEDIAPIPE_FACE_MESH_CONNECTED_KEYPOINTS_PAIRS } from '../models/face-landmark-constants.js'
-import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
+import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
 import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
 import { hexToRgba, hslToHex } from './display-colour.js'
 
@@ -23,6 +23,10 @@ const DEFAULT_OPTIONS_DISPLAY_WEBGL_3D = {
 }
 
 export default class DisplayWebGL3D extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 
 	name = DISPLAY_WEB_GL_3D
 	transparentCanvas = true
@@ -324,7 +328,7 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const connections = drawMesh || (!drawNodes && meshOnSing && person.singing)
 		const nodes = drawNodes || !drawMesh
 		const pointLandmarks = nodes && this.options.geometrySubdivisions > 0
-			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
+			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 		const hue = colours?.h ?? person.hue ?? 0
 

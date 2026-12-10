@@ -6,7 +6,7 @@
 import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_WEB_GPU_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
-import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
+import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
 import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
 import { hexToRgba, hslToHex, hslToRgba } from './display-colour.js'
 import { applyWebGPUParticleMarch } from './webgpu-particle-motion.js'
@@ -23,6 +23,10 @@ const DEFAULT_OPTIONS_DISPLAY_WEBGPU_3D = {
 }
 
 export default class DisplayWebGPU extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 
 	name = DISPLAY_WEB_GPU_3D
 	transparentCanvas = true
@@ -366,7 +370,7 @@ export default class DisplayWebGPU extends AbstractDisplay {
 		}
 
 		const pointLandmarks = this.options.geometrySubdivisions > 0
-			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
+			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 		const hue = colours?.h ?? person.hue ?? 0
 

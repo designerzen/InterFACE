@@ -32,7 +32,7 @@ import { WebGLRenderer, MeshBasicMaterial } from "three"
 
 // Math utilities
 import { createNoteCircleData } from "./note-circle.js"
-import { subdivideKeypoints } from "../models/keypoint-subdivision.js"
+import { createKeypointSubdivider } from "../models/keypoint-subdivision.js"
 import { applyWebGPUParticleMarch } from "./webgpu-particle-motion.js"
 
 const DEFAULT_OPTIONS_DISPLAY_THREE_WEBGPU = {
@@ -53,6 +53,10 @@ const DEFAULT_OPTIONS_DISPLAY_THREE_WEBGPU = {
  * Uses TLSL shaders for GPU-side particle animation and rendering
  */
 export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 
 	name = DISPLAY_THREE_WEBGPU_PARTICLE
 	transparentCanvas = true
@@ -335,7 +339,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 		const landmarks = getPredictionLandmarks(prediction)
 		if (landmarks.length === 0) return
 		const pointLandmarks = this.options.geometrySubdivisions > 0
-			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
+			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 
 		let state = this.people.get(person)

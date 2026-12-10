@@ -1,7 +1,7 @@
 import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_BABYLON_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
-import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
+import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
 import { getDisplayColourAlpha, getPredictionLandmarks, isFiniteLandmark } from './display-landmarks.js'
 import { applyWebGPUParticleMarch, PARTICLE_MARCH_OPTION_KEYS } from './webgpu-particle-motion.js'
 import { pickOptions } from '../../packages/photosynth/src/utils/utils.js'
@@ -16,6 +16,10 @@ const PERSON_OPTION_KEYS = Object.freeze([
 
 /** One thin-instance mesh per player, rather than one mesh per landmark. */
 export default class DisplayBabylon3D extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 	name = DISPLAY_BABYLON_3D
 	transparentCanvas = true
 	people = new Map()
@@ -80,7 +84,7 @@ export default class DisplayBabylon3D extends AbstractDisplay {
 		const landmarks = getPredictionLandmarks(person.data)
 		if (!landmarks.length || settings.drawMask === false) return
 		if (this.count % this.options.updateFaceButtonAfter === 0) this.movePersonButton(person, person.data)
-		const points = settings.geometrySubdivisions > 0 ? subdivideKeypoints(landmarks, settings.geometrySubdivisions) : landmarks
+		const points = settings.geometrySubdivisions > 0 ? this.subdividePoints(landmarks, settings.geometrySubdivisions) : landmarks
 		let state = this.people.get(person)
 		if (state && state.matrices.length !== points.length * 16) {
 			this.disposePerson(person)
