@@ -14,6 +14,9 @@ const MIDI_DEBUG_SUMMARY_INTERVAL = 1000
 const MIDI_DEBUG_LOOP_WINDOW = 250
 const MIDI_DEBUG_LOOP_LIMIT = 24
 const MIDI_DEBUG_LOOP_KEY_LIMIT = 512
+// System real-time: clock, start, continue, stop, active sensing, reset. Clock
+// alone repeats 24 times a beat, which looks like a loop from about 240 BPM.
+const MIDI_REAL_TIME_STATUS_BYTES = new Set([0xf8, 0xfa, 0xfb, 0xfc, 0xfe, 0xff])
 
 const getMIDIDebugState = () => {
 	const debugState = globalThis.__photosynthMIDIDebug ?? {
@@ -130,7 +133,8 @@ const recordMIDIInputDebug = (input, event, phase, extra = {}) => {
 	}
 	recordMIDISummary()
 
-	const isLooping = loopStats.count >= MIDI_DEBUG_LOOP_LIMIT
+	const status = (event?.message?.data ?? event?.data)?.[0]
+	const isLooping = loopStats.count >= MIDI_DEBUG_LOOP_LIMIT && !MIDI_REAL_TIME_STATUS_BYTES.has(status)
 	if (isLooping)
 	{
 		loopStats.suppressed++
