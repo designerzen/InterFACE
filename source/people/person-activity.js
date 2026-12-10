@@ -5,10 +5,31 @@ const DEFAULT_ACTIVE_THRESHOLD = 0.15
 
 const finiteValue = value => Number.isFinite(value) ? value : 0
 
-const averageDelta = (current, previous, properties) => properties.reduce(
-	(total, property) => total + Math.abs(current[property] - previous[property]),
-	0
-) / properties.length
+// update() runs every frame for every face, so these are built once
+const ORIENTATION_PROPERTIES = ["yaw", "pitch", "roll"]
+const EXPRESSION_PROPERTIES = [
+	"mouthRatio",
+	"mouthPucker",
+	"happiness",
+	"eyebrowsRaisedBy",
+	"leftEyebrowRaisedBy",
+	"rightEyebrowRaisedBy"
+]
+const createMetricKeys = name => ({ current:`current${name}`, session:`session${name}` })
+const ACTIVITY = createMetricKeys("Activity")
+const POSITION_ACTIVITY = createMetricKeys("PositionActivity")
+const ORIENTATION_ACTIVITY = createMetricKeys("OrientationActivity")
+const SCALE_ACTIVITY = createMetricKeys("ScaleActivity")
+const EXPRESSION_ACTIVITY = createMetricKeys("ExpressionActivity")
+
+const averageDelta = (current, previous, properties) => {
+	let total = 0
+	for (let i = 0; i < properties.length; ++i)
+	{
+		total += Math.abs(current[properties[i]] - previous[properties[i]])
+	}
+	return total / properties.length
+}
 
 export default class PersonActivity{
 
@@ -16,6 +37,8 @@ export default class PersonActivity{
 	#values
 	#lastSampleAt
 	#lastSnapshot
+	// the snapshot before last, recycled for the next sample
+	#spareSnapshot
 	#notes
 
 	get currentActivity(){ return this.#values.currentActivity }
@@ -89,40 +112,40 @@ export default class PersonActivity{
 		}
 		this.#lastSampleAt = -1
 		this.#lastSnapshot = null
+		this.#spareSnapshot = null
 		return this
 	}
 
-	#createSnapshot(prediction){
+	#writeSnapshot(snapshot, prediction){
 		const xMin = finiteValue(prediction?.box?.xMin)
 		const xMax = finiteValue(prediction?.box?.xMax)
 		const yMin = finiteValue(prediction?.box?.yMin)
 		const yMax = finiteValue(prediction?.box?.yMax)
 
-		return {
-			centerX:(xMin + xMax) * 0.5,
-			centerY:(yMin + yMax) * 0.5,
-			width:Math.max(xMax - xMin, 0),
-			height:Math.max(yMax - yMin, 0),
-			yaw:finiteValue(prediction?.yaw),
-			pitch:finiteValue(prediction?.pitch),
-			roll:finiteValue(prediction?.roll),
-			mouthRatio:finiteValue(prediction?.mouthRatio),
-			mouthPucker:finiteValue(prediction?.mouthPucker),
-			happiness:finiteValue(prediction?.happiness),
-			eyebrowsRaisedBy:finiteValue(prediction?.eyebrowsRaisedBy),
-			leftEyebrowRaisedBy:finiteValue(prediction?.leftEyebrowRaisedBy),
-			rightEyebrowRaisedBy:finiteValue(prediction?.rightEyebrowRaisedBy),
-			leftEyeClosed:Boolean(prediction?.leftEyeClosed),
-			rightEyeClosed:Boolean(prediction?.rightEyeClosed),
-			mouthOpen:Boolean(
-				prediction?.isMouthOpen ??
-				finiteValue(prediction?.mouthRatio) > (this.#options.mouthCutOff ?? 0.1)
-			)
-		}
+		snapshot.centerX = (xMin + xMax) * 0.5
+		snapshot.centerY = (yMin + yMax) * 0.5
+		snapshot.width = Math.max(xMax - xMin, 0)
+		snapshot.height = Math.max(yMax - yMin, 0)
+		snapshot.yaw = finiteValue(prediction?.yaw)
+		snapshot.pitch = finiteValue(prediction?.pitch)
+		snapshot.roll = finiteValue(prediction?.roll)
+		snapshot.mouthRatio = finiteValue(prediction?.mouthRatio)
+		snapshot.mouthPucker = finiteValue(prediction?.mouthPucker)
+		snapshot.happiness = finiteValue(prediction?.happiness)
+		snapshot.eyebrowsRaisedBy = finiteValue(prediction?.eyebrowsRaisedBy)
+		snapshot.leftEyebrowRaisedBy = finiteValue(prediction?.leftEyebrowRaisedBy)
+		snapshot.rightEyebrowRaisedBy = finiteValue(prediction?.rightEyebrowRaisedBy)
+		snapshot.leftEyeClosed = Boolean(prediction?.leftEyeClosed)
+		snapshot.rightEyeClosed = Boolean(prediction?.rightEyeClosed)
+		snapshot.mouthOpen = Boolean(
+			prediction?.isMouthOpen ??
+			snapshot.mouthRatio > (this.#options.mouthCutOff ?? 0.1)
+		)
+		return snapshot
 	}
 
 	update(prediction, timeNow=prediction?.time ?? 0){
-		const snapshot = this.#createSnapshot(prediction)
+		const snapshot = this.#writeSnapshot(this.#spareSnapshot ?? {}, prediction)
 		const sampleTime = Number.isFinite(timeNow) ? timeNow : 0
 
 		if (!this.#lastSnapshot)
@@ -143,18 +166,11 @@ export default class PersonActivity{
 			snapshot.centerX - previous.centerX,
 			snapshot.centerY - previous.centerY
 		) / faceScale
-		const orientationDelta = averageDelta(snapshot, previous, ["yaw", "pitch", "roll"])
+		const orientationDelta = averageDelta(snapshot, previous, ORIENTATION_PROPERTIES)
 		const currentFaceScale = Math.max(snapshot.width + snapshot.height, 0.001)
 		const previousFaceScale = Math.max(previous.width + previous.height, 0.001)
 		const scaleDelta = Math.abs(Math.log(currentFaceScale / previousFaceScale))
-		const expressionDelta = averageDelta(snapshot, previous, [
-			"mouthRatio",
-			"mouthPucker",
-			"happiness",
-			"eyebrowsRaisedBy",
-			"leftEyebrowRaisedBy",
-			"rightEyebrowRaisedBy"
-		])
+		const expressionDelta = averageDelta(snapshot, previous, EXPRESSION_PROPERTIES)
 		this.#trackFaceEvents(snapshot, previous, expressionDelta)
 
 		const rawPositionActivity = clamp(positionDelta * 1.2, 0, 1)
@@ -172,11 +188,11 @@ export default class PersonActivity{
 		const smoothingWindow = Math.max(this.#options.activitySmoothingWindowMs ?? DEFAULT_SMOOTHING_WINDOW, 1)
 		const smoothing = clamp(elapsed / smoothingWindow, 0, 1)
 
-		this.#updateMetric("Activity", rawActivity, elapsed, smoothing)
-		this.#updateMetric("PositionActivity", rawPositionActivity, elapsed, smoothing)
-		this.#updateMetric("OrientationActivity", rawOrientationActivity, elapsed, smoothing)
-		this.#updateMetric("ScaleActivity", rawScaleActivity, elapsed, smoothing)
-		this.#updateMetric("ExpressionActivity", rawExpressionActivity, elapsed, smoothing)
+		this.#updateMetric(ACTIVITY, rawActivity, elapsed, smoothing)
+		this.#updateMetric(POSITION_ACTIVITY, rawPositionActivity, elapsed, smoothing)
+		this.#updateMetric(ORIENTATION_ACTIVITY, rawOrientationActivity, elapsed, smoothing)
+		this.#updateMetric(SCALE_ACTIVITY, rawScaleActivity, elapsed, smoothing)
+		this.#updateMetric(EXPRESSION_ACTIVITY, rawExpressionActivity, elapsed, smoothing)
 
 		this.#values.sessionDuration += elapsed
 		this.#values.peakActivity = Math.max(this.peakActivity, this.currentActivity)
@@ -191,6 +207,7 @@ export default class PersonActivity{
 		this.#values.expressionTravelled += expressionDelta
 		this.#lastSampleAt = sampleTime
 		this.#lastSnapshot = snapshot
+		this.#spareSnapshot = previous
 
 		return this.currentActivity
 	}
@@ -248,9 +265,7 @@ export default class PersonActivity{
 		}
 	}
 
-	#updateMetric(name, rawValue, elapsed, smoothing){
-		const currentName = `current${name}`
-		const sessionName = `session${name}`
+	#updateMetric({ current:currentName, session:sessionName }, rawValue, elapsed, smoothing){
 		const previousCurrent = this.#values[currentName]
 		const previousDuration = this.sessionDuration
 		const current = clamp(previousCurrent + (rawValue - previousCurrent) * smoothing, 0, 1)

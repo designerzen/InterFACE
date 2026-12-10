@@ -3,6 +3,8 @@ import { STATE_INSTRUMENT_ATTACK, STATE_INSTRUMENT_PITCH_BEND, STATE_INSTRUMENT_
 
 const PLAYER_NOTE_EVENT_WINDOW = 5_000
 const POINTS_PER_PLAYED_NOTE = 1
+// Frames that change nothing only need to catch time-based achievements
+const TIMED_EVALUATION_INTERVAL = 100
 const PLAYING_NOTE_STATES = new Set([
 	STATE_INSTRUMENT_ATTACK,
 	STATE_INSTRUMENT_PITCH_BEND,
@@ -44,6 +46,7 @@ export default class PersonalProgress{
 	#notePoints = 0
 	#bonusPoints = 0
 	#activity
+	#evaluatedAt = -Infinity
 
 	// How long has this user been engaged with 
 	get timeEngaged(){
@@ -177,7 +180,11 @@ export default class PersonalProgress{
 			}
 		}
 
-		this.#noteEvents = this.#noteEvents.filter(event => time - event.time <= PLAYER_NOTE_EVENT_WINDOW)
+		// events are in time order, so nothing has expired until the oldest has
+		if (this.#noteEvents.length > 0 && time - this.#noteEvents[0].time > PLAYER_NOTE_EVENT_WINDOW)
+		{
+			this.#noteEvents = this.#noteEvents.filter(event => time - event.time <= PLAYER_NOTE_EVENT_WINDOW)
+		}
 
 		if (this.#singleNoteNumber !== noteNumber)
 		{
@@ -188,7 +195,7 @@ export default class PersonalProgress{
 			this.#singleNoteDuration = time - this.#singleNoteStartedAt
 		}
 
-		return this.evaluateAchievements(time)
+		return isDuplicateFrame ? this.tick(time) : this.evaluateAchievements(time)
 	}
 
 	markStartTime(){
@@ -216,11 +223,14 @@ export default class PersonalProgress{
 		return this.evaluateAchievements(now)
 	}
 
+	// Called every frame, so achievements are only checked at intervals
 	tick(now = this.getNow()){
-		return this.evaluateAchievements(now)
+		const elapsed = now - this.#evaluatedAt
+		return elapsed >= 0 && elapsed < TIMED_EVALUATION_INTERVAL ? [] : this.evaluateAchievements(now)
 	}
 
 	evaluateAchievements(now = this.getNow()){
+		this.#evaluatedAt = now
 		return this.#achievements.evaluate(this.getStats(now))
 	}
 
@@ -244,6 +254,7 @@ export default class PersonalProgress{
 		this.#singleNoteNumber = null
 		this.#singleNoteStartedAt = 0
 		this.#singleNoteDuration = 0
+		this.#evaluatedAt = -Infinity
 	}
 
 	// 
