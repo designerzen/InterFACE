@@ -1,5 +1,6 @@
 import { drawFaceFeatures, hasEnabledFaceFeatures } from '../visual/2d.face-features.js'
 import { drawBars, drawVisualiser } from '../visual/spectrograms.js'
+import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 
 // We may want a maximim size
 // that then get's scaled up proportiaonatly
@@ -334,9 +335,21 @@ export default class AbstractDisplay{
 		}
 	}
 
+	/**
+	 * Keep a person's button on their face without altering the DOM every frame.
+	 * Each person is timed separately, in the frames counted by render()
+	 */
+	followPersonButton(person, prediction){
+		if (!person) return
+		this.buttonFrames ??= new WeakMap()
+		const since = this.count - this.buttonFrames.get(person)
+		// a negative gap means the frame counter has wrapped around
+		if (since >= 0 && since < (this.options.updateFaceButtonAfter ?? UPDATE_FACE_BUTTON_AFTER_FRAMES)) return
+		this.buttonFrames.set(person, this.count)
+		this.movePersonButton(person, prediction)
+	}
+
 	movePersonButton(person, prediction){
-		// we only want this every frame or so as this 
-		// is altering the DOM and very costly
 		const boundingBox = prediction?.box
 		if (!boundingBox || !person?.moveButton) return
 		const boundingBoxWidth = boundingBox.width || boundingBox.xMax - boundingBox.xMin

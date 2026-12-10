@@ -19,7 +19,7 @@ export default class DisplayMediaVision2D extends Display2D {
   this.drawingUtils = new DrawingUtils(this.canvasContext)
  }
  drawPerson(person, beatJustPlayed, colours, options){
-  if (person.data && this.count % this.options.updateFaceButtonAfter === 0) this.movePersonButton(person, person.data)
+  if (person.data) this.followPersonButton(person, person.data)
   // drawFace only reads these, so merge a copy just when the caller overrides something
   drawFace(this.canvasContext, person, beatJustPlayed, colours, this.drawingUtils, FaceLandmarker, options ? { ...this.options, ...options } : this.options)
  }

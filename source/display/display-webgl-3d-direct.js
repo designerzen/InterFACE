@@ -321,9 +321,7 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
-		if (this.count % this.options.updateFaceButtonAfter === 0) {
-			this.movePersonButton(person, prediction)
-		}
+		this.followPersonButton(person, prediction)
 
 		const connections = drawMesh || (!drawNodes && meshOnSing && person.singing)
 		const nodes = drawNodes || !drawMesh

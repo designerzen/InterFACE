@@ -332,9 +332,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 		if (!prediction) return
 
 		// Update face button position
-		if (this.count % this.options.updateFaceButtonAfter === 0) {
-			this.movePersonButton(person, prediction)
-		}
+		this.followPersonButton(person, prediction)
 
 		const landmarks = getPredictionLandmarks(prediction)
 		if (landmarks.length === 0) return

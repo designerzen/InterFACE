@@ -119,6 +119,7 @@ yet. Severity uses the scale in section 10.
 | Holding your eyes closed changes the instrument automatically, and the switch that disables this is hidden. | People who close their eyes for long periods: blinking conditions, fatigue, concentration | Medium | None in the app |
 | Outside text fields and dialogs the app blocks every key except Tab, including arrow keys when a button has focus. | Keyboard users who scroll with arrow keys | Medium | Scroll with Tab, mouse or touch |
 | Feedback while playing is mostly visual and audio, and has not been checked with a screen reader. | Blind, deaf and deafblind musicians | Not assessed | None documented |
+| The control button over each face moves with that face on every camera display, so it can move while you are trying to press it. This has not been checked with pointer, switch, voice control or screen reader users. | People with limited dexterity or head control; switch and voice control users | Not assessed | Hold your head still while pressing it |
 | Not yet checked: colour contrast across themes, zoom and reflow at 200% and above, touch target sizes, and keyboard focus order through setup and playing. | Various | Not assessed | None documented |
 | In the two-column welcome layout, the language list opens over the content without moving it. Its placement at high zoom and with assistive technology has not been manually checked. | Low vision, keyboard and screen reader users | Not assessed | Escape closes the list and returns focus to Language; narrow layouts keep the list in the page flow |
 | Control tooltip placement on hover and keyboard focus has an automated desktop browser check, but has not been checked at high zoom or with a screen reader. | Low vision and screen reader users | Not assessed | Controls retain their accessible labels; Escape dismisses the tooltip |
@@ -233,6 +234,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-12-05 | The compact settings panel is now called Options; added the full-screen Settings dialog and its known limitation |
 | 2026-12-06 | Added the Mouth Repeats setting and per-player "Mouth sets repeat speed" switch, with their known limitation; "Repeats per bar" is now "Repeats per beat" |
 | 2026-12-06 | Rebuilt the MIDI panel on the standard `.settings-folder` drawer with Escape, close button, scrolling and focus return, and simplified the MIDI device guide and CC dialogs on AAA-contrast design tokens; added their known limitation |
+| 2026-12-10 | The control button over each face now follows it on every camera display; added its known limitation |
 
 ## 13. References
 

@@ -31,7 +31,6 @@ import {
 import FACE_LANDMARKS_DATA from '../models/face-model-data.json'
 
 import { 
-	UPDATE_FACE_BUTTON_AFTER_FRAMES,
 	DEFAULT_OPTIONS_DISPLAY_COMPOSITE,
 	KEYPOINT_QUANTITY 
 } from "../settings/options.displays.js"
@@ -999,7 +998,7 @@ export default class DisplayWebGL3D extends AbstractDisplay{
 		const prediction = person.data
 		if (this.avatar?.scene?.userData.humanFace) {
 			captureMirrorPerson(this, person)
-			if (this.count % UPDATE_FACE_BUTTON_AFTER_FRAMES === 0) this.movePersonButton(person, prediction)
+			this.followPersonButton(person, prediction)
 			const hue = Math.abs(((colours?.h ?? person.hue ?? 0) % 360) / 360)
 			this.setParticleColorsFromHSL(hue, (colours?.s ?? 60) / 100, (colours?.l ?? 60) / 100)
 			return
@@ -1033,10 +1032,7 @@ export default class DisplayWebGL3D extends AbstractDisplay{
 	
 		// Person drawn to screen
 		// let's position our face button
-		if (this.count%UPDATE_FACE_BUTTON_AFTER_FRAMES===0)
-		{
-			this.movePersonButton(person, prediction)
-		}
+		this.followPersonButton(person, prediction)
 		
 		// const faceMatrix = result.facialTransformationMatrixes
 		// 	if (faceMatrix && faceMatrix.length > 0) {

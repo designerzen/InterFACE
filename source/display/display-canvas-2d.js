@@ -7,7 +7,6 @@ import { DISPLAY_CANVAS_2D } from "./display-types.js"
 import { createNoteCircleData } from "./note-circle.js"
 import { createOctaveLineData, drawOctaveLines } from "./octave-indicator.js"
 
-import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from "../settings/options.displays.js"
 import { drawNotation as drawTraditionalNotation } from '../audio/notation.js'
 
 import { drawCircle, drawCircles, drawElement, drawRoundedRect } from "../visual/2d.js"
@@ -267,7 +266,8 @@ export default class Display2D extends AbstractDisplay{
 		{
 			stats.update()
 		}
-		super.render()		
+		this.count++
+		super.render()
 	}
 
 	
@@ -387,14 +387,7 @@ export default class Display2D extends AbstractDisplay{
 	 * @param {Person} person 
 	 */
 	drawPerson( person, beatJustPlayed, colours, options={} ){
-		//const prediction = person.data
-		// Person drawn to screen
-		// let's position our face button
-		// if (this.count%UPDATE_FACE_BUTTON_AFTER_FRAMES===0)
-		// {
-		// 	this.movePersonButton(person, prediction)
-		// }
-		// FIXME: Fix this in JS using thte video button
+		this.followPersonButton(person, person?.data)
 	}
 	
 	/**
