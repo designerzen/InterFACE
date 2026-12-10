@@ -143,11 +143,16 @@ export default class WaveGuideInstrument extends Instrument{
 	 */
     async destroy(){
 	
-		this.delayNode.disconnect()
-		this.filterNode.disconnect()
+		// the noise source and its feedback loop keep rendering until released
+		this.noiseBufferSource?.stop()
+		this.noiseBufferSource?.disconnect()
+		this.feedbackNode?.disconnect()
 
-		this.envelope.disconnect()
-		this.gainNode.disconnect()
+		this.delayNode?.disconnect()
+		this.filterNode?.disconnect()
+
+		this.envelope?.disconnect()
+		this.gainNode?.disconnect()
 								
         super.destroy()
     }

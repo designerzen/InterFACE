@@ -4,6 +4,16 @@ export { EYEBROW_AUDIO_EFFECTS }
 const unit = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
 const set = (param, value, time) => param.setTargetAtTime(value, time, 0.025)
 
+// One bit per audio effect, so unchanged options cost nothing on each frame
+const AUDIO_EFFECT_KEYS = EYEBROW_AUDIO_EFFECTS.slice(1).map(([key]) => key)
+const getSignature = options => {
+	let signature = 0
+	for (let i = 0; i < AUDIO_EFFECT_KEYS.length; i++) {
+		if (options[AUDIO_EFFECT_KEYS[i]]) signature |= 1 << i
+	}
+	return signature
+}
+
 // Sample instruments take playback ratios; synth engines take signed bend amounts.
 export const bendEyebrowInstrument = (instrument, amount) => {
 	if (!instrument) return
@@ -24,9 +34,10 @@ export default class PersonEyebrowEffects {
 	}
 
 	configure(options) {
-		const signature = EYEBROW_AUDIO_EFFECTS.slice(1).map(([key]) => Boolean(options[key])).join(',')
+		const signature = getSignature(options)
 		if (signature === this.signature) return
 		this.signature = signature
+		this.amount = null
 		this.input.disconnect()
 		this.nodes.forEach(node => node.disconnect())
 		this.nodes = []
@@ -89,8 +100,14 @@ export default class PersonEyebrowEffects {
 	update(prediction = {}, options = {}) {
 		this.configure(options)
 		const amount = unit(prediction?.eyebrowsRaisedBy)
+		// The parameters are already heading there; don't queue the same automation every frame
+		if (!this.nodes.length || amount === this.amount) return
+		this.amount = amount
 		const time = this.context.currentTime
-		if (this.filter) set(this.filter.frequency, Math.min(20000, this.context.sampleRate / 2) * (300 / Math.min(20000, this.context.sampleRate / 2)) ** amount, time)
+		if (this.filter) {
+			const open = Math.min(20000, this.context.sampleRate / 2)
+			set(this.filter.frequency, open * (300 / open) ** amount, time)
+		}
 		if (this.compressor) {
 			set(this.compressor.threshold, -6 - amount * 42, time)
 			set(this.compressor.ratio, 1 + amount * 11, time)

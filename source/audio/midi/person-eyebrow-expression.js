@@ -1,4 +1,5 @@
 import { dispatchMIDIActivity, sendGuardedMIDIOutput } from './midi-echo-guard.js'
+import { isSameMIDIRoute } from './midi-routing.js'
 
 const expressions = new WeakMap()
 
@@ -15,8 +16,7 @@ export const updateMIDIEyebrowsForPerson = (person, outputs, options, settings =
 	const controller = Number.isInteger(settings.cc) && settings.cc >= 0 && settings.cc < 120 ? settings.cc : 74
 	const previous = expressions.get(person)
 	const sameRoute = previous && previous.mode === mode && previous.controller === controller &&
-		JSON.stringify(previous.options) === JSON.stringify(options) &&
-		previous.outputs.length === outputs.length && previous.outputs.every((output, index) => output === outputs[index])
+		isSameMIDIRoute(previous, outputs, options)
 	if (!person.options?.pitchBend || !sameRoute) stopMIDIEyebrowsForPerson(person)
 	if (!person.options?.pitchBend || !outputs.length) return
 

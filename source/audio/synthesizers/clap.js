@@ -1,6 +1,7 @@
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
 import { getVelocityTone } from './percussion-envelope.js'
+import { getShortNoiseBuffer } from './percussion-noise.js'
 
 // Clap presets live in their own file - re-export for backwards compat
 export {
@@ -41,7 +42,6 @@ export const createClap = ( audioContext, output ) => {
 	let isRunning = false
 	const noiseGain = audioContext.createGain()
 	const noise = audioContext.createBufferSource()
-	const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate)
 
 	// Classic analogue claps are a cluster of short, band-limited noise bursts.
 	const bandpassFilter = audioContext.createBiquadFilter()
@@ -53,14 +53,7 @@ export const createClap = ( audioContext, output ) => {
 	highpassFilter.type = "highpass"
 	highpassFilter.frequency.value = DEFAULT_CLAP_OPTIONS.highpass
 
-	const data = buffer.getChannelData(0)
-	for (let i = 0; i < data.length; i++)
-	{
-		// Bipolar noise avoids the large DC offset produced by Math.random().
-		data[i] = Math.random() * 2 - 1
-	}
-
-	noise.buffer = buffer
+	noise.buffer = getShortNoiseBuffer(audioContext)
 	noise.loop = true
 	
 	noise.connect(bandpassFilter)

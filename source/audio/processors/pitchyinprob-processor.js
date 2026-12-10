@@ -58,6 +58,9 @@ class PitchProcessor extends AudioWorkletProcessor {
         let input = inputList[0];
         let output = outputList[0];
 
+        // nothing connected
+        if (!input?.length) return true;
+
         this._inputRingBuffer.push(input);
 
         if (this._inputRingBuffer.framesAvailable >= this._bufferSize) {
@@ -81,6 +84,11 @@ class PitchProcessor extends AudioWorkletProcessor {
             // const numFrames = pitchFrames.length;
             const meanPitch = pitchFrames.reduce((acc, val) => acc + val, 0) / numVoicedFrames;
             const meanConfidence = confidenceFrames.reduce((acc, val) => acc + val, 0) / numVoicedFrames;
+
+            // vectors live on the WASM heap and are never garbage collected
+            accumDataVector.delete?.();
+            algoOutput.pitch.delete?.();
+            algoOutput.pitchConfidence.delete?.();
             // console.info("audio: ", meanPitch, meanConfidence, rms);
             // write to SAB using AudioWriter object so that pitch output can be accesed from the main UI thread
             // if (this._audio_writer.available_write() >= 1) {
@@ -98,9 +106,6 @@ class PitchProcessor extends AudioWorkletProcessor {
 				pitch:meanPitch,
 				confidence:meanConfidence
 			});
-            
-            // reset variables
-            this._accumData = [new Float32Array(this._bufferSize)];
         }
 
         // console.log(output[0]);

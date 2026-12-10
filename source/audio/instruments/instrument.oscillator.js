@@ -213,7 +213,11 @@ export default class OscillatorInstrument extends Instrument{
 	}
 
 	async destroy(){
-		this.oscillator.stop()
+		this.oscillator?.stop()
+		// subclasses may already have released some of these
+		this.oscillator?.disconnect()
+		this.envelope?.disconnect()
+		this.gainNode?.disconnect()
 		return await super.destroy()
 	}
 
@@ -231,6 +235,12 @@ export default class OscillatorInstrument extends Instrument{
 	async noteOn( noteNumber, velocity=1 ){
 		const now = this.currentTime
 		const noteStarted = await super.noteOn(noteNumber, velocity)
+		const frequency = noteNumberToFrequency(noteNumber)
+		// AudioParams throw on NaN
+		if (!Number.isFinite(frequency) || frequency <= 0)
+		{
+			return noteStarted
+		}
 		// console.error("oscillator",this,  this.options, this.oscillator.frequency.value, {noteNumber, velocity})
 	
 		// this.envelope.gain.setValueAtTime(1, 0)
@@ -240,7 +250,7 @@ export default class OscillatorInstrument extends Instrument{
 		this.oscillator.frequency.cancelScheduledValues(now)
 		if (!noteStarted)
 		{
-			this.oscillator.frequency.exponentialRampToValueAtTime( noteNumberToFrequency(noteNumber), now + this.options.slideDuration )
+			this.oscillator.frequency.exponentialRampToValueAtTime( frequency, now + this.options.slideDuration )
 		}else{
 				// shape envelope
 			this.envelope.gain.cancelScheduledValues(now)
@@ -248,7 +258,7 @@ export default class OscillatorInstrument extends Instrument{
 			this.envelope.gain.linearRampToValueAtTime( this.options.amplitude, now+this.attack )
 			this.envelope.gain.linearRampToValueAtTime( this.sustain, now+this.attack+this.decay )
 			
-			this.oscillator.frequency.setValueAtTime( noteNumberToFrequency(noteNumber), now )
+			this.oscillator.frequency.setValueAtTime( frequency, now )
 		}
 		this.oscillator.detune.value = this.options.detune ?? 0
 	
@@ -306,6 +316,8 @@ export default class OscillatorInstrument extends Instrument{
 	 * @param {number} pitch 
 	 */
 	pitchBend(pitch){
+		// AudioParams throw on NaN
+		if (!Number.isFinite(pitch)) return
 		const now = this.currentTime
 		const frequency = pitch// - (this.options.detune ?? 0)
 		// this.oscillator.frequency.value = noteNumberToFrequencyFast(pitch)

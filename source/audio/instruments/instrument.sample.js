@@ -297,6 +297,8 @@ export default class SampleInstrument extends Instrument{
 	// }
 	
 	async pitchBend(pitch){
+		// a bad value would throw here and on every later note
+		if (!Number.isFinite(pitch)) return
 		this.pitchBendValue = pitch
 		const updatePlaybackRate = sample => {
 			sample.playbackRate.value = pitch

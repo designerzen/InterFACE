@@ -18,6 +18,20 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 		return strips.get(key)
 	}
 
+	// express() runs on every clock tick, so automation is only queued when a target moves
+	const steer = (strip, name, param, value, timeConstant) => {
+		if (strip[name] === value || !Number.isFinite(value)) return
+		strip[name] = value
+		param.setTargetAtTime(value, context.currentTime, timeConstant)
+	}
+
+	const isMember = (members, id) => {
+		for (let i = 0; i < members.length; i++) {
+			if (members[i].id === id) return true
+		}
+		return false
+	}
+
 	const timerAt = (time, callback) => {
 		const token = generation
 		return setTimeout(() => { if (generation === token && !destroyed) callback() }, Math.max(0, (time - context.currentTime) * 1000))
@@ -156,15 +170,14 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 	return {
 		express(members) {
 			if (destroyed) return
-			const active = new Set(members.map(member => member.id))
 			for (const [key, strip] of strips) {
-				if (key !== 'ensemble' && !active.has(key)) strip.gain.gain.setTargetAtTime(0, context.currentTime, 0.12)
+				if (key !== 'ensemble' && !isMember(members, key)) steer(strip, 'level', strip.gain.gain, 0, 0.12)
 			}
 			for (const member of members) {
 				const strip = stripFor(member.id)
-				strip.gain.gain.setTargetAtTime(0.65 + member.energy * 0.35, context.currentTime, 0.04)
-				strip.filter.frequency.setTargetAtTime(900 + member.brightness * 5500, context.currentTime, 0.06)
-				strip.pan.pan.setTargetAtTime(Math.max(-0.6, Math.min(0.6, member.pan ?? 0)), context.currentTime, 0.08)
+				steer(strip, 'level', strip.gain.gain, 0.65 + member.energy * 0.35, 0.04)
+				steer(strip, 'cutoff', strip.filter.frequency, 900 + member.brightness * 5500, 0.06)
+				steer(strip, 'position', strip.pan.pan, Math.max(-0.6, Math.min(0.6, member.pan ?? 0)), 0.08)
 			}
 		},
 		play(event, at, duration) {

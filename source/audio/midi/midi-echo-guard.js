@@ -166,95 +166,95 @@ const isSameMIDIDevice = (input, recentOutput) => {
 	)
 }
 
+// Every outbound message resolves its note keys several times (MIDI clock does
+// so 24 times a beat per port) so the keys of plain notes are built only once
+const NO_NOTE_KEYS = Object.freeze(['none'])
+const NOTE_KEY_CACHE_LIMIT = 512
+const noteKeyCache = new Map()
+
+const addNoteKey = (keys, key) => {
+	if (!keys.includes(key)) keys.push(key)
+}
+
+const addNamedNoteKeys = (keys, value) => {
+	addNoteKey(keys, String(value))
+	const parsed = parseNoteNameToNumber(value)
+	if (parsed !== null) addNoteKey(keys, String(parsed))
+}
+
+// The returned array is shared between calls: copy it before adding to it
 const getNoteKeys = note => {
-	const keys = new Set()
 	if (note === undefined || note === null)
 	{
-		keys.add('none')
-		return keys
+		return NO_NOTE_KEYS
 	}
 
 	if (typeof note === 'object')
 	{
+		const keys = []
 		if (note.noteNumber !== undefined)
 		{
-			keys.add(String(note.noteNumber))
+			addNoteKey(keys, String(note.noteNumber))
 		}
 		if (note.number !== undefined)
 		{
-			keys.add(String(note.number))
+			addNoteKey(keys, String(note.number))
 		}
 		if (note.identifier)
 		{
-			keys.add(String(note.identifier))
-			const parsed = parseNoteNameToNumber(note.identifier)
-			if (parsed !== null) keys.add(String(parsed))
+			addNamedNoteKeys(keys, note.identifier)
 		}
 		if (note.name)
 		{
-			keys.add(String(note.name))
-			const parsed = parseNoteNameToNumber(note.name)
-			if (parsed !== null) keys.add(String(parsed))
+			addNamedNoteKeys(keys, note.name)
 		}
-		return keys.size ? keys : new Set([String(note)])
+		if (!keys.length) keys.push(String(note))
+		return keys
 	}
 
-	keys.add(String(note))
-	const parsed = parseNoteNameToNumber(note)
-	if (parsed !== null)
+	let keys = noteKeyCache.get(note)
+	if (!keys)
 	{
-		keys.add(String(parsed))
+		keys = []
+		addNamedNoteKeys(keys, note)
+		if (noteKeyCache.size >= NOTE_KEY_CACHE_LIMIT) noteKeyCache.clear()
+		noteKeyCache.set(note, Object.freeze(keys))
 	}
 	return keys
 }
 
 const getEventNoteKeys = event => {
 	const keys = getNoteKeys(event?.note)
-	if (event?.message?.dataBytes?.[0] !== undefined)
+	const dataByte = event?.message?.dataBytes?.[0]
+	if (dataByte === undefined || keys.includes(String(dataByte)))
 	{
-		keys.add(String(event.message.dataBytes[0]))
+		return keys
 	}
-	return keys
+	return [...keys, String(dataByte)]
 }
-
-const getPrimaryNoteKey = note => Array.from(getNoteKeys(note))[0]
 
 const getActiveNoteKey = (output, note, options) => {
 	const rawChannels = options?.channels ?? options?.channel
 	const optionChannels = Array.isArray(rawChannels) ? rawChannels.join(',') : rawChannels
-	return [
-		getPortId(output),
-		optionChannels === undefined ? 'channels-default' : `channels-${optionChannels}`,
-		getPrimaryNoteKey(note)
-	].join('|')
+	const channelKey = optionChannels === undefined ? 'channels-default' : `channels-${optionChannels}`
+	return `${getPortId(output)}|${channelKey}|${getNoteKeys(note)[0]}`
 }
 
-const getEchoTypes = type => {
-	switch(type){
-		case 'playNote':
-			return ['playNote', 'noteon']
-		case 'stopNote':
-			return ['stopNote', 'noteoff']
-		case 'noteon':
-			return ['noteon', 'playNote']
-		case 'noteoff':
-			return ['noteoff', 'stopNote']
-		case 'sendClock':
-			return ['sendClock', 'clock']
-		case 'clock':
-			return ['clock', 'sendClock']
-		case 'sendAllNotesOff':
-			return ['sendAllNotesOff', 'allnotesoff']
-		case 'allnotesoff':
-			return ['allnotesoff', 'sendAllNotesOff']
-		case 'sendAllSoundOff':
-		case 'turnSoundOff':
-		case 'turnNotesOff':
-			return [type, 'allnotesoff']
-		default:
-			return [type]
-	}
-}
+const ECHO_TYPES = new Map([
+	['playNote', ['playNote', 'noteon']],
+	['stopNote', ['stopNote', 'noteoff']],
+	['noteon', ['noteon', 'playNote']],
+	['noteoff', ['noteoff', 'stopNote']],
+	['sendClock', ['sendClock', 'clock']],
+	['clock', ['clock', 'sendClock']],
+	['sendAllNotesOff', ['sendAllNotesOff', 'allnotesoff']],
+	['allnotesoff', ['allnotesoff', 'sendAllNotesOff']],
+	['sendAllSoundOff', ['sendAllSoundOff', 'allnotesoff']],
+	['turnSoundOff', ['turnSoundOff', 'allnotesoff']],
+	['turnNotesOff', ['turnNotesOff', 'allnotesoff']],
+])
+
+const getEchoTypes = type => ECHO_TYPES.get(type) ?? [type]
 
 // Notes each input device is playing. A device must never be sent a note it
 // played: devices that echo (MIDI thru) would bounce it straight back and
@@ -313,6 +313,11 @@ export const recordMIDIInputNote = (input, note, isNoteOn) => {
 export const forgetMIDIInputNotes = input => inputDeviceNotes.delete(input)
 
 const getSourceOfNote = (output, note) => {
+	// Nothing has come in from any device, which is the usual case
+	if (!inputDeviceNotes.size)
+	{
+		return null
+	}
 	const now = performance.now()
 	const noteKeys = getNoteKeys(note)
 	for (const [input, notes] of inputDeviceNotes)
@@ -405,7 +410,8 @@ export const shouldSuppressMIDIOutput = (output, type, note, source = 'unknown')
 	const debugState = getMIDIDebugState()
 	const now = performance.now()
 	const portId = getPortId(output)
-	const noteKey = Array.from(getNoteKeys(note)).join('/')
+	const noteKeys = getNoteKeys(note)
+	const noteKey = noteKeys.length === 1 ? noteKeys[0] : noteKeys.join('/')
 	const key = `output|${portId}|${type}|${noteKey}`
 	const loopLimit = type === 'sendAllNotesOff' || type === 'sendAllSoundOff' || type === 'turnSoundOff' || type === 'turnNotesOff' ?
 		MIDI_PANIC_LOOP_LIMIT :

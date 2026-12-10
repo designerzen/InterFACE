@@ -1,9 +1,9 @@
-import { getPersonMIDIOutputs, getPersonMIDIChannel } from '../midi/midi-routing.js'
+import { getPersonMIDIOutputs, getPersonMIDIChannel, isSameMIDIRoute } from '../midi/midi-routing.js'
 import { stopMIDIEyebrowsForPerson, updateMIDIEyebrowsForPerson } from '../midi/person-eyebrow-expression.js'
 import { getMIDIOutputs } from '../midi/midi-ports.js'
 import { STATE_INSTRUMENT_ATTACK, STATE_INSTRUMENT_DECAY, STATE_INSTRUMENT_PITCH_BEND, STATE_INSTRUMENT_RELEASE, STATE_INSTRUMENT_SILENT, STATE_INSTRUMENT_SUSTAIN } from "../../people/person-states.js"
 import { ROLI_PIANO } from "../midi/midi-devices-constants.js"
-import { isMIDIDebugEnabled, sendGuardedMIDIOutput, stopActiveMIDIOutputNotes } from "../midi/midi-echo-guard.js"
+import { isMIDIDebugEnabled, logMIDIDebug, sendGuardedMIDIOutput, stopActiveMIDIOutputNotes } from "../midi/midi-echo-guard.js"
 
 // This is a dirty hack to fix ROLI piano keyboards
 // we use map rather than arrays as they are not zero indexed
@@ -178,10 +178,11 @@ export const updateWebMIDIWithPerson = ( person, people, activeAudioOutput, prev
 	const outputs = resolveMIDIOutputsForPerson(person, people)
 	const midiPortOptions = resolveMIDIPortOptionsForPerson(person, people)
 	const previousRoute = lastRoutes.get(person)
-	if (previousRoute && (JSON.stringify(previousRoute.options) !== JSON.stringify(midiPortOptions) || previousRoute.outputs.length !== outputs.length || previousRoute.outputs.some((output, index) => output !== outputs[index]))) {
-		stopWebMIDIForPerson(person)
+	if (!previousRoute || !isSameMIDIRoute(previousRoute, outputs, midiPortOptions)) {
+		// release anything still sounding on the old route first
+		if (previousRoute) stopWebMIDIForPerson(person)
+		lastRoutes.set(person, {outputs, options:midiPortOptions})
 	}
-	lastRoutes.set(person, {outputs, options:midiPortOptions})
 	updateMIDIEyebrowsForPerson(person, outputs, midiPortOptions, eyebrowSettings)
 	if (!activeAudioOutput) return
 	const useSingleResolvedOutput = outputs.length === 1

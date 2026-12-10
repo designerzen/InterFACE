@@ -123,8 +123,12 @@ export default class MonotronInstrument extends Instrument{
 	}
 
 	async destroy(){
-		this.vco.stop()
-		this.lfo.stop()
+		this.vco?.stop()
+		this.lfo?.stop()
+		for (const node of [this.vco, this.lfo, this.lfoGain, this.vcf, this.envelope, this.gainNode])
+		{
+			node?.disconnect()
+		}
 		this.available = false
 		return true
 	}

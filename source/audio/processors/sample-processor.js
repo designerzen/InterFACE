@@ -220,7 +220,6 @@ export default class SampleAudioWorkletProcessor extends AudioWorkletProcessor {
 		// Outputs
 		const outputLeftChannel = outputs[0][0]
 		const outputRightChannel = outputs[0].length > 1 ? outputs[0][1] : outputs[0][0]
-		const outputChannels = [outputLeftChannel, outputRightChannel]
 		const outputLength = outputLeftChannel.length
 
 		const position = this.sample ? this.sample.position : 0
@@ -228,9 +227,10 @@ export default class SampleAudioWorkletProcessor extends AudioWorkletProcessor {
 		// Apply gain and pan
 		for (let channelNum = 0; channelNum < quantityOfChannels; ++channelNum) 
 		{
+			// this runs every 128 samples, so nothing here may allocate or log
 			const inputChannel = hasSampleData ? this.sample.channels[channelNum] : inputs[channelNum]
 			// const inputChannel = this.isPlaying && hasSampleData ? this.sample.channels[channelNum] : inputs[channelNum]
-			const outputChannel = outputChannels[channelNum]
+			const outputChannel = channelNum === 0 ? outputLeftChannel : outputRightChannel
 
 			// const outputChannel = outputs[0][channelNum]
 			// If gain.length is 1, it's a k-rate parameter, so apply
@@ -254,13 +254,9 @@ export default class SampleAudioWorkletProcessor extends AudioWorkletProcessor {
 		}
 
 		// update sample position
-		if ( this.isPlaying )
+		if ( this.isPlaying && this.sample )
 		{
-			console.info( "playing", Math.round( 100 * this.sample.position / sampleLength ) + "%", {decay:this.decay, decayTime:this.decayTime, elapsed:this.elapsed, sampleLength} )
 			this.sample.advancePosition(outputLength)	
-		}else{
-			console.info( "skip", "POSITION", this.position, {sampleLength, decay:this.decay, decayTime:this.decayTime, elapsed:this.elapsed, sampleLength} )
-	
 		}
 		
 

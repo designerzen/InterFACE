@@ -22,7 +22,6 @@ import { ZERO } from "./audio-constants.js"
 	const fetchNextInstrument = (options) => {
 		index = index + 1 < quantity ? index + 1 : 0
 		const instrument = instruments[index]
-		console.log(index, "Calling instrument", options )
 		instrument(options)
 		//instrument.apply(null, arguments)
 	}
