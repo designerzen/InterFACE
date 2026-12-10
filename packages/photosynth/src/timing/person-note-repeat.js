@@ -23,10 +23,14 @@ const LEGACY_CONTINUOUS_TYPES = new Set([
 	"web audio module 2"
 ])
 
+const isInstrumentGroup = instrument => Boolean(instrument?.instruments?.length) && instrument.type !== "composite"
+
 const getPlayableInstrument = instrument => {
+	// Most voices are single instruments: only groups need cycle protection
+	if (!isInstrumentGroup(instrument)) return instrument
 	let playable = instrument
 	const visited = new Set()
-	while (playable?.instruments?.length && playable.type !== "composite" && !visited.has(playable))
+	while (isInstrumentGroup(playable) && !visited.has(playable))
 	{
 		visited.add(playable)
 		playable = playable.instruments[0]
@@ -84,16 +88,28 @@ export const getPersonRepeatRates = person => {
  * mouth moves clearly past the boundary to the next one.
  */
 export const selectMouthRepeatRate = (rate, maxRate, position, previousRate) => {
-	const steps = [rate, ...MOUTH_REPEAT_RATES.filter(step => step > rate && step <= maxRate)]
-	if (steps.length < 2) return rate
+	// The steps are `rate` followed by the sorted ladder rates above it, up to `maxRate`
+	let first = 0
+	while (first < MOUTH_REPEAT_RATES.length && !(MOUTH_REPEAT_RATES[first] > rate)) first++
+	let end = first
+	while (end < MOUTH_REPEAT_RATES.length && MOUTH_REPEAT_RATES[end] <= maxRate) end++
+	const highestStep = end - first
+	if (highestStep < 1) return rate
 	const opening = Number.isFinite(position) ? Math.min(1, Math.max(0, position)) : 0
-	const scaled = opening * (steps.length - 1)
-	const previousIndex = steps.indexOf(previousRate)
-	if (previousIndex >= 0 && Math.abs(scaled - previousIndex) < 0.5 + MOUTH_REPEAT_HYSTERESIS)
+	const scaled = opening * highestStep
+	let previousStep = -1
+	if (previousRate === rate) previousStep = 0
+	else
 	{
-		return steps[previousIndex]
+		const ladderIndex = MOUTH_REPEAT_RATES.indexOf(previousRate)
+		if (ladderIndex >= first && ladderIndex < end) previousStep = ladderIndex - first + 1
 	}
-	return steps[Math.round(scaled)]
+	if (previousStep >= 0 && Math.abs(scaled - previousStep) < 0.5 + MOUTH_REPEAT_HYSTERESIS)
+	{
+		return previousRate
+	}
+	const step = Math.round(scaled)
+	return step === 0 ? rate : MOUTH_REPEAT_RATES[first + step - 1]
 }
 
 /** The rate this person repeats at right now, in retriggers per beat. */
@@ -114,6 +130,13 @@ const getConfiguredNoteRepeatTicks = (person, ticksPerBeat) => {
 	return rateToTicks(getPersonNoteRepeatRate(person), ticksPerBeat)
 }
 
+const limitTicksToNote = (ticks, instrument, note, tickDurationMs) => {
+	const duration = instrument?.getNoteRepeatDuration?.(note?.noteNumber ?? note)
+	return Number.isFinite(duration) && duration >= 0 ?
+		Math.min(ticks, Math.max(1, Math.floor(duration * 1000 / tickDurationMs))) :
+		ticks
+}
+
 export const getPersonNoteRepeatTicks = (person, ticksPerBeat = DEFAULT_CLOCK_DIVISIONS_PER_BAR, tickDurationMs) => {
 	const ticks = getConfiguredNoteRepeatTicks(person, ticksPerBeat)
 	if (ticks <= 0 || !(tickDurationMs > 0)) return ticks
@@ -121,15 +144,12 @@ export const getPersonNoteRepeatTicks = (person, ticksPerBeat = DEFAULT_CLOCK_DI
 	// Sounds that fade out on their own need the silence between hits: only
 	// sustaining voices are retriggered early so their samples overlap.
 	if (instrument?.isOneShot === true || instrument?.playbackMode === "one-shot") return ticks
-	const notes = person?.activeNotes?.get(person.noteNumber) ?? [person?.noteNumber]
+	const notes = person?.activeNotes?.get(person.noteNumber)
+	if (notes == null) return limitTicksToNote(ticks, instrument, person?.noteNumber, tickDurationMs)
 	let safeTicks = ticks
 	for (const note of notes)
 	{
-		const duration = instrument?.getNoteRepeatDuration?.(note?.noteNumber ?? note)
-		if (Number.isFinite(duration) && duration >= 0)
-		{
-			safeTicks = Math.min(safeTicks, Math.max(1, Math.floor(duration * 1000 / tickDurationMs)))
-		}
+		safeTicks = limitTicksToNote(safeTicks, instrument, note, tickDurationMs)
 	}
 	return safeTicks
 }

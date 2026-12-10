@@ -110,7 +110,6 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 		
 		progressCallback && progressCallback(startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loading Brains")
 
-		debugger
 		// Load LiteRT's Wasm files from your server
 		// Host the wasm/ folder (from node_modules/@litertjs/core/wasm/) on your server
 		console.log('Loading LiteRT from:', FACE_LANDMARK_WASM)

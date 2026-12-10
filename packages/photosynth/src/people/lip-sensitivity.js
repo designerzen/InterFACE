@@ -29,8 +29,9 @@ const normaliseRange = (value, fallback, labels) => {
 	const numeric = Number(value)
 	return Number.isFinite(numeric) ? Math.round(clampPercent(numeric)) : fallback
 }
-export const normaliseLipRange = value => normaliseRange(value, DEFAULT_LIP_RANGE, { short:0, long:100 })
-export const normaliseLipRangeOverride = value => normaliseRange(value, LIP_SENSITIVITY_INHERIT, { short:0, long:100 })
+const LIP_RANGE_LABELS = Object.freeze({ short:0, long:100 })
+export const normaliseLipRange = value => normaliseRange(value, DEFAULT_LIP_RANGE, LIP_RANGE_LABELS)
+export const normaliseLipRangeOverride = value => normaliseRange(value, LIP_SENSITIVITY_INHERIT, LIP_RANGE_LABELS)
 export const normaliseMouthGate = value => {
 	const numeric = value === null || value === '' || typeof value === 'boolean' ? NaN : Number(value)
 	return Number.isFinite(numeric) ? Math.round(Math.min(MAX_MOUTH_GATE, Math.max(0, numeric))) : DEFAULT_MOUTH_GATE
@@ -92,14 +93,23 @@ export const formatMouthDynamics = value => {
  * @param {Number} t opening in 0–1
  * @returns {Number} loudness in 0–1
  */
-let cachedCurveKey, cachedCurve
 export const evaluateMouthCurve = (points, t) => {
-	if (typeof points !== 'string' || points !== cachedCurveKey) {
-		cachedCurve = parseMouthCurve(points) ?? getPreset(DEFAULT_MOUTH_DYNAMICS).points
-		cachedCurveKey = typeof points === 'string' ? points : undefined
-	}
-	const curve = cachedCurve
+	const { curve, tangents } = typeof points === 'string' ? compileMouthCurveString(points) : compileMouthCurve(points)
 	const x = clampPercent((Number(t) || 0) * 100)
+	const n = curve.length
+	let i = 0
+	while (i < n - 2 && x > curve[i + 1][0]) i++
+	const x0 = curve[i][0], y0 = curve[i][1], x1 = curve[i + 1][0], y1 = curve[i + 1][1]
+	const h = x1 - x0
+	const s = (x - x0) / h
+	const s2 = s * s, s3 = s2 * s
+	const y = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * tangents[i] + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * tangents[i + 1]
+	return Math.min(1, Math.max(0, y / 100))
+}
+
+// Everything about a curve that does not depend on the mouth position
+const compileMouthCurve = value => {
+	const curve = parseMouthCurve(value) ?? getPreset(DEFAULT_MOUTH_DYNAMICS).points
 	const n = curve.length
 	const slopes = []
 	for (let i = 0; i < n - 1; i++) slopes.push((curve[i + 1][1] - curve[i][1]) / (curve[i + 1][0] - curve[i][0]))
@@ -113,20 +123,34 @@ export const evaluateMouthCurve = (points, t) => {
 			tangents[i + 1] = 3 * b / length * slopes[i]
 		}
 	}
-	let i = 0
-	while (i < n - 2 && x > curve[i + 1][0]) i++
-	const [x0, y0] = curve[i], [x1, y1] = curve[i + 1]
-	const h = x1 - x0
-	const s = (x - x0) / h
-	const s2 = s * s, s3 = s2 * s
-	const y = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * tangents[i] + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * tangents[i + 1]
-	return Math.min(1, Math.max(0, y / 100))
+	return { curve, tangents }
 }
+
+// Singing resolves the same one or two curves every frame for every person.
+// Cache by primitive value only: arrays can be edited in place. Bounded because
+// dragging a handle in the editor produces a new string on every move.
+const CURVE_CACHE_LIMIT = 32
+const memoisePrimitive = compute => {
+	const cache = new Map()
+	return value => {
+		if (value !== null && typeof value === 'object') return compute(value)
+		let result = cache.get(value)
+		if (result === undefined) {
+			result = compute(value)
+			if (cache.size >= CURVE_CACHE_LIMIT) cache.clear()
+			cache.set(value, result)
+		}
+		return result
+	}
+}
+const compileMouthCurveString = memoisePrimitive(compileMouthCurve)
+const resolveMouthDynamics = memoisePrimitive(normaliseMouthDynamics)
+const resolveMouthDynamicsOverride = memoisePrimitive(normaliseMouthDynamicsOverride)
 
 export const resolveLipSetting = (options, key) => {
 	if (key === 'mouthDynamics') {
-		const override = normaliseMouthDynamicsOverride(options.mouthDynamicsOverride)
-		return override === LIP_SENSITIVITY_INHERIT ? normaliseMouthDynamics(options.mouthDynamics) : override
+		const override = resolveMouthDynamicsOverride(options.mouthDynamicsOverride)
+		return override === LIP_SENSITIVITY_INHERIT ? resolveMouthDynamics(options.mouthDynamics) : override
 	}
 	const override = normaliseLipRangeOverride(options.lipRangeOverride)
 	return override === LIP_SENSITIVITY_INHERIT ? normaliseLipRange(options.lipRange) : override

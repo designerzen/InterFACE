@@ -1,4 +1,5 @@
-import { subdivideKeypoints } from "../models/keypoint-subdivision.js"
+import { createKeypointSubdivider } from "../models/keypoint-subdivision.js"
+import { pickOptions } from "../../packages/photosynth/src/utils/utils.js"
 
 import { drawFaceFeatures } from './2d.face-features.js'
 import { getPredictionLandmarks } from '../display/display-landmarks.js'
@@ -41,21 +42,29 @@ const highlightFaceOvalStyle = {
 	lineWidth: 4
 }
 
+const faceSubdividers = new WeakMap()
+
+// The only merged options drawFace reads
+const FACE_OPTION_KEYS = ['drawMask', 'drawNodes', 'drawMesh', 'drawOutline', 'meshOnSing', 'mouthClosed', 'saturation', 'luminosity']
+
 export const drawFace = ( canvasContext, person, beatJustPlayed, colours, drawingUtils, FaceLandmarker, displayOptions={} ) => {
 
 	// const isSelected = person.isSelected
 	const prediction = person.data
-	if (!getPredictionLandmarks(prediction).length || !drawingUtils)
+	const raw = getPredictionLandmarks(prediction)
+	if (!raw.length || !drawingUtils)
 	{
 		return
 	}
-	const raw = getPredictionLandmarks(prediction)
- const normalized = raw.every(point => Math.abs(point.x) <= 1.5 && Math.abs(point.y) <= 1.5)
- const landmarks = normalized ? raw : raw.map(point => ({ ...point, x: point.x / canvasContext.canvas.width, y: point.y / canvasContext.canvas.height, z: (point.z ?? 0) / canvasContext.canvas.width }))
-	const pointLandmarks = displayOptions.geometrySubdivisions > 0
-		? subdivideKeypoints(landmarks, displayOptions.geometrySubdivisions)
-		: landmarks
-	const options = { ...displayOptions, ...person.options, ...colours }
+	const options = pickOptions(FACE_OPTION_KEYS, displayOptions, person.options, colours)
+	const drawOutline = options.drawOutline && (person.isHighlighted || person.isSelected)
+	if (!options.drawMask && !drawOutline)
+	{
+		drawFaceFeatures(canvasContext, person, colours, displayOptions, beatJustPlayed)
+		return
+	}
+	const normalized = raw.every(point => Math.abs(point.x) <= 1.5 && Math.abs(point.y) <= 1.5)
+	const landmarks = normalized ? raw : raw.map(point => ({ ...point, x: point.x / canvasContext.canvas.width, y: point.y / canvasContext.canvas.height, z: (point.z ?? 0) / canvasContext.canvas.width }))
 	// const flipped = options.flipped
 
 	// const hue = person.hue
@@ -113,6 +122,17 @@ export const drawFace = ( canvasContext, person, beatJustPlayed, colours, drawin
 			}
 
 		} else if (options.drawNodes) {
+			let pointLandmarks = landmarks
+			if (displayOptions.geometrySubdivisions > 0)
+			{
+				let subdivide = faceSubdividers.get(person)
+				if (!subdivide)
+				{
+					subdivide = createKeypointSubdivider()
+					faceSubdividers.set(person, subdivide)
+				}
+				pointLandmarks = subdivide(landmarks, displayOptions.geometrySubdivisions)
+			}
 			
 			// just blobs
 			blobStyle.color = color
@@ -135,7 +155,7 @@ export const drawFace = ( canvasContext, person, beatJustPlayed, colours, drawin
 		}
 	}
 
-	if (options.drawOutline && (person.isHighlighted || person.isSelected))
+	if (drawOutline)
 	{
 		const outlineAlpha = person.isSelected ? 1 : 0.5
 		highlightFaceOvalStyle.color = `hsla(${person.hue},${Math.min(100, options.saturation + 20)}%,${Math.max(20, options.luminosity)}%,${outlineAlpha})`

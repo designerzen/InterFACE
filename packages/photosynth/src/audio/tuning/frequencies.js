@@ -1,5 +1,3 @@
-import { memoize } from "../../utils/utils.js" 	
-
 /**
  * Convert a MIDI Note Number into a frequency in hertz
  * @param {Number} note 
@@ -8,9 +6,7 @@ import { memoize } from "../../utils/utils.js"
 const CLASSICAL_ROOT_FREQUENCY = 426.6666666 // according to Eric Dollard
 const ROOT_FREQUENCY = 440 // 440 //frequency of A (coomon value is 440Hz)
 const ROOT_F_BY_32 = ROOT_FREQUENCY / 32
-export const noteNumberToFrequency = memoize((note) => {
-	return ROOT_F_BY_32 * (2 ** ((note - 9) / 12))
-})
+export const noteNumberToFrequency = note => ROOT_F_BY_32 * (2 ** ((note - 9) / 12))
 
 /**
  * Shift a note to a different frequency by X semitones (steps)
@@ -26,7 +22,7 @@ export const transposeNote = (freq, steps) => freq * 2 ** (steps / 12)
  * @returns {Number} NoteNumber
  */
 const L = Math.log(2)
-export const frequencyToNoteNumber = memoize((frequency) => {
+export const frequencyToNoteNumber = frequency => {
 	const log = Math.log(frequency / 440) / L
 	return Math.round(12 * log + 69)
-})
+}
