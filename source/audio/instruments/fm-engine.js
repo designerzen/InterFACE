@@ -100,6 +100,10 @@ export class FMVoice {
 		this.released = false
 		this.algorithm = FM_ALGORITHMS[patch.algorithm]
 		this.lfoStep = this.lfoFrequency/sampleRate
+		// next() runs for every sample, so anything fixed by the patch is worked out here
+		this.lfoDelay = patch.lfoDelay/99*3
+		this.driveGain = 1+patch.drive
+		this.driveScale = Math.tanh(this.driveGain)
 		this.feedback = patch.feedback ? 2**(patch.feedback-7)*TAU : 0
 		this.pitchEnvelope = new Envelope(patch.pitchRates, patch.pitchLevels, sampleRate, 0, true)
 		const fundamental = 440 * 2**((note+patch.transpose-69)/12)
@@ -137,7 +141,10 @@ export class FMVoice {
 		this.noiseEnvelope?.release()
 	}
 	get finished(){
-		return this.released && (!this.noiseEnvelope || this.noiseEnvelope.remaining === 0) && this.algorithm.carriers.every(i => this.ops[i].envelope.remaining === 0)
+		if (!this.released || (this.noiseEnvelope && this.noiseEnvelope.remaining !== 0)) return false
+		const carriers = this.algorithm.carriers
+		for (let i=0; i<carriers.length; i++) if (this.ops[carriers[i]].envelope.remaining !== 0) return false
+		return true
 	}
 	next(bend=0){
 		const p = this.patch
@@ -153,15 +160,18 @@ export class FMVoice {
 		}
 		this.lfoPhase += this.lfoStep
 		if (this.lfoPhase >= 1) { this.lfoPhase %= 1; this.randomLFO = Math.random()*2-1 }
-		const delay = p.lfoDelay/99*3
-		const lfoGain = Math.max(0, Math.min(1, (this.age/this.sampleRate-delay)*2))
+		const lfoGain = Math.max(0, Math.min(1, (this.age/this.sampleRate-this.lfoDelay)*2))
 		const sweep = p.pitchSweep ? p.pitchSweep.end+(p.pitchSweep.start-p.pitchSweep.end)*Math.exp(-6*this.age/(this.sampleRate*p.pitchSweep.seconds)) : 0
 		const pitch = 2**((bend + sweep + this.pitchEnvelope.next() + lfo*lfoGain*p.pitchDepth/99*p.pitchSensitivity/7*12)/12)
+		const ops = this.ops
+		const {matrix, carriers} = this.algorithm
 		for (let i=5; i>=0; i--) {
-			const op = this.ops[i]
+			const op = ops[i]
 			let modulation = 0
-			for (const source of this.algorithm.matrix[i]) {
-				const input = this.ops[source]
+			const sources = matrix[i]
+			for (let s=0; s<sources.length; s++) {
+				const source = sources[s]
+				const input = ops[source]
 				modulation += source <= i ? (input.value+input.previous)*0.5*this.feedback : input.value*12
 			}
 			const ampMod = 1-(lfo+1)*0.5*lfoGain*p.ampDepth/99*p.operators[i].ampSensitivity/3
@@ -171,8 +181,8 @@ export class FMVoice {
 		}
 		this.age++
 		let sample = 0
-		for (const carrier of this.algorithm.carriers) sample += this.ops[carrier].value
-		sample /= this.algorithm.carriers.length
+		for (let c=0; c<carriers.length; c++) sample += ops[carriers[c]].value
+		sample /= carriers.length
 		if (this.noiseEnvelope) {
 			this.noiseSeed = (Math.imul(this.noiseSeed,1664525)+1013904223)|0
 			const white = this.noiseSeed/2147483648
@@ -185,10 +195,10 @@ export class FMVoice {
 			const wave = p.tremolo.square ? (phase%1 < 0.5 ? 0 : 1) : (1-Math.cos(TAU*phase))*0.5
 			sample *= 1-wave*p.tremolo.depth
 		}
-		if (p.drive) sample = Math.tanh(sample*(1+p.drive))/Math.tanh(1+p.drive)
+		if (p.drive) sample = Math.tanh(sample*this.driveGain)/this.driveScale
 		// Fade even patches with a non-zero final envelope level to silence on release.
 		let remaining = 0
-		if (this.released) for (const i of this.algorithm.carriers) remaining = Math.max(remaining, this.ops[i].envelope.remaining)
+		if (this.released) for (let c=0; c<carriers.length; c++) remaining = Math.max(remaining, ops[carriers[c]].envelope.remaining)
 		if (this.released && this.noiseEnvelope) remaining = Math.max(remaining,this.noiseEnvelope.remaining)
 		const releaseGain = this.released ? Math.min(1, remaining/128) : 1
 		return sample * 0.25 * (p.gain ?? 1) * (p.levelTrim ?? 1) * releaseGain
