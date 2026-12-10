@@ -78,3 +78,15 @@ test('connectTempoControls reports the chosen tempo as a number', () => {
 	select.dispatchEvent(new Event('change'))
 	expect(callback).toHaveBeenCalledWith(128)
 })
+
+test('turning MIDI clock sync off hands the beat back to the internal timer', () => {
+	const { timer } = setup()
+	timer.bypass = jest.fn()
+	const checkbox = document.getElementById('tempo-midi-synch')
+	document.querySelector('.form-tempo').setAttribute('disabled', true)
+	checkbox.checked = false
+	checkbox.onchange()
+	expect(timer.bypass).toHaveBeenCalledWith(false)
+	expect(document.getElementById('timing-feedback').innerText).toBe('Internal Clock')
+	expect(document.querySelector('.form-tempo').hasAttribute('disabled')).toBe(false)
+})

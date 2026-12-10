@@ -429,13 +429,8 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 		console.info("Main>MIDI:Devices", {midiConnections, midiManager, onMIDIDeviceListUpdated} )
 	}
 
-	const disconnectMIDI = () => {
-		clockSource?.removeListener("clock", onMIDIClockEvent)
-		clearInterval(interval)
-		clockSource = null
-		// update ui to prevent tempo input
-		document.querySelector(".form-tempo").removeAttribute("disabled")
-	}
+	// stop following external clock and hand the beat back to the internal timer
+	const disconnectMIDI = () => trackPort(null)
 
 	const inputTimerEnableCheckbox = document.getElementById("timer-toggle")
 	inputTimerEnableCheckbox.onchange = e =>{
