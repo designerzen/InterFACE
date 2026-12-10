@@ -69,6 +69,8 @@ const BLENDSHAPE_NAMES = Object.freeze([
 
 // While at least one face is tracked, look for extra faces on every Nth frame only
 const DETECT_INTERVAL_WHILE_TRACKING = 3
+// followed faces overlapping more than this have converged on one person
+const TRACK_OVERLAP_LIMIT = 0.5
 
 let enginePromise = null
 let previousPrediction = []
@@ -129,14 +131,18 @@ const runModel = async (entry, data, shape) => {
 		if (input !== hostInput) input.delete()
 		hostInput.delete()
 	}
-	const results = new Array(outputs.length)
-	for (let i = 0; i < outputs.length; i++)
-	{
-		// copy: the tensor's memory is released below
-		results[i] = Float32Array.from(await outputs[i].data())
-		outputs[i].delete()
+	try {
+		const results = new Array(outputs.length)
+		for (let i = 0; i < outputs.length; i++)
+		{
+			// copy: the tensor's memory is released below
+			results[i] = Float32Array.from(await outputs[i].data())
+		}
+		return results
+	} finally {
+		// release every output, even when reading one of them fails
+		for (const output of outputs) output.delete()
 	}
-	return results
 }
 
 const getInputShape = entry => Array.from(entry.model.getInputDetails()[0].shape)
@@ -154,19 +160,29 @@ const loadEngine = async progress => {
 	if (!response.ok) throw new Error(`Unable to fetch the face model: ${response.status}`)
 	const files = unzipSync(new Uint8Array(await response.arrayBuffer()))
 	const preferGpu = Boolean(device)
-	const [detector, landmarker, blendshapes] = await Promise.all([
+	const compiled = await Promise.allSettled([
 		compileModel(files[DETECTOR_MODEL], DETECTOR_MODEL, preferGpu),
 		compileModel(files[LANDMARK_MODEL], LANDMARK_MODEL, preferGpu),
 		// tiny fully connected model: the GPU hand-off costs more than it saves
 		compileModel(files[BLENDSHAPE_MODEL], BLENDSHAPE_MODEL, false)
 	])
+	const failed = compiled.find(result => result.status === 'rejected')
+	if (failed)
+	{
+		// release what did compile before another engine takes over
+		for (const result of compiled) if (result.status === 'fulfilled') result.value.model.delete?.()
+		device?.destroy?.()
+		throw failed.reason
+	}
+	const [detector, landmarker, blendshapes] = compiled.map(result => result.value)
 
 	const detectorShape = getInputShape(detector)
 	const landmarkShape = getInputShape(landmarker)
 	const detectorSize = detectorShape[2] ?? DETECTOR_INPUT_SIZE
 	const landmarkSize = landmarkShape[2] ?? 256
-	return {
+	const engine = {
 		accelerator: preferGpu ? 'webgpu' : 'wasm',
+		lost: null,
 		detector: { ...detector, shape: detectorShape, size: detectorSize, data: new Float32Array(detectorSize * detectorSize * 3), ...createCanvas(detectorSize, detectorSize) },
 		landmarker: { ...landmarker, shape: landmarkShape, size: landmarkSize, data: new Float32Array(landmarkSize * landmarkSize * 3), ...createCanvas(landmarkSize, landmarkSize) },
 		blendshapes: { ...blendshapes, shape: getInputShape(blendshapes), data: new Float32Array(BLENDSHAPE_LANDMARK_INDICES.length * 2) },
@@ -174,6 +190,12 @@ const loadEngine = async progress => {
 		tracks: [],
 		frame: 0
 	}
+	// a lost device never answers again: stop using it and let the next load start afresh
+	device?.lost?.then(info => {
+		engine.lost = info?.message || info?.reason || 'unknown reason'
+		enginePromise = null
+	})
+	return engine
 }
 
 /**
@@ -274,6 +296,7 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 	metrics.didRun = false
 	metrics.inferenceMs = 0
 	metrics.faceCalcMs = 0
+	if (engine.lost) throw new Error(`The WebGPU device for face tracking was lost: ${engine.lost}`)
 	if (!isInputElementReady(inputElement) || lastVideoTime === inputElement.currentTime) return previousPrediction
 	lastVideoTime = inputElement.currentTime
 
@@ -298,11 +321,18 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 	const trackFaces = async (tracks, people, nextTracks) => {
 		for (const region of tracks)
 		{
+			if (people.length >= maxFaces) break
 			const face = await trackFace(engine, region, inputElement, width, height, options)
 			if (!face) continue
 			// follow the face from its own landmarks next frame (before they are mirrored)
 			const next = getRegionFromLandmarks(face.landmarks, width, height)
-			if (next && next.size > 0) nextTracks.push(next)
+			if (next && next.size > 0)
+			{
+				// two tracks that have drifted onto one face are the same person
+				const bounds = getRegionBounds(next)
+				if (nextTracks.some(kept => intersectionOverUnion(getRegionBounds(kept), bounds) > TRACK_OVERLAP_LIMIT)) continue
+				nextTracks.push(next)
+			}
 			people.push(face)
 		}
 	}
