@@ -39,6 +39,8 @@ export const addMouseRepeaterEvents = (button, repeatAfter=800, rate=200 ) => {
 
 	button.addEventListener( 'mousedown', event => {
 
+		// A press whose mouseup never arrived must not keep repeating alongside this one
+		clearInterval(interval)
 		mouseDownAt = now()
 		isMouseDown = true
 		mouseEvents = 0

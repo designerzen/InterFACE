@@ -229,14 +229,7 @@ export class PicadeMaxController {
 	}
 
 	handleAxis(player, action, value, gamepad = null) {
-		const browserGamepad = getBrowserGamepad(gamepad)
-		console.info('[Picade Max axis]', {
-			player,
-			action,
-			value,
-			gamepadIndex: browserGamepad?.index ?? null,
-			gamepadId: browserGamepad?.id ?? null,
-		})
+		// Not logged: analogue sticks change on almost every poll
 		this.#handleJoystick(player, action, value, gamepad)
 	}
 
@@ -346,8 +339,10 @@ export class PicadeMaxController {
 		if (this.#frame != null) return this
 		this.#readers = this.#gamepads.map(gamepad => this.#createReader(gamepad, getPlayerIndex(gamepad)))
 		const poll = () => {
-			for (const reader of this.#readers) reader.update()
+			// Queue the next poll first so a throwing listener cannot stop input
 			this.#frame = requestAnimationFrame(poll)
+			const gamepads = getGamePads()
+			for (const reader of this.#readers) reader.update(gamepads)
 		}
 		this.#frame = requestAnimationFrame(poll)
 		return this
@@ -391,8 +386,8 @@ export class PicadeMaxController {
 		const axisOffset = getAxisOffset(input)
 		const browserIndex = getBrowserGamepad(input).index
 		return {
-			update: () => {
-				const gamepad = getGamePads()[browserIndex]
+			update: gamepads => {
+				const gamepad = gamepads[browserIndex]
 				if (!gamepad?.connected) return
 				for (let localButton = 0; localButton < GAMEPAD_BUTTON_ORDER.length; localButton++) {
 					const action = GAMEPAD_BUTTON_ORDER[localButton]
@@ -423,21 +418,12 @@ export class PicadeMaxController {
 					this.handleInput(player, action, pressed, heldFor, gamepad)
 				}
 
-				const axes = [
-					['leftstickX', gamepad.axes?.[axisOffset] ?? 0],
-					['leftstickY', gamepad.axes?.[axisOffset + 1] ?? 0],
-				]
-				for (const [action, value] of axes) {
+				for (let axis = 0; axis < 2; axis++) {
+					const action = axis === 0 ? 'leftstickX' : 'leftstickY'
+					const value = gamepad.axes?.[axisOffset + axis] ?? 0
 					const previous = axisState.get(action)
 					if (previous === value) continue
 					axisState.set(action, value)
-					console.info('[Picade Max raw axis]', {
-						player,
-						action,
-						value,
-						gamepadIndex: gamepad.index,
-						gamepadId: gamepad.id,
-					})
 					this.handleAxis(player, action, value, gamepad)
 				}
 			},

@@ -344,8 +344,8 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 			{
 				application.setVolume( application.getVolume() + 1 )
 			}else{
-				const pitchBend = person.activeInstrument.pitchOffset
-				person.activeInstrument.pitchBend( pitchBend+0.5 )
+				const instrument = person?.activeInstrument
+				instrument?.pitchBend( instrument.pitchOffset+0.5 )
 			}
 			break
 		
@@ -354,8 +354,8 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 			{
 				application.setVolume( application.getVolume() - 1 )
 			}else{
-				const pitchBend = person.activeInstrument.pitchOffset
-				person.activeInstrument.pitchBend( pitchBend-0.5 )
+				const instrument = person?.activeInstrument
+				instrument?.pitchBend( instrument.pitchOffset-0.5 )
 			}
 			break
 
@@ -364,7 +364,7 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 			{
 				application.setBPM( clock.BPM - 1 )
 			}else{
-				person.loadPreviousInstrument()
+				person?.loadPreviousInstrument()
 			}
 			break
 
@@ -373,7 +373,7 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 			{
 				application.setBPM( clock.BPM + 1 )
 			}else{
-				person.loadNextInstrument()
+				person?.loadNextInstrument()
 			}
 			break
 
@@ -401,7 +401,7 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 			{
 				application.kit.kick()
 			}else{
-				person.loadPreviousInstrument()
+				person?.loadPreviousInstrument()
 				//application.getPerson(gamePadPlayerIndex) 
 			}
 			break
@@ -477,9 +477,6 @@ const convertGamePadActionToMusic = ( application, gamePad, button, isButtonHeld
 				//application.getPerson(gamePadPlayerIndex) 
 			}
 			break
-		
-		default:
-			console.info("Gamepad", { button, value: isButtonHeld, gamePad, heldFor } )
 	}
 }
 
@@ -574,7 +571,6 @@ const convertGamePadActionToPercussion = ( application, gamePad, button, isButto
 			{
 				application.kit.cowbell()
 			}
-			console.info("Gamepad", { button, value: isButtonHeld, gamePad, heldFor } )
 	}
 }
 
@@ -741,10 +737,11 @@ const convertGamePadActionToVFX = ( application, gamePad, button, isButtonHeld, 
 					
 	switch(button)
 	{
-		// ignore caching these
+		// connection notices are not button presses
 		case GAME_PAD_CONNECTED:
 		case GAME_PAD_DISCONNECTED:
-		// 
+			break
+
 		case DIRECTION_UP: 
 			cameraPan.y -= .5;
 			break
@@ -802,7 +799,7 @@ const convertGamePadActionToControl = ( application, gamePad, button, isButtonHe
 			{
 
 			}else{
-				person.loadPreviousInstrument()
+				person?.loadPreviousInstrument()
 			}
 			break
 
@@ -811,7 +808,7 @@ const convertGamePadActionToControl = ( application, gamePad, button, isButtonHe
 			{
 
 			}else{
-				person.loadNextInstrument()
+				person?.loadNextInstrument()
 			}
 			break
 		
@@ -898,7 +895,6 @@ export const addGamePadEvents = (application) => {
 		// Picade Max is handled by interface-keyboard's two-player adapter. This
 		// keeps its player-specific drum routes from being doubled by generic pads.
 		if (shouldUsePicadeMaxInterface(application, activeGamePad)) return
-		console.info("GAMEPAD:", {eventName, value, mode: GAMEPAD_MODES[gamePadModeIndex], gamePad: activeGamePad, heldFor}, arguments )
 		switch(eventName)
 		{
 			// ignore caching these

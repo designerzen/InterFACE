@@ -1,6 +1,10 @@
 import * as GAMEPAD_COMMANDS from './gamepad-commands'
 
-export const getGamePads = () => navigator.getGamepads() || navigator.webkitGetGamepads() 
+const NO_GAMEPADS = Object.freeze([])
+export const getGamePads = () => {
+	const read = navigator.getGamepads ?? navigator.webkitGetGamepads
+	return read?.call(navigator) ?? NO_GAMEPADS
+} 
 
 export const fetchGamePads = () => {
 
@@ -9,7 +13,7 @@ export const fetchGamePads = () => {
 	{
 		console.log("Gamepad " + i + ":")
 
-		if (gamepads[i] === null) 
+		if (!gamepads[i]) 
 		{
 			console.log("[null]")
 			continue
@@ -179,7 +183,7 @@ export default class GamePad {
 	vibrate(value=1, duration=200, hapticIndex=0 ){
 		if (this.gamepad)
 		{
-			this.gamepad.hapticActuators[hapticIndex].pulse(value, duration)
+			this.gamepad.hapticActuators?.[hapticIndex]?.pulse?.(value, duration)
 		}
 	}
 
@@ -194,7 +198,7 @@ export default class GamePad {
 	playEffect(type="dual-rumble", startDelay=0, duration=1000, weakMagnitude=1.0, strongMagnitude=1.0 ){
 		if (this.gamepad)
 		{
-			this.gamepad.vibrationActuator.playEffect(type, {
+			this.gamepad.vibrationActuator?.playEffect?.(type, {
 				startDelay,
 				duration,
 				weakMagnitude,
@@ -212,9 +216,10 @@ export default class GamePad {
 	 */
 	setBoolean( newValue, button, dispatchEvent=true ){
 	 
-		const oldValue = this[button] 
+		const oldValue = this[button]
+		if (oldValue === newValue) return
 		let elapsed = -1
-		const now = performance.now() || Date.now()
+		const now = performance.now()
 		if (oldValue === false && newValue === true)
 		{
 			// ON
@@ -222,7 +227,7 @@ export default class GamePad {
 		}else if (oldValue === true && newValue === false)
 		{
 			// OFF
-			elapsed = now - this.pressedAt.get( button )
+			elapsed = now - (this.pressedAt.get(button) ?? now)
 			this.pressedAt.delete( button )
 		}
 
@@ -264,26 +269,23 @@ export default class GamePad {
 	 * Set all joystick positions
 	 */
 	setAllStickPositions(gamepad=this.gamepad){
-		const axes = gamepad?.axes ?? []
+		const axes = gamepad?.axes
 
-		this.setStickPosition("leftstickX", axes[0] ?? 0, gamepad)
-		this.setStickPosition("leftstickY", axes[1] ?? 0, gamepad)
-		this.setStickPosition("rightstickX", axes[2] ?? 0, gamepad)
-		this.setStickPosition("rightstickY", axes[3] ?? 0, gamepad)
+		this.setStickPosition("leftstickX", axes?.[0] ?? 0, gamepad)
+		this.setStickPosition("leftstickY", axes?.[1] ?? 0, gamepad)
+		this.setStickPosition("rightstickX", axes?.[2] ?? 0, gamepad)
+		this.setStickPosition("rightstickY", axes?.[3] ?? 0, gamepad)
 
-		// this.leftstickX = this.gamepad.axes[0]
-		// this.leftstickY = this.gamepad.axes[1]
-		// this.rightstickX = this.gamepad.axes[2]
-		// this.rightstickY = this.gamepad.axes[3]
+		// this.leftstickX = this.gamepad.axes?.[0]
+		// this.leftstickY = this.gamepad.axes?.[1]
+		// this.rightstickX = this.gamepad.axes?.[2]
+		// this.rightstickY = this.gamepad.axes?.[3]
 	}
     
 	/**
 	 * Update the gamepad state
 	 */
-    update() {
-		
-		// NB. *always* fetch the pads to get their latest state
-		const gamepads = getGamePads()
+    update(gamepads = getGamePads()) {
 
 		// console.log("Updating gamepad", gamepads, this )
     	if (this.available && this.connected) 
@@ -295,7 +297,7 @@ export default class GamePad {
 
 			if (gamepad && gamepad.buttons)
 			{
-				for (let i = 0, l=gamepad.buttons.length; i < l; ++i) 
+				for (let i = 0, l=Math.min(gamepad.buttons.length, BUTTON_QUANTITY); i < l; ++i) 
 				{
 					const gamepadButton = gamepad.buttons[i]
 					if (gamepadButton)

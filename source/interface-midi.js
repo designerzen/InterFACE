@@ -13,6 +13,7 @@ const MIDI_INPUT_STATUS_TTL = 1400
 const MIDI_DEBUG_SUMMARY_INTERVAL = 1000
 const MIDI_DEBUG_LOOP_WINDOW = 250
 const MIDI_DEBUG_LOOP_LIMIT = 24
+const MIDI_DEBUG_LOOP_KEY_LIMIT = 512
 
 const getMIDIDebugState = () => {
 	const debugState = globalThis.__photosynthMIDIDebug ?? {
@@ -118,6 +119,15 @@ const recordMIDIInputDebug = (input, event, phase, extra = {}) => {
 
 	loopStats.count++
 	debugState.loops.set(key, loopStats)
+	// Keys include the raw bytes, so controllers and pitch bend would otherwise
+	// grow this map for as long as the app runs.
+	if (debugState.loops.size > MIDI_DEBUG_LOOP_KEY_LIMIT)
+	{
+		for (const [staleKey, stats] of debugState.loops)
+		{
+			if (now - stats.windowStartedAt > MIDI_DEBUG_LOOP_WINDOW) debugState.loops.delete(staleKey)
+		}
+	}
 	recordMIDISummary()
 
 	const isLooping = loopStats.count >= MIDI_DEBUG_LOOP_LIMIT
