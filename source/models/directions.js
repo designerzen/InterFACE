@@ -202,7 +202,7 @@ export const createDirections = (directionsData, options = {}) => {
 	const setPeople = people => {
 		progress.setPeople(people)
 		for (const person of people) {
-			for (const emoji of progress.getPersonProgress(person)?.getExperiencedExpressions() ?? []) observe(emoji, person)
+			for (const emoji of progress.getPersonProgress(person)?.experiencedExpressionValues() ?? []) observe(emoji, person)
 		}
 	}
 
