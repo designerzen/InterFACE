@@ -52,7 +52,8 @@ const BLENDSHAPE_LANDMARK_INDICES = Uint16Array.of(
 	466, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477
 )
 
-// Same order and names as MediaPipe's FaceLandmarker categories (52, with no tongueOut)
+// Same order and names as MediaPipe's FaceLandmarker categories. The bundled
+// model scores the first 52; tongueOut is only reported if a newer model adds it
 const BLENDSHAPE_NAMES = Object.freeze([
 	'_neutral', 'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight',
 	'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight',
@@ -63,7 +64,7 @@ const BLENDSHAPE_NAMES = Object.freeze([
 	'mouthLeft', 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
 	'mouthPucker', 'mouthRight', 'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower',
 	'mouthShrugUpper', 'mouthSmileLeft', 'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight',
-	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight'
+	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut'
 ])
 
 // While at least one face is tracked, look for extra faces on every Nth frame only
@@ -237,10 +238,11 @@ const trackFace = async (engine, region, source, width, height, options) => {
 		input[i * 2 + 1] = point.y * height
 	}
 	const [scores] = await runModel(blendshapes, input, blendshapes.shape)
-	const categories = new Array(BLENDSHAPE_NAMES.length)
-	for (let i = 0; i < BLENDSHAPE_NAMES.length; i++)
+	// only the categories the model scored, as MediaPipe reports them
+	const categories = new Array(Math.min(BLENDSHAPE_NAMES.length, scores.length))
+	for (let i = 0; i < categories.length; i++)
 	{
-		categories[i] = { index:i, score:scores[i] ?? 0, categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
+		categories[i] = { index:i, score:scores[i], categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
 	}
 	return { landmarks, blendshapes:{ categories, headIndex:-1, headName:'' }, presence:presenceScore }
 }
