@@ -112,10 +112,12 @@ test('a rejected prediction releases the busy flag and allows the next frame to 
 	const source = read('interface.js')
 	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed())'))
 		.split('\n\t\t}else{')[0] + '\n}'
+	const handlers = source.slice(source.indexOf('\tconst onPredictionResolved'), source.indexOf('\tconst runPredictionFrame'))
 	let calls = 0, errors = 0
 	const loop = new Function('fetchPredictionFromEngine', 'console', `
 		let isPredictionEngineBusy = false, peoplePredictions;
 		const shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		${handlers}
 		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
 	`)(() => ++calls === 1 ? Promise.reject(new Error('transient GPU failure')) : Promise.resolve(['recovered']),
 		{error:() => errors++})
@@ -127,4 +129,25 @@ test('a rejected prediction releases the busy flag and allows the next frame to 
 	await new Promise(resolve => setImmediate(resolve))
 	assert.deepEqual(loop.predictions, ['recovered'])
 	assert.equal(errors, 1)
+})
+
+test('an engine that throws synchronously still releases the busy flag', async () => {
+	const source = read('interface.js')
+	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed())'))
+		.split('\n\t\t}else{')[0] + '\n}'
+	const handlers = source.slice(source.indexOf('\tconst onPredictionResolved'), source.indexOf('\tconst runPredictionFrame'))
+	let calls = 0, errors = 0
+	const loop = new Function('fetchPredictionFromEngine', 'console', `
+		let isPredictionEngineBusy = false, peoplePredictions;
+		const shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		${handlers}
+		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
+	`)(() => { if (++calls === 1) throw new Error('model not ready'); return Promise.resolve(['recovered']) },
+		{error:() => errors++})
+	loop.tick()
+	assert.equal(loop.busy, false)
+	assert.equal(errors, 1)
+	loop.tick()
+	await new Promise(resolve => setImmediate(resolve))
+	assert.deepEqual(loop.predictions, ['recovered'])
 })
