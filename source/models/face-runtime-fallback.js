@@ -31,7 +31,8 @@ export const createFallbackPredictor = (primary, loadFallback, maxFailures = MAX
 		if (switching) throw new Error('Face tracking is switching to MediaPipe')
 		try {
 			const result = await active(...args)
-			failures = 0
+			// a repeated video frame returns earlier faces without running: not proof it works
+			if (active.lastMetrics?.didRun ?? true) failures = 0
 			return result
 		} catch (error) {
 			if (canSwitch && active === primary && ++failures >= maxFailures) switchToFallback(error)

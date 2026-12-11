@@ -412,6 +412,8 @@ export const loadFaceLandmarksModel = async (inputElement, options = {}, progres
 		} catch (error) {
 			// lose the tracked faces so the next frame starts again from detection
 			engine.tracks = []
+			// and retry this video frame rather than serving the last faces as if it worked
+			lastVideoTime = -1
 			throw error
 		}
 	}

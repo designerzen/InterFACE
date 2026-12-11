@@ -61,6 +61,21 @@ describe('face runtime fallback', () => {
 		expect(primary).toHaveBeenCalledTimes(3)
 	})
 
+	test('repeated frames served from cache between failures do not hide them', async () => {
+		const metrics = { didRun: false }
+		const primary = createPredictor(new Error('inference failed'), metrics)
+		const loadFallback = jest.fn(async () => createPredictor([]))
+		const predict = createFallbackPredictor(primary, loadFallback, 3)
+		for (let i = 0; i < 3; i++)
+		{
+			await expect(predict()).rejects.toThrow('inference failed')
+			// the next display frame repeats the video frame and returns the cached faces
+			primary.mockResolvedValueOnce(['stale face'])
+			if (i < 2) await expect(predict()).resolves.toEqual(['stale face'])
+		}
+		expect(loadFallback).toHaveBeenCalledTimes(1)
+	})
+
 	test('a fallback that cannot load is tried only once', async () => {
 		const primary = createPredictor(new Error('device lost'))
 		const loadFallback = jest.fn(async () => { throw new Error('no wasm') })
