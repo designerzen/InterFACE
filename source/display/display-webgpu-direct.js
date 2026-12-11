@@ -359,13 +359,14 @@ export default class DisplayWebGPU extends AbstractDisplay {
 	 */
 	drawPerson(person, beatJustPlayed, colours = {}, options = {}) {
 		if (!this.available || this.recovering || this.destroyed || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
-		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
-		if (drawMask === false) return
 		const prediction = person.data
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
+		// the button follows the face even when the mask itself is hidden
 		this.followPersonButton(person, prediction)
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
 
 		const pointLandmarks = this.options.geometrySubdivisions > 0
 			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)

@@ -74,3 +74,16 @@ test('no display moves a button around the shared throttle', () => {
 		.filter(file => /(this|super)\.movePersonButton\(/.test(readFileSync(`source/display/${file}`, 'utf8')))
 	expect(offenders).toEqual([])
 })
+
+test('hiding the mask does not stop the button following the face', () => {
+	const late = readdirSync('source/display')
+		.filter(file => file.endsWith('.js'))
+		.filter(file => {
+			const source = readFileSync(`source/display/${file}`, 'utf8')
+			const body = source.slice(source.indexOf('drawPerson('))
+			const maskReturn = body.search(/drawMask === false\)\s*return/)
+			const follow = body.indexOf('followPersonButton(')
+			return maskReturn >= 0 && follow >= 0 && maskReturn < follow
+		})
+	expect(late).toEqual([])
+})

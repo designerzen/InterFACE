@@ -323,16 +323,15 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	 * Draw person with updated particle positions
 	 */
 	drawPerson(person, beatJustPlayed, colours, options = {}) {
-		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
-		if (drawMask === false) return
-
 		const prediction = person.data
-		const hue = colours?.h ?? person.hue ?? 0
-
 		if (!prediction) return
 
-		// Update face button position
+		// Update face button position, even when the mask itself is hidden
 		this.followPersonButton(person, prediction)
+
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
+		const hue = colours?.h ?? person.hue ?? 0
 
 		const landmarks = getPredictionLandmarks(prediction)
 		if (landmarks.length === 0) return

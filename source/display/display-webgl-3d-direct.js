@@ -312,8 +312,6 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	 */
 	drawPerson(person, beatJustPlayed, colours = {}, options = {}) {
 		if (!this.available || this.contextLost || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
-		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
-		if (drawMask === false) return
 		const drawMesh = options.drawMesh ?? person.options?.drawMesh ?? this.options.drawMesh
 		const drawNodes = options.drawNodes ?? person.options?.drawNodes ?? this.options.drawNodes
 		const meshOnSing = options.meshOnSing ?? person.options?.meshOnSing ?? this.options.meshOnSing
@@ -321,7 +319,10 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
+		// the button follows the face even when the mask itself is hidden
 		this.followPersonButton(person, prediction)
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
 
 		const connections = drawMesh || (!drawNodes && meshOnSing && person.singing)
 		const nodes = drawNodes || !drawMesh

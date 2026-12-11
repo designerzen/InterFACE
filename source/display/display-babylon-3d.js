@@ -82,8 +82,10 @@ export default class DisplayBabylon3D extends AbstractDisplay {
 		if (!this.available) return
 		const settings = pickOptions(PERSON_OPTION_KEYS, this.options, person.options, options)
 		const landmarks = getPredictionLandmarks(person.data)
-		if (!landmarks.length || settings.drawMask === false) return
+		if (!landmarks.length) return
+		// the button follows the face even when the mask itself is hidden
 		this.followPersonButton(person, person.data)
+		if (settings.drawMask === false) return
 		const points = settings.geometrySubdivisions > 0 ? this.subdividePoints(landmarks, settings.geometrySubdivisions) : landmarks
 		let state = this.people.get(person)
 		if (state && state.matrices.length !== points.length * 16) {
