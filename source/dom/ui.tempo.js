@@ -329,11 +329,18 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 	// AudioTimer starts on the audio worklet
 	let timingEngine = inputTempoWorker.value = TIMER_TYPE_AUDIO_WORKLET
 	let engineSwitch = Promise.resolve()
+	let queuedSwitches = 0
+	let keepRunning = false
 	inputTempoWorker.onchange = () => {
 		const requested = inputTempoWorker.value
+		// A switch stops the clock and only reports it running again once the new
+		// engine answers, so remember the transport from before the first queued switch
+		if (queuedSwitches++ === 0) keepRunning = timer.isRunning
 		// one at a time, as loading an engine is asynchronous
 		engineSwitch = engineSwitch.then(async () => {
-			const wasRunning = timer.isRunning
+			const wasRunning = keepRunning
+			// let the timer restart this engine even if the last one has not answered yet
+			if (wasRunning && !timer.isRunning) timer.isRunning = true
 			try{
 				await useTimingEngine(timer, requested)
 				timingEngine = requested
@@ -345,6 +352,7 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 				if (wasRunning) await timer.startTimer()
 			}
 		}).catch(error => console.error("Could not restore the timing engine", error))
+			.finally(() => { queuedSwitches-- })
 		return engineSwitch
 	}
 

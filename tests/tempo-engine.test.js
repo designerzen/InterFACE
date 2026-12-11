@@ -61,6 +61,30 @@ test('a worker that fails to load restores the previous engine and keeps time ru
 	expect(timer.startTimer).toHaveBeenCalledTimes(1)
 })
 
+test('queued engine changes keep a running clock running', async () => {
+	const { timer, choose } = setup()
+	// like netronome: replacing an engine stops the clock, and it reads as running
+	// again only when the new engine acknowledges its start, which comes later
+	const restartedWith = []
+	timer.setTimingWorker.mockImplementation(async worker => {
+		const wasRunning = timer.isRunning
+		timer.isRunning = false
+		await Promise.resolve()
+		if (wasRunning) restartedWith.push(worker)
+		return {}
+	})
+	const first = choose('set-timeout')
+	const second = choose('rolling')
+	await Promise.all([first, second])
+	expect(restartedWith).toEqual([TIMING_WORKERS['set-timeout'], TIMING_WORKERS.rolling])
+
+	// once the queue empties, a stopped clock stays stopped
+	timer.isRunning = false
+	restartedWith.length = 0
+	await choose('set-interval')
+	expect(restartedWith).toEqual([])
+})
+
 test('updateTempo writes the tempo input and ignores a page without one', () => {
 	document.body.innerHTML = ''
 	expect(() => updateTempo(120)).not.toThrow()
