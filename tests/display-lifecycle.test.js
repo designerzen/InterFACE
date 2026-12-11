@@ -44,7 +44,7 @@ import DisplayWebGPU from '../source/display/display-webgpu-direct.js'
 import DisplayThree from '../source/display/display-three-webgpu-particle.js'
 import { Scene } from 'three'
 import { createDisplay } from '../source/display/display-manager.js'
-import { getDisplayColourAlpha } from '../source/display/display-landmarks.js'
+import { getDisplayColourAlpha, getLandmarkOpacity, LANDMARK_MIN_OPACITY } from '../source/display/display-landmarks.js'
 import { getCompositeViewports } from '../source/display/composite-layout.js'
 import { howManyHolographicDisplaysAreConnected } from '../source/hardware/looking-glass-portrait.js'
 
@@ -277,7 +277,9 @@ test('Babylon batches landmarks into a mesh per player and disposes missing play
 	expect(a.mesh).not.toBe(b.mesh)
 	expect(a.matrices[12]).toBeCloseTo(128)
 	expect(b.matrices[12]).toBeCloseTo(512)
-	expect(a.material.alpha).toBe(.4)
+	// the player's feedback opacity brightens readable dots rather than setting them
+	expect(a.material.alpha).toBeCloseTo(getLandmarkOpacity(first, { a: .4 }))
+	expect(a.material.alpha).toBeGreaterThan(LANDMARK_MIN_OPACITY)
 	display.render()
 	display.drawPerson(second, false, { h: 220 })
 	display.render()
@@ -334,6 +336,17 @@ test('canvas alpha configuration does not override player opacity', () => {
 	expect(getDisplayColourAlpha({ a: .3 }, { alpha: true })).toBe(.3)
 	expect(getDisplayColourAlpha({}, { alpha: .5 })).toBe(.5)
 	expect(getDisplayColourAlpha({ a: 4 })).toBe(1)
+})
+
+test('face dots stay visible at rest, brighten on hover and fade as the face is lost', () => {
+	// the person's resting note-feedback opacity: 0.1 of the 0.5 maximum
+	const resting = getLandmarkOpacity({ percentageDead: 0 }, { a: 0.05 })
+	expect(resting).toBeGreaterThanOrEqual(LANDMARK_MIN_OPACITY)
+	expect(getLandmarkOpacity({ percentageDead: 0 }, { a: 0.5 })).toBe(1)
+	expect(getLandmarkOpacity({ percentageDead: 0.5 }, { a: 0.05 })).toBeCloseTo(resting / 2, 1)
+	expect(getLandmarkOpacity({ percentageDead: 1 }, { a: 0 })).toBe(0)
+	// an explicit opacity still wins
+	expect(getLandmarkOpacity({}, { a: 0.05 }, { alpha: 0.25 })).toBe(0.25)
 })
 
 test('destroying Composite during initialization never leaves late child canvases', async () => {

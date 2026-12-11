@@ -9,7 +9,7 @@ import { DISPLAY_WEB_GL_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { MEDIAPIPE_FACE_MESH_CONNECTED_KEYPOINTS_PAIRS } from '../models/face-landmark-constants.js'
 import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
+import { getLandmarkOpacity, getPredictionLandmarks } from './display-landmarks.js'
 import { hexToRgba, hslToHex } from './display-colour.js'
 
 const DEFAULT_OPTIONS_DISPLAY_WEBGL_3D = {
@@ -336,7 +336,7 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const pointData = pointLandmarks === landmarks ? landmarkData : this.packLandmarks(pointLandmarks, 'pointData')
 
 		// HSL to Hex
-		const hex = this.hslToHex(hue, colours.s ?? 100, colours.l ?? 50, getDisplayColourAlpha(colours, options))
+		const hex = this.hslToHex(hue, colours.s ?? 100, colours.l ?? 50, getLandmarkOpacity(person, colours, options))
 
 		// Draw connections first (so they appear behind points)
 		if (connections) {

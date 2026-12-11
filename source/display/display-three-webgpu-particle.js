@@ -6,7 +6,7 @@
 import AbstractDisplay from "./display-abstract.js"
 import { DISPLAY_THREE_WEBGPU_PARTICLE } from "./display-types.js"
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from "../settings/options.displays.js"
-import { getDisplayColourAlpha, getPredictionLandmarks } from "./display-landmarks.js"
+import { getLandmarkOpacity, getPredictionLandmarks } from "./display-landmarks.js"
 import { hslToRgba } from "./display-colour.js"
 
 import {
@@ -310,7 +310,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 
 		if (this.particleMaterial) {
 			this.particleMaterial.color.setRGB(rgb.r, rgb.g, rgb.b)
-			this.particleMaterial.opacity = getDisplayColourAlpha(colours)
+			this.particleMaterial.opacity = getLandmarkOpacity(person, colours)
 		}
 	}
 

@@ -2,7 +2,7 @@ import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_BABYLON_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks, isFiniteLandmark } from './display-landmarks.js'
+import { getLandmarkOpacity, getPredictionLandmarks, isFiniteLandmark } from './display-landmarks.js'
 import { applyWebGPUParticleMarch, PARTICLE_MARCH_OPTION_KEYS } from './webgpu-particle-motion.js'
 import { pickOptions } from '../../packages/photosynth/src/utils/utils.js'
 import * as BABYLON from '@babylonjs/core'
@@ -127,7 +127,7 @@ export default class DisplayBabylon3D extends AbstractDisplay {
 		const s = (colours.s ?? 100) / 100, l = (colours.l ?? 50) / 100
 		const channel = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)) }
 		state.material.emissiveColor.set(channel(0), channel(8), channel(4))
-		state.material.alpha = getDisplayColourAlpha(colours, settings)
+		state.material.alpha = getLandmarkOpacity(person, colours, settings)
 	}
 	clear(){
 		super.clear()

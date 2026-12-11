@@ -7,7 +7,7 @@ import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_WEB_GPU_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
+import { getLandmarkOpacity, getPredictionLandmarks } from './display-landmarks.js'
 import { hexToRgba, hslToHex, hslToRgba } from './display-colour.js'
 import { applyWebGPUParticleMarch } from './webgpu-particle-motion.js'
 import { WebGPUPaint } from './webgpu-paint.js'
@@ -390,7 +390,7 @@ export default class DisplayWebGPU extends AbstractDisplay {
 			pointData[i * 2 + 1] = (Number.isFinite(point?.y) ? point.y : 0) * h
 		}
 
-		const rgba = this.hslToRgbaNormalized(hue, colours.s ?? 100, colours.l ?? 50, getDisplayColourAlpha(colours, options))
+		const rgba = this.hslToRgbaNormalized(hue, colours.s ?? 100, colours.l ?? 50, getLandmarkOpacity(person, colours, options))
 
 		applyWebGPUParticleMarch({
 			positions:this.pointData,
