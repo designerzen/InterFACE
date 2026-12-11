@@ -159,6 +159,8 @@
 	--nav-on-fill: var(--shade-white);
 	--nav-rule: color-mix(in srgb, var(--shade-brand) 30%, transparent);
 
+	// The header centres its items, which block layout now honours too
+	justify-self: stretch;
 	margin-block-end: var(--space);
 	padding-block-end: var(--pad);
 	border-block-end: var(--stroke) dotted var(--nav-rule);
@@ -169,8 +171,12 @@
 		flex-wrap: wrap;
 		justify-content: flex-start;
 		align-items: center;
-		gap: calc(var(--pad) / 2) var(--pad);
+		gap: calc(var(--pad) / 2);
 	}
+
+	// Lists with role="list" make every item full width by default
+	// and space stacked items apart, which would misalign this row
+	li { width: auto; margin: 0; }
 
 	a {
 		display: inline-flex;
@@ -178,7 +184,7 @@
 		gap: calc(var(--pad) / 2);
 		min-height: 2.75rem;
 		box-sizing: border-box;
-		padding: 0 var(--pad);
+		padding: 0 calc(var(--pad) * 0.75);
 		border: var(--stroke) solid transparent;
 		border-radius: var(--curve);
 		color: var(--nav-ink);
