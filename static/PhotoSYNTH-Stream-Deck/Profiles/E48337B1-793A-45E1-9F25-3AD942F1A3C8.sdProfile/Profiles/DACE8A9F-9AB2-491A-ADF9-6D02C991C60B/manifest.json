@@ -45,7 +45,7 @@
 					"UUID": "com.elgato.streamdeck.page.indicator"
 				},
 				"0,0": {
-					"ActionID": "3908b5f2-592c-4dc6-a16e-d48505dd9124",
+					"ActionID": "01c1ba11-c162-4cb4-aa57-85e97fe736dc",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -60,12 +60,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 6,
-								"KeyOption": true,
-								"KeyShift": false,
-								"NativeCode": 52,
-								"QTKeyCode": 52,
-								"VKeyCode": 52
+								"KeyModifiers": 3,
+								"KeyOption": false,
+								"KeyShift": true,
+								"NativeCode": 128,
+								"QTKeyCode": 16777280,
+								"VKeyCode": 128
 							},
 							{
 								"KeyCmd": false,
@@ -106,7 +106,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/B88C2D623D54642C73.svg",
+							"Image": "Images/0CAE7B9197F6245FDB.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Select Player 4",
@@ -117,7 +117,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"1,0": {
-					"ActionID": "1cc0cc32-8bc2-4bd1-a214-ab414e381072",
+					"ActionID": "ee47d97f-bea2-40eb-a147-73ca4732558f",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -132,12 +132,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 6,
-								"KeyOption": true,
-								"KeyShift": false,
-								"NativeCode": 81,
-								"QTKeyCode": 81,
-								"VKeyCode": 81
+								"KeyModifiers": 3,
+								"KeyOption": false,
+								"KeyShift": true,
+								"NativeCode": 133,
+								"QTKeyCode": 16777285,
+								"VKeyCode": 133
 							},
 							{
 								"KeyCmd": false,
@@ -178,7 +178,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/A22028C18CF8329C44.svg",
+							"Image": "Images/D4E82A7F6DD016C627.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Player 1 Preset",
@@ -189,7 +189,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"2,0": {
-					"ActionID": "17fb87cc-ec17-4bc1-a936-b0bccfa6ce52",
+					"ActionID": "9e1f1f65-2f87-4aab-a857-790c114dda82",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -204,12 +204,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 6,
-								"KeyOption": true,
-								"KeyShift": false,
-								"NativeCode": 87,
-								"QTKeyCode": 87,
-								"VKeyCode": 87
+								"KeyModifiers": 3,
+								"KeyOption": false,
+								"KeyShift": true,
+								"NativeCode": 134,
+								"QTKeyCode": 16777286,
+								"VKeyCode": 134
 							},
 							{
 								"KeyCmd": false,
@@ -250,7 +250,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/FA83E48F53896A8A90.svg",
+							"Image": "Images/9DF4C76B0B9B653F1F.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Player 2 Preset",
@@ -261,7 +261,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"3,0": {
-					"ActionID": "019836fa-5f28-4730-a7ea-1f4ab02501ef",
+					"ActionID": "35bf7690-12dc-4e26-a53b-577092c3f78a",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -276,12 +276,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 6,
-								"KeyOption": true,
-								"KeyShift": false,
-								"NativeCode": 69,
-								"QTKeyCode": 69,
-								"VKeyCode": 69
+								"KeyModifiers": 3,
+								"KeyOption": false,
+								"KeyShift": true,
+								"NativeCode": 135,
+								"QTKeyCode": 16777287,
+								"VKeyCode": 135
 							},
 							{
 								"KeyCmd": false,
@@ -322,7 +322,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/58163DD0468EC0B0AE.svg",
+							"Image": "Images/E68636973A7EE1924E.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Player 3 Preset",
@@ -333,7 +333,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"4,0": {
-					"ActionID": "c86e8a8a-ced0-4de7-ad01-07a063a4ff62",
+					"ActionID": "22ed1b96-e05c-42c9-a125-8230554ce3d5",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -347,13 +347,13 @@
 						"Hotkeys": [
 							{
 								"KeyCmd": false,
-								"KeyCtrl": true,
-								"KeyModifiers": 6,
+								"KeyCtrl": false,
+								"KeyModifiers": 4,
 								"KeyOption": true,
 								"KeyShift": false,
-								"NativeCode": 82,
-								"QTKeyCode": 82,
-								"VKeyCode": 82
+								"NativeCode": 124,
+								"QTKeyCode": 16777276,
+								"VKeyCode": 124
 							},
 							{
 								"KeyCmd": false,
@@ -394,7 +394,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/D2CD26135C32B8FB28.svg",
+							"Image": "Images/E805E525AEF7BD6C0E.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Player 4 Preset",
@@ -549,7 +549,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"2,1": {
-					"ActionID": "999e3e08-0918-4224-aee9-a44093becef8",
+					"ActionID": "4931e23e-ba14-494c-a09b-c35f4f9386ff",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -564,12 +564,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 72,
-								"QTKeyCode": 72,
-								"VKeyCode": 72
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 126,
+								"QTKeyCode": 16777278,
+								"VKeyCode": 126
 							},
 							{
 								"KeyCmd": false,
@@ -610,7 +610,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/2F5BD0F9650BD499D9.svg",
+							"Image": "Images/CEEF187456C1080BF4.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Metronome",
@@ -693,7 +693,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"4,1": {
-					"ActionID": "4c5462e4-7886-4f15-a196-e19f2b4ff901",
+					"ActionID": "03add39b-fdac-4bcc-a6a8-bbdd4fa6aa22",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -707,13 +707,13 @@
 						"Hotkeys": [
 							{
 								"KeyCmd": false,
-								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
+								"KeyCtrl": false,
+								"KeyModifiers": 1,
+								"KeyOption": false,
 								"KeyShift": true,
-								"NativeCode": 56,
-								"QTKeyCode": 56,
-								"VKeyCode": 56
+								"NativeCode": 135,
+								"QTKeyCode": 16777287,
+								"VKeyCode": 135
 							},
 							{
 								"KeyCmd": false,
@@ -754,7 +754,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/6D277754A7F166A954.svg",
+							"Image": "Images/49254BA0C0414C4C57.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Tempo Down",
@@ -765,7 +765,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"3,2": {
-					"ActionID": "e8d0a2c7-9828-4df2-a756-bdf4d8b4a3f7",
+					"ActionID": "20403974-71c5-45b6-ae8a-27d0a1f46f9e",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -780,12 +780,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
+								"KeyModifiers": 3,
+								"KeyOption": false,
 								"KeyShift": true,
-								"NativeCode": 57,
-								"QTKeyCode": 57,
-								"VKeyCode": 57
+								"NativeCode": 124,
+								"QTKeyCode": 16777276,
+								"VKeyCode": 124
 							},
 							{
 								"KeyCmd": false,
@@ -826,7 +826,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/A6A41F222C61370AD1.svg",
+							"Image": "Images/0F752474A7ED110F3C.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Tempo Up",
@@ -837,7 +837,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"4,2": {
-					"ActionID": "22a1a896-5d4d-4f1d-abff-f17e279522cd",
+					"ActionID": "6029a051-ea94-4a42-a6fa-37ce3ab59193",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -852,12 +852,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 68,
-								"QTKeyCode": 68,
-								"VKeyCode": 68
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 124,
+								"QTKeyCode": 16777276,
+								"VKeyCode": 124
 							},
 							{
 								"KeyCmd": false,
@@ -898,7 +898,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/5B94499F014A83ECED.svg",
+							"Image": "Images/EEB661823C89959FC3.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Random Drum Pattern",

@@ -1,0 +1,48 @@
+extends _integration-guide.pug
+
+block title
+	+title("Cosmo Dots")
+
+block guide
+	h3#guide-title Cosmo Dots setup
+	p Accessible wireless buttons for musical performance
+	figure.integration-diagram
+		img(src="./assets/hardware/cosmo-dot.jpg" width="1000" height="800" decoding="async" alt="Cosmo Dots")
+	section(id="cosmo-dots" aria-label="Setup instructions")
+		p Use your #[a(href="https://www.explorecosmo.com/cosmo-dot/" rel="noopener noreferrer" target="_blank") Cosmo Dots] with PhotoSYNTH to play all notes, perform chords and drums, and trigger samples and sound effects.
+		h4 Connect & assign your Dots
+		ol
+			li Connect your Dots to your device using their keyboard configuration.
+			li Assign each Dot a unique number key from 1–9 in your Cosmo setup.
+			li Start PhotoSYNTH, select a Keyboard Mode and keep the PhotoSYNTH window focused. Press each Dot to check its assigned sound.
+		p Choose a Keyboard Mode in the controls to change what your Dots play: Notes (F2), Notes +1 Octave (F3), Chords (F4), Percussion (F5) or Samples (F6). In Notes modes, use Shift + Page Up or Shift + Page Down to move the number-key notes up or down an octave.
+		figure.cosmo-note-guide
+			ol.cosmo-note-dots(aria-label="Example Cosmo Dot number, pitch, and color guide in the default Notes mode")
+				li.cosmo-note-dot(style="--note-hue: 353; --note-saturation: 78%; --note-lightness: 54%" title="C")
+					span.cosmo-note-number 1
+					span.cosmo-note-name C
+				li.cosmo-note-dot(style="--note-hue: 20; --note-saturation: 81%; --note-lightness: 62%" title="D")
+					span.cosmo-note-number 2
+					span.cosmo-note-name D
+				li.cosmo-note-dot(style="--note-hue: 54; --note-saturation: 83%; --note-lightness: 68%" title="E")
+					span.cosmo-note-number 3
+					span.cosmo-note-name E
+				li.cosmo-note-dot(style="--note-hue: 69; --note-saturation: 54%; --note-lightness: 65%" title="F")
+					span.cosmo-note-number 4
+					span.cosmo-note-name F
+				li.cosmo-note-dot(style="--note-hue: 177; --note-saturation: 67%; --note-lightness: 41%" title="G")
+					span.cosmo-note-number 5
+					span.cosmo-note-name G
+				li.cosmo-note-dot(style="--note-hue: 256; --note-saturation: 39%; --note-lightness: 46%" title="A")
+					span.cosmo-note-number 6
+					span.cosmo-note-name A
+				li.cosmo-note-dot(style="--note-hue: 325; --note-saturation: 90%; --note-lightness: 65%" title="B")
+					span.cosmo-note-number 7
+					span.cosmo-note-name B
+				li.cosmo-note-dot(style="--note-hue: 353; --note-saturation: 78%; --note-lightness: 54%" title="C")
+					span.cosmo-note-number 8
+					span.cosmo-note-name C
+				li.cosmo-note-dot(style="--note-hue: 20; --note-saturation: 81%; --note-lightness: 62%" title="D")
+					span.cosmo-note-number 9
+					span.cosmo-note-name D
+			figcaption Example: the default Notes mode maps numbers 1–9 to C3, D3, E3, F3, G3, A3, B3, C4 and D4. These labels show one note layout; your Dots can also play chords, drums and samples in the other modes. The pitch names identify the colors without relying on color alone.

@@ -1,0 +1,19 @@
+extends _integration-guide.pug
+
+block title
+	+title("Picade Max Input Plasma Lights")
+
+block guide
+	h3#guide-title Picade Max Input Plasma Lights setup
+	p Test button lights & configure their physical order
+	figure.integration-diagram
+		img(src="./assets/hardware/picade-max-controller.jpg" width="480" height="480" decoding="async" alt="Picade Max Input Plasma Lights")
+	section(id="picade-plasma-lights" aria-label="Setup instructions")
+		p Connect your #[a(href="https://shop.pimoroni.com/products/picade-max-usb-controller" rel="noopener noreferrer" target="_blank") Picade Max controller] to test the Plasma button lights, or configure their physical order without connecting.
+		h4 Set up the lights
+		ol
+			li Connect the Picade Max Input controller by USB.
+			li Choose Connect & Test Lights below and select the controller when prompted.
+			li Open Configure Plasma Lights to match the light order to your physical button layout. You can configure the order before connecting the controller.
+		p: a(href="./index.pug#picade-plasma-lights") Return to PhotoSYNTH to connect and test your lights
+		p: a(href="./test.picade-plasma.pug") Open the Plasma light configurator

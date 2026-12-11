@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { zipSync } from 'fflate'
 import { NOTE_FEEDBACK_COLOURS } from '../source/settings/palette.js'
+import { getStreamDeckBinding } from '../source/hardware/streamdeck/commands.js'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const controlBarIconsRoot = join(projectRoot, 'source', 'assets', 'icons')
@@ -84,20 +85,34 @@ const keyCodes = code => {
 }
 
 const primary = (code, title, category, symbol, icon) => ({
-	type: 'hotkey', code, title, category, symbol,
+	type: 'hotkey', code: getStreamDeckBinding(`primary:${code}`).code, title, category, symbol,
 	icon,
-	modifiers: { ctrl: true, alt: true, shift: true },
+	modifiers: getStreamDeckBinding(`primary:${code}`),
 })
 const player = (code, title, symbol, icon) => ({
-	type: 'hotkey', code, title, category: 'player', symbol,
+	type: 'hotkey', code: getStreamDeckBinding(`player:${code}`).code, title, category: 'player', symbol,
 	icon,
-	modifiers: { ctrl: true, alt: true, shift: false },
+	modifiers: getStreamDeckBinding(`player:${code}`),
 })
 const plain = (code, title, category = 'performance', symbol = title, icon) => ({
 	type: 'hotkey', code, title, category, symbol,
 	icon,
 	modifiers: { ctrl: false, alt: false, shift: false },
 })
+
+const dedicated = (id, title, symbol) => ({
+	type: 'hotkey', ...getStreamDeckBinding(`dedicated:${id}`),
+	title, symbol, category: 'timing',
+	modifiers: getStreamDeckBinding(`dedicated:${id}`),
+})
+const dedicatedControls = [
+	dedicated('beatOn', 'Start Beat', 'BEAT ▶'),
+	dedicated('beatOff', 'Stop Beat', 'BEAT ■'),
+	dedicated('quantiseOn', 'Quantise On', 'Q ON'),
+	dedicated('quantiseOff', 'Quantise Off', 'Q OFF'),
+	dedicated('tempoDown5', 'Tempo Down 5', 'BPM−5'),
+	dedicated('tempoUp5', 'Tempo Up 5', 'BPM+5'),
+]
 
 const modes = [
 	plain('F13', 'Commands', 'mode', 'CMD', 'settings-24px.svg'),
@@ -296,6 +311,7 @@ const pageDefinitions = [
 		id: pageIds.sound,
 		name: 'Sound and Tempo',
 		actions: [
+			...dedicatedControls,
 			modes[0], common.cosmosPrevious, common.cosmosNext,
 			pads['0'], pads['1'], pads['2'], pads['3'], pads['4'],
 			pads['5'], pads['6'], pads['7'], pads['8'], pads['9'],

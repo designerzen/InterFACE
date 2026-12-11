@@ -45,7 +45,7 @@
 					"UUID": "com.elgato.streamdeck.page.indicator"
 				},
 				"0,0": {
-					"ActionID": "f1c22cd7-d7fc-4e05-a581-4a1c83e578d3",
+					"ActionID": "8b2b7195-813f-4c17-ac8d-d0b2f7ccbf9d",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -60,12 +60,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 68,
-								"QTKeyCode": 68,
-								"VKeyCode": 68
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 124,
+								"QTKeyCode": 16777276,
+								"VKeyCode": 124
 							},
 							{
 								"KeyCmd": false,
@@ -106,7 +106,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/AB644B1F3509480C72.svg",
+							"Image": "Images/872DE315EEE8CE1DD9.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Random Drum Pattern",
@@ -117,7 +117,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"1,0": {
-					"ActionID": "13183462-dc16-451f-af9e-03a34cec2e7e",
+					"ActionID": "9c967179-a006-4a13-a206-f769327f82b3",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -132,12 +132,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 69,
-								"QTKeyCode": 69,
-								"VKeyCode": 69
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 125,
+								"QTKeyCode": 16777277,
+								"VKeyCode": 125
 							},
 							{
 								"KeyCmd": false,
@@ -178,7 +178,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/415C6B9335CE5B1FE0.svg",
+							"Image": "Images/C2776A0EA90B82F555.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Random Drum Sounds",
@@ -333,7 +333,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"4,0": {
-					"ActionID": "97dc1488-b5cb-4d02-af9d-4d9ecd1a46a0",
+					"ActionID": "eefcf879-43ef-40ba-a00d-290632f7f932",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -348,12 +348,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 72,
-								"QTKeyCode": 72,
-								"VKeyCode": 72
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 126,
+								"QTKeyCode": 16777278,
+								"VKeyCode": 126
 							},
 							{
 								"KeyCmd": false,
@@ -394,7 +394,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/FEF924DAFD855EC8B2.svg",
+							"Image": "Images/7368E01CF272B29436.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Metronome",

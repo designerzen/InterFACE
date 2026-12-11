@@ -1161,7 +1161,7 @@ export const addKeyboardEvents = application => {
 		const modal = event.target?.closest?.('dialog[open]')
 		if (modal && modal.id !== 'keyboard-guide') return
 		state.keyboardGuide.press(event)
-		if (streamDeckKeyboard.handleKeyDown(event)) {
+		if (!isEditableKeyboardEvent(event) && !document.querySelector('dialog[open]') && streamDeckKeyboard.handleKeyDown(event)) {
 			event.preventDefault()
 			return
 		}

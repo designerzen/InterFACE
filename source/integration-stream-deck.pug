@@ -1,0 +1,24 @@
+extends _integration-guide.pug
+
+block title
+	+title("Stream Deck (& XL)")
+
+block guide
+	h3#guide-title Stream Deck (& XL) setup
+	p Dedicated buttons for notes, chords, drums & samples
+	figure.integration-diagram
+		img(src="./assets/hardware/stream-deck-xl.jpg" width="2814" height="1984" decoding="async" alt="Stream Deck (& XL)")
+	section(id="stream-deck" aria-label="Setup instructions")
+		p Turn your #[a(href="https://www.elgato.com/us/en/p/stream-deck-xl" rel="noopener noreferrer" target="_blank") Stream Deck] into a PhotoSYNTH control surface to control instruments, visuals, drums and samples. Dedicated pages switch between note, chord, percussion and sample performance modes.
+		h4 Set up your Stream Deck
+		ol
+			li Connect your Stream Deck and open the Stream Deck desktop application.
+			li Download the profile matching your device below, then open the downloaded file to import it.
+			li Select the PhotoSYNTH profile in Stream Deck. Start PhotoSYNTH and keep its window focused so the profile’s keyboard shortcuts reach the instrument.
+			li Use the profile’s performance pages to switch between notes, chords, percussion and samples.
+		include partials/integrations/streamdeck-downloads.pug
+		p App controls use dedicated F13–F24 combinations with Ctrl, Shift and an Alt extension. Keep PhotoSYNTH focused, close dialogs and leave text fields before pressing them.
+		p On each musical page, press its mode button before playing the pads: the pads follow the selected keyboard mode.
+		h4 Dedicated performance controls
+		p Sound and Tempo includes Start Beat, Stop Beat, Quantise On, Quantise Off and Tempo Down / Up 5. The start, stop, on and off buttons set a known state each time.
+		p Re-import the matching profile after updating PhotoSYNTH to use the latest controls.

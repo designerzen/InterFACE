@@ -1,3 +1,5 @@
+import { getStreamDeckBinding } from '../source/hardware/streamdeck/commands.js'
+
 let addKeyboardEvents
 
 beforeAll(async () => {
@@ -5,17 +7,19 @@ beforeAll(async () => {
 })
 
 const dispatchStreamDeckKey = async ({ code, key, shiftKey = true }) => {
+	const binding = getStreamDeckBinding(`${shiftKey ? 'primary' : 'player'}:${code}`)
 	const event = new KeyboardEvent('keydown', {
 		bubbles: true,
 		cancelable: true,
-		code,
-		key,
-		ctrlKey: true,
-		altKey: true,
-		shiftKey,
+		code: binding.code,
+		key: binding.code,
+		ctrlKey: binding.ctrl,
+		altKey: binding.alt,
+		shiftKey: binding.shift,
 	})
 	window.dispatchEvent(event)
 	await Promise.resolve()
+	window.dispatchEvent(new KeyboardEvent('keyup', { code: binding.code, key: binding.code }))
 	return event
 }
 

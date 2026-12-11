@@ -1,0 +1,18 @@
+extends _integration-guide.pug
+
+block title
+	+title("Gamepads")
+
+block guide
+	h3#guide-title Gamepads setup
+	p Play notes, beats & chords with a controller
+	figure.integration-diagram
+		img(src="./assets/icons/gamepad_black_24dp.svg" width="96" height="96" alt="Gamepads")
+	section(id="gamepads" aria-label="Setup instructions")
+		p Use a compatible gamepad to play beats, instruments and chords, control visual effects, and adjust performance controls.
+		h4 Connect & play
+		ol
+			li Pair your controller over Bluetooth or connect it by USB before playing.
+			li Start PhotoSYNTH, then press a controller button so the browser can detect it.
+			li Try the buttons and sticks to explore the available performance controls. Mappings depend on the controller.
+		p If nothing responds, check that your device recognises the controller, return focus to PhotoSYNTH and press a button again.

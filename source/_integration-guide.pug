@@ -1,0 +1,16 @@
+extends _base.pug
+
+block top
+	a.a11y-skip-link(href="#integration") Skip to setup guide
+
+block nav
+	ul
+		li: a(href="./index.pug#integration") Back to PhotoSYNTH
+		li: a(href="./integrations.pug") All setup guides
+
+block main
+	main#integration.connections.mixed-content(aria-labelledby="guide-title")
+		block guide
+
+block scripts
+	script(type="module" src="accessibility/start-accessibility.js")

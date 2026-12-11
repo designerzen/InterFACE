@@ -1,0 +1,21 @@
+extends _integration-guide.pug
+
+block title
+	+title("Other DAWs & MIDI apps")
+
+block guide
+	h3#guide-title Other DAWs & MIDI apps setup
+	p Logic, GarageBand, FL Studio, Reaper, Bitwig & more
+	figure.integration-diagram
+		img(src="./assets/icons/equalizer.svg" width="96" height="96" alt="Other DAWs & MIDI apps")
+	section(id="other-daws" aria-label="Setup instructions")
+		p Any app that accepts MIDI input can play its instruments from PhotoSYNTH, record your notes and respond to PhotoSYNTH's controls.
+		h4 Connect & record MIDI
+		ol
+			li Create a virtual MIDI port: on macOS enable the IAC Driver in Audio MIDI Setup → Show MIDI Studio; on Windows create a port in #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] and keep it running.
+			li In PhotoSYNTH, open MIDI routing, switch on Enable MIDI and allow access. Use Quick setup, or expand Fine-tune devices and channels, to send each person to the virtual port.
+			li In your app's MIDI settings, enable the virtual port as an input.
+			li Create an instrument or MIDI track, set its input to the virtual port (all channels, or one person's channel), arm it and press record.
+		h4 Control your app
+		p PhotoSYNTH sends its control changes as MIDI CC on the App control channel (16 by default). Use your app's MIDI learn to map them, or open CC codes in MIDI routing to see each code. Keep two-way CC control enabled to let your app move PhotoSYNTH's controls too.
+		p Avoid sending your app's MIDI output back into the same virtual port, as this can create a feedback loop. To record PhotoSYNTH's sound rather than notes, route browser audio through a loopback or virtual audio device into an audio track.

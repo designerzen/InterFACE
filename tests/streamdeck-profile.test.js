@@ -2,6 +2,7 @@
 
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { STREAM_DECK_BINDINGS } from '../source/hardware/streamdeck/commands.js'
 
 const profileRoot = join(
 	process.cwd(),
@@ -17,7 +18,7 @@ describe('generated Stream Deck XL profile', () => {
 	test('paginates eight control groups with valid hotkeys and images', async () => {
 		const rootManifest = await loadJson(join(profileRoot, 'manifest.json'))
 		expect(rootManifest.Name).toBe('PhotoSYNTH — Stream Deck XL')
-		expect(rootManifest.Pages.Pages).toHaveLength(12)
+		expect(rootManifest.Pages.Pages).toHaveLength(13)
 		const dedicatedFunctionKeys = new Set()
 		const dedicatedQtKeys = new Set()
 		const pageTitles = new Map()
@@ -43,7 +44,10 @@ describe('generated Stream Deck XL profile', () => {
 				if (hotkey.VKeyCode >= 124 && hotkey.VKeyCode <= 135) {
 					dedicatedFunctionKeys.add(hotkey.VKeyCode)
 					dedicatedQtKeys.add(hotkey.QTKeyCode)
-					expect(hotkey.KeyModifiers).toBe(0)
+					expect(STREAM_DECK_BINDINGS.some(binding => (
+						Number(binding.code.slice(1)) + 111 === hotkey.VKeyCode
+						&& (Number(binding.shift) + Number(binding.ctrl) * 2 + Number(binding.alt) * 4) === hotkey.KeyModifiers
+					))).toBe(true)
 				}
 				expect(action.States[0].Image).toMatch(/^Images\/.+\.svg$/)
 			}
@@ -52,6 +56,9 @@ describe('generated Stream Deck XL profile', () => {
 			expect(imageFiles).toHaveLength(hotkeys.length)
 		}
 		expect(pageTitles.size).toBe(8)
+		expect(pageTitles.get('Sound and Tempo')).toEqual(expect.arrayContaining([
+			'Start Beat', 'Stop Beat', 'Quantise On', 'Quantise Off', 'Tempo Down 5', 'Tempo Up 5',
+		]))
 
 		expect([...dedicatedFunctionKeys].sort((a, b) => a - b)).toEqual(
 			Array.from({ length: 12 }, (_, index) => 124 + index),

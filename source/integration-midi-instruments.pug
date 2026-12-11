@@ -1,0 +1,22 @@
+extends _integration-guide.pug
+
+block title
+	+title("MIDI Keyboards & Sound Modules")
+
+block guide
+	h3#guide-title MIDI Keyboards & Sound Modules setup
+	p Play PhotoSYNTH from MIDI gear, or send notes out
+	figure.integration-diagram
+		img(src="./assets/icons/piano-24px.svg" width="96" height="96" alt="MIDI Keyboards & Sound Modules")
+	section(id="midi-instruments" aria-label="Setup instructions")
+		p Play PhotoSYNTH from a MIDI keyboard or controller, or send each person's notes to a synthesiser, drum machine or sound module.
+		h4 Connect your MIDI gear
+		ol
+			li Connect your device by USB, or through a MIDI interface for 5-pin DIN gear. You can plug it in before or after starting PhotoSYNTH.
+			li Allow the browser's MIDI permission request. PhotoSYNTH recognises the device and opens a setup guide with its abilities, connections and manuals.
+			li Choose how its notes play: Play its notes, Set the key, Harmonise with emotion or Monitor only, and tick the people it augments. A new device only shows its activity until you choose.
+			li To send music out, open MIDI routing and choose a Quick setup, or expand Fine-tune devices and channels to set each person's output and MIDI channel.
+			li Play your keyboard to hear PhotoSYNTH, or perform in PhotoSYNTH and check that your sound module receives notes on the matching channel.
+		h4 Two-way control
+		p Hardware knobs and faders can change PhotoSYNTH's controls over MIDI CC on the App control channel (16 by default). Open CC codes in MIDI routing for the full list, and use Send current controls to update your gear to PhotoSYNTH's settings.
+		p Change a device's choices, or reopen its Setup guide, from its card under Connected MIDI devices → Device details. If a device is missing, reconnect it. Web MIDI needs a supporting browser such as Chrome or Edge.

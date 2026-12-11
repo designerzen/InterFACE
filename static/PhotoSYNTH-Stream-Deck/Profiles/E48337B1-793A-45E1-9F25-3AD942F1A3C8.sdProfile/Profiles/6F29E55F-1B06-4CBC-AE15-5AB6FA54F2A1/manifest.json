@@ -189,7 +189,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"2,0": {
-					"ActionID": "a44105c9-8c32-4461-a222-34278400b578",
+					"ActionID": "4e3dd3c6-5ecc-47bc-a2a0-83623fac2b9b",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -204,12 +204,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 72,
-								"QTKeyCode": 72,
-								"VKeyCode": 72
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 126,
+								"QTKeyCode": 16777278,
+								"VKeyCode": 126
 							},
 							{
 								"KeyCmd": false,
@@ -250,7 +250,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/6FC2B2F7F0A963B8A2.svg",
+							"Image": "Images/F7852B776C8457711B.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Metronome",
@@ -333,7 +333,7 @@
 					"UUID": "com.elgato.streamdeck.system.hotkey"
 				},
 				"4,0": {
-					"ActionID": "f33ffc12-7b28-413d-a4b9-fd9332bebac7",
+					"ActionID": "a2cd27b7-d0e6-4ee5-afc2-25ba4ab99345",
 					"LinkedTitle": false,
 					"Name": "Hotkey",
 					"Plugin": {
@@ -348,12 +348,12 @@
 							{
 								"KeyCmd": false,
 								"KeyCtrl": true,
-								"KeyModifiers": 7,
-								"KeyOption": true,
-								"KeyShift": true,
-								"NativeCode": 73,
-								"QTKeyCode": 73,
-								"VKeyCode": 73
+								"KeyModifiers": 2,
+								"KeyOption": false,
+								"KeyShift": false,
+								"NativeCode": 127,
+								"QTKeyCode": 16777279,
+								"VKeyCode": 127
 							},
 							{
 								"KeyCmd": false,
@@ -394,7 +394,7 @@
 							"FontSize": 9,
 							"FontStyle": "Bold",
 							"FontUnderline": false,
-							"Image": "Images/4E4DDB8B07A68FD254.svg",
+							"Image": "Images/620BFF865E8CA4AEFF.svg",
 							"OutlineThickness": 2,
 							"ShowTitle": false,
 							"Title": "Fullscreen",

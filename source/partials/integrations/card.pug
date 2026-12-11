@@ -1,0 +1,11 @@
+mixin integrationCard(id, title, tagline, image, hint)
+	details(id=id name=['ableton', 'opendaw', 'other-daws'].includes(id) ? 'software' : 'hardware')
+		summary.with-image
+			img.hardware-summary-photo(class=image.endsWith(".svg") ? "integration-icon" : undefined src=image width="96" height="96" loading="lazy" decoding="async" alt="")
+			span.integration-summary-copy
+				span.hardware-summary-name= title
+				small= tagline
+		.details
+			p= hint
+			p: a(href=`./integration-${id}.pug`)= `${title} setup guide`
+			block

@@ -1,0 +1,19 @@
+extends _integration-guide.pug
+
+block title
+	+title("OpenDAW")
+
+block guide
+	h3#guide-title OpenDAW setup
+	p Make music in an open source workstation
+	figure.integration-diagram
+		img(src="./assets/icons/music_video.svg" width="96" height="96" alt="OpenDAW")
+	section(id="opendaw" aria-label="Setup instructions")
+		p Use #[a(href="https://opendaw.studio/" rel="noopener noreferrer" target="_blank") OpenDAW] to arrange and develop music made with PhotoSYNTH.
+		h4 Continue a recorded performance
+		ol
+			li Record a performance in PhotoSYNTH, then open Recordings and select the session you want to use.
+			li Under Export, choose DAWproject notes (.dawproject), enter a file name and press Export. This option appears for sessions containing recorded notes.
+			li Open OpenDAW and import the downloaded .dawproject file. Assign instruments to the imported note tracks, then play the project and check the sounds before arranging.
+		p The note export transfers your performance for editing; choose instruments in OpenDAW to shape its sound. For the original PhotoSYNTH sound, export an audio take from Recordings instead.
+		p See #[a(href="https://opendaw.studio/manuals/project-management" target="_blank" rel="noopener noreferrer") OpenDAW’s project management guide] for project exchange and saving.

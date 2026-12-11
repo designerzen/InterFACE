@@ -1,3 +1,5 @@
+import { getStreamDeckCommand } from './commands.js'
+
 const STREAM_DECK_STATUS_ID = 'streamdeck'
 
 export const STREAM_DECK_PRIMARY_MODIFIERS = Object.freeze({
@@ -122,6 +124,13 @@ const handlePrimaryCommand = (
 		case 'Digit8': return changeTempo(application, -1)
 		case 'Digit9': return changeTempo(application, 1)
 		case 'Digit0': return tapTempo(application)
+		case 'Digit6':
+		case 'Digit7': {
+			const player = application.cosmosSamplePlayer
+			const bank = code === 'Digit6' ? player?.previousBank() : player?.nextBank()
+			if (bank) application.setFeedback?.(`Cosmo bank: ${bank.label}`, 0, 'cosmos')
+			return code === 'Digit6' ? 'Previous COSMO Bank' : 'Next COSMO Bank'
+		}
 
 		case 'KeyA':
 			application.previousInstrument?.(() => {}, true)
@@ -245,6 +254,23 @@ export const createStreamDeckKeyboardHandler = (application, {
 	shiftNumericOctave,
 }) => {
 	let lastAction = null
+	const heldCodes = new Set()
+
+	const setControl = (id, value) => {
+		const control = document.getElementById(id)
+		if (control && !control.disabled && control.checked !== value) control.click()
+	}
+	const handleDedicatedCommand = command => {
+		switch (command) {
+			case 'beatOn': setControl('button-percussion', true); return 'Start Beat'
+			case 'beatOff': setControl('button-percussion', false); return 'Stop Beat'
+			case 'quantiseOn': setControl('button-quantise', true); return 'Quantise On'
+			case 'quantiseOff': setControl('button-quantise', false); return 'Quantise Off'
+			case 'tempoDown5': changeTempo(application, -5); return 'Tempo Down 5'
+			case 'tempoUp5': changeTempo(application, 5); return 'Tempo Up 5'
+			default: return null
+		}
+	}
 
 	const updateStatus = (label, active = true) => {
 		if (label) lastAction = label
@@ -259,9 +285,19 @@ export const createStreamDeckKeyboardHandler = (application, {
 	}
 
 	const handleKeyDown = event => {
+		// Ignore auto-repeat before dispatching toggles or randomisers.
+		const keyCode = event.code || event.key
+		if (heldCodes.has(keyCode)) return true
+		const command = getStreamDeckCommand(event)
+		if (event.repeat && command) return true
 		let label = null
 		const directCommandCode = getDirectCommandCode(event)
-		if (directCommandCode) {
+		if (command) {
+			const [group, code] = command.split(':')
+			label = group === 'primary'
+				? handlePrimaryCommand(code, application, selectKeyboardMode, shiftNumericOctave)
+				: group === 'player' ? handlePlayerCommand(code, application) : handleDedicatedCommand(code)
+		}else if (directCommandCode) {
 			label = handlePrimaryCommand(
 				directCommandCode,
 				application,
@@ -280,21 +316,19 @@ export const createStreamDeckKeyboardHandler = (application, {
 		}
 
 		if (!label) return false
+		heldCodes.add(keyCode)
 		if (!event.repeat) updateStatus(label, true)
 		return true
 	}
 
 	const handleKeyUp = event => {
-		if (
-			!getDirectCommandCode(event)
-			&& !hasExactModifiers(event, STREAM_DECK_PRIMARY_MODIFIERS)
-			&& !hasExactModifiers(event, STREAM_DECK_PLAYER_MODIFIERS)
-		) return false
+		// Key-up can arrive after Ctrl/Shift are released by the device.
+		if (!heldCodes.delete(event.code || event.key)) return false
 
 		updateStatus(null, false)
 		return true
 	}
 
 	updateStatus(null, false)
-	return { handleKeyDown, handleKeyUp, reset: () => updateStatus(null, false) }
+	return { handleKeyDown, handleKeyUp, reset: () => { heldCodes.clear(); updateStatus(null, false) } }
 }

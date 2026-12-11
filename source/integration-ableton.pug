@@ -1,0 +1,29 @@
+extends _integration-guide.pug
+
+block title
+	+title("Ableton Live")
+
+block guide
+	h3#guide-title Ableton Live setup
+	p Record audio & MIDI in your DAW
+	figure.integration-diagram
+		img(src="./assets/icons/music_note.svg" width="96" height="96" alt="Ableton Live")
+	section(id="ableton" aria-label="Setup instructions")
+		p Send PhotoSYNTH's notes to #[a(href="https://www.ableton.com/" rel="noopener noreferrer" target="_blank") Ableton Live] over Web MIDI to play Live's instruments and record editable MIDI clips.
+		ol
+			li
+				| Create a virtual MIDI port on the same computer. On macOS, open Audio MIDI Setup → Show MIDI Studio, double-click IAC Driver and enable Device is online. On Windows, install and open 
+				a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI
+				| , then use + to create a port and keep loopMIDI running.
+			li Open PhotoSYNTH in a browser with Web MIDI support, such as Chrome. In MIDI routing, switch on Enable MIDI and allow the browser's MIDI permission request. Expand Fine-tune devices and channels and set each person's Output device to the virtual port. If the port is missing, reload PhotoSYNTH after creating it.
+			li In Live, open Settings (Preferences in older versions) → Link, Tempo & MIDI. Under MIDI Ports, enable Track for the virtual port's input. Enable Remote too if you want to map MIDI CC messages to Live's controls.
+			li Create a MIDI track and load an instrument. Set MIDI From to the virtual port and choose All Channels, or a person's assigned channel to record them separately. Set Monitor to Auto and arm the track.
+			li Play PhotoSYNTH and check that Live receives notes. Click an empty Session clip slot's record button, or start Arrangement recording, to record your performance.
+		p
+			| Follow 
+			a(href="https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus" rel="noopener noreferrer" target="_blank") Ableton's virtual MIDI bus setup guide
+			|  (also linked in the PhotoSYNTH FAQ) for the connection used by Web MIDI, and see 
+			a(href="https://help.ableton.com/hc/en-us/articles/209774205-Live-s-MIDI-Settings" rel="noopener noreferrer" target="_blank") Live's MIDI settings guide
+			|  for port configuration.
+		h4 Record the PhotoSYNTH audio
+		p To record PhotoSYNTH's audio, route your browser audio through an audio interface's loopback inputs or a virtual audio device. Select that device in Live's Audio settings, create an audio track, set Audio From to Ext. In and select the routed input channels. Set Monitor to Off to avoid a feedback loop, arm the track and record. MIDI ports carry notes and controls; capturing browser audio requires this separate audio connection.

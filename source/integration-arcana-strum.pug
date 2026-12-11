@@ -1,0 +1,24 @@
+extends _integration-guide.pug
+
+block title
+	+title("Arcana Strum")
+
+block guide
+	h3#guide-title Arcana Strum setup
+	p Strum chords & melodies with an adaptive guitar
+	figure.integration-diagram
+		img(src="./assets/icons/music_note.svg" width="96" height="96" alt="Arcana Strum")
+	section(id="arcana-strum" aria-label="Setup instructions")
+		p Play PhotoSYNTH with the #[a(href="https://arcanainstruments.com/product/arcana-instrument/" rel="noopener noreferrer" target="_blank") Arcana Strum]. Your Strum chooses the chords and notes; PhotoSYNTH gives them a voice and visuals.
+		h4 Connect & play
+		ol
+			li Connect the Strum by USB, which also charges it, and turn it on with its Power button. You can connect it before or after starting PhotoSYNTH.
+			li Allow the browser's MIDI permission request. PhotoSYNTH recognises the Strum and asks how to use it.
+			li Choose Play its notes to hear the Strum's own chords, Set the key to let your face play around them, or Harmonise with emotion to turn each note into an expressive chord. Tick the people the Strum augments, or leave everyone unticked to follow whoever is active.
+			li Hold keys under your left hand and move the strum stick across the strings.
+		h4 On the Strum
+		p Melodic mode plays single notes; the Power button returns to Harmony mode. ♭ and ♯ transpose by a semitone (hold for an octave), SeptaChords adds 7ths, and Mode I and Mode II change the note arrangement. Turn on the Dynamics switch underneath to make the volume follow your playing.
+		p The Strum's notes play on PhotoSYNTH's instruments only and are never sent back out over MIDI, so they cannot loop. Change its choices from its card under Connected MIDI devices.
+		figure.integration-diagram
+			img(src="./assets/hardware/arcana-strum-panel.svg" width="1400" height="530" loading="lazy" decoding="async" alt="Arcana Strum top panel: five playing keys, mode buttons and the strum stick")
+			figcaption Strum controls. Diagram from the #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices] catalogue.
