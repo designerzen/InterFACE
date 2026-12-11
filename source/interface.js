@@ -69,6 +69,7 @@ import { DEFAULT_TENSORFLOW_OPTIONS, MAX_CANVAS_WIDTH, getDomainDefaults } from 
 import { DEFAULT_OPTIONS_DISPLAY_COMPOSITE } from './display/display-options.js'
 import { DEFAULT_PEOPLE_OPTIONS, NAMES, EYE_COLOURS, IDENTIFIERS } from './settings/options.people.js'
 import { loadMLModels } from './models/load-models.js'
+import { resolveFaceModelType } from './models/face-engine-choice.js'
 import { setFaceLandmarkerOptions } from './models/face-landmarks.js'
 
 import { MAX_PERSON_TRIM, PersonManager } from './people/person-manager.js'
@@ -5367,9 +5368,12 @@ export const createInterface = (
 		// its MediaPipe bundle/WASM runtime during startup until it is active.
 		if (stateMachine.get("trackFace"))
 		{
-			// ?faceModel=gpu runs LiteRT on WebGPU instead of MediaPipe
-			const faceModel = String(stateMachine.get("faceModel") ?? "").toLowerCase()
-			modelTypes.push(["gpu", "litert", "webgpu"].includes(faceModel) ? "face-gpu" : "face")
+			// ?faceModel=gpu runs LiteRT on WebGPU, ?faceModel=mediapipe runs MediaPipe,
+			// and the default (auto) uses LiteRT when this machine has a hardware GPU
+			const faceModel = stateMachine.get("faceModel")
+			const faceModelType = await resolveFaceModelType(faceModel)
+			console.info(`Face tracking engine: ${faceModelType === "face-gpu" ? "LiteRT on WebGPU" : "MediaPipe"} (faceModel=${faceModel || "auto"})`)
+			modelTypes.push(faceModelType)
 		}
 
 		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
