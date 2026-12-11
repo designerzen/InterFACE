@@ -1,4 +1,4 @@
-extends _base.pug
+extends _page.pug
 
 mixin integrationGuide(id)
 	include partials/integrations/catalogue.pug
@@ -14,17 +14,13 @@ mixin integrationGuide(id)
 block top
 	a.a11y-skip-link(href="#integration") Skip to setup guide
 
-block nav
+block page-nav
+	+pageNav("./index.pug#integration")
 
 block main
 	main(aria-labelledby="guide-title")
 		#hardware-integration
 			section#integration.mixed-content
-				nav(aria-label="Setup guides")
-					p.integration-actions
-						a(href="./index.pug#integration") Back to PhotoSYNTH
-						block overview-link
-							a(href="./integrations.pug") All setup guides
 				block guide
 
 block scripts

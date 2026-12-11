@@ -1,4 +1,4 @@
-extends _base.pug
+extends _page.pug
 
 block title
 	+title('Licences')
@@ -24,5 +24,3 @@ block main
 			
 				include:markdown-it ./licenses.md
 
-block footer
-	a(href="#").back-to-top Jump back to the top

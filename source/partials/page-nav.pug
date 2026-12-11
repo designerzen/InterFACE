@@ -1,0 +1,15 @@
+//- Shared header navigation for every page that is not the instrument.
+//- back: where "Back" returns to · current: the href of this page, marked for assistive tech
+mixin pageNav(back="./index.pug", current="")
+	-
+		var links = [
+			{ href: "./integrations.pug", label: "Setup guides" },
+			{ href: "./faq.pug", label: "FAQ" },
+			{ href: "./blog.pug", label: "News" }
+		]
+	nav.page-nav(aria-label="Site")
+		ul(role="list")
+			li: a.page-nav-back(href=back rel="home") Back
+				span.sr-only  to PhotoSYNTH
+			each link in links
+				li: a(href=link.href aria-current=(link.href === current ? "page" : undefined))= link.label

@@ -1,0 +1,8 @@
+extends _base.pug
+
+include partials/page-nav.pug
+
+//- Content pages share the instrument's header and footer, with site navigation in the header
+block header-tools
+	block page-nav
+		+pageNav()

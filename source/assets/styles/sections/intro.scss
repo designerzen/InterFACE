@@ -152,8 +152,60 @@
 	}
 }
 
+// Site navigation at the top of every content page's header
+#intro > .page-nav {
+	--nav-ink: var(--shade-brand);
+	--nav-fill: var(--shade-brand);
+	--nav-on-fill: var(--shade-white);
+	--nav-rule: color-mix(in srgb, var(--shade-brand) 30%, transparent);
+
+	margin-block-end: var(--space);
+	padding-block-end: var(--pad);
+	border-block-end: var(--stroke) dotted var(--nav-rule);
+	font-size: calc(var(--s0) * 1rem);
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		align-items: center;
+		gap: calc(var(--pad) / 2) var(--pad);
+	}
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: calc(var(--pad) / 2);
+		min-height: 2.75rem;
+		box-sizing: border-box;
+		padding: 0 var(--pad);
+		border: var(--stroke) solid transparent;
+		border-radius: var(--curve);
+		color: var(--nav-ink);
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color var(--ease-s) ease-out, color var(--ease-s) ease-out;
+
+		&:hover { border-color: currentColor; }
+		&:focus-visible { outline: calc(var(--stroke) * 3) solid currentColor; outline-offset: calc(var(--stroke) * 2); }
+		&[aria-current="page"] { border-color: currentColor; }
+	}
+
+	// Back is the main action, so it is filled and pushed to the start
+	.page-nav-back {
+		background-color: var(--nav-fill);
+		color: var(--nav-on-fill);
+
+		// Decorative arrow, hidden from assistive tech by the empty alt text
+		&::before { content: '←' / ''; }
+		&:hover { background-color: color-mix(in srgb, var(--nav-fill) 80%, var(--shade-dark)); }
+	}
+
+	li:has(.page-nav-back) { margin-inline-end: auto; }
+}
+
 .interface #intro {
-	
+
 	// height is 100% - the margins
 	// min-height: calc(100% - 2 * var(--pad));
 	min-height: calc(100vh - 2 * var(--pad));

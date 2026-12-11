@@ -1,4 +1,4 @@
-extends _base.pug
+extends _page.pug
 
 mixin faq(question, answer)
 	details
@@ -10,6 +10,9 @@ mixin faq(question, answer)
 
 block title
 	+title('Frequently Asked Questions')
+
+block page-nav
+	+pageNav("./index.pug", "./faq.pug")
 
 block nav
 

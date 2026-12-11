@@ -5,8 +5,8 @@ include partials/integrations/card.pug
 block title
 	+title('Hardware & software setup')
 
-//- This is the overview, so it has no link to itself
-block overview-link
+block page-nav
+	+pageNav("./index.pug#integration", "./integrations.pug")
 
 block guide
 	h3#guide-title Hardware & software setup
