@@ -194,44 +194,44 @@ importers:
         specifier: ^5.20.0
         version: 5.20.0
       '@babylonjs/core':
-        specifier: ^9.38.1
-        version: 9.38.1
+        specifier: ^9.39.0
+        version: 9.39.0
       '@babylonjs/gui-editor':
-        specifier: ^9.38.1
-        version: 9.38.1(@babylonjs/core@9.38.1)(@babylonjs/gui@9.38.1(@babylonjs/core@9.38.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
+        specifier: ^9.39.0
+        version: 9.39.0(@babylonjs/core@9.39.0)(@babylonjs/gui@9.38.1(@babylonjs/core@9.39.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
       '@babylonjs/havok':
         specifier: ^1.3.14
         version: 1.3.14
       '@babylonjs/inspector':
-        specifier: ^9.38.1
-        version: 9.38.1(a685f1527c1b9e333109b815affbf2d5)
+        specifier: ^9.39.0
+        version: 9.39.0(1323df89c518e8fc29cb38a9b48fc53a)
       '@babylonjs/loaders':
-        specifier: ^9.38.1
-        version: 9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)
+        specifier: ^9.39.0
+        version: 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.38.1)
       '@babylonjs/materials':
-        specifier: ^9.38.1
-        version: 9.38.1(@babylonjs/core@9.38.1)
+        specifier: ^9.39.0
+        version: 9.39.0(@babylonjs/core@9.39.0)
       '@capacitor/android':
-        specifier: ^9.1.0
-        version: 9.1.0(@capacitor/core@9.1.0)
+        specifier: ^9.1.1
+        version: 9.1.1(@capacitor/core@9.1.1)
       '@capacitor/core':
-        specifier: ^9.1.0
-        version: 9.1.0
+        specifier: ^9.1.1
+        version: 9.1.1
       '@capacitor/electron':
         specifier: ^2.5.0
         version: 2.5.0
       '@capacitor/ios':
-        specifier: ^9.1.0
-        version: 9.1.0(@capacitor/core@9.1.0)
+        specifier: ^9.1.1
+        version: 9.1.1(@capacitor/core@9.1.1)
       '@chenglou/pretext':
         specifier: ^1.0.0
         version: 1.0.0
       '@electron-toolkit/utils':
         specifier: ^4.0.0
-        version: 4.0.0(electron@45.6.1(supports-color@11.0.0))
+        version: 4.0.0(electron@45.7.0(supports-color@11.0.0))
       '@grame/faustwasm':
-        specifier: ^0.23.2
-        version: 0.23.2
+        specifier: ^0.23.3
+        version: 0.23.3
       '@justinribeiro/lite-youtube':
         specifier: ^1.9.0
         version: 1.9.0
@@ -374,8 +374,8 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
       three-mesh-bvh:
-        specifier: ^0.10.0
-        version: 0.10.0(three@0.187.0)
+        specifier: ^0.10.1
+        version: 0.10.1(three@0.187.0)
       troika-3d:
         specifier: ^0.54.0
         version: 0.54.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
@@ -428,11 +428,11 @@ importers:
         specifier: ^7.4.1
         version: 7.4.1
       ws:
-        specifier: ^8.23.1
-        version: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3)
+        specifier: ^8.23.2
+        version: 8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3)
       zxing-wasm:
-        specifier: ^3.1.8
-        version: 3.1.8(@types/emscripten@1.41.6)
+        specifier: ^3.1.9
+        version: 3.1.9(@types/emscripten@1.41.6)
     devDependencies:
       '@babel/core':
         specifier: ^8.1.5
@@ -445,13 +445,13 @@ importers:
         version: 2.6.10
       '@bubblewrap/cli':
         specifier: ^1.28.1
-        version: 1.28.1(@types/node@26.6.11)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
+        version: 1.28.1(@types/node@26.6.12)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       '@capacitor/assets':
         specifier: ^4.0.0
-        version: 4.0.0(@types/node@26.6.11)(supports-color@11.0.0)
+        version: 4.0.0(@types/node@26.6.12)(supports-color@11.0.0)
       '@capacitor/cli':
-        specifier: ^9.1.0
-        version: 9.1.0(supports-color@11.0.0)
+        specifier: ^9.1.1
+        version: 9.1.1(supports-color@11.0.0)
       '@electron-forge/cli':
         specifier: ^8.0.1
         version: 8.0.1(@types/react@19.3.3)(bufferutil@4.2.0)(supports-color@11.0.0)(utf-8-validate@6.0.3)
@@ -540,11 +540,11 @@ importers:
         specifier: ^4.22.0
         version: 4.22.0
       '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
+        specifier: ^26.6.12
+        version: 26.6.12
       '@vituum/vite-plugin-pug':
         specifier: ^2.0.1
-        version: 2.0.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))(yaml@2.9.1)
+        version: 2.0.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1))(yaml@2.9.1)
       assert:
         specifier: ^2.1.0
         version: 2.1.0
@@ -573,8 +573,8 @@ importers:
         specifier: ^5.7.0
         version: 5.7.0
       electron:
-        specifier: ^45.6.1
-        version: 45.6.1(supports-color@11.0.0)
+        specifier: ^45.7.0
+        version: 45.7.0(supports-color@11.0.0)
       electron-devtools-installer:
         specifier: ^4.0.0
         version: 4.0.0
@@ -595,7 +595,7 @@ importers:
         version: 1.8.0
       jest:
         specifier: ^30.5.2
-        version: 30.5.2(@types/node@26.6.11)(supports-color@11.0.0)
+        version: 30.5.2(@types/node@26.6.12)(supports-color@11.0.0)
       jest-environment-jsdom:
         specifier: ^30.5.2
         version: 30.5.2(bufferutil@4.2.0)(supports-color@11.0.0)(utf-8-validate@6.0.3)
@@ -606,8 +606,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       knip:
-        specifier: ^6.53.0
-        version: 6.53.0
+        specifier: ^6.55.0
+        version: 6.55.0
       midible:
         specifier: ^0.1.10
         version: 0.1.10
@@ -621,8 +621,8 @@ importers:
         specifier: ^8.9.2
         version: 8.9.2
       node-html-parser:
-        specifier: ^9.0.15
-        version: 9.0.15
+        specifier: ^9.0.17
+        version: 9.0.17
       open-gm:
         specifier: github:designerzen/Open-GeneralMIDI-SoundFont#d80a382a25a563b8668a10b5e3d825d31bb72260
         version: https://codeload.github.com/designerzen/Open-GeneralMIDI-SoundFont/tar.gz/d80a382a25a563b8668a10b5e3d825d31bb72260
@@ -642,8 +642,8 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1
       playwright:
-        specifier: ^1.65.2
-        version: 1.65.2
+        specifier: ^1.66.0
+        version: 1.66.0
       postcss:
         specifier: ^8.5.34
         version: 8.5.34
@@ -660,8 +660,8 @@ importers:
         specifier: ^6.1.4
         version: 6.1.4
       sass:
-        specifier: ^1.108.2
-        version: 1.108.2
+        specifier: ^1.109.0
+        version: 1.109.0
       showdown:
         specifier: ^2.1.0
         version: 2.1.0
@@ -1921,11 +1921,11 @@ packages:
     resolution: {integrity: sha512-a6Mm519h9XtXg8Of0qC+DmwWp+jcolZv+Z/LSG+b/8Fh7kS3gFjHXctKSrln2zMiTxcbYfeBqtOUpGtlV8F2bA==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
-  '@babylonjs/core@9.38.1':
-    resolution: {integrity: sha512-IMzIzPi2MgDmj673WZTEyXIN7M4Q/m5A/+A1w9ls68bUDa3Julj834ceaalw56J5xC+/p31bjQJAb7JtzxHL2g==}
+  '@babylonjs/core@9.39.0':
+    resolution: {integrity: sha512-tXII0dqWPRdBy2LuOrLhPWttFAkCz8rE0oiJuAOGb9gzX7UHqqbY7czJ71Jkmepgp2k66HwUSFvoUnUglmos4A==}
 
-  '@babylonjs/gui-editor@9.38.1':
-    resolution: {integrity: sha512-Iugwq11NrpOwKsX2aLAkF0+330lNvqBlxXX92FTAVSrJkLtnx8rCnokNYAnTRzkjY9JI44wXB0OL0pUpEVt9dQ==}
+  '@babylonjs/gui-editor@9.39.0':
+    resolution: {integrity: sha512-VpmyOumDriISmZsVGdETMrMY+hGx9LgUPVXmxhtVFk2uJqjemAi4fmSZ9+vfcd0tQodZYF7Yds+h2B3eHFYGUg==}
     peerDependencies:
       '@babylonjs/core': ^9.0.0
       '@babylonjs/gui': ^9.0.0
@@ -1940,8 +1940,8 @@ packages:
   '@babylonjs/havok@1.3.14':
     resolution: {integrity: sha512-+j2FDwLtkh5Gb//KizE8Ks3GIB/3vH8Yx9cQsMvZQpsKkH5gn089wIlJ9Yt8dJxbwBmWKGpMTIXxZE7YdOHUnQ==}
 
-  '@babylonjs/inspector@9.38.1':
-    resolution: {integrity: sha512-mSIX8N66jQ0nKu1t3wcpoCpotIVzMAgoPUez4ZqRkk60n21gndgvOTZPtvcgSCSsnk239btX6kXD9Vc8io+9KQ==}
+  '@babylonjs/inspector@9.39.0':
+    resolution: {integrity: sha512-Ks950F1ic2QJT8Ao1NSdHi7EcT87Gcy0cQzJTlCOQSN90H0GL8QJYjnuuiFE4h7A5CRCQD8goZgTqSsGtm2lDA==}
     hasBin: true
     peerDependencies:
       '@babylonjs/addons': ^9.0.0
@@ -1969,14 +1969,14 @@ packages:
       '@babylonjs/lite':
         optional: true
 
-  '@babylonjs/loaders@9.38.1':
-    resolution: {integrity: sha512-FukCHigF+/9xIQdh91jUejcqp4G4MaFRVD8G4tsh3EjLIb2iZmdY0+9Id8G9GJ+3Zs9MlPLGg9oH+1P+DQEjdQ==}
+  '@babylonjs/loaders@9.39.0':
+    resolution: {integrity: sha512-yHqR1mdy3ZFzfWGP8zHgemaeH/vGhItVHpAoM6i5lWTpNTIvG7d/h1HTv0kyT1a185htlv0oQVazTX75EWYoWg==}
     peerDependencies:
       '@babylonjs/core': ^9.0.0
       babylonjs-gltf2interface: ^9.0.0
 
-  '@babylonjs/materials@9.38.1':
-    resolution: {integrity: sha512-ltqEwzRQ8uwYFNguJXHkU5+kOlSe03Qwmf1M8CAS17pmO3l7wDea1YAMxhbMlC+JMlt/oWvZG8Ipscqx5mU8Tw==}
+  '@babylonjs/materials@9.39.0':
+    resolution: {integrity: sha512-4vnkUq0TtbLs7e3LCwRAQ2xt2sEVVLoBLz5+Oo98g5hYHTteL8tipUTgrkBB5PqDXjL4cuFXkqaaT8P/nIoCrQ==}
     peerDependencies:
       '@babylonjs/core': ^9.0.0
 
@@ -2097,8 +2097,8 @@ packages:
     resolution: {integrity: sha512-MKSryuXD8lUWDhq+1o2eme4vpHgbwwfMvWzkxpj1u1SPWObRZpQ8HdtPEmLcnjeS7GrOFO/hvv2uIrSEnkLjKw==}
     engines: {node: '>=18.0.0'}
 
-  '@capacitor/android@9.1.0':
-    resolution: {integrity: sha512-aP5oOStCT8VkeZBvKRnQ9Ovv7hRX/1HhV1Any3B/0msJ2e2IEVP2O60wLy5jExCKKHIrovh3HnNhZpOgKFbNrQ==}
+  '@capacitor/android@9.1.1':
+    resolution: {integrity: sha512-q98zm3KK97K9fpHewx4Tw4KW4G09/lS6cyYKepAHMfJ9vhgHDQ2nWJ2AjDxwH34zM4q110YuCvwNkO9Jw9J/OQ==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
 
@@ -2107,22 +2107,22 @@ packages:
     engines: {node: '>=20.9.0'}
     hasBin: true
 
-  '@capacitor/cli@9.1.0':
-    resolution: {integrity: sha512-LDF8k3b3TMteE8NWwZSk+smQhMOf/sVV3AprVMvZoWKyvB4251Ktv1XidkJZkG+WDq2X1QruaxFhOOHZPiHcBQ==}
+  '@capacitor/cli@9.1.1':
+    resolution: {integrity: sha512-htpcn5//sO5sW3OjlGOVFm3OcKob4esJoAKtK54wNV2II7W/q/EUDRiCxDpZEUfaIFk/IaAebAR+9voqsZTPgA==}
     engines: {node: '>=24.0.0'}
     hasBin: true
 
   '@capacitor/core@2.5.0':
     resolution: {integrity: sha512-WUkUnqqLtlEYn6tly8t6VR0ABlSVbXdlD/gBbYxx0P+gEqMF9b46uYb2YqyH+8HBDANzTweEySpLfhiSUvYS7w==}
 
-  '@capacitor/core@9.1.0':
-    resolution: {integrity: sha512-vX7+XBqmgvg3y2ouMonbKV22lix8+L0kVMKzKL/Hb/UZ+iM9Nsku3UuTc/acin2G2StFMD9Q38qWkFhCfn67cw==}
+  '@capacitor/core@9.1.1':
+    resolution: {integrity: sha512-0gHa12oHr3CPG7MzzPY9psCKDJlcyCNNRE3PEJ7ZaiH+TZs9lZM8kve9p/sJM2YPGLSnOzCNUoCoJH2+JtZqzQ==}
 
   '@capacitor/electron@2.5.0':
     resolution: {integrity: sha512-8f3vC3nGr8yUGDEf115KxbonbaZjHsNmvxtPLvZRNeT1mmDewqjHyh4wnRd2r5RgjGHFvkfrL7wRV8oGcjjRLQ==}
 
-  '@capacitor/ios@9.1.0':
-    resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
+  '@capacitor/ios@9.1.1':
+    resolution: {integrity: sha512-fg4ylRnk52MsxcHdwZrXqw8+TT1oULDXX+eowHIwu68aUahBuz+Wgj1WzM/T+SHc0k6gEsKMNBNLnyeZQ+F2xg==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
 
@@ -3496,8 +3496,8 @@ packages:
   '@fluentui/tokens@1.0.0-alpha.25':
     resolution: {integrity: sha512-4CiBaJELy/aJV0Gjkw9kZwd4fmUnm5jyvYrTbngHmT31vCMcSZ9gcm1yzJUc5/QtIZ4rEXctXJ4cXE+EQxQxZw==}
 
-  '@grame/faustwasm@0.23.2':
-    resolution: {integrity: sha512-BRAk1aouIOmNVE4v95zXix8eFhlQnfLvzLUAtPNa2TPO10Jw/To4fuyRneqQO1F7KL1lz8wEkfI6JALLf7atXw==}
+  '@grame/faustwasm@0.23.3':
+    resolution: {integrity: sha512-UIdMtSn55JgqaWVcvbDiUKPh8fa03DrkaKIdw9zAIBD6kfGU+gEsbqJHqZFNZCIaZHOf/HUfSeKzHyMnAUSRXQ==}
     hasBin: true
 
   '@griffel/core@1.21.4':
@@ -6217,8 +6217,8 @@ packages:
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/offscreencanvas@2019.3.0':
     resolution: {integrity: sha512-esIJx9bQg+QYF0ra8GnvfianIY8qWB0GBx54PK5Eps6m+xTj86KLavHv6qDhzKcu5UUOgNfJ2pWaIIV7TRUd9Q==}
@@ -7790,8 +7790,8 @@ packages:
     resolution: {integrity: sha512-j9ETcBGJaXxAY/b6UBpR7LZfjdU4BAO+yvr4ifqHEdyuc3UNCy91PDGkWKY5UQ4coHNYfnwFggrqD6QPeFGAlg==}
     engines: {node: '>=8.0.0'}
 
-  electron@45.6.1:
-    resolution: {integrity: sha512-HgOQLBBGC7adDbgrU/d75XczdR/MFledQootE+nLeXieizOCKaY32LmSb5yzz8MD7R4ILv8FF4ygkl8YmXk8Lw==}
+  electron@45.7.0:
+    resolution: {integrity: sha512-NLIUxheb2Q0rw7f046PrNmL/ZcS16PVq3baFNS2qBkfnvB6W2KQc6vYxaUlbmWHHlQI7zagLGajCxzaXRwCxxw==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -8303,8 +8303,8 @@ packages:
     resolution: {integrity: sha512-w9UMqWwJxHNOvoNzSJ2oPF5wvYcvP7jUvYzhp67yEhTi17ZDBBC1z9pTdGuzjD+EFIqLSYRweZjqfiPzQ06Ebg==}
     engines: {node: '>= 0.4'}
 
-  get-tsconfig@4.14.3:
-    resolution: {integrity: sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==}
+  get-tsconfig@4.14.6:
+    resolution: {integrity: sha512-rAoS+bjL3OtXp9TsB5FQZc3qPh01/82Ymqn1/VQUvtp5f+rKIfxyKLm9ZcT5/lj5j1VAndqJUzMdxjjXe7GC+A==}
 
   getpass@0.1.7:
     resolution: {integrity: sha512-0fzj9JxOLfJ+XGLhR8ze3unN0KZCgZwiSSDz168VERjK8Wl8kVSdcu2kspd4s4wtAa1y/qrVRiAA0WclVsu0ng==}
@@ -9205,8 +9205,8 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  knip@6.53.0:
-    resolution: {integrity: sha512-wCShzCQnYAH6Xdpbv8KZfMxTla4E3MbsUUrAPQ7uRuA8FOSklbj6REjfuyrBwNM19W3MxuEh8WiIQZ4Jl2sylg==}
+  knip@6.55.0:
+    resolution: {integrity: sha512-in9W70/o85y4Ogy060DARmwvzVkvqfurrVX0yOyOFyMV2qlqVXIAt9GumiG5pIH1WfK5ZjUZllLNQ253N5HxXQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -9695,8 +9695,8 @@ packages:
   node-html-parser@5.4.2:
     resolution: {integrity: sha512-RaBPP3+51hPne/OolXxcz89iYvQvKOydaqoePpOgXcrOKZhjVIzmpKZz+Hd/RBO2/zN2q6CNJhQzucVz+u3Jyw==}
 
-  node-html-parser@9.0.15:
-    resolution: {integrity: sha512-iKeexJ+n6H0OcN4+1Q9NRcy6K3PJcOoGD2NeS+4pa40Xoz8iRkrbqd1k7zjnBAN4z8dP4jfk4FvxuuU2FkCScw==}
+  node-html-parser@9.0.17:
+    resolution: {integrity: sha512-cFVm8xfv2VCXmrlFY1zXx0Sr1ccR1DkA2O0UUfEMA5MTCt7LNqgyzN8WhhzScyyRbh1gRXzdojbiJAT1VbHFCw==}
 
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
@@ -10234,13 +10234,13 @@ packages:
   platform@1.3.6:
     resolution: {integrity: sha512-fnWVljUchTro6RiCFvCXBbNhJc2NijN7oIQxbwsyL0buWJPG85v81ehlHI9fXrJsMNgTofEoWIQeClKpgxFLrg==}
 
-  playwright-core@1.65.2:
-    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.2:
-    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -10849,8 +10849,8 @@ packages:
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
-  sass@1.108.2:
-    resolution: {integrity: sha512-kugK8djotnG9HQRPTOf36asKYlxg8rWWsNLYHOgWDIVOiZQqlRfKBgF4XXM6kfw146kIDMvm57B4GIkvDSyTzA==}
+  sass@1.109.0:
+    resolution: {integrity: sha512-tjCm9Z8mutJQqosjpjrupwdUNo47XyH7l4oqvURS/Gyz1WlBeEV+Jo0ZOyhlIZrmFi+2Zz196Sa/bkX8l1lPRw==}
     engines: {node: '>=20.19.0'}
     hasBin: true
 
@@ -11347,8 +11347,8 @@ packages:
   three-addons@1.2.0:
     resolution: {integrity: sha512-tmPGLtcsDb0Bt6bVU82y9KX0rdAzizr7t2rFjBecWq4pvfGMY3l+yCfvntGYeZGJ9cjsli10cHSWHsN1pTy4mA==}
 
-  three-mesh-bvh@0.10.0:
-    resolution: {integrity: sha512-QHKCD67pgd7YkAcPa4rvuPJjeUm1shFKcFSW8QqnJ0t2uhwi+yyadLpDWI8t0VQsivfFjhVCYvf6rVk9Z0R1gQ==}
+  three-mesh-bvh@0.10.1:
+    resolution: {integrity: sha512-iFaMOwSfUV34x6t5b5rxjfQ/uiobViRUh2xEZhFsNjsFB20mYeNfSSkLgSibysLuxMA0yPXhSrXiTvZNBjKRIw==}
     peerDependencies:
       three: '>= 0.159.0'
 
@@ -12089,8 +12089,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -12253,6 +12253,11 @@ packages:
     resolution: {integrity: sha512-FpxLK7/lfZrlnmqoRUZd+4qpVlYabsuPx6tRxzN7V/E9IwijQ1dOJSlJGHoA2Yc62hkdvzDD8+qjRPGUx+5j+g==}
     peerDependencies:
       '@types/emscripten': '>=1.39.6'
+
+  zxing-wasm@3.1.9:
+    resolution: {integrity: sha512-JcAPYEebzxAg739eg3d3x9CQEFFDL/kjeFExjAT976w2ULqdOz5spxSZhi+QC/Ge8vF6Q8jGHhNsjGtoNSeu/Q==}
+    peerDependencies:
+      '@types/emscripten': '>=1.39.11'
 
 snapshots:
 
@@ -13767,42 +13772,42 @@ snapshots:
       '@babel/helper-string-parser': 8.1.5
       '@babel/helper-validator-identifier': 8.1.5
 
-  '@babylonjs/addons@9.38.1(@babylonjs/core@9.38.1)':
+  '@babylonjs/addons@9.38.1(@babylonjs/core@9.39.0)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
 
   '@babylonjs/assets@5.20.0': {}
 
-  '@babylonjs/core@9.38.1': {}
+  '@babylonjs/core@9.39.0': {}
 
-  '@babylonjs/gui-editor@9.38.1(@babylonjs/core@9.38.1)(@babylonjs/gui@9.38.1(@babylonjs/core@9.38.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
+  '@babylonjs/gui-editor@9.39.0(@babylonjs/core@9.39.0)(@babylonjs/gui@9.38.1(@babylonjs/core@9.39.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
     dependencies:
-      '@babylonjs/core': 9.38.1
-      '@babylonjs/gui': 9.38.1(@babylonjs/core@9.38.1)
+      '@babylonjs/core': 9.39.0
+      '@babylonjs/gui': 9.38.1(@babylonjs/core@9.39.0)
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@babylonjs/gui@9.38.1(@babylonjs/core@9.38.1)':
+  '@babylonjs/gui@9.38.1(@babylonjs/core@9.39.0)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
 
   '@babylonjs/havok@1.3.14':
     dependencies:
       '@types/emscripten': 1.41.6
 
-  '@babylonjs/inspector@9.38.1(a685f1527c1b9e333109b815affbf2d5)':
+  '@babylonjs/inspector@9.39.0(1323df89c518e8fc29cb38a9b48fc53a)':
     dependencies:
-      '@babylonjs/addons': 9.38.1(@babylonjs/core@9.38.1)
-      '@babylonjs/core': 9.38.1
-      '@babylonjs/gui': 9.38.1(@babylonjs/core@9.38.1)
-      '@babylonjs/gui-editor': 9.38.1(@babylonjs/core@9.38.1)(@babylonjs/gui@9.38.1(@babylonjs/core@9.38.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
-      '@babylonjs/loaders': 9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)
-      '@babylonjs/materials': 9.38.1(@babylonjs/core@9.38.1)
-      '@babylonjs/node-editor': 9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
-      '@babylonjs/node-geometry-editor': 9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
-      '@babylonjs/node-particle-editor': 9.38.1(@babylonjs/core@9.38.1)
-      '@babylonjs/node-render-graph-editor': 9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
-      '@babylonjs/serializers': 9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)
+      '@babylonjs/addons': 9.38.1(@babylonjs/core@9.39.0)
+      '@babylonjs/core': 9.39.0
+      '@babylonjs/gui': 9.38.1(@babylonjs/core@9.39.0)
+      '@babylonjs/gui-editor': 9.39.0(@babylonjs/core@9.39.0)(@babylonjs/gui@9.38.1(@babylonjs/core@9.39.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
+      '@babylonjs/loaders': 9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.38.1)
+      '@babylonjs/materials': 9.39.0(@babylonjs/core@9.39.0)
+      '@babylonjs/node-editor': 9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
+      '@babylonjs/node-geometry-editor': 9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
+      '@babylonjs/node-particle-editor': 9.38.1(@babylonjs/core@9.39.0)
+      '@babylonjs/node-render-graph-editor': 9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)
+      '@babylonjs/serializers': 9.38.1(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.38.1)
       '@fluentui-contrib/react-resize-handle': 0.8.4(@fluentui/react-components@9.75.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fluentui-contrib/react-virtualizer': 1.0.0(@fluentui/react-shared-contexts@9.26.5(@types/react@19.3.3)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fluentui/react-charts': 9.3.30(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)
@@ -13813,40 +13818,40 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)':
+  '@babylonjs/loaders@9.39.0(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.38.1)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
       babylonjs-gltf2interface: 9.38.1
 
-  '@babylonjs/materials@9.38.1(@babylonjs/core@9.38.1)':
+  '@babylonjs/materials@9.39.0(@babylonjs/core@9.39.0)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
 
-  '@babylonjs/node-editor@9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
+  '@babylonjs/node-editor@9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@babylonjs/node-geometry-editor@9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
+  '@babylonjs/node-geometry-editor@9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@babylonjs/node-particle-editor@9.38.1(@babylonjs/core@9.38.1)':
+  '@babylonjs/node-particle-editor@9.38.1(@babylonjs/core@9.39.0)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
 
-  '@babylonjs/node-render-graph-editor@9.38.1(@babylonjs/core@9.38.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
+  '@babylonjs/node-render-graph-editor@9.38.1(@babylonjs/core@9.39.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@babylonjs/serializers@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)':
+  '@babylonjs/serializers@9.38.1(@babylonjs/core@9.39.0)(babylonjs-gltf2interface@9.38.1)':
     dependencies:
-      '@babylonjs/core': 9.38.1
+      '@babylonjs/core': 9.39.0
       babylonjs-gltf2interface: 9.38.1
 
   '@bcoe/v8-coverage@0.2.3': {}
@@ -13894,7 +13899,7 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.10':
     optional: true
 
-  '@bubblewrap/cli@1.28.1(@types/node@26.6.11)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)':
+  '@bubblewrap/cli@1.28.1(@types/node@26.6.12)(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)':
     dependencies:
       '@bubblewrap/core': 1.28.1(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       '@bubblewrap/validator': 1.28.1
@@ -13908,7 +13913,7 @@ snapshots:
       cli-progress: 3.12.0
       color: 3.2.1
       colors: 1.4.0
-      inquirer: 8.2.7(@types/node@26.6.11)
+      inquirer: 8.2.7(@types/node@26.6.12)
       mime-types: 2.1.35
       minimist: 1.2.8
       semver: 7.8.6
@@ -13953,11 +13958,11 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@capacitor/android@9.1.0(@capacitor/core@9.1.0)':
+  '@capacitor/android@9.1.1(@capacitor/core@9.1.1)':
     dependencies:
-      '@capacitor/core': 9.1.0
+      '@capacitor/core': 9.1.1
 
-  '@capacitor/assets@4.0.0(@types/node@26.6.11)(supports-color@11.0.0)':
+  '@capacitor/assets@4.0.0(@types/node@26.6.12)(supports-color@11.0.0)':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8(supports-color@11.0.0)
       '@ionic/utils-array': 2.1.6(supports-color@11.0.0)
@@ -13968,7 +13973,7 @@ snapshots:
       fs-extra: 10.1.0
       node-fetch: 2.7.0
       node-html-parser: 5.4.2
-      sharp: 0.35.6(@types/node@26.6.11)
+      sharp: 0.35.6(@types/node@26.6.12)
       tslib: 2.6.2
       yargs: 17.7.2
     transitivePeerDependencies:
@@ -13976,7 +13981,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@capacitor/cli@9.1.0(supports-color@11.0.0)':
+  '@capacitor/cli@9.1.1(supports-color@11.0.0)':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8(supports-color@11.0.0)
       '@ionic/utils-subprocess': 3.0.1(supports-color@11.0.0)
@@ -14004,7 +14009,7 @@ snapshots:
     dependencies:
       tslib: 1.14.1
 
-  '@capacitor/core@9.1.0':
+  '@capacitor/core@9.1.1':
     dependencies:
       tslib: 2.9.1
 
@@ -14012,9 +14017,9 @@ snapshots:
     dependencies:
       '@capacitor/core': 2.5.0
 
-  '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
+  '@capacitor/ios@9.1.1(@capacitor/core@9.1.1)':
     dependencies:
-      '@capacitor/core': 9.1.0
+      '@capacitor/core': 9.1.1
 
   '@chenglou/pretext@1.0.0': {}
 
@@ -14586,9 +14591,9 @@ snapshots:
 
   '@electron-internal/extract-zip@1.0.11': {}
 
-  '@electron-toolkit/utils@4.0.0(electron@45.6.1(supports-color@11.0.0))':
+  '@electron-toolkit/utils@4.0.0(electron@45.7.0(supports-color@11.0.0))':
     dependencies:
-      electron: 45.6.1(supports-color@11.0.0)
+      electron: 45.7.0(supports-color@11.0.0)
 
   '@electron/asar@3.4.1':
     dependencies:
@@ -15962,7 +15967,7 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.24
 
-  '@grame/faustwasm@0.23.2':
+  '@grame/faustwasm@0.23.3':
     dependencies:
       '@types/emscripten': 1.41.6
 
@@ -16194,12 +16199,12 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@inquirer/external-editor@1.0.3(@types/node@26.6.11)':
+  '@inquirer/external-editor@1.0.3(@types/node@26.6.12)':
     dependencies:
       chardet: 2.2.0
       iconv-lite: 0.7.3
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@ionic/cli-framework-output@2.2.8(supports-color@11.0.0)':
     dependencies:
@@ -16352,7 +16357,7 @@ snapshots:
   '@jest/console@30.5.2':
     dependencies:
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       jest-message-util: 30.5.1
       jest-util: 30.5.1
@@ -16366,7 +16371,7 @@ snapshots:
       '@jest/test-result': 30.5.2
       '@jest/transform': 30.5.2(supports-color@11.0.0)
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       ci-info: 4.5.0
@@ -16374,7 +16379,7 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       graceful-fs: 4.2.12
       jest-changed-files: 30.5.1
-      jest-config: 30.5.2(@types/node@26.6.11)(supports-color@11.0.0)
+      jest-config: 30.5.2(@types/node@26.6.12)(supports-color@11.0.0)
       jest-haste-map: 30.5.1
       jest-message-util: 30.5.1
       jest-regex-util: 30.5.0
@@ -16402,7 +16407,7 @@ snapshots:
       '@jest/fake-timers': 30.5.2
       '@jest/types': 30.5.1
       '@types/jsdom': 21.1.7
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-mock: 30.5.2
       jest-util: 30.5.1
       jsdom: 26.1.0(bufferutil@4.2.0)(supports-color@11.0.0)(utf-8-validate@6.0.3)
@@ -16411,7 +16416,7 @@ snapshots:
     dependencies:
       '@jest/fake-timers': 30.5.2
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-mock: 30.5.2
 
   '@jest/expect-utils@30.5.2':
@@ -16429,7 +16434,7 @@ snapshots:
     dependencies:
       '@jest/types': 30.5.1
       '@sinonjs/fake-timers': 15.5.0
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-message-util: 30.5.1
       jest-mock: 30.5.2
       jest-util: 30.5.1
@@ -16447,7 +16452,7 @@ snapshots:
 
   '@jest/pattern@30.5.0':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-regex-util: 30.5.0
 
   '@jest/reporters@30.5.2(supports-color@11.0.0)':
@@ -16458,7 +16463,7 @@ snapshots:
       '@jest/transform': 30.5.2(supports-color@11.0.0)
       '@jest/types': 30.5.1
       '@jridgewell/trace-mapping': 0.3.31
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       collect-v8-coverage: 1.0.3
       exit-x: 0.2.2
@@ -16535,7 +16540,7 @@ snapshots:
       '@jest/schemas': 30.5.0
       '@types/istanbul-lib-coverage': 2.0.6
       '@types/istanbul-reports': 3.0.4
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@types/yargs': 17.0.35
       chalk: 4.1.2
 
@@ -17963,7 +17968,7 @@ snapshots:
     dependencies:
       '@parcel/plugin': 2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.24))
       '@parcel/source-map': 2.1.1
-      sass: 1.108.2
+      sass: 1.109.0
     transitivePeerDependencies:
       - '@parcel/core'
       - napi-wasm
@@ -18872,7 +18877,7 @@ snapshots:
 
   '@types/cli-progress@3.11.6':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@types/color-convert@1.9.0':
     dependencies:
@@ -18938,11 +18943,11 @@ snapshots:
 
   '@types/fs-extra@8.1.5':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@types/fs-extra@9.0.13':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     optional: true
 
   '@types/gapi.client.androidpublisher@3.0.2':
@@ -18974,7 +18979,7 @@ snapshots:
 
   '@types/jsdom@21.1.7':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@types/tough-cookie': 4.0.5
       parse5: 7.3.0
 
@@ -18999,7 +19004,7 @@ snapshots:
 
   '@types/node-fetch@2.6.13':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       form-data: 4.0.6
 
   '@types/node@16.9.1': {}
@@ -19012,7 +19017,7 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -19046,7 +19051,7 @@ snapshots:
 
   '@types/through@0.0.33':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@types/tough-cookie@4.0.5': {}
 
@@ -19066,7 +19071,7 @@ snapshots:
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@types/yargs-parser@21.0.3': {}
 
@@ -19209,11 +19214,11 @@ snapshots:
     dependencies:
       three: 0.187.0
 
-  '@vituum/vite-plugin-pug@2.0.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))(yaml@2.9.1)':
+  '@vituum/vite-plugin-pug@2.0.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1))(yaml@2.9.1)':
     dependencies:
       pug: 3.0.4
-      vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
-      vituum: 2.0.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
+      vituum: 2.0.2(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - '@vitejs/devtools'
@@ -19781,7 +19786,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   buffer-xor@1.0.3: {}
 
@@ -20628,7 +20633,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@45.6.1(supports-color@11.0.0):
+  electron@45.7.0(supports-color@11.0.0):
     dependencies:
       '@electron-internal/extract-zip': 1.0.11
       '@electron/get': 5.1.0(supports-color@11.0.0)
@@ -21229,7 +21234,7 @@ snapshots:
       es-errors: 1.3.0
       get-intrinsic: 1.3.0
 
-  get-tsconfig@4.14.3:
+  get-tsconfig@4.14.6:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
@@ -21395,13 +21400,13 @@ snapshots:
 
   happy-dom@21.0.4(bufferutil@4.2.0)(utf-8-validate@6.0.3):
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@types/whatwg-mimetype': 3.0.2
       '@types/ws': 8.18.2
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3)
+      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -21612,7 +21617,7 @@ snapshots:
       type-fest: 5.10.0
       widest-line: 6.0.0
       wrap-ansi: 10.0.2
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3)
+      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3)
       yoga-layout: 3.2.1
     optionalDependencies:
       '@types/react': 19.3.3
@@ -21620,9 +21625,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  inquirer@8.2.7(@types/node@26.6.11):
+  inquirer@8.2.7(@types/node@26.6.12):
     dependencies:
-      '@inquirer/external-editor': 1.0.3(@types/node@26.6.11)
+      '@inquirer/external-editor': 1.0.3(@types/node@26.6.12)
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       cli-cursor: 3.1.0
@@ -21953,7 +21958,7 @@ snapshots:
       '@jest/expect': 30.5.2(supports-color@11.0.0)
       '@jest/test-result': 30.5.2
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       co: 4.6.0
       dedent: 1.7.2
@@ -21973,7 +21978,7 @@ snapshots:
       - babel-plugin-macros
       - supports-color
 
-  jest-cli@30.5.2(@types/node@26.6.11)(supports-color@11.0.0):
+  jest-cli@30.5.2(@types/node@26.6.12)(supports-color@11.0.0):
     dependencies:
       '@jest/core': 30.5.2(supports-color@11.0.0)
       '@jest/test-result': 30.5.2
@@ -21981,7 +21986,7 @@ snapshots:
       chalk: 4.1.2
       exit-x: 0.2.2
       import-local: 3.2.0
-      jest-config: 30.5.2(@types/node@26.6.11)(supports-color@11.0.0)
+      jest-config: 30.5.2(@types/node@26.6.12)(supports-color@11.0.0)
       jest-util: 30.5.1
       jest-validate: 30.5.1
       yargs: 17.7.3
@@ -21992,7 +21997,7 @@ snapshots:
       - supports-color
       - ts-node
 
-  jest-config@30.5.2(@types/node@26.6.11)(supports-color@11.0.0):
+  jest-config@30.5.2(@types/node@26.6.12)(supports-color@11.0.0):
     dependencies:
       '@babel/core': 7.29.17(supports-color@11.0.0)
       '@jest/get-type': 30.5.0
@@ -22018,7 +22023,7 @@ snapshots:
       slash: 3.0.0
       strip-json-comments: 3.1.1
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
@@ -22059,7 +22064,7 @@ snapshots:
       '@jest/environment': 30.5.2
       '@jest/fake-timers': 30.5.2
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-mock: 30.5.2
       jest-util: 30.5.1
       jest-validate: 30.5.1
@@ -22068,7 +22073,7 @@ snapshots:
     dependencies:
       '@jest/types': 30.5.1
       '@parcel/watcher': 2.6.0
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       anymatch: 3.1.3
       fb-watchman: 2.0.4
       fdir: 6.5.0(picomatch@4.0.7)
@@ -22107,7 +22112,7 @@ snapshots:
     dependencies:
       '@jest/expect-utils': 30.5.2
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       jest-util: 30.5.1
 
   jest-regex-util@30.5.0: {}
@@ -22137,7 +22142,7 @@ snapshots:
       '@jest/test-result': 30.5.2
       '@jest/transform': 30.5.2(supports-color@11.0.0)
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       emittery: 0.13.1
       exit-x: 0.2.2
@@ -22165,7 +22170,7 @@ snapshots:
       '@jest/test-result': 30.5.2
       '@jest/transform': 30.5.2(supports-color@11.0.0)
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       cjs-module-lexer: 2.3.0
       collect-v8-coverage: 1.0.3
@@ -22213,7 +22218,7 @@ snapshots:
   jest-util@30.5.1:
     dependencies:
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       chalk: 4.1.2
       ci-info: 4.5.0
       graceful-fs: 4.2.12
@@ -22232,7 +22237,7 @@ snapshots:
     dependencies:
       '@jest/test-result': 30.5.2
       '@jest/types': 30.5.1
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       emittery: 0.13.1
@@ -22241,18 +22246,18 @@ snapshots:
 
   jest-worker@30.5.1:
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@ungap/structured-clone': 1.4.0
       jest-util: 30.5.1
       merge-stream: 2.0.0
       supports-color: 8.1.1
 
-  jest@30.5.2(@types/node@26.6.11)(supports-color@11.0.0):
+  jest@30.5.2(@types/node@26.6.12)(supports-color@11.0.0):
     dependencies:
       '@jest/core': 30.5.2(supports-color@11.0.0)
       '@jest/types': 30.5.1
       import-local: 3.2.0
-      jest-cli: 30.5.2(@types/node@26.6.11)(supports-color@11.0.0)
+      jest-cli: 30.5.2(@types/node@26.6.12)(supports-color@11.0.0)
     transitivePeerDependencies:
       - '@types/node'
       - babel-plugin-macros
@@ -22339,7 +22344,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3)
+      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -22475,10 +22480,10 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  knip@6.53.0:
+  knip@6.55.0:
     dependencies:
       formatly: 0.12.3
-      get-tsconfig: 4.14.3
+      get-tsconfig: 4.14.6
       globster: 1.0.1
       jiti: 2.7.0
       oxc-parser: 0.161.0
@@ -22766,7 +22771,7 @@ snapshots:
       stoppable: 1.1.0
       undici: 5.29.0
       workerd: 1.20240718.0
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3)
+      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3)
       youch: 3.3.4
       zod: 3.25.76
     transitivePeerDependencies:
@@ -23000,7 +23005,7 @@ snapshots:
       css-select: 4.3.0
       he: 1.2.0
 
-  node-html-parser@9.0.15:
+  node-html-parser@9.0.17:
     dependencies:
       css-select: 5.2.2
       entities: 8.1.0
@@ -23453,11 +23458,11 @@ snapshots:
 
   platform@1.3.6: {}
 
-  playwright-core@1.65.2: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.65.2:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.2
+      playwright-core: 1.66.0
 
   plist@3.1.1:
     dependencies:
@@ -23778,7 +23783,7 @@ snapshots:
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.2
       '@types/long': 4.0.2
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       long: 4.0.0
 
   protobufjs@7.6.6:
@@ -23792,7 +23797,7 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.2
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       long: 5.3.2
 
   psl@1.15.0:
@@ -24268,7 +24273,7 @@ snapshots:
 
   safer-buffer@2.1.2: {}
 
-  sass@1.108.2:
+  sass@1.109.0:
     dependencies:
       chokidar: 5.0.0
       immutable: 5.2.1
@@ -24392,7 +24397,7 @@ snapshots:
       '@img/sharp-win32-ia32': 0.34.5
       '@img/sharp-win32-x64': 0.34.5
 
-  sharp@0.35.6(@types/node@26.6.11):
+  sharp@0.35.6(@types/node@26.6.12):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -24423,7 +24428,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.6
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   shebang-command@2.0.0:
     dependencies:
@@ -24867,7 +24872,7 @@ snapshots:
     dependencies:
       three: 0.92.0
 
-  three-mesh-bvh@0.10.0(three@0.187.0):
+  three-mesh-bvh@0.10.1(three@0.187.0):
     dependencies:
       three: 0.187.0
 
@@ -25377,7 +25382,7 @@ snapshots:
     dependencies:
       structured-clone-es: 1.0.0
 
-  vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1):
+  vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -25385,20 +25390,20 @@ snapshots:
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
-      sass: 1.108.2
+      sass: 1.109.0
       terser: 5.51.4
       yaml: 2.9.1
 
-  vituum@2.0.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1):
+  vituum@2.0.2(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       chokidar: 5.0.0
       picomatch: 4.0.7
       tinyglobby: 0.2.17
-      vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.1(@types/node@26.6.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - '@vitejs/devtools'
@@ -25729,7 +25734,7 @@ snapshots:
       bufferutil: 4.2.0
       utf-8-validate: 6.0.3
 
-  ws@8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.3):
+  ws@8.23.2(bufferutil@4.2.0)(utf-8-validate@6.0.3):
     optionalDependencies:
       bufferutil: 4.2.0
       utf-8-validate: 6.0.3
@@ -25908,5 +25913,9 @@ snapshots:
   zod@4.6.7: {}
 
   zxing-wasm@3.1.8(@types/emscripten@1.41.6):
+    dependencies:
+      '@types/emscripten': 1.41.6
+
+  zxing-wasm@3.1.9(@types/emscripten@1.41.6):
     dependencies:
       '@types/emscripten': 1.41.6

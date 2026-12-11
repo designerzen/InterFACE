@@ -1,69 +1,91 @@
 -
-  const integrationGuides = [
-    {
-      "id": "ableton",
-      "group": "software",
-      "title": "Ableton Live",
-      "tagline": "Record audio & MIDI in your DAW"
-    },
-    {
-      "id": "opendaw",
-      "group": "software",
-      "title": "OpenDAW",
-      "tagline": "Make music in an open source workstation"
-    },
-    {
-      "id": "other-daws",
-      "group": "software",
-      "title": "Other DAWs & MIDI apps",
-      "tagline": "Logic, GarageBand, FL Studio, Reaper, Bitwig & more"
-    },
-    {
-      "id": "looking-glass-portrait",
-      "group": "hardware",
-      "title": "Looking Glass Portrait",
-      "tagline": "Show your scene on a holographic display"
-    },
-    {
-      "id": "midi-instruments",
-      "group": "hardware",
-      "title": "MIDI Keyboards & Sound Modules",
-      "tagline": "Play PhotoSYNTH from MIDI gear, or send notes out"
-    },
-    {
-      "id": "arcana-strum",
-      "group": "hardware",
-      "title": "Arcana Strum",
-      "tagline": "Strum chords & melodies with an adaptive guitar"
-    },
-    {
-      "id": "gamepads",
-      "group": "hardware",
-      "title": "Gamepads",
-      "tagline": "Play notes, beats & chords with a controller"
-    },
-    {
-      "id": "qwerty-keyboards",
-      "group": "hardware",
-      "title": "QWERTY Keyboards",
-      "tagline": "Play & control PhotoSYNTH with your keyboard"
-    },
-    {
-      "id": "stream-deck",
-      "group": "hardware",
-      "title": "Stream Deck (& XL)",
-      "tagline": "Dedicated buttons for notes, chords, drums & samples"
-    },
-    {
-      "id": "cosmo-dots",
-      "group": "hardware",
-      "title": "Cosmo Dots",
-      "tagline": "Accessible wireless buttons for musical performance"
-    },
-    {
-      "id": "picade-plasma-lights",
-      "group": "hardware",
-      "title": "Picade Max Input Plasma Lights",
-      "tagline": "Test button lights & configure their physical order"
-    }
-  ]
+	var integrationGuides = [
+		{
+			"id": "ableton",
+			"group": "software",
+			"title": "Ableton Live",
+			"tagline": "Record audio & MIDI in your DAW",
+			"image": "./assets/icons/music_note.svg",
+			"hint": "Enable MIDI routing and select a virtual MIDI port to send notes to Live."
+		},
+		{
+			"id": "opendaw",
+			"group": "software",
+			"title": "OpenDAW",
+			"tagline": "Make music in an open source workstation",
+			"image": "./assets/icons/music_video.svg",
+			"hint": "Export DAWproject notes from Recordings, then import the file into OpenDAW."
+		},
+		{
+			"id": "other-daws",
+			"group": "software",
+			"title": "Other DAWs & MIDI apps",
+			"tagline": "Logic, GarageBand, FL Studio, Reaper, Bitwig & more",
+			"image": "./assets/icons/equalizer.svg",
+			"hint": "Enable MIDI routing and choose a virtual MIDI port for your music app."
+		},
+		{
+			"id": "looking-glass-portrait",
+			"group": "hardware",
+			"title": "Looking Glass Portrait",
+			"tagline": "Show your scene on a holographic display",
+			"image": "./assets/icons/looking-glass-logo.svg",
+			"hint": "Connect your Portrait before starting PhotoSYNTH, then use Open Looking Glass in the controls."
+		},
+		{
+			"id": "midi-instruments",
+			"group": "hardware",
+			"title": "MIDI Keyboards & Sound Modules",
+			"tagline": "Play PhotoSYNTH from MIDI gear, or send notes out",
+			"image": "./assets/icons/piano-24px.svg",
+			"hint": "Connect your MIDI gear, allow MIDI access and choose how its notes play in MIDI routing."
+		},
+		{
+			"id": "arcana-strum",
+			"group": "hardware",
+			"title": "Arcana Strum",
+			"tagline": "Strum chords & melodies with an adaptive guitar",
+			"image": "./assets/icons/music_note.svg",
+			"hint": "Connect and power on your Strum by USB, allow MIDI access and choose Play its notes."
+		},
+		{
+			"id": "gamepads",
+			"group": "hardware",
+			"title": "Gamepads",
+			"tagline": "Play notes, beats & chords with a controller",
+			"image": "./assets/icons/gamepad_black_24dp.svg",
+			"hint": "Connect by USB or Bluetooth, then press a controller button with PhotoSYNTH focused."
+		},
+		{
+			"id": "qwerty-keyboards",
+			"group": "hardware",
+			"title": "QWERTY Keyboards",
+			"tagline": "Play & control PhotoSYNTH with your keyboard",
+			"image": "./assets/icons/keyboard.svg",
+			"hint": "Focus PhotoSYNTH and leave text fields. Choose a Keyboard Mode with F1–F6 or the on-screen controls."
+		},
+		{
+			"id": "stream-deck",
+			"group": "hardware",
+			"title": "Stream Deck (& XL)",
+			"tagline": "Dedicated buttons for notes, chords, drums & samples",
+			"image": "./assets/hardware/stream-deck-xl.jpg",
+			"hint": "Import the profile for your device in Stream Deck, select it and keep PhotoSYNTH focused."
+		},
+		{
+			"id": "cosmo-dots",
+			"group": "hardware",
+			"title": "Cosmo Dots",
+			"tagline": "Accessible wireless buttons for musical performance",
+			"image": "./assets/hardware/cosmo-dot.jpg",
+			"hint": "Configure each Dot to send a different number from 1–9, then focus PhotoSYNTH and choose a Keyboard Mode."
+		},
+		{
+			"id": "picade-plasma-lights",
+			"group": "hardware",
+			"title": "Picade Max Input Plasma Lights",
+			"tagline": "Test button lights & configure their physical order",
+			"image": "./assets/hardware/picade-max-controller.jpg",
+			"hint": "Connect by USB, choose Connect & Test Lights and select your controller. Use the configurator to set the light order."
+		}
+	]

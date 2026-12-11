@@ -1,16 +1,31 @@
 extends _base.pug
 
+mixin integrationGuide(id)
+	include partials/integrations/catalogue.pug
+	- var guide = integrationGuides.find(item => item.id === id)
+	h3#guide-title #{guide.title} setup
+	p= guide.tagline
+	if !guide.image.endsWith('.svg')
+		figure.integration-diagram
+			img(src=guide.image alt=guide.title decoding="async")
+	section(id=guide.id aria-label="Setup instructions")
+		block
+
 block top
 	a.a11y-skip-link(href="#integration") Skip to setup guide
 
 block nav
-	ul
-		li: a(href="./index.pug#integration") Back to PhotoSYNTH
-		li: a(href="./integrations.pug") All setup guides
 
 block main
-	main#integration.connections.mixed-content(aria-labelledby="guide-title")
-		block guide
+	main(aria-labelledby="guide-title")
+		#hardware-integration
+			section#integration.mixed-content
+				nav(aria-label="Setup guides")
+					p.integration-actions
+						a(href="./index.pug#integration") Back to PhotoSYNTH
+						block overview-link
+							a(href="./integrations.pug") All setup guides
+				block guide
 
 block scripts
 	script(type="module" src="accessibility/start-accessibility.js")

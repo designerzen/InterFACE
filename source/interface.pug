@@ -115,6 +115,8 @@ block main
 
 		include partials/newsletter.pug
 
+	include partials/integrations/card.pug
+
 	section#integration.connections.mixed-content(aria-labelledby="integration-title")
 		h3#integration-title Connect devices & music software
 		p: a(href="./integrations.pug") Browse all hardware and software setup guides
@@ -122,14 +124,12 @@ block main
 			summary
 				h4 Software · Use your DAW & apps
 			.details
-				.integration-list
-					include partials/integrations/software-cards.pug
+				+integrationList("software", true)
 		details#integration-hardware.accordion
 			summary
 				h4 Hardware · Use external gear
 			.details
-				.integration-list
-					include partials/integrations/hardware-cards.pug
+				+integrationList("hardware", true)
 
 	section#supported-by.connections
 		block supported

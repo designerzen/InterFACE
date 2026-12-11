@@ -134,7 +134,7 @@ minimumReleaseAgeExclude:
   - '@capacitor/cli@8.6.0 || 8.6.3'
   - '@capacitor/core@8.6.0 || 8.6.3'
   - '@capacitor/ios@8.6.0 || 8.6.3'
-  - '@types/node@26.6.6 || 26.6.11'
+  - '@types/node@26.6.6 || 26.6.11 || 26.6.12'
   - '@babel/core@8.1.0'
   - '@babel/generator@8.1.0'
   - '@babel/helpers@8.1.0'
@@ -142,10 +142,12 @@ minimumReleaseAgeExclude:
   - '@babel/traverse@8.1.0'
   - '@babel/types@8.1.0'
   - ws@8.22.2
-  - zxing-wasm@3.1.7
+  - zxing-wasm@3.1.7 || 3.1.9
   - browser-fs-access@0.39.0
   - node-html-parser@9.0.12 || 9.0.15
   - fflate@0.8.4
+  - playwright-core@1.66.0
+  - playwright@1.66.0
 
 # SuperSonic always passes its .wasm URLs; the unused import.meta.url fallbacks
 # point at files the package never ships, which stops Parcel from building

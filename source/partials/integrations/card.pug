@@ -1,11 +1,25 @@
-mixin integrationCard(id, title, tagline, image, hint)
-	details(id=id name=['ableton', 'opendaw', 'other-daws'].includes(id) ? 'software' : 'hardware')
+mixin integrationCard(guide)
+	details(id=guide.id name=guide.group)
 		summary.with-image
-			img.hardware-summary-photo(class=image.endsWith(".svg") ? "integration-icon" : undefined src=image width="96" height="96" loading="lazy" decoding="async" alt="")
+			img.hardware-summary-photo(class=guide.image.endsWith('.svg') ? 'integration-icon' : undefined src=guide.image width="96" height="96" loading="lazy" decoding="async" alt="")
 			span.integration-summary-copy
-				span.hardware-summary-name= title
-				small= tagline
+				span.hardware-summary-name= guide.title
+				small= guide.tagline
 		.details
-			p= hint
-			p: a(href=`./integration-${id}.pug`)= `${title} setup guide`
+			p= guide.hint
+			p: a(href=`./integration-${guide.id}.pug`)= `${guide.title} setup guide`
 			block
+
+//- withControls adds the connection and download controls, which only work inside the app
+mixin integrationList(group, withControls)
+	include catalogue.pug
+	.integration-list
+		each guide in integrationGuides.filter(item => item.group === group)
+			if withControls && guide.id === 'looking-glass-portrait'
+				include ../looking-glass-integration.pug
+			else
+				+integrationCard(guide)
+					if guide.id === 'stream-deck'
+						include streamdeck-downloads.pug
+					if withControls && guide.id === 'picade-plasma-lights'
+						include picade-controls.pug

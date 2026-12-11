@@ -41,10 +41,13 @@ test('integration cards link every guide and preserve connection controls withou
 
 test.each(['integrations.pug', ...guidePages])('%s renders with existing styles, return navigation and valid local guide links', filename => {
 	renderPage(filename)
-	const main = document.querySelector('main#integration')
-	expect(main).not.toBeNull()
+	const main = document.querySelector('main')
 	expect(document.querySelectorAll('main')).toHaveLength(1)
 	expect(document.getElementById(main.getAttribute('aria-labelledby'))).not.toBeNull()
+	// The light card used by the app; .connections would grey out every photo
+	const card = main.querySelector('section#integration.mixed-content')
+	expect(card).not.toBeNull()
+	expect(card.classList).not.toContain('connections')
 	expect(document.querySelector('a.a11y-skip-link').getAttribute('href')).toBe('#integration')
 	expect(document.querySelector('nav a[href="./index.pug#integration"]')).not.toBeNull()
 	expect(document.querySelector('link[rel="stylesheet"]').getAttribute('href')).toBe('index.scss')
@@ -57,5 +60,15 @@ test.each(['integrations.pug', ...guidePages])('%s renders with existing styles,
 	for (const image of main.querySelectorAll('img')) {
 		expect(image.hasAttribute('alt')).toBe(true)
 		expect(existsSync(resolve(sourceRoot, image.getAttribute('src')))).toBe(true)
+	}
+})
+
+test('the overview shows every integration as an image card linking to its guide', () => {
+	renderPage('integrations.pug')
+	const cards = document.querySelectorAll('.integration-list > details')
+	expect(cards).toHaveLength(guidePages.length)
+	for (const card of cards) {
+		expect(card.querySelector('summary img')).not.toBeNull()
+		expect(card.querySelector(`a[href="./integration-${card.id}.pug"]`)).not.toBeNull()
 	}
 })

@@ -1,18 +1,23 @@
 extends _integration-guide.pug
 
+include partials/integrations/card.pug
+
 block title
 	+title('Hardware & software setup')
 
+//- This is the overview, so it has no link to itself
+block overview-link
+
 block guide
-	include partials/integrations/catalogue.pug
 	h3#guide-title Hardware & software setup
-	p Choose your device or music software for connection steps, performance controls and troubleshooting. Connect devices from the PhotoSYNTH integration section; the guides explain the full setup.
-	p: a(href="./index.pug#integration") Open connection controls in PhotoSYNTH
-	each group in ['hardware', 'software']
-		section(aria-labelledby=`${group}-guides-title`)
-			h4(id=`${group}-guides-title`)= group === 'hardware' ? 'Hardware' : 'Music software'
-			ul
-				each guide in integrationGuides.filter(guide => guide.group === group)
-					li
-						a(href=`./integration-${guide.id}.pug`)= guide.title
-						p= guide.tagline
+	p Open a device or app for a quick start, then follow its setup guide for connection steps, performance controls and troubleshooting.
+	details#integration-hardware.accordion(open)
+		summary
+			h4 Hardware · Use external gear
+		.details
+			+integrationList('hardware')
+	details#integration-software.accordion(open)
+		summary
+			h4 Software · Use your DAW & apps
+		.details
+			+integrationList('software')
