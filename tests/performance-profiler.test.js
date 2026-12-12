@@ -20,6 +20,7 @@ describe('Performance profiler', () => {
 			videoHeight: 1080,
 			inferenceWidth: 640,
 			inferenceHeight: 360,
+			trackingLatencyMs: 12.5,
 		})
 
 		// Simulate 20 smooth ~16.6ms frames with 30fps camera updates
@@ -46,6 +47,7 @@ describe('Performance profiler', () => {
 		expect(summary.phases.displayRender.avg).toBeCloseTo(1.5, 1)
 		expect(summary.heap.usedMB).toBeCloseTo(64.2, 1)
 		expect(summary.metadata.inferenceWidth).toBe(640)
+		expect(summary.metadata.trackingLatencyMs).toBe(12.5)
 		expect(summary.metadata.displayType).toBe('DISPLAY_WEB_GPU_3D')
 	})
 

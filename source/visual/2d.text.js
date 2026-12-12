@@ -30,6 +30,7 @@ const PRETEXT_LAYOUT_CACHE_LIMIT = 256
 const pretextLayoutCache = new Map()
 
 const getCachedPretextLayout = (text, fontString, layoutWidth, resolvedLineHeight) => {
+	if (!Number.isFinite(layoutWidth) || layoutWidth <= 0) layoutWidth = 100000
 	const key = `${fontString}\0${layoutWidth}\0${resolvedLineHeight}\0${text}`
 	const cached = pretextLayoutCache.get(key)
 	if (cached) return cached
@@ -57,8 +58,7 @@ export const drawPretext = ( canvasContext, x, y, text='', size=10, align="cente
 	const fontString = getFontString(size, font)
 	const fontSize = getFontSizeValue(size)
 	const resolvedLineHeight = lineHeight ?? fontSize * 1.2
-	const layoutWidth = Number.isFinite(maxWidth) && maxWidth > 0 ? maxWidth : 100000
-	const layout = getCachedPretextLayout(`${text}`, fontString, layoutWidth, resolvedLineHeight)
+	const layout = getCachedPretextLayout(`${text}`, fontString, maxWidth, resolvedLineHeight)
 	const { lines } = layout
 
 	canvasContext.save()
@@ -135,26 +135,14 @@ export const drawParagraph = ( canvasContext, x, y, paragraph=[], size=8, lineHe
 	return y + metrics.height
 }
 
-/**
- * Write out the intstrument text
- * @param {CanvasRenderingContext2D} canvasContext 
- * @param {Object} boundingBox 
- * @param {String} instrumentName 
- * @param {String} extra 
- */
-export const drawInstrument = ( canvasContext, x, y, instrumentName, extra='', fontSize='24px') => {
+export const formatInstrumentLabel = (name, extra) => name.toUpperCase() + (extra ? '- ' + extra : '')
 
-	if (!instrumentName)
-	{
-		return
-	}
-	// use prediction.boundingBox to position text
-	const text = `${instrumentName.toUpperCase()}` + (extra ? `- ${extra}` : '')
-	// canvasContext.beginPath()
-	// these aren't scaled :(
-	// canvasContext.fillStyle  = colour
-	// canvasContext.rect( boundingBox.xMin boundingBox.yMin, boundingBox.xMax, boundingBox.yMax )
-	// canvasContext.strokeRect( boundingBox.xMin, boundingBox.yMin, boundingBox.xMax, boundingBox.yMax )
-	// canvasContext.fill()
-	drawText( canvasContext, x, y, text, fontSize )
+export const getInstrumentLayout = (text, size) => {
+	const font = getFontString(size)
+	const layout = getCachedPretextLayout(text, font, Infinity, getFontSizeValue(size) * 1.2)
+	return { font, width:layout.width, lineCount:layout.lineCount }
+}
+
+export const drawInstrument = (canvasContext, x, y, instrumentName, extra = '', fontSize = '24px') => {
+	if (instrumentName) return drawText(canvasContext, x, y, formatInstrumentLabel(instrumentName, extra), fontSize)
 }

@@ -13,6 +13,7 @@
  * https://ai.google.dev/edge/litert/web
  */
 
+import { readModelOutputs } from './read-model-outputs.js'
 import { unzipSync } from 'fflate'
 import { loadLiteRt, loadAndCompile, setWebGpuDevice, Tensor } from '@litertjs/core'
 import FACE_LANDMARK_TASK from "url:./tasks/face_landmarker.task"
@@ -116,9 +117,9 @@ const compileModel = async (bytes, name, preferGpu) => {
 }
 
 /**
- * Run one model and copy every output into a plain typed array
+ * Run one model and copy requested outputs into a plain typed array
  */
-const runModel = async (entry, data, shape) => {
+const runModel = async (entry, data, shape, outputCount) => {
 	const hostInput = new Tensor(data, shape)
 	let input = hostInput
 	let outputs
@@ -131,18 +132,7 @@ const runModel = async (entry, data, shape) => {
 		if (input !== hostInput) input.delete()
 		hostInput.delete()
 	}
-	try {
-		const results = new Array(outputs.length)
-		for (let i = 0; i < outputs.length; i++)
-		{
-			// copy: the tensor's memory is released below
-			results[i] = Float32Array.from(await outputs[i].data())
-		}
-		return results
-	} finally {
-		// release every output, even when reading one of them fails
-		for (const output of outputs) output.delete()
-	}
+	return readModelOutputs(outputs, outputCount)
 }
 
 const getInputShape = entry => Array.from(entry.model.getInputDetails()[0].shape)
@@ -178,13 +168,16 @@ const loadEngine = async progress => {
 
 	const detectorShape = getInputShape(detector)
 	const landmarkShape = getInputShape(landmarker)
+	const outputSizes = landmarker.model.getOutputDetails().map(detail => detail.shape.reduce((n, dim) => n * dim, 1))
+	// Preserve the length-based lookup for models with a different output order.
+	const outputCount = outputSizes[0] === LANDMARK_COUNT * 3 && outputSizes[1] === 1 ? 2 : undefined
 	const detectorSize = detectorShape[2] ?? DETECTOR_INPUT_SIZE
 	const landmarkSize = landmarkShape[2] ?? 256
 	const engine = {
 		accelerator: preferGpu ? 'webgpu' : 'wasm',
 		lost: null,
 		detector: { ...detector, shape: detectorShape, size: detectorSize, data: new Float32Array(detectorSize * detectorSize * 3), ...createCanvas(detectorSize, detectorSize) },
-		landmarker: { ...landmarker, shape: landmarkShape, size: landmarkSize, data: new Float32Array(landmarkSize * landmarkSize * 3), ...createCanvas(landmarkSize, landmarkSize) },
+		landmarker: { ...landmarker, outputCount, shape: landmarkShape, size: landmarkSize, data: new Float32Array(landmarkSize * landmarkSize * 3), ...createCanvas(landmarkSize, landmarkSize) },
 		blendshapes: { ...blendshapes, shape: getInputShape(blendshapes), data: new Float32Array(BLENDSHAPE_LANDMARK_INDICES.length * 2) },
 		anchors: createBlazeFaceAnchors(detectorSize),
 		tracks: [],
@@ -242,7 +235,7 @@ const trackFace = async (engine, region, source, width, height, options) => {
 	context.drawImage(source, 0, 0, width, height)
 	context.setTransform(1, 0, 0, 1, 0, 0)
 	// the landmark model expects [0, 1]
-	const outputs = await runModel(landmarker, readPixels(context, size, landmarker.data, 0, 1), landmarker.shape)
+	const outputs = await runModel(landmarker, readPixels(context, size, landmarker.data, 0, 1), landmarker.shape, landmarker.outputCount)
 	const values = findOutput(outputs, LANDMARK_COUNT * 3)
 	// the face flag is the second output; a later single value is not presence
 	const presence = outputs[1]?.length === 1 ? outputs[1] : findOutput(outputs, 1)

@@ -37,6 +37,61 @@ test('queued particles draw on the face canvas without adding text-overlay dirty
 	expect(faces.clearRect).not.toHaveBeenCalled()
 })
 
+test('only acquires the effects canvas when queued or surviving particles need it', () => {
+	const overlay = createOverlay()
+	const target = jest.fn(() => createContext())
+	overlay.clearDirty()
+	overlay.flushFrame(target)
+	expect(target).not.toHaveBeenCalled()
+	overlay.clearDirty()
+	overlay.drawNoteParticles(100, 100, 1, '#fff', { noteParticleGraphics:'stars' })
+	overlay.flushFrame(target)
+	overlay.clearDirty()
+	overlay.flushFrame(target)
+	expect(target).toHaveBeenCalledTimes(2)
+})
+
+test('scales a shared glyph font while preserving the intended stroke width', () => {
+	const overlay = createOverlay()
+	const target = { ...createContext(), strokeText:jest.fn(), fillText:jest.fn() }
+	overlay.drawNoteParticle({ type:'note', glyph:'♪' }, 24, 1, 0, target)
+	expect(target.scale).toHaveBeenCalledWith(.5, .5)
+	expect(target.lineWidth * .5).toBeCloseTo(24 * .08)
+	expect(target.fillText).toHaveBeenCalledTimes(1)
+	overlay.drawNoteParticle({ type:'note', glyph:'♪' }, 12, 0, 0, target)
+	expect(target.fillText).toHaveBeenCalledTimes(1)
+})
+
+test('note sprites reuse artwork across sizes, respect colour and stay bounded', () => {
+	const overlay = createOverlay()
+	overlay.noteSprites = new Map()
+	const fonts = Object.getOwnPropertyDescriptor(document, 'fonts')
+	const check = jest.fn(() => false)
+	Object.defineProperty(document, 'fonts', { configurable:true, value:{ check } })
+	const raster = { strokeText:jest.fn(), fillText:jest.fn() }
+	const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(raster)
+	try {
+		expect(overlay.getNoteSprite('♪', 'red')).toBeNull()
+		check.mockReturnValue(true)
+		expect(overlay.getNoteSprite('custom', 'red')).toBeNull()
+		const target = { drawImage:jest.fn(), fillStyle:'red' }
+		overlay.drawTextParticleGlyph(target, '♪', 24)
+		overlay.drawTextParticleGlyph(target, '♪', 48)
+		const sprite = target.drawImage.mock.calls[0][0]
+		expect(target.drawImage).toHaveBeenCalledWith(sprite, -32, -32, 64, 64)
+		expect(target.drawImage).toHaveBeenCalledWith(sprite, -64, -64, 128, 128)
+		expect(raster.fillText).toHaveBeenCalledTimes(1)
+		expect(overlay.getNoteSprite('♪', 'blue')).not.toBe(sprite)
+		for (let i = 0; i < 80; i++) overlay.getNoteSprite('♪', `hsl(${i} 80% 50%)`)
+		expect(overlay.noteSprites.size).toBe(64)
+		expect(overlay.getNoteSprite('♪', 'red')).not.toBe(sprite)
+	} finally {
+		getContext.mockRestore()
+		if (fonts) Object.defineProperty(document, 'fonts', fonts)
+		else delete document.fonts
+	}
+})
+
 test('an unavailable main context never redirects effects to the text overlay', () => {
 	const overlay = createOverlay()
 	overlay.clearDirty()

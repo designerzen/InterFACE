@@ -3106,6 +3106,7 @@ export const createInterface = (
 	// return if camera is still connecting...
 	// otherwise tensorflow will try and calculate blankness
 	const shouldLoopBeAllowed = () => !isCameraLoading && !isLoading
+	const getParticleTarget = () => display?.getParticleContext?.() ?? display?.canvas2DContext ?? null
 
 	/**
 	 * Loop 1 - triggered by a prediction becoming available
@@ -3508,7 +3509,7 @@ export const createInterface = (
 
 		if (showOverlayCanvas)
 		{
-			overlayDisplay?.flushFrame(display?.getParticleContext?.() ?? display?.canvas2DContext ?? null)
+			overlayDisplay?.flushFrame(getParticleTarget)
 		}
 		performanceProfiler.recordPhase('overlay', performance.now() - overlayPhaseStart)
 
@@ -3536,6 +3537,15 @@ export const createInterface = (
 	const onPredictionResolved = updatedPrediction => {
 		peoplePredictions = updatedPrediction
 		isPredictionEngineBusy = false
+		// GPU work finishes between frames. Keep its latency separate from
+		// synchronous frame work so the profiler does not count it twice.
+		const metrics = fetchPredictionFromEngine?.lastMetrics
+		if (metrics?.didRun) {
+			performanceProfiler.updateMetadata({
+				inferenceWidth: metrics.inferenceWidth, inferenceHeight: metrics.inferenceHeight,
+				trackingLatencyMs: metrics.inferenceMs + metrics.faceCalcMs,
+			})
+		}
 	}
 	// a failing engine rejects every frame, so report it at most every few seconds
 	let lastPredictionErrorAt = -Infinity
@@ -3571,12 +3581,6 @@ export const createInterface = (
 				if (lastMetrics?.didRun) {
 					performanceProfiler.recordPhase('inference', lastMetrics.inferenceMs)
 					performanceProfiler.recordPhase('faceCalc', lastMetrics.faceCalcMs)
-					if (lastMetrics.inferenceWidth && lastMetrics.inferenceHeight) {
-						performanceProfiler.updateMetadata({
-							inferenceWidth: lastMetrics.inferenceWidth,
-							inferenceHeight: lastMetrics.inferenceHeight,
-						})
-					}
 				} else if (totalInferenceElapsed > 0.05) {
 					performanceProfiler.recordPhase('inference', totalInferenceElapsed)
 				}

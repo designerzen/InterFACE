@@ -21,7 +21,7 @@ import {
 } from '../settings/options.people.js'
 import { MIRRORABLE_EMOJIS } from '../models/emoji.js'
 import { drawCircle, drawCircles } from '../visual/2d.js'
-import { drawInstrument, drawParagraph, drawText } from '../visual/2d.text.js'
+import { formatInstrumentLabel, getInstrumentLayout, drawParagraph, drawText } from '../visual/2d.text.js'
 import { SpriteSheet } from '../visual/sprite-sheet.js'
 import { createNoteCircleData } from './note-circle.js'
 import { createOctaveLineData, drawOctaveLines } from './octave-indicator.js'
@@ -38,6 +38,14 @@ const SHADOW_OFFSET_Y = 2
 const SHADOW_STROKE_COLOUR = '#0a0a0a'
 const MAX_PREPARED_TEXT_CACHE_SIZE = 512
 const EMOJI_SPRITE_FONT = `900 54px ${EMOJI_FONT}`
+const PARTICLE_FONT_SIZE = 48
+const MUSIC_FONT = `900 ${PARTICLE_FONT_SIZE}px "noto-music", ${EMOJI_FONT}, serif`
+const NOTE_SPRITE_SIZE = 128
+const NOTE_SPRITE_LIMIT = 64 // at most 4 MiB of RGBA pixels per overlay
+const MUSIC_GLYPHS = new Set([
+	...DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleGlyphs,
+	...DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleAmplitudeNoteGlyphs
+])
 const MIN_BEAT_COLUMN_SLOTS = 12
 const BEAT_COLUMN_ACCENT_SLOTS = 6
 const BEAT_COLOURS = Object.freeze({
@@ -227,7 +235,9 @@ export default class DisplayOverlay2d {
 	renderingBatch = false
 	frameCommands = []
 	preparedTextCache = new Map()
+	instrumentSprites = new Map()
 	noteParticles = []
+	noteSprites = new Map()
 	lastParticleFrameTime = 0
 	beatRipples = []
 	lastBeatRipplePosition = null
@@ -288,7 +298,9 @@ export default class DisplayOverlay2d {
 	destroy() {
 		this.clear()
 		this.preparedTextCache.clear()
+		this.instrumentSprites.clear()
 		this.emojiSprites = null
+		this.noteSprites.clear()
 		this.beatStaticLayer = null
 		this.context = null
 	}
@@ -817,6 +829,11 @@ export default class DisplayOverlay2d {
 			this.renderingBatch = false
 			commands.length = 0
 		}
+		// Acquiring the effects context marks a full canvas for GPU upload.
+		// Wait until queued commands have had a chance to emit particles.
+		if (typeof effectsContext === 'function') {
+			effectsContext = this.noteParticles.length ? effectsContext() : null
+		}
 		// Particle positions are in overlay pixels; renderers can independently
 		// resize their backing canvas for the viewport or device pixel ratio.
 		const target = effectsContext?.canvas
@@ -858,12 +875,49 @@ export default class DisplayOverlay2d {
 			return
 		}
 
+		if (!instrumentName) return
+		const text = formatInstrumentLabel(instrumentName, extra)
+		const size = Number.parseFloat(fontSize)
+		// Leave room for accents, outlines and the shadow. Multiline labels
+		// can extend below the first baseline, so never cull those here.
+		if (!/[\r\n]/.test(text) && (y < -size * 2 || y > this.height + size * 2)) return
+
 		this.prepareDraw()
+		const sprite = this.getInstrumentSprite(text, size)
+		if (sprite) {
+			// Copy at native resolution on whole pixels to keep small type sharp.
+			const left = Math.round(x - sprite.width / 2)
+			const top = Math.round(y - sprite.height / 2)
+			this.canvasContext.drawImage(sprite, left, top)
+			this.markDirty({ x:left, y:top, width:sprite.width, height:sprite.height })
+			return
+		}
+		let metrics
 		this.drawWithShadow(() => {
-			drawInstrument(this.canvasContext, x, y, instrumentName, extra, fontSize)
+			metrics = drawText(this.canvasContext, x, y, text, fontSize)
 		})
-		const text = `${instrumentName}${extra ? ` ${extra}` : ''}`
-		this.markTextDirty(x, y, text, fontSize, 'center')
+		this.markDirty({ x:x - metrics.width / 2, y:y - size, width:metrics.width, height:metrics.height + size })
+	}
+
+	getInstrumentSprite(text, size) {
+		const key = size + '\0' + text
+		const cached = this.instrumentSprites.get(key)
+		if (cached) return cached
+		const { font, width, lineCount } = getInstrumentLayout(text, size)
+		if (lineCount !== 1 || !globalThis.document?.fonts?.check?.(font, text)) return null
+		const w = Math.ceil(width + 2 * size)
+		const h = Math.ceil(size * 4)
+		if (w > 1024 || h > 128 || !(size > 0)) return null
+		const canvas = document.createElement('canvas')
+		canvas.width = w
+		canvas.height = h
+		const context = canvas.getContext('2d')
+		if (!context) return null
+		this.drawWithShadow(() => drawText(context, w / 2, h / 2, text, size), context)
+		// Bound memory even when loading percentages or instrument names change.
+		if (this.instrumentSprites.size >= 8) this.instrumentSprites.delete(this.instrumentSprites.keys().next().value)
+		this.instrumentSprites.set(key, canvas)
+		return canvas
 	}
 
 	drawParagraph(x, y, paragraph = [], size = 8, lineHeight = 20, invertColours = false, align = 'center', font = 'oxanium', maxWidth) {
@@ -1027,8 +1081,7 @@ export default class DisplayOverlay2d {
 		this.pendingClear = false
 	}
 
-	drawWithShadow(draw) {
-		const context = this.canvasContext
+	drawWithShadow(draw, context = this.canvasContext) {
 		context.save()
 		context.shadowColor = SHADOW_COLOUR
 		context.shadowBlur = SHADOW_BLUR
@@ -1305,7 +1358,7 @@ export default class DisplayOverlay2d {
 	}
 
 	drawNoteParticle(particle, size, alpha, progress = 0, context = null) {
-		if (size <= 0 || !context) {
+		if (size <= 0 || alpha <= 0 || !context) {
 			return
 		}
 
@@ -1359,12 +1412,52 @@ export default class DisplayOverlay2d {
 		context.restore()
 	}
 
+	// Rasterising rotated text blocks the WebGPU canvas upload. Cache the
+	// coloured artwork only, leaving position, rotation and fade live.
+	getNoteSprite(glyph, colour) {
+		if (!this.noteSprites || !MUSIC_GLYPHS.has(glyph) || typeof colour !== 'string') return null
+		const key = glyph + colour
+		const cached = this.noteSprites.get(key)
+		if (cached) return cached
+		// Let normal text drawing trigger font loading before caching any pixels.
+		if (!globalThis.document?.fonts?.check?.(MUSIC_FONT, glyph)) return null
+		const canvas = document.createElement('canvas')
+		canvas.width = canvas.height = NOTE_SPRITE_SIZE
+		const target = canvas.getContext('2d')
+		if (!target) return null
+		target.font = MUSIC_FONT
+		target.textAlign = 'center'
+		target.textBaseline = 'middle'
+		target.lineWidth = PARTICLE_FONT_SIZE * .08
+		target.strokeStyle = SHADOW_STROKE_COLOUR
+		target.fillStyle = colour
+		const centre = NOTE_SPRITE_SIZE / 2
+		target.strokeText(glyph, centre, centre)
+		target.fillText(glyph, centre, centre)
+		if (this.noteSprites.size >= NOTE_SPRITE_LIMIT) this.noteSprites.delete(this.noteSprites.keys().next().value)
+		this.noteSprites.set(key, canvas)
+		return canvas
+	}
+
 	drawTextParticleGlyph(context, glyph, size, emoji = false, noteName = false) {
+		if (!emoji && !noteName && size <= PARTICLE_FONT_SIZE * 2) {
+			const sprite = this.getNoteSprite(glyph, context.fillStyle)
+			if (sprite) {
+				const extent = NOTE_SPRITE_SIZE * size / PARTICLE_FONT_SIZE
+				context.drawImage(sprite, -extent / 2, -extent / 2, extent, extent)
+				return
+			}
+		}
+		// Reuse font metrics while the particle grows and shrinks. The caller
+		// saves and restores the transform for each particle.
+		const scale = size / PARTICLE_FONT_SIZE
+		context.scale(scale, scale)
+		context.lineWidth /= scale
 		context.font = emoji ?
-			`900 ${size}px ${EMOJI_FONT}, "Segoe UI Emoji", "Apple Color Emoji", sans-serif` :
+			`900 ${PARTICLE_FONT_SIZE}px ${EMOJI_FONT}, "Segoe UI Emoji", "Apple Color Emoji", sans-serif` :
 			noteName ?
-				`900 ${size}px "Oxanium", sans-serif` :
-				`900 ${size}px "noto-music", ${EMOJI_FONT}, serif`
+				`900 ${PARTICLE_FONT_SIZE}px "Oxanium", sans-serif` :
+				MUSIC_FONT
 		context.textAlign = 'center'
 		context.textBaseline = 'middle'
 		if (!emoji)
