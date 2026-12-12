@@ -112,6 +112,7 @@ export const setupControlsList = (document = globalThis.document) => {
 		if (element === closeButton) return 0
 		if (element.id === 'button-share') return 10000
 		if (element.id === 'button-fullscreen') return 10001
+		if (element.matches('[data-controls-list-close]')) return 10002
 		return Number(group && window.getComputedStyle(group).getPropertyValue('--controls-list-order')) || 9999
 	}
 	const focusables = () => {
@@ -231,6 +232,12 @@ export const setupControlsList = (document = globalThis.document) => {
 		const link = event.target.closest('.folder-link')
 		if (!open) {
 			if (link) dismissGridFolders(link.closest('.folder-menu'))
+			return
+		}
+		// The chevron bar along the bottom closes the list, like the folder drawers.
+		if (event.target.closest('[data-controls-list-close]')) {
+			event.preventDefault()
+			activeFolder ? closeFolder() : change(false)
 			return
 		}
 		// Share renders inside the page footer, which is inert while the list is open.

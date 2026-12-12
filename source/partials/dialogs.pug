@@ -57,7 +57,7 @@ dialog#settings-dialog.settings-dialog(aria-labelledby="settings-dialog-title" a
 				label(for="settings-search") Search settings
 				input#settings-search(type="search" autocomplete="off" spellcheck="false" placeholder="For example tempo, camera or theme" aria-describedby="settings-search-summary")
 				p#settings-search-summary.settings-search-summary(role="status")
-			button.settings-close(type="button" data-settings-close aria-keyshortcuts="Escape" title="Close Settings (Esc)") Done
+			button.settings-close.button-close(type="button" data-settings-close aria-label="Close Settings" title="Close Settings (Esc)")
 		.settings-nav
 			.settings-tabs(role="tablist" aria-label="Settings categories" aria-orientation="vertical")
 			p.settings-shortcut(aria-hidden="true")
@@ -71,6 +71,7 @@ dialog#settings-dialog.settings-dialog(aria-labelledby="settings-dialog-title" a
 			p#settings-changes.settings-changes Changes apply straight away.
 			p#settings-status.settings-status(role="status")
 			button.settings-undo-all(type="button" data-settings-undo-all hidden) Undo all changes
+		button.settings-return(type="button" data-settings-close aria-keyshortcuts="Escape") Close Settings
 
 dialog#command-palette.command-palette(aria-labelledby="command-palette-title" aria-describedby="command-palette-description")
 	form.command-palette-shell(method="dialog")

@@ -1,0 +1,39 @@
+// The chevron bar that closes a full-screen panel.
+//
+// Main controls sit at the bottom of the screen, near the thumbs on touch
+// screens, so every full-screen panel closes from a bar along its bottom
+// edge: a down chevron over a darkening gradient, as on the Options drawers.
+// A panel may also have a close button elsewhere, but never instead of this.
+//
+// Markup: an <a class="folder-return"> inside a folder, or a <button> with a
+// visually hidden label elsewhere. Position the bar where you include it.
+
+$height: calc(62px + env(safe-area-inset-bottom));
+
+@mixin bar {
+	--bg: url(/source/assets/icons/expand_more-24px-white.svg);
+	all: unset;
+	box-sizing: border-box;
+	display: block;
+	block-size: $height;
+	padding-bottom: env(safe-area-inset-bottom);
+	color: transparent;
+	font-size: 0;
+	text-shadow: none;
+	background-color: var(--shade-dark);
+	background-image: var(--bg), linear-gradient(0deg, hsl(from var(--shade-dark) h s calc(l * .2)), transparent);
+	background-size: 44px, 100%;
+	background-repeat: no-repeat;
+	background-position: center calc(50% - env(safe-area-inset-bottom) / 2), center;
+	border-top: var(--stroke, 1px) solid color-mix(in srgb, var(--shade-white) 20%, transparent);
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	&::before, &::after { content: none; display: none; }
+	&:hover, &:focus-visible { animation: Pulse 1.4s ease-in-out infinite 0s both alternate; }
+	&:focus-visible { outline: 3px solid var(--shade-yellow); outline-offset: -3px; }
+	@media (prefers-reduced-motion: reduce) {
+		&:hover, &:focus-visible { animation: none; }
+	}
+}

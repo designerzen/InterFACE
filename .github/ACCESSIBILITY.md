@@ -83,7 +83,8 @@ browser score is not evidence that the app conforms to any standard.
   tabs (arrow keys, Home and End move between them), a search box filters all
   categories at once and reports how many settings match, and a status line
   confirms each change. Settings changed since the dialog opened are marked
-  "Changed" with an Undo button, and Escape or Done closes it. Settings that
+  "Changed" with an Undo button. Escape, the chevron bar along the bottom
+  ("Close Settings") or the close button at the top closes it. Settings that
   need another switch first stay visible but disabled, with a note saying
   which switch.
 - **Reduced motion.** When your operating system's "reduce motion" setting is
@@ -240,6 +241,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-12-06 | Rebuilt the MIDI panel on the standard `.settings-folder` drawer with Escape, close button, scrolling and focus return, and simplified the MIDI device guide and CC dialogs on AAA-contrast design tokens; added their known limitation |
 | 2026-12-10 | The control button over each face now follows it on every camera display; added its known limitation |
 | 2026-12-11 | Face dots on the WebGPU, WebGL, particle and Babylon displays stay visible when the player is not hovered; added their known limitation |
+| 2026-12-12 | Settings and the list of controls now close from the same chevron bar along the bottom of the screen as the Options drawers, a named button that comes last in the Tab order; the Settings title no longer disappears once the app has loaded |
 
 ## 13. References
 
