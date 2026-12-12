@@ -11,7 +11,7 @@ import { FaceLandmarker } from "@mediapipe/tasks-vision"
 import { calculateModelScale, createLoaderForModel, improveVRMPerformance, rescaleAndCenter } from "./avatars.js"
 import { Particle, ParticleTracer } from "../visual/3d.particles.js"
 import { BLENDSHAPE_IDS } from "./blendshapes.js"
-import { subdivideKeypoints } from './keypoint-subdivision.js'
+import { subdivideKeypoints, createKeypointSubdivider } from './keypoint-subdivision.js'
 import { prepareHumanHead, loadHumanHead, bindMorphTargets, applyMorphScore } from './human-head.js'
 export { subdivideKeypoints } from './keypoint-subdivision.js'
 
@@ -79,11 +79,23 @@ const cleanKey = key => {
 }
 
 
+const geometrySubdividers = new WeakMap()
+
 // For live data :
 export const arrangeFaceData = (keypointData, positions, scales, scaleFactor = 1, subdivisions = 0) => {
 
 	let count = 0
-	const arrangedKeypoints = subdivisions > 0 ? subdivideKeypoints(keypointData, subdivisions) : keypointData
+	let arrangedKeypoints = keypointData
+	if (subdivisions > 0)
+	{
+		let subdivide = geometrySubdividers.get(positions)
+		if (!subdivide)
+		{
+			subdivide = createKeypointSubdivider()
+			geometrySubdividers.set(positions, subdivide)
+		}
+		arrangedKeypoints = subdivide(keypointData, subdivisions)
+	}
 	const quantity = positions.length / 3
 	const keypointQuantity = arrangedKeypoints?.length ?? 0
 

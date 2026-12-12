@@ -522,7 +522,8 @@ class PhotoSynthHero extends HTMLElement {
 
 	constructor() {
 		super()
-		this._animationTimers = []
+		this._animationTimers = new Set()
+		this._animationRun = 0
 	}
 
 	connectedCallback() {
@@ -533,10 +534,24 @@ class PhotoSynthHero extends HTMLElement {
 	}
 
 	disconnectedCallback() {
+		this.stopAnimations()
+	}
+
+	stopAnimations() {
+		// Retires every text cycle, including ones waiting on an animation to finish
+		this._animationRun++
 		this._animationTimers.forEach(id => clearTimeout(id))
-		this._animationTimers = []
+		this._animationTimers.clear()
 		this._activeAnimations?.forEach(anim => anim.cancel?.())
 		this._activeAnimations = []
+	}
+
+	_delay(callback, duration) {
+		const timerId = setTimeout(() => {
+			this._animationTimers.delete(timerId)
+			callback()
+		}, duration)
+		this._animationTimers.add(timerId)
 	}
 
 	render() {
@@ -576,8 +591,7 @@ class PhotoSynthHero extends HTMLElement {
 			document.documentElement.classList.contains('a11y-photoSensitive')
 		)
 
-		this._activeAnimations?.forEach(anim => anim.cancel?.())
-		this._activeAnimations = []
+		this.stopAnimations()
 
 		if (reduceMotion) {
 			if (h1) h1.textContent = this.h1[0] ?? ''
@@ -635,6 +649,8 @@ class PhotoSynthHero extends HTMLElement {
 			return
 		}
 
+		const run = this._animationRun
+
 		const setTextWithAnimation = () => {
 			textElement.textContent = headerList[index]
 
@@ -650,7 +666,8 @@ class PhotoSynthHero extends HTMLElement {
 			)
 
 			animationIn.onfinish = () => {
-				const timerId = setTimeout(() => {
+				if (run !== this._animationRun) return
+				this._delay(() => {
 					const animationOut = textElement.animate(
 						[
 							{ filter: 'blur(0px)', opacity: 1 },
@@ -663,17 +680,15 @@ class PhotoSynthHero extends HTMLElement {
 					)
 
 					animationOut.onfinish = () => {
+						if (run !== this._animationRun) return
 						index = (index + 1) % headerList.length
 						setTextWithAnimation()
 					}
 				}, duration)
-
-				this._animationTimers.push(timerId)
 			}
 		}
 
-		const timerId = setTimeout(setTextWithAnimation, delay)
-		this._animationTimers.push(timerId)
+		this._delay(setTextWithAnimation, delay)
 	}
 
 	// Attribute change handling
@@ -694,8 +709,6 @@ class PhotoSynthHero extends HTMLElement {
 			return
 		}
 
-		this._animationTimers.forEach(id => clearTimeout(id))
-		this._animationTimers = []
 		this.render()
 		this.setupAnimations()
 	}

@@ -123,8 +123,9 @@ export class PicadeMaxInterface {
 	start() {
 		if (this.#frame != null) return this
 		const poll = () => {
-			this.#poll()
+			// Queue the next poll first so a throwing listener cannot stop input
 			this.#frame = requestAnimationFrame(poll)
+			this.#poll()
 		}
 		this.#frame = requestAnimationFrame(poll)
 		return this
@@ -140,11 +141,16 @@ export class PicadeMaxInterface {
 	}
 
 	#poll() {
-		const connectedGamepads = Array.from(getGamePads()).filter(gamepad => gamepad?.connected)
-		const picade = connectedGamepads.find(getPicadeMaxGamepadInfo)
-		const namedPicade = connectedGamepads.find(gamepad => /picade|pimoroni|pico/i.test(gamepad.id))
-		const selected = connectedGamepads.find(gamepad => gamepad.index === this.#selectedIndex)
-		const gamepad = selected ?? picade ?? namedPicade ?? connectedGamepads[0] ?? null
+		const gamepads = getGamePads()
+		let first = null, picade = null, namedPicade = null, selected = null
+		for (const pad of gamepads) {
+			if (!pad?.connected) continue
+			first ??= pad
+			if (pad.index === this.#selectedIndex) selected = pad
+			if (!picade && getPicadeMaxGamepadInfo(pad)) picade = pad
+			if (!namedPicade && /picade|pimoroni|pico/i.test(pad.id)) namedPicade = pad
+		}
+		const gamepad = selected ?? picade ?? namedPicade ?? first
 		if (!gamepad) {
 			this.#reader = null
 			this.#gamepadIndex = null
@@ -152,7 +158,8 @@ export class PicadeMaxInterface {
 			return
 		}
 		if (gamepad.index !== this.#gamepadIndex) this.#connectReader(gamepad)
-		this.#reader.update()
+		// A connection listener may have stopped the interface just now
+		this.#reader?.update(gamepads)
 	}
 
 	#connectReader(gamepad) {

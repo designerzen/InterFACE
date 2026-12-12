@@ -3,6 +3,7 @@ import { getPathRoomId } from '../network/room-url.js'
 import { decodeBundle, getPairingURL, PAIRING_PREFIX } from '../network/room-invite.js'
 import { createSVGQRCodeFromURL } from '../utils/barcodes.js'
 import { setupTabs } from './tabs.js'
+import { setHidden, setText } from './dom-write.js'
 import { getLocationParam } from '../utils/state-encoding.js'
 
 // Capture before application settings rebuild the URL during boot.
@@ -20,7 +21,7 @@ export const setupNetworkTiming = (clock, stateMachine, onTransport, statusAPI) 
 	const alert = find('timing-room-error')
 	const share = find('timing-room-share'), link = find('timing-room-link')
 	const start = find('timing-room-start'), pause = find('timing-room-pause')
-	let shareGeneration = 0, scanGeneration = 0, scanTimer, cameraStream, busy = false, hudStateKey = ''
+	let shareGeneration = 0, scanGeneration = 0, scanTimer, cameraStream, busy = false, hudStateKey = '', peerListKey = ''
 	let pendingInitialLink = initialURL.hash.startsWith(PAIRING_PREFIX) ? initialURL.href : ''
 	let sessionState = { status: 'solo' }
 	const labels = { solo: 'Playing on my own', connecting: 'Connecting directly…', creating: 'Creating invitation…',
@@ -32,9 +33,10 @@ export const setupNetworkTiming = (clock, stateMachine, onTransport, statusAPI) 
 		const text = state.error ?? labels[state.status] ?? state.status
 		if (state.error && alert.textContent !== state.error) { alert.textContent = state.error; alert.hidden = false }
 		const prefix = room.active && state.role ? state.role === 'leader' ? 'Hosting · ' : 'Following · ' : ''
-		status.textContent = prefix + text
+		// Room state arrives repeatedly; rewriting an unchanged live region repeats the announcement.
+		setText(status, prefix + text)
 		const summary = find('network-timing-summary')
-		if (summary) { summary.hidden = !room.active; summary.textContent = prefix + text }
+		if (summary) { setHidden(summary, !room.active); setText(summary, prefix + text) }
 		const roomId = state.roomId ?? room.roomId ?? roomInput.value
 		const connected = ['locked', 'armed'].includes(state.status) && Boolean(state.peers?.length)
 		const hudDetail = connected ? `Connected · ${roomId}` : text
@@ -59,11 +61,17 @@ export const setupNetworkTiming = (clock, stateMachine, onTransport, statusAPI) 
 		find('timing-room-join').disabled = busy
 		find('timing-room-scan').disabled = busy
 		find('timing-room-image').disabled = busy
-		peers.replaceChildren(...(state.peers ?? []).map(peer => {
-			const item = document.createElement('li')
-			item.textContent = `${peer.id.slice(0, 8)} · Direct WebRTC · ${Math.round(peer.rttMs)} ms round trip · ${peer.locked ? 'clock ready' : 'measuring'}`
-			return item
-		}))
+		const peerLabels = (state.peers ?? []).map(peer =>
+			`${peer.id.slice(0, 8)} · Direct WebRTC · ${Math.round(peer.rttMs)} ms round trip · ${peer.locked ? 'clock ready' : 'measuring'}`)
+		const nextPeerListKey = peerLabels.join('|')
+		if (peerListKey !== nextPeerListKey) {
+			peerListKey = nextPeerListKey
+			peers.replaceChildren(...peerLabels.map(label => {
+				const item = document.createElement('li')
+				item.textContent = label
+				return item
+			}))
+		}
 	}
 	const room = new TimingRoom(clock, { onState: display, onTransport })
 	roomInput.value = pathRoomId || getLocationParam('room', initialURL.search) || ''

@@ -2,6 +2,7 @@ import { OPERATIONAL_SHORTCUTS } from './hardware/keyboard/keyboard-shortcuts.js
 import { toggleVisibility } from "./dom/ui"
 import { createSampleBankPlayer } from './audio/sample-bank-player.js'
 import { createStreamDeckKeyboardHandler } from './hardware/streamdeck/streamdeck.js'
+import { setAttribute, setHidden, setText } from './dom/dom-write.js'
 import {
 	getKeyboardChordAssignment,
 	getNoteName,
@@ -983,22 +984,28 @@ const createKeyboardGuide = (state, selectMode) => {
 		state.guideShift = !state.guideShift
 		render(KEYBOARD_MODES[state.keyboardModeIndex])
 	})
+	const currentModeLabel = dialog.querySelector('.keyboard-guide-current')
+	const description = dialog.querySelector('#keyboard-guide-description')
+	const feedback = dialog.querySelector('.keyboard-guide-feedback')
+	const modeButtons = dialog.querySelectorAll('[data-keyboard-mode]')
 	const render = (mode, detail) => {
-		dialog.querySelector('.keyboard-guide-current').textContent = `${mode.label} mode`
-		const description = dialog.querySelector('#keyboard-guide-description')
-		if (description) description.textContent = GUIDE_DESCRIPTIONS[mode.key]
-		const feedback = dialog.querySelector('.keyboard-guide-feedback')
-		if (feedback && detail) feedback.textContent = detail
+		// Runs on every key press and release, so only changed values touch the DOM.
+		setText(currentModeLabel, `${mode.label} mode`)
+		if (description) setText(description, GUIDE_DESCRIPTIONS[mode.key])
+		if (feedback && detail) setText(feedback, detail)
 		if (shiftButton) {
-			shiftButton.hidden = !['operational', 'percussion'].includes(mode.key)
-			shiftButton.setAttribute('aria-pressed', String(Boolean(state.guideShift)))
+			setHidden(shiftButton, !['operational', 'percussion'].includes(mode.key))
+			setAttribute(shiftButton, 'aria-pressed', Boolean(state.guideShift))
 		}
-		dialog.querySelectorAll('[data-keyboard-mode]').forEach(button => {
+		modeButtons.forEach(button => {
 			const selected = Number.parseInt(button.dataset.keyboardMode, 10) === state.keyboardModeIndex
-			button.setAttribute('aria-pressed', String(selected))
+			setAttribute(button, 'aria-pressed', selected)
 		})
 		keyViews.forEach(view => {
 			const action = getGuideAction(view.definition, mode, state)
+			const signature = `${mode.key}|${state.guideShift ? 1 : 0}|${action}`
+			if (view.signature === signature) return
+			view.signature = signature
 			view.action.textContent = action || 'Unassigned'
 			view.button.classList.toggle('is-unmapped', !action)
 			view.button.disabled = !action

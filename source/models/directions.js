@@ -193,7 +193,8 @@ export const createDirections = (directionsData, options = {}) => {
 		if (!personal) return
 		personal.observeExpression(emoji)
 		for (const direction of allDirections) {
-			if (direction.expectedEmojis.has(emoji)) {
+			// setPeople replays every expression each frame, so skip finished work
+			if (direction.expectedEmojis.has(emoji) && !personal.hasCompleted(direction.id)) {
 				personal.complete(direction.id, {emoji, time:now(), prompted:false})
 			}
 		}
@@ -201,7 +202,7 @@ export const createDirections = (directionsData, options = {}) => {
 	const setPeople = people => {
 		progress.setPeople(people)
 		for (const person of people) {
-			for (const emoji of progress.getPersonProgress(person)?.getExperiencedExpressions() ?? []) observe(emoji, person)
+			for (const emoji of progress.getPersonProgress(person)?.experiencedExpressionValues() ?? []) observe(emoji, person)
 		}
 	}
 

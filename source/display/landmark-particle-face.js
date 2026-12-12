@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3, Triangle } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
+import { isFiniteLandmark } from './display-landmarks.js'
 import { TRIANGULATION } from '../models/face-mesh-constants.js'
 import {
   LIPS_CONNECTIONS, LEFT_EYE_CONNECTIONS, RIGHT_EYE_CONNECTIONS,
@@ -22,7 +23,7 @@ export function createFacialContourCloud(modelCloud, { mode = 'contours', gridSp
       for (let i = 0; i < count; i++) {
         const [a, b] = presentationContours[Math.floor(i / steps)], u = (i % steps) / steps
         const p = points?.[a], q = points?.[b], k = i * 3
-        if (!centre || !anchor || !p || !q || ![p.x, p.y, p.z ?? 0, q.x, q.y, q.z ?? 0].every(Number.isFinite)) {
+        if (!centre || !anchor || !isFiniteLandmark(p) || !isFiniteLandmark(q)) {
           if (!initialized[i]) for (let axis = 0; axis < 3; axis++) targets[k + axis] = fallback[(k + axis) % fallback.length]
           continue
         }
@@ -133,7 +134,7 @@ export function createLandmarkDrivenHeadCloud(modelCloud, mesh, { faceParticleCo
       let validCount = 0
       for (let i = 0; i < 468; i++) {
         const p = points[i]
-        valid[i] = p && [p.x, p.y, p.z ?? 0].every(Number.isFinite) ? 1 : 0
+        valid[i] = isFiniteLandmark(p) ? 1 : 0
         if (!valid[i]) continue
         tracked[i * 3] = (p.x - centre.x) * zoom + anchor.x
         tracked[i * 3 + 1] = -(p.y - centre.y) * zoom + anchor.y

@@ -121,6 +121,8 @@ export class FMVoice {
 		this.outputScale = 0.25*(patch.gain ?? 1)*(patch.levelTrim ?? 1)
 		this.pitchArgument = 0
 		this.pitch = 1
+		this.driveGain = 1+patch.drive
+		this.driveScale = Math.tanh(this.driveGain)
 		this.feedback = patch.feedback ? 2**(patch.feedback-7)*TAU : 0
 		this.pitchEnvelope = new Envelope(patch.pitchRates, patch.pitchLevels, sampleRate, 0, true)
 		const fundamental = 440 * 2**((note+patch.transpose-69)/12)
@@ -217,7 +219,7 @@ export class FMVoice {
 			const wave = p.tremolo.square ? (phase%1 < 0.5 ? 0 : 1) : (1-Math.cos(TAU*phase))*0.5
 			sample *= 1-wave*p.tremolo.depth
 		}
-		if (p.drive) sample = Math.tanh(sample*(1+p.drive))/Math.tanh(1+p.drive)
+		if (p.drive) sample = Math.tanh(sample*this.driveGain)/this.driveScale
 		// Fade even patches with a non-zero final envelope level to silence on release.
 		let remaining = 0
 		if (this.released) for (let c=0; c<carriers.length; c++) remaining = Math.max(remaining, this.ops[carriers[c]].envelope.remaining)

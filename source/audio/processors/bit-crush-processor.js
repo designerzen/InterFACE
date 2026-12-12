@@ -37,18 +37,17 @@ class BitCrusherProcessor extends AudioWorkletProcessor {
 	  const bitDepth = parameters.bitDepth;
 	  const frequencyReduction = parameters.frequencyReduction;
 	  const isBitDepthConstant = bitDepth.length === 1;
+	  const isFrequencyConstant = frequencyReduction.length === 1;
   
 	  for (let channel = 0; channel < input.length; ++channel) {
 		const inputChannel = input[channel];
 		const outputChannel = output[channel];
 		let step = Math.pow(0.5, bitDepth[0]);
 		for (let i = 0; i < inputChannel.length; ++i) {
-		  // We only take care |bitDepth| because |frequencuReduction| will always
-		  // have 128 values.
 		  if (!isBitDepthConstant) {
 			step = Math.pow(0.5, bitDepth[i]);
 		  }
-		  this.phase_ += frequencyReduction[i];
+		  this.phase_ += frequencyReduction[isFrequencyConstant ? 0 : i];
 		  if (this.phase_ >= 1.0) {
 			this.phase_ -= 1.0;
 			this.lastSampleValue_ =

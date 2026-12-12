@@ -8,8 +8,9 @@ import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_WEB_GL_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 import { MEDIAPIPE_FACE_MESH_CONNECTED_KEYPOINTS_PAIRS } from '../models/face-landmark-constants.js'
-import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
+import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
+import { getLandmarkOpacity, getPredictionLandmarks } from './display-landmarks.js'
+import { hexToRgba, hslToHex } from './display-colour.js'
 
 const DEFAULT_OPTIONS_DISPLAY_WEBGL_3D = {
 	debug: false,
@@ -22,6 +23,10 @@ const DEFAULT_OPTIONS_DISPLAY_WEBGL_3D = {
 }
 
 export default class DisplayWebGL3D extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 
 	name = DISPLAY_WEB_GL_3D
 	transparentCanvas = true
@@ -38,6 +43,9 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	ibo = null
 	lineCount = 0
 	vertexBufferSize = 0
+	contextLost = false
+	landmarkData = null
+	pointData = null
 
 	// Uniform locations
 	uProjectionMatrix = null
@@ -52,6 +60,18 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		super(canvas, initialWidth, initialHeight, options)
 
 		this.dpr = 1
+		this.onContextLost = event => {
+			event.preventDefault()
+			this.contextLost = true
+			this.available = false
+		}
+		this.onContextRestored = () => {
+			this.vertexBufferSize = 0
+			this.contextLost = false
+			this.initWebGL(canvas).catch(error => this.options.onError?.(error))
+		}
+		canvas.addEventListener('webglcontextlost', this.onContextLost)
+		canvas.addEventListener('webglcontextrestored', this.onContextRestored)
 
 		this.initWebGL(canvas).then(e => {
 			this.loadComplete('ready')
@@ -166,7 +186,7 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	 * Update projection matrix
 	 */
 	updateProjection() {
-		if (!this.gl || !this.uProjectionMatrix) return
+		if (!this.gl || this.contextLost || !this.uProjectionMatrix || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 
 		// Orthographic projection: (0,0) top-left, (W,H) bottom-right
 		const left = 0
@@ -199,7 +219,11 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const offY = offsetY || 0
 
 		if (!this.transformedVertices || this.transformedVertices.length < numPoints * 3) this.transformedVertices = new Float32Array(numPoints * 3)
-		const transformedData = this.transformedVertices.subarray(0, numPoints * 3)
+		if (this.transformedData?.buffer !== this.transformedVertices.buffer || this.transformedData.length !== numPoints * 3) {
+			this.transformedData = this.transformedVertices.length === numPoints * 3
+				? this.transformedVertices : this.transformedVertices.subarray(0, numPoints * 3)
+		}
+		const transformedData = this.transformedData
 		for (let i = 0; i < numPoints; i++) {
 			transformedData[i * 3] = data[i * 3] * scaleX + offX
 			transformedData[i * 3 + 1] = data[i * 3 + 1] * scaleY + offY
@@ -212,23 +236,14 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	 * Hex color to RGBA
 	 */
 	hexToRgba(hex) {
-		// Remove # if present
-		hex = hex.replace('#', '')
-		
-		// Parse hex to RGB
-		const r = parseInt(hex.substring(0, 2), 16)
-		const g = parseInt(hex.substring(2, 4), 16)
-		const b = parseInt(hex.substring(4, 6), 16)
-		const a = hex.length > 6 ? parseInt(hex.substring(6, 8), 16) : 255
-
-		return [r, g, b, a]
+		return hexToRgba(hex)
 	}
 
 	/**
 	 * Draw landmarks as points
 	 */
 	drawLandmarks(data, colorHex, internalScale, regionSize, offsetX, offsetY) {
-		if (!this.gl || !this.program) return
+		if (!this.gl || !this.program || this.contextLost || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 
 		const numPoints = Math.floor(data.length / 3)
 		if (numPoints === 0) return
@@ -253,8 +268,8 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	 * Draw face mesh connections as lines
 	 */
 	drawFaceConnections(data, colorHex, internalScale, regionSize, offsetX, offsetY) {
-		if (!this.gl || !this.program || !this.ibo) return
-		if (Math.floor(data.length / 3) === 0) return
+		if (!this.gl || !this.program || !this.ibo || this.contextLost || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
+		if (Math.floor(data.length / 3) < 468) return
 
 		const transformedData = this.transformData(data, internalScale, regionSize, offsetX, offsetY)
 
@@ -288,85 +303,73 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 
 	clear() {
 		super.clear()
-		if (!this.gl) return
-		this.gl.clearColor(0, 0, 0, 0)
+		if (!this.gl || this.contextLost) return
 		this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT)
 	}
 
 	/**
 	 * Draw a person's landmarks
 	 */
-	drawPerson(person, beatJustPlayed, colours, options = {}) {
-		const settings = { ...this.options, ...person.options, ...options }
-		if (settings.drawMask === false) return
+	drawPerson(person, beatJustPlayed, colours = {}, options = {}) {
+		if (!this.available || this.contextLost || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
+		const drawMesh = options.drawMesh ?? person.options?.drawMesh ?? this.options.drawMesh
+		const drawNodes = options.drawNodes ?? person.options?.drawNodes ?? this.options.drawNodes
+		const meshOnSing = options.meshOnSing ?? person.options?.meshOnSing ?? this.options.meshOnSing
 		const prediction = person.data
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
-		if (this.count % this.options.updateFaceButtonAfter === 0) {
-			this.movePersonButton(person, prediction)
-		}
+		// the button follows the face even when the mask itself is hidden
+		this.followPersonButton(person, prediction)
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
 
-		const pointLandmarks = this.options.geometrySubdivisions > 0
-			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
+		const connections = drawMesh || (!drawNodes && meshOnSing && person.singing)
+		const nodes = drawNodes || !drawMesh
+		const pointLandmarks = nodes && this.options.geometrySubdivisions > 0
+			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 		const hue = colours?.h ?? person.hue ?? 0
 
 		// Convert landmarks to Float32Array
-		const landmarkData = new Float32Array(landmarks.length * 3)
-		for (let i = 0; i < landmarks.length; i++) {
-			landmarkData[i * 3] = landmarks[i].x || 0
-			landmarkData[i * 3 + 1] = landmarks[i].y || 0
-			landmarkData[i * 3 + 2] = landmarks[i].z || 0
-		}
-
-		const pointData = new Float32Array(pointLandmarks.length * 3)
-		for (let i = 0; i < pointLandmarks.length; i++) {
-			pointData[i * 3] = pointLandmarks[i].x || 0
-			pointData[i * 3 + 1] = pointLandmarks[i].y || 0
-			pointData[i * 3 + 2] = pointLandmarks[i].z || 0
-		}
+		const landmarkData = this.packLandmarks(landmarks, 'landmarkData')
+		const pointData = pointLandmarks === landmarks ? landmarkData : this.packLandmarks(pointLandmarks, 'pointData')
 
 		// HSL to Hex
-		const hex = this.hslToHex(hue, colours.s ?? 100, colours.l ?? 50, getDisplayColourAlpha(colours, options))
+		const hex = this.hslToHex(hue, colours.s ?? 100, colours.l ?? 50, getLandmarkOpacity(person, colours, options))
 
 		// Draw connections first (so they appear behind points)
-		if (settings.drawMesh || (!settings.drawNodes && settings.meshOnSing && person.singing)) {
+		if (connections) {
 			this.drawFaceConnections(landmarkData, hex, 1, undefined, 0, 0)
 		}
 
 		// Draw points on top
-		if (settings.drawNodes || !settings.drawMesh) this.drawLandmarks(pointData, hex, 1, undefined, 0, 0)
+		if (nodes) {
+			if (connections && landmarks.length >= 468 && pointData === landmarkData) {
+				// The mesh draw already uploaded these vertices and set the colour.
+				this.gl.uniform1f(this.uPointSize, this.options.dotSize)
+				this.gl.drawArrays(this.gl.POINTS, 0, landmarks.length)
+			} else this.drawLandmarks(pointData, hex, 1, undefined, 0, 0)
+		}
+	}
+
+	packLandmarks(landmarks, key){
+		let data = this[key]
+		if (data?.length !== landmarks.length * 3) data = this[key] = new Float32Array(landmarks.length * 3)
+		for (let i = 0; i < landmarks.length; i++) {
+			const point = landmarks[i]
+			data[i * 3] = Number.isFinite(point?.x) ? point.x : 0
+			data[i * 3 + 1] = Number.isFinite(point?.y) ? point.y : 0
+			data[i * 3 + 2] = Number.isFinite(point?.z) ? point.z : 0
+		}
+		return data
 	}
 
 	/**
 	 * Convert HSL to hex color
 	 */
 	hslToHex(h, s, l, a = 1) {
-		h = h % 360
-		s = s / 100
-		l = l / 100
-
-		const c = (1 - Math.abs(2 * l - 1)) * s
-		const hp = h / 60
-		const x = c * (1 - Math.abs((hp % 2) - 1))
-
-		let r = 0, g = 0, b = 0
-
-		if (hp < 1) { r = c; g = x; b = 0 }
-		else if (hp < 2) { r = x; g = c; b = 0 }
-		else if (hp < 3) { r = 0; g = c; b = x }
-		else if (hp < 4) { r = 0; g = x; b = c }
-		else if (hp < 5) { r = x; g = 0; b = c }
-		else if (hp < 6) { r = c; g = 0; b = x }
-
-		const m = l - c / 2
-		r = Math.round(Math.max(0, Math.min(1, r + m)) * 255)
-		g = Math.round(Math.max(0, Math.min(1, g + m)) * 255)
-		b = Math.round(Math.max(0, Math.min(1, b + m)) * 255)
-
-		const alpha = Math.round(Math.max(0, Math.min(1, a)) * 255)
-		return '#' + [r, g, b, alpha].map(x => x.toString(16).padStart(2, '0')).join('')
+		return hslToHex(h, s, l, a)
 	}
 
 	/**
@@ -468,6 +471,9 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 	 * Cleanup and destroy
 	 */
 	async destroy() {
+		this.available = false
+		this.canvas.removeEventListener('webglcontextlost', this.onContextLost)
+		this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored)
 		if (this.gl) {
 			this.gl.deleteBuffer(this.vbo)
 			this.gl.deleteBuffer(this.ibo)

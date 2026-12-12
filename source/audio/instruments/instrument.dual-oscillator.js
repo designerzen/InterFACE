@@ -154,11 +154,12 @@ export default class DualOscillatorInstrument extends OscillatorInstrument{
 	
 		// second oscillator is tuned up whilst first is tuned down
 		this.oscillator2.frequency.cancelScheduledValues(now)
+		const frequency = noteNumberToFrequency(noteNumber) * this.pitchBendRatio
 		if (slideTo)
 		{
-  			this.oscillator2.frequency.exponentialRampToValueAtTime( noteNumberToFrequency(noteNumber), now + this.options.slideDuration )
+  			this.oscillator2.frequency.exponentialRampToValueAtTime( frequency, now + this.options.slideDuration )
 		}else{
-			this.oscillator2.frequency.value = noteNumberToFrequency(noteNumber)
+			this.oscillator2.frequency.value = frequency
 		}
 		 
 		this.oscillator2.detune.value = this.options.detune ?? 0
@@ -173,12 +174,9 @@ export default class DualOscillatorInstrument extends OscillatorInstrument{
 		return super.noteOff(noteNumber, velocity)
 	}
 
-    pitchBend(pitch){
-		const now = this.currentTime
-		const frequency = pitch // - (this.options.detune ?? 0)
-        super.pitchBend(pitch)
-		this.oscillator2.frequency.cancelScheduledValues(now)
-		this.oscillator2.frequency.exponentialRampToValueAtTime( frequency, now + this.options.slideDuration )
+    applyPitchBend(){
+        super.applyPitchBend()
+		this.glideFrequency( this.oscillator2.frequency, this.baseFrequency * this.pitchBendRatio )
     }
 
 	/**

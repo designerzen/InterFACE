@@ -16,11 +16,30 @@ export const loadMLModels = async (types=[], loadProgress=()=>{} ) => {
 				dictionary[type] = loadHandTrackingModel
 				return loadHandTrackingModel
 
-			// Face Landmarks
+			// Face Landmarks on LiteRT/WebGPU, registered as "face" so callers need
+			// no special case; falls back to MediaPipe if it cannot start
 			case "face-gpu":
-				const faceLandmarkerGPU = await import('./face-landmarks-gpu.js')
-				dictionary[type] = faceLandmarkerGPU.loadFaceLandmarksModel
-				return faceLandmarkerGPU.loadFaceLandmarksModel
+				const loadMediaPipeFace = async args => {
+					const faceLandmarker = await import('./face-landmarks.js')
+					return faceLandmarker.loadFaceLandmarksModel(...args)
+				}
+				const loadFaceWithFallback = async (...args) => {
+					let predictor
+					try {
+						const faceLandmarkerGPU = await import('./face-landmarks-gpu.js')
+						predictor = await faceLandmarkerGPU.loadFaceLandmarksModel(...args)
+					} catch (error) {
+						console.warn('GPU face tracking could not start, using MediaPipe instead', error)
+						return loadMediaPipeFace(args)
+					}
+					// no progress callback once running: the loading screen has gone
+					const [inputElement, options, , flipHorizontally] = args
+					const { createFallbackPredictor } = await import('./face-runtime-fallback.js')
+					return createFallbackPredictor(predictor, () => loadMediaPipeFace([inputElement, options, undefined, flipHorizontally]))
+				}
+				dictionary[type] = loadFaceWithFallback
+				dictionary.face = loadFaceWithFallback
+				return loadFaceWithFallback
 
 			// Face Landmarks
 			default:

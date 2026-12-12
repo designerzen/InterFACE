@@ -1,19 +1,10 @@
 import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
+import { getShortNoiseBuffer } from './percussion-noise.js';
 import { chokeGains } from '../synthesizers';
 import { DEFAULT_ELECTRONIC_PERCUSSION_OPTIONS } from './electronic-percussion-presets.js';
 export * from './electronic-percussion-presets.js';
-const noiseBuffers = new WeakMap();
-const getNoise = context => {
-	let b = noiseBuffers.get(context);
-	if (b) return b;
-	b = context.createBuffer(1, context.sampleRate, context.sampleRate);
-	const d = b.getChannelData(0);
-	for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-	noiseBuffers.set(context, b);
-	return b;
-};
 /** Wide exponential oscillator sweep with a configurable electronic attack. */
 export const createElectronicPercussion = (context, output) => {
 	let main = context.createOscillator(),
@@ -23,7 +14,7 @@ export const createElectronicPercussion = (context, output) => {
 		overtoneGain = context.createGain(),
 		noiseGain = context.createGain(),
 		filter = context.createBiquadFilter();
-	noise.buffer = getNoise(context);
+	noise.buffer = getShortNoiseBuffer(context);
 	noise.loop = true;
 	filter.type = 'bandpass';
 	main.connect(mainGain);

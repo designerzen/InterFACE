@@ -8,8 +8,8 @@ const script = await build({
 	stdin: { contents: `import { setupTempoInterface } from './source/dom/ui.tempo.js'; setupTempoInterface({BPM:97,swing:0,totalBars:4},{},{},()=>{},()=>{});`, resolveDir: process.cwd() },
 	bundle: true, write: false, format: 'iife',
 	plugins: [{ name: 'tempo-dependencies', setup(builder) {
-		builder.onResolve({ filter: /^(netronome|.*hardware\/mouse.js)$/ }, args => ({ path: args.path, namespace: 'stub' }))
-		builder.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `export const tapTempo=()=>()=>({available:false}); export const TIMER_TYPE_ROLLING=0,TIMER_TYPE_SET_INTERVAL=1,TIMER_TYPE_SET_TIMEOUT=2,MOUSE_REPEATING='repeat'; export const addMouseRepeaterEvents=()=>{};` }))
+		builder.onResolve({ filter: /^(netronome|.*hardware\/mouse.js|.*timer-workers.js)$/ }, args => ({ path: args.path, namespace: 'stub' }))
+		builder.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `export const tapTempo=()=>()=>({available:false}); export const TIMER_TYPE_AUDIO_WORKLET='audio-worklet',TIMER_TYPE_ROLLING='rolling',TIMER_TYPE_SET_INTERVAL='set-interval',TIMER_TYPE_SET_TIMEOUT='set-timeout',MOUSE_REPEATING='repeat'; export const addMouseRepeaterEvents=()=>{},TIMING_WORKERS={};` }))
 	} }]
 })
 

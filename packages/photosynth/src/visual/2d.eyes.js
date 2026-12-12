@@ -43,19 +43,37 @@ const drawPupilPath = (context, x, y, radius, design) => {
 }
 
 const getEyeDiameter = (eyeData, options) => {
-	const points = Array.isArray(eyeData)
-		? eyeData.filter(point => Number.isFinite(point?.x) && Number.isFinite(point?.y))
-		: []
-	if (points.length < 2)
-	{
-		return 8
+	let count = 0
+	let minX = Infinity
+	let minY = Infinity
+	let maxX = -Infinity
+	let maxY = -Infinity
+	if (Array.isArray(eyeData)) {
+		for (let i = 0; i < eyeData.length; i++) {
+			const point = eyeData[i]
+			if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y)) continue
+			const x = point.x * options.scaleX
+			const y = point.y * options.scaleY
+			minX = Math.min(minX, x)
+			maxX = Math.max(maxX, x)
+			minY = Math.min(minY, y)
+			maxY = Math.max(maxY, y)
+			count++
+		}
 	}
-	const xs = points.map(point => point.x * options.scaleX)
-	const ys = points.map(point => point.y * options.scaleY)
-	const width = Math.max(...xs) - Math.min(...xs)
-	const height = Math.max(...ys) - Math.min(...ys)
-	return Math.max(8, Math.max(width, height) * 0.65)
+	return count < 2 ? 8 : Math.max(8, Math.max(maxX - minX, maxY - minY) * 0.65)
 }
+
+const resolveEyeOptions = options => {
+	const resolved = { ...DEFAULT_OPTIONS, ...options }
+	resolved.iris ??= DEFAULT_OPTIONS.iris
+	resolved.pupil ??= DEFAULT_OPTIONS.pupil
+	resolved.sclera ??= DEFAULT_OPTIONS.sclera
+	return resolved
+}
+
+const resolveEyeDiameter = (eyeData, pupilData, options) =>
+	Number.isFinite(pupilData?.diameter) && pupilData.diameter > 0 ? pupilData.diameter : getEyeDiameter(eyeData, options)
 
 const unit = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
 
@@ -78,20 +96,12 @@ export const getEyeExpression = (prediction = {}, side = 'left', open = true) =>
 }
 
 /** Draw one eye, clipping every colour layer through the same eyelid opening. */
-export const drawEye = ( canvasContext, eyeData, pupilData, open=true, eyeDirection=0, options=DEFAULT_OPTIONS ) => {
+const drawEyeWithOptions = (canvasContext, eyeData, pupilData, open, eyeDirection, options, diameter) => {
 	if (!canvasContext || !pupilData)
 	{
 		return false
 	}
-	options = { ...DEFAULT_OPTIONS, ...options }
-	options.iris ??= DEFAULT_OPTIONS.iris
-	options.pupil ??= DEFAULT_OPTIONS.pupil
-	options.sclera ??= DEFAULT_OPTIONS.sclera
-
 	const showRatio = options.ratio || 0.8 
-	const diameter = Number.isFinite(pupilData.diameter) && pupilData.diameter > 0
-		? pupilData.diameter
-		: getEyeDiameter(eyeData, options)
 	const radius = diameter * 0.5
 	
 	const expression = options.expression ?? getEyeExpression({}, 'left', open)
@@ -191,6 +201,12 @@ export const drawEye = ( canvasContext, eyeData, pupilData, open=true, eyeDirect
 	return true
 }
 
+export const drawEye = (canvasContext, eyeData, pupilData, open=true, eyeDirection=0, options=DEFAULT_OPTIONS) => {
+	if (!canvasContext || !pupilData) return false
+	const resolved = resolveEyeOptions(options)
+	return drawEyeWithOptions(canvasContext, eyeData, pupilData, open, eyeDirection, resolved, resolveEyeDiameter(eyeData, pupilData, resolved))
+}
+
 /** Draw a rigid pair of shades that stays visible while blinking. */
 const drawSunglasses = (context, eyeData, options) => {
 	const { leftPupil, rightPupil } = eyeData
@@ -284,6 +300,10 @@ export const drawEyes = (canvasContext, eyeData, options=DEFAULT_OPTIONS) => {
 	if (!leftPupil || !rightPupil || (dx === 0 && dy === 0)) { eyeAxis.x = 1; eyeAxis.y = 0 }
 	const leftExpression = getEyeExpression(prediction, 'left', leftOpen)
 	const rightExpression = getEyeExpression(prediction, 'right', rightOpen)
+	const leftOptions = resolveEyeOptions({ ...options, eyeAxis, inward:leftInward, expression:leftExpression })
+	const rightOptions = resolveEyeOptions({ ...options, eyeAxis, inward:-leftInward, expression:rightExpression, iris:options.rightIris ?? options.iris })
+	const leftDiameter = resolveEyeDiameter(leftEye, leftPupil, leftOptions)
+	const rightDiameter = resolveEyeDiameter(rightEye, rightPupil, rightOptions)
 	let drawn = false
 	canvasContext.save()
 	try
@@ -293,20 +313,15 @@ export const drawEyes = (canvasContext, eyeData, options=DEFAULT_OPTIONS) => {
 		// cannot hide the other eye's details beneath a white circle.
 		for (const layer of ['sclera', 'iris', 'pupil'])
 		{
+			leftOptions.layer = layer
+			rightOptions.layer = layer
 			if (Array.isArray(leftEye) && leftEye.length > 0 && leftPupil)
 			{
-				drawn = drawEye(canvasContext, leftEye, leftPupil, leftOpen, eyeDirection, { ...options, layer, eyeAxis, inward:leftInward, expression:leftExpression }) || drawn
+				drawn = drawEyeWithOptions(canvasContext, leftEye, leftPupil, leftOpen, eyeDirection, leftOptions, leftDiameter) || drawn
 			}
 			if (Array.isArray(rightEye) && rightEye.length > 0 && rightPupil)
 			{
-				drawn = drawEye(canvasContext, rightEye, rightPupil, rightOpen, eyeDirection, {
-					...options,
-					layer,
-					eyeAxis,
-					inward:-leftInward,
-					expression:rightExpression,
-					iris:options.rightIris ?? options.iris
-				}) || drawn
+				drawn = drawEyeWithOptions(canvasContext, rightEye, rightPupil, rightOpen, eyeDirection, rightOptions, rightDiameter) || drawn
 			}
 		}
 	}finally{

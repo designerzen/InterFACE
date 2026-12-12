@@ -61,9 +61,10 @@ block main
 							li
 								label(for="tempo-worker") Timing Worker
 								select#tempo-worker
-									option SetTimeOut Loop
-									option SetInterval Loop
-									option SetTimeOut Rolling
+									option(value="audio-worklet") Audio Worklet
+									option(value="set-timeout") SetTimeOut Loop
+									option(value="set-interval") SetInterval Loop
+									option(value="rolling") SetTimeOut Rolling
 
 							li: a(href="#menu") Back to main menu
 

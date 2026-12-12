@@ -14,7 +14,10 @@ export const LIP_STYLE_OPTIONS = [
 	['beat-rainbow', 'Rainbow beat flash']
 ]
 
-export const normaliseLipStyle = value => LIP_STYLE_OPTIONS.some(([style]) => style === value) ? value : 'disabled'
+// Looked up several times per face per frame
+const LIP_STYLES = new Set(LIP_STYLE_OPTIONS.map(([style]) => style))
+
+export const normaliseLipStyle = value => LIP_STYLES.has(value) ? value : 'disabled'
 export const getLipStyle = options => options.lipStyle == null
 	? (options.drawMouth ? 'music' : 'disabled')
 	: normaliseLipStyle(options.lipStyle)
@@ -56,10 +59,14 @@ export const getLipPaint = (person, options, colours = {}, beatJustPlayed = fals
 	}
 }
 
-const contour = (landmarks, upper, lower) => [
-	...upper.map(index => landmarks[index]),
-	...lower.map(index => landmarks[index]).reverse()
-]
+// Along the upper edge, then back along the lower one
+const contour = (landmarks, upper, lower) => {
+	const points = new Array(upper.length + lower.length)
+	let count = 0
+	for (let i = 0; i < upper.length; i++) points[count++] = landmarks[upper[i]]
+	for (let i = lower.length - 1; i >= 0; i--) points[count++] = landmarks[lower[i]]
+	return points
+}
 
 /** Fill the lip tissue, leaving the inside of the mouth clear. */
 export const drawLipOverlay = (context, person, options, colours = {}, beatJustPlayed = false) => {
@@ -83,7 +90,7 @@ export const drawLipOverlay = (context, person, options, colours = {}, beatJustP
 	const scaleY = normalized ? context.canvas.height : 1
 	const trace = points => {
 		context.moveTo(points[0].x * scaleX, points[0].y * scaleY)
-		points.slice(1).forEach(point => context.lineTo(point.x * scaleX, point.y * scaleY))
+		for (let i = 1; i < points.length; i++) context.lineTo(points[i].x * scaleX, points[i].y * scaleY)
 		context.closePath()
 	}
 	context.save()

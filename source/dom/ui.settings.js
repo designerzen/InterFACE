@@ -1,5 +1,6 @@
 import { SETTINGS_TABS } from '../settings/settings-screen.js'
 import { describeControl } from './gadget-descriptions.js'
+import { setAttribute, setHidden, setText } from './dom-write.js'
 
 /**
  * Full-screen Settings dialog.
@@ -251,7 +252,7 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 		const { kind, control, proxy, help, note, value, badge, undo, row } = entry
 		const { state, text } = availability(entry)
 		entry.available = state !== 'hidden' && state !== 'expert'
-		row.dataset.state = state
+		if (row.dataset.state !== state) row.dataset.state = state
 		if (kind === 'select') syncOptions(entry)
 		if (kind === 'range') {
 			for (const attribute of ['min', 'max', 'step']) {
@@ -266,16 +267,16 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 		}
 		const blocked = state === 'blocked'
 		if (proxy.disabled !== blocked) proxy.disabled = blocked
-		note.hidden = !blocked || !text
-		if (!note.hidden && note.textContent !== text) note.textContent = text
+		setHidden(note, !blocked || !text)
+		if (!note.hidden) setText(note, text)
 		const description = describe(entry.item, control, kind)
-		if (help.textContent !== description) help.textContent = description
+		setText(help, description)
 		const shown = valueText(entry)
-		if (!value.hidden && value.textContent !== shown) value.textContent = shown
-		if (kind === 'range') proxy.setAttribute('aria-valuetext', shown)
+		if (!value.hidden) setText(value, shown)
+		if (kind === 'range') setAttribute(proxy, 'aria-valuetext', shown)
 		const changed = kind !== 'action' && entry.initial !== undefined && readValue(kind, control) !== entry.initial
-		badge.hidden = !changed
-		undo.hidden = !changed
+		setHidden(badge, !changed)
+		setHidden(undo, !changed)
 		row.classList.toggle('is-changed', changed)
 	}
 
@@ -327,9 +328,9 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 	const syncHost = host => {
 		const { state, text } = hostAvailability(host)
 		host.available = state === 'ready' || state === 'blocked'
-		host.slot.hidden = state !== 'ready'
-		host.note.hidden = state !== 'blocked'
-		if (state === 'blocked' && host.note.textContent !== text) host.note.textContent = text
+		setHidden(host.slot, state !== 'ready')
+		setHidden(host.note, state !== 'blocked')
+		if (state === 'blocked') setText(host.note, text)
 		host.state = state
 	}
 
@@ -470,37 +471,37 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 						if (!entry.available && entry.row.dataset.state === 'expert') expertHidden++
 						const match = !searching || words.every(word => entry.search.includes(word))
 						const show = entry.available && match
-						entry.row.hidden = !show
+						setHidden(entry.row, !show)
 						if (show) visible++
 					}
 				}
-				sectionView.element.hidden = visible === 0
+				setHidden(sectionView.element, visible === 0)
 				matches += visible
 			}
 			total += matches
 			const count = view.tabButton.querySelector('.settings-tab-count')
-			count.hidden = !searching || matches === 0
-			count.textContent = searching ? String(matches) : ''
+			setHidden(count, !searching || matches === 0)
+			setText(count, searching ? matches : '')
 			view.tabButton.classList.toggle('has-no-matches', searching && matches === 0)
-			view.tabButton.setAttribute('aria-label', searching ? `${view.tab.label}, ${matches} ${matches === 1 ? 'match' : 'matches'}` : view.tab.label)
-			view.panel.hidden = searching ? matches === 0 : view.tab.id !== currentTab
-			view.expertNote.hidden = searching || !beginner || expertHidden === 0
-			if (!view.expertNote.hidden) view.expertNote.querySelector('span').textContent = `${expertHidden} more ${expertHidden === 1 ? 'setting is' : 'settings are'} available in Expert mode.`
+			setAttribute(view.tabButton, 'aria-label', searching ? `${view.tab.label}, ${matches} ${matches === 1 ? 'match' : 'matches'}` : view.tab.label)
+			setHidden(view.panel, searching ? matches === 0 : view.tab.id !== currentTab)
+			setHidden(view.expertNote, searching || !beginner || expertHidden === 0)
+			if (!view.expertNote.hidden) setText(view.expertNote.querySelector('span'), `${expertHidden} more ${expertHidden === 1 ? 'setting is' : 'settings are'} available in Expert mode.`)
 		}
 		if (empty) {
-			empty.hidden = !searching || total > 0
-			if (!empty.hidden) empty.textContent = `No settings match “${search.value.trim()}”. Try a different word, such as tempo, camera or theme.`
+			setHidden(empty, !searching || total > 0)
+			if (!empty.hidden) setText(empty, `No settings match “${search.value.trim()}”. Try a different word, such as tempo, camera or theme.`)
 		}
 		if (searchSummary) {
 			const text = searching ? `${total} ${total === 1 ? 'setting matches' : 'settings match'}` : ''
-			if (searchSummary.textContent !== text) searchSummary.textContent = text
+			setText(searchSummary, text)
 		}
 	}
 
 	const syncChanges = () => {
 		const changed = rows.filter(entry => entry.row.classList.contains('is-changed'))
-		if (changesText) changesText.textContent = changed.length === 0 ? 'Changes apply straight away.' : `${changed.length} ${changed.length === 1 ? 'setting' : 'settings'} changed since you opened Settings.`
-		if (undoAll) undoAll.hidden = changed.length === 0
+		if (changesText) setText(changesText, changed.length === 0 ? 'Changes apply straight away.' : `${changed.length} ${changed.length === 1 ? 'setting' : 'settings'} changed since you opened Settings.`)
+		if (undoAll) setHidden(undoAll, changed.length === 0)
 	}
 
 	const syncAll = () => {

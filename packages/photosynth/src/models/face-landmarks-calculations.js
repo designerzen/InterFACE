@@ -114,8 +114,6 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	// let pointRightOfFace  = keypoints[356]
 	let pointRightOfFace  = keypoints[447]
 
-	const annotations = {}
-	
 	// Head ------------------------------------------------------
 	
 	// 1, 4, 5, 195, 197 are all nose based
@@ -134,13 +132,6 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	prediction.headHeight = headHeight
 	//console.error("head", {topOfHead: pointTopOfHead, bottomOfHead: pointBottomOfHead}, headHeight )
 	
-	// This is a virtual line from the top of the head to the bottom...
-	// we can use this and the eyes to determine face roll, pitch, yaw
-	// we can use the bounding box or actual face mesh coords
-	annotations.headVertical = [
-		pointApexOfHead, pointNoseTip, pointBottomOfChin
-	]
-
 	// Eyes ------------------------------------------------------
 	
 	// Which way are we facing?

@@ -156,5 +156,6 @@ export const appendAudioElement = ( src, fileName, downloadCallback, waveform ) 
 	const audio = createAudioElement(src, fileName, downloadCallback, waveform)
 	document.getElementById("recorded-audio").appendChild( audio )
 	// Scroll the audio frame into view
-	requestAnimationFrame( ()=>document.getElementById(audio.id).scrollIntoView() )
+	// The loop may already have been cleared by the next frame
+	requestAnimationFrame( ()=>audio.isConnected && audio.scrollIntoView() )
 }

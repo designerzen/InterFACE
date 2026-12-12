@@ -196,8 +196,12 @@ export default class SynthesizerInstrument extends Instrument{
 	 * TODO:
 	 */
 	async destroy(){
-		this.oscillatorA.stop()
-		this.oscillatorB.stop()
+		this.oscillatorA?.stop()
+		this.oscillatorB?.stop()
+		for (const node of [this.oscillatorA, this.oscillatorB, this.noise, this.bandpass, this.highpass, this.lowpass, this.envelope, this.mixer, this.gainNode])
+		{
+			node?.disconnect()
+		}
         super.destroy()
     }
 
@@ -218,11 +222,16 @@ export default class SynthesizerInstrument extends Instrument{
 		const frequency = noteNumberToFrequency(noteNumber)
 		const isNewNote = await super.noteOn(noteNumber, velocity)
 		
-		console.error("Oscillator", noteNumber, frequency, this.oscillatorA.frequency.value) 
 		// console.error("Oscillator", this, this.options, this.oscillatorA.frequency.value, {frequency, noteNumber, velocity})
 	
 		this.envelope.gain.setValueAtTime(1, now)
 	
+		// AudioParams throw on NaN, so an unknown note keeps the current pitch
+		if (!Number.isFinite(frequency) || frequency <= 0)
+		{
+			return isNewNote
+		}
+
 		if (isNewNote)
 		{
 			// instantly or with slide?
@@ -282,11 +291,9 @@ export default class SynthesizerInstrument extends Instrument{
 	 * @param {Number} pitch 
 	 */
 	pitchBend(pitch){
-		const frequency = noteNumberToFrequency(noteNumber)
+		// TODO: bend the oscillators
 		// this.oscillatorA.frequency.value = noteNumberToFrequencyFast(pitch)
 		// this.oscillatorB.frequency.value = noteNumberToFrequencyFast(pitch)
-		this.oscillatorA.exponentialRampToValueAtTime( frequency, this.options.slideDuration )
-		this.oscillatorB.exponentialRampToValueAtTime( frequency, this.options.slideDuration )
 		super.pitchBend(pitch)
 	}
 	

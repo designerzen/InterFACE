@@ -1,24 +1,18 @@
 import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
+import { getShortNoiseBuffer } from './percussion-noise.js'
 import { chokeGains } from '../synthesizers'
 import { DEFAULT_FRICTION_DRUM_OPTIONS } from './friction-drum-presets.js'
 export * from './friction-drum-presets.js'
 
-const noiseBuffers = new WeakMap()
-const getNoise = context => {
-	let buffer=noiseBuffers.get(context); if (buffer) return buffer
-	buffer=context.createBuffer(1, context.sampleRate, context.sampleRate)
-	const data=buffer.getChannelData(0); for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1
-	noiseBuffers.set(context, buffer); return buffer
-}
 
 /** Pitch-sliding membrane plus stick friction for open and muted cuicas. */
 export const createFrictionDrum = (context, output) => {
 	let body=context.createOscillator(), overtone=context.createOscillator(), noise=context.createBufferSource()
 	const bodyGain=context.createGain(), overtoneGain=context.createGain(), noiseGain=context.createGain(), filter=context.createBiquadFilter()
 
-	body.type='sine'; overtone.type='triangle'; noise.buffer=getNoise(context); noise.loop=true; filter.type='bandpass'
+	body.type='sine'; overtone.type='triangle'; noise.buffer=getShortNoiseBuffer(context); noise.loop=true; filter.type='bandpass'
 	body.connect(bodyGain); overtone.connect(overtoneGain); noise.connect(filter); filter.connect(noiseGain)
 	bodyGain.connect(output); overtoneGain.connect(output); noiseGain.connect(output)
 	const sources = createPercussionSources(context, [body, overtone, noise], [[bodyGain], [overtoneGain], [filter]]);const voice=(hitOptions=DEFAULT_FRICTION_DRUM_OPTIONS) => {

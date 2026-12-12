@@ -12,8 +12,9 @@ export const createPhotographElement = (canvas) => {
 	const img = new Image()
 	img.src = takePhotograph(canvas)
 	img.alt = "Photograph taken " + Date.now().toString()
-	img.width = dimensions.width
-	img.height = dimensions.height
+	// an unsized canvas gets no attribute, as zero would hide the photograph
+	if (dimensions.w > 0) img.width = dimensions.w
+	if (dimensions.h > 0) img.height = dimensions.h
 
 	const anchor = document.createElement("a")
 	anchor.href = img.src
@@ -31,5 +32,5 @@ export const appendPhotographElement = (canvas) => {
 	const photo = createPhotographElement( canvas )
 	document.getElementById("taken-photographs").appendChild( photo )
 	// Scroll the photograph frame into view
-	requestAnimationFrame( ()=>document.getElementById(photo.id).scrollIntoView() )
+	requestAnimationFrame( ()=>photo.isConnected && photo.scrollIntoView() )
 }

@@ -210,6 +210,11 @@ export const DEFAULT_OPTIONS = {
 	// track face movements
 	trackFace:true,
 
+	// face tracking engine: 'auto' picks LiteRT on WebGPU when the machine has a
+	// hardware GPU, otherwise MediaPipe. 'gpu' or 'mediapipe' force one; LiteRT
+	// falls back to MediaPipe if it cannot start. Also ?faceModel=gpu
+	faceModel:'auto',
+
 	// TODO: track hand movements
 	trackHands:true,
 

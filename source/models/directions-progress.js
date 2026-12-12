@@ -24,8 +24,11 @@ export default class DirectionsProgress {
 	}
 
 	getDirectionProgress(directionId) {
-		const completedPeople = this.#active.filter(person => this.#participants.get(person).hasCompleted(directionId))
-		const pendingPeople = this.#active.filter(person => !this.#participants.get(person).hasCompleted(directionId))
+		const completedPeople = []
+		const pendingPeople = []
+		for (const person of this.#active) {
+			(this.#participants.get(person).hasCompleted(directionId) ? completedPeople : pendingPeople).push(person)
+		}
 		return {directionId, completedPeople, pendingPeople, completed:completedPeople.length,
 			total:this.#active.length, complete:this.#active.length > 0 && pendingPeople.length === 0}
 	}

@@ -134,7 +134,8 @@ export const updateMouthNoteBursts = ({
 		})
 	}
 
-	host.mouthNoteBursts = host.mouthNoteBursts.filter(burst => {
+	let activeBursts = 0
+	for (const burst of host.mouthNoteBursts) {
 		const age = count - burst.start
 		const progress = Math.max(0, Math.min(1, age / duration))
 		const eased = smoothstep(progress)
@@ -151,6 +152,7 @@ export const updateMouthNoteBursts = ({
 			scales[burst.slot] = 0.75 + fade * 3.75
 		}
 
-		return progress < 1
-	})
+		if (progress < 1) host.mouthNoteBursts[activeBursts++] = burst
+	}
+	host.mouthNoteBursts.length = activeBursts
 }

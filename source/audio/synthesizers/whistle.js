@@ -1,19 +1,10 @@
 import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
+import { getShortNoiseBuffer } from './percussion-noise.js';
 import { chokeGains } from '../synthesizers';
 import { DEFAULT_WHISTLE_OPTIONS } from './whistle-presets.js';
 export * from './whistle-presets.js';
-const noiseBuffers = new WeakMap();
-const getNoise = context => {
-	let b = noiseBuffers.get(context);
-	if (b) return b;
-	b = context.createBuffer(1, context.sampleRate, context.sampleRate);
-	const d = b.getChannelData(0);
-	for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-	noiseBuffers.set(context, b);
-	return b;
-};
 
 /** Two slightly detuned pipes and filtered breath noise. */
 export const createWhistle = (context, output) => {
@@ -26,7 +17,7 @@ export const createWhistle = (context, output) => {
 		filter = context.createBiquadFilter();
 	pipe.type = 'sine';
 	beat.type = 'sine';
-	noise.buffer = getNoise(context);
+	noise.buffer = getShortNoiseBuffer(context);
 	noise.loop = true;
 	filter.type = 'bandpass';
 	pipe.connect(pipeGain);

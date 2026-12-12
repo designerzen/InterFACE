@@ -282,6 +282,11 @@ export class PersonManager extends EventTarget{
 		return PredictionMatcher.prototype.getClosestTrackedPersonIndex.apply(this, args)
 	}
 	matchPredictionsToPeople(predictions = [], activePeople = this.getPeople()) {
+		// runs every frame, including all those without a face
+		if (!predictions?.length)
+		{
+			return []
+		}
 		return PredictionMatcher.prototype.matchPredictionsToPeople.call(this, predictions, activePeople)
 	}
 
@@ -292,7 +297,7 @@ export class PersonManager extends EventTarget{
 	 * @returns {Array<Boolean>} Player configuration object
 	 */
 	getPlayerOptions(values){
-		return people.map( 
+		return this.people.map(
 			player => values.reduce((accumulator, currentValue, index, array) => {	
 				accumulator[currentValue] = player.options[currentValue]
 				return accumulator
@@ -336,10 +341,10 @@ export class PersonManager extends EventTarget{
 	}
 
 	selectPerson = (index=-1) => {
-		if (index < 0)
+		if (index < 0 || this.people.length === 0)
 		{
 			// deselect everyone
-			this.selectedPersonIndex = index
+			this.selectedPersonIndex = Math.min(index, -1)
 			this.people.forEach( (person, i) => person.isSelected = false)
 		}else{
 			this.selectedPersonIndex = index % this.people.length

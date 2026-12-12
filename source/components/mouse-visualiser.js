@@ -4,6 +4,8 @@ import { AbstractResizeable } from "./abstract-resizeable-canvas.js"
 export class MouseVisualiser extends AbstractResizeable{
 
     timeout
+    messageFrame = null
+    listeners = new AbortController()
     
     mouseDown = false
 
@@ -19,7 +21,8 @@ export class MouseVisualiser extends AbstractResizeable{
         
         this.rect = canvas.getBoundingClientRect()
  
-        const elementToObserve = window ?? document
+        const elementToObserve = window
+        const options = {passive:true, signal:this.listeners.signal}
 
         // elementToObserve.addEventListener("mousemove", e => {
         elementToObserve.addEventListener("pointermove", e => {
@@ -30,17 +33,17 @@ export class MouseVisualiser extends AbstractResizeable{
             this.hoveredElement = details ? details.nodeName : null
             this.sendMessage(1)
             // console.log("onmousemove", {details, coords})
-        })
+        }, options)
     
         elementToObserve.addEventListener( "pointerdown", e => {
             this.mouseDown = true
             this.sendMessage() 
-        })
+        }, options)
 
         elementToObserve.addEventListener( "pointerup", e => {
             this.mouseDown = false
             this.sendMessage() 
-        })
+        }, options)
     }
 
     /**
@@ -48,13 +51,19 @@ export class MouseVisualiser extends AbstractResizeable{
      * @param {Number} delay (only used in debounce mode)
      */
     sendMessage( delay=0 ){
+        if (this.destroyed) return
         if (delay === 0)
         {
-            // direct
+            // A direct update supersedes a queued pointer movement.
+            if (this.messageFrame !== null) cancelAnimationFrame(this.messageFrame)
+            this.messageFrame = null
             this.worker.postMessage( this.getPayload() )  
         }else if (delay === 1){ 
             // on next available video frame 
-            requestAnimationFrame( e => this.worker.postMessage( this.getPayload() ) )   
+            if (this.messageFrame === null) this.messageFrame = requestAnimationFrame(() => {
+                this.messageFrame = null
+                this.worker.postMessage(this.getPayload())
+            })   
         }else{
             // debounced
             clearTimeout(this.timeout)
@@ -117,6 +126,14 @@ export class MouseVisualiser extends AbstractResizeable{
     noteOff( note, velocity=1 ){
         const payload = { type:"noteOff", colour:note.colour, velocity, playing:this.mouseDown }
         this.worker.postMessage(payload)  
+    }
+
+    destroy(){
+        this.listeners.abort()
+        if (this.messageFrame !== null) cancelAnimationFrame(this.messageFrame)
+        this.messageFrame = null
+        clearTimeout(this.timeout)
+        super.destroy()
     }
 
     // TODO: chordOn and chordOff

@@ -1,6 +1,8 @@
 export default class PersonDirections {
 	#completed = new Map()
 	#expressions = new Set()
+	// Kept as a running total: the score is read every frame while directions run
+	#score = 0
 
 	hasCompleted(directionId) {
 		return this.#completed.has(directionId)
@@ -14,15 +16,22 @@ export default class PersonDirections {
 		return [...this.#expressions]
 	}
 
+	// Per-frame readers iterate without copying; do not add while iterating
+	experiencedExpressionValues() {
+		return this.#expressions.values()
+	}
+
 	complete(directionId, {emoji = null, time = performance.now(), prompted = true, points = 0} = {}) {
 		if (!directionId || this.hasCompleted(directionId)) return false
 		const score = Number(points)
-		this.#completed.set(directionId, {directionId, emoji, time, prompted, points:Number.isFinite(score) ? Math.max(0, score) : 0})
+		const awarded = Number.isFinite(score) ? Math.max(0, score) : 0
+		this.#completed.set(directionId, {directionId, emoji, time, prompted, points:awarded})
+		this.#score += awarded
 		return true
 	}
 
 	get score() {
-		return this.getSnapshot().reduce((total, completion) => total + completion.points, 0)
+		return this.#score
 	}
 
 	getCompletedDirectionIds() {
@@ -36,5 +45,6 @@ export default class PersonDirections {
 	reset() {
 		this.#completed.clear()
 		this.#expressions.clear()
+		this.#score = 0
 	}
 }

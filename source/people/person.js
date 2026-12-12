@@ -1,6 +1,6 @@
 import EyeInstrumentGesture from './eye-instrument-gesture.js'
 import { findMIDIOutput, getMIDIOutputs } from '../audio/midi/midi-ports.js'
-import { updateStereoPan } from './stereo-pan.js'
+import { updateStereoPan, forgetStereoPan } from './stereo-pan.js'
 import { getPersonInstrumentChoices, choosePersonInstrument } from './person-instrument-choices.js'
 import { eyebrowStyleOptions } from '../visual/eyebrow-styles.js'
 import PersonEyebrowEffects, { bendEyebrowInstrument } from '../audio/effects/person-eyebrows.js'
@@ -470,6 +470,8 @@ export default class Person extends EventTarget{
 
 	data = null
 	midi = null
+	// the note sing() is currently holding on external MIDI gear
+	sungMIDINote = null
 
 	// default MIDI settings
 	midiChannel = "all"
@@ -881,12 +883,33 @@ export default class Person extends EventTarget{
 			options
 	}
 
-	sendMIDIToPlaybackOutputs(method, note, options = {}, source = 'person-sendMIDI'){
-		const midiOptions = this.getMIDIPortOptionsForPlayback(options)
-		this.getMIDIOutputsForPlayback().forEach(output => {
-			sendGuardedMIDIOutput(output, method, note, midiOptions, source)
-		})
-		return midiOptions
+	// Note-offs go where the note-on went, even if routing has since changed
+	playSungMIDINote(noteName){
+		this.stopSungMIDINote()
+		const outputs = this.getMIDIOutputsForPlayback()
+		const options = this.getMIDIPortOptionsForPlayback()
+		outputs.forEach(output => sendGuardedMIDIOutput(output, 'playNote', noteName, options, 'person-sendMIDI'))
+		this.sungMIDINote = { noteName, outputs, options }
+	}
+
+	stopSungMIDINote(){
+		const held = this.sungMIDINote
+		if (!held)
+		{
+			return
+		}
+		this.sungMIDINote = null
+		// release velocity, between 0 and 1
+		const options = { ...held.options, release:0.2 }
+		held.outputs.forEach(output => sendGuardedMIDIOutput(output, 'stopNote', held.noteName, options, 'person-sendMIDI'))
+	}
+
+	// Note-repeat and arpeggio steps strike the held note again
+	retriggerSungMIDINote(){
+		if (this.sungMIDINote)
+		{
+			this.playSungMIDINote(this.sungMIDINote.noteName)
+		}
 	}
 
 	/**
@@ -1401,6 +1424,7 @@ export default class Person extends EventTarget{
 		this.singing = false
 		this.active = false
 		this.state = STATE_INSTRUMENT_SILENT
+		if (this.sungMIDINote) this.stopSungMIDINote()
 
 		this.yaw = 0
 		this.pitch = 0
@@ -1427,6 +1451,7 @@ export default class Person extends EventTarget{
 			this.stereoNode.pan.cancelScheduledValues( audioContext.currentTime )
 			// by specifying a time in the past it will happen immeditely
 			this.stereoNode.pan.setValueAtTime( 0, audioContext.currentTime )
+			forgetStereoPan(this.stereoNode)
 		}
 
 		if (this.filterNode)
@@ -1627,6 +1652,7 @@ export default class Person extends EventTarget{
 		// console.info("Person lost", this)
 		this.active = false
 		this.setState(STATE_INSTRUMENT_SILENT)
+		if (this.sungMIDINote) this.stopSungMIDINote()
 		this.onLost()
 		return false
 	}
@@ -1663,7 +1689,9 @@ export default class Person extends EventTarget{
 			return
 		}
 
-		const boundingBox = prediction.box
+		// timeNow is the audio transport, which counts seconds. Lifetimes, activity
+		// and achievements are all measured in milliseconds.
+		const now = this.now
 
 		this.counter++
 		this.box = prediction.box
@@ -1671,7 +1699,7 @@ export default class Person extends EventTarget{
 		// resurrect the dead
 		if (this.createdAt === -1)
 		{
-			this.createdAt = timeNow
+			this.createdAt = now
 			this.onBirthed()
 		}
 		else if (this.percentageDead  === 1)
@@ -1688,16 +1716,15 @@ export default class Person extends EventTarget{
 		this.lastTimeActive = timeNow
 		if (shouldTrackActivity)
 		{
-			this.activity.update(prediction, timeNow)
+			this.activity.update(prediction, now)
 			if (prediction !== this.data || this.deadForDuration <= 0)
 			{
-				// Motion uses monotonic milliseconds; the audio transport may use seconds.
-				this.motion.update(prediction, this.now)
+				this.motion.update(prediction, now)
 			}
 		}
 		if (this.pointsEnabled)
 		{
-			this.handleUnlockedAchievements(this.personalProgress.tick(timeNow ?? this.now), {trigger:"engagement"})
+			this.handleUnlockedAchievements(this.personalProgress.tick(now), {trigger:"engagement"})
 		}
 
 		// save all the parameters for recall later on...
@@ -1842,8 +1869,8 @@ export default class Person extends EventTarget{
 	 * @param {Boolean} beatJustPlayed has the metronome just ticked?
 	 */
 	setColours(prediction, forceRefresh=false, beatJustPlayed=false){
-		
-		if (!forceRefresh && !prediction && !this.prediction && !this.isPlayingBack)
+
+		if (!forceRefresh && !prediction && !this.isPlayingBack)
 		{
 			// nothing to (re)draw so exit here
 			return this.options
@@ -1870,9 +1897,7 @@ export default class Person extends EventTarget{
 		const luminosity = clamp(this.luminosity + (beatJustPlayed && !isPhotoSensitive ? 33 : 0), 0, 100)
 		
 		//console.log( this.getPhase( 1 ), this.getPhase( 2 ), this.getPhase( 3 ), this.getPhase( 4 ))
-	
-		const sl = `${saturation}%, ${luminosity}%`
-		
+
 		// And we phase alpha if we are selcted
 		const alpha = 
 			this.isMouseOver ? this.getPhase( 4 ) : 
@@ -1883,38 +1908,68 @@ export default class Person extends EventTarget{
 			0.1 * (1-this.percentageDead)
 		const feedbackAlpha = clamp(alpha, 0, 1) * NOTE_FEEDBACK_MAX_OPACITY
 		
-		const colours = {
-			...options,
-			h:hue%360,
-			s:saturation,
-			l:luminosity,
-			a:feedbackAlpha,
-			saturation,
-			luminosity
+		// One object per Person, refreshed in place: cloning the ~150 options on
+		// every frame of every face was a steady source of garbage.
+		if (this.frameColoursSource !== options)
+		{
+			this.frameColoursSource = options
+			this.frameColours = {}
+		}
+		const colours = Object.assign(this.frameColours, options, this.getColourStrings(hue, saturation, luminosity, feedbackAlpha))
+		colours.h = hue%360
+		colours.s = saturation
+		colours.l = luminosity
+		colours.a = feedbackAlpha
+		colours.saturation = saturation
+		colours.luminosity = luminosity
+
+		return colours
+	}
+
+	/**
+	 * CSS colours for the overlays, only rebuilt when one of their inputs changes
+	 */
+	getColourStrings(hue, saturation, luminosity, alpha){
+		const cache = this.colourStringCache
+		if (cache &&
+			cache.hue === hue &&
+			cache.saturation === saturation &&
+			cache.luminosity === luminosity &&
+			cache.alpha === alpha &&
+			cache.baseSaturation === this.saturation &&
+			cache.baseLuminosity === this.luminosity &&
+			cache.isLeftEyeOpen === this.isLeftEyeOpen &&
+			cache.isRightEyeOpen === this.isRightEyeOpen)
+		{
+			return cache.colours
 		}
 
-		// const col =
-		// colours.dots = hue
-		// colours.face = `hsla(${hue},${sl},0.8)`
-		colours.mouth = `hsla(${hue%360},${saturation}%,${luminosity}%,${feedbackAlpha})`
-		// createHSLA(hue+30, saturation, luminosity, Math.min( 0.2, 0.2 * this.percentageDead) )
-		// colours.mouth = `hsla(${(hue+30)%360},${sl},0.8)`
-		colours.mouthClosed = `hsla(${(hue+30)%360},${sl},0.2)`
-		colours.lipsUpperInner = `hsla(${(hue+50)%360},${sl},0.9)`
-		colours.lipsLowerInner = `hsla(${(hue+50)%360},${sl},0.9)`
-		colours.midwayBetweenEyes = `hsla(${(hue+270)%360},${sl},1)`
-		colours.leftEyeLower0 = `hsla(${(hue+300)%360},${sl},0.8)`
-		colours.rightEyeLower0 = `hsla(${(hue+300)%360},${sl},0.8)`
-		colours.pupil = "rgba(0,0,0,0.8)"
-		// change eye colours if closed...?
-		// colours.leftEyeIris = `hsla(${(hue+90)%360},${saturation}%,50%,1)`
-		// colours.rightEyeIris = `hsla(${(hue+90)%360},${saturation}%,50%,1)`
-
-		colours.leftEyeIris = this.hsl
-		colours.rightEyeIris = this.hsl
-		colours.leftEyebrow = `hsla(${(this.isLeftEyeOpen ? hue+90 : hue-90)%360},${saturation}%,${luminosity}%, 1)`
-		colours.rightEyebrow = `hsla(${(this.isRightEyeOpen ? hue+90 : hue-90)%360},${saturation}%, ${luminosity}%, 1)`
-
+		const sl = `${saturation}%, ${luminosity}%`
+		const lipsInner = `hsla(${(hue+50)%360},${sl},0.9)`
+		const eyeLower = `hsla(${(hue+300)%360},${sl},0.8)`
+		const iris = this.hsl
+		const colours = {
+			mouth:`hsla(${hue%360},${saturation}%,${luminosity}%,${alpha})`,
+			mouthClosed:`hsla(${(hue+30)%360},${sl},0.2)`,
+			lipsUpperInner:lipsInner,
+			lipsLowerInner:lipsInner,
+			midwayBetweenEyes:`hsla(${(hue+270)%360},${sl},1)`,
+			leftEyeLower0:eyeLower,
+			rightEyeLower0:eyeLower,
+			pupil:"rgba(0,0,0,0.8)",
+			leftEyeIris:iris,
+			rightEyeIris:iris,
+			leftEyebrow:`hsla(${(this.isLeftEyeOpen ? hue+90 : hue-90)%360},${saturation}%,${luminosity}%, 1)`,
+			rightEyebrow:`hsla(${(this.isRightEyeOpen ? hue+90 : hue-90)%360},${saturation}%, ${luminosity}%, 1)`
+		}
+		this.colourStringCache = {
+			hue, saturation, luminosity, alpha,
+			baseSaturation:this.saturation,
+			baseLuminosity:this.luminosity,
+			isLeftEyeOpen:this.isLeftEyeOpen,
+			isRightEyeOpen:this.isRightEyeOpen,
+			colours
+		}
 		return colours
 	}
 
@@ -1926,14 +1981,34 @@ export default class Person extends EventTarget{
 	 * @param {Number} height 
 	 */
 	moveButton(x,y,width,height){
-		if (this.isUserActive)
-		{	
-			cancelAnimationFrame( this.frameId )		
-			this.frameId = requestAnimationFrame( ()=>{
-				this.personControls.setAttribute( "style", `--${this.id}-x:${x};--${this.id}-y:${y};--${this.id}-w:${width};--${this.id}-h:${height};--control-x:${(1-width)*x};--control-y:${(1-height)*y};--control-width:${Math.max(width, Number.EPSILON)};--control-height:${Math.max(height, Number.EPSILON)};`)
-				// this.personControls.cssText = `--${this.id}-x:${bottomRight[0]};--${this.id}-y:${topLeft[1]};--${this.id}-w:${boxWidth};--${this.id}-h:${boxHeight};`	
-			})	
-	}	}
+		if (!this.isUserActive || !Number.isFinite(x + y + width + height))
+		{
+			return
+		}
+
+		// restyling costs a style recalculation, so skip frames where nothing moved
+		const placement = this.buttonPlacement ??= {}
+		if (placement.x === x && placement.y === y && placement.width === width && placement.height === height)
+		{
+			return
+		}
+		placement.x = x
+		placement.y = y
+		placement.width = width
+		placement.height = height
+
+		// at most one write per frame, always using the latest placement
+		if (this.frameId === -1)
+		{
+			this.frameId = requestAnimationFrame(this.applyButtonPlacement)
+		}
+	}
+
+	applyButtonPlacement = () => {
+		this.frameId = -1
+		const { x, y, width, height } = this.buttonPlacement
+		this.personControls.setAttribute( "style", `--${this.id}-x:${x};--${this.id}-y:${y};--${this.id}-w:${width};--${this.id}-h:${height};--control-x:${(1-width)*x};--control-y:${(1-height)*y};--control-width:${Math.max(width, Number.EPSILON)};--control-height:${Math.max(height, Number.EPSILON)};`)
+	}
 
 	/**
 	 * Return the notes currently sounding for this Person, suitable for display.
@@ -1958,8 +2033,9 @@ export default class Person extends EventTarget{
 				Array.from(this.activeInstrument.notes.keys()).filter(Number.isFinite)
 		}
 
-		const arpeggioNoteNumber = arpeggiated ? this.activeInstrument.notes.keys().next().value : null
-		return [Number.isFinite(arpeggioNoteNumber) ? arpeggioNoteNumber : this.noteNumber].filter(Number.isFinite)
+		const arpeggioNoteNumber = arpeggiated ? this.activeInstrument.notes?.keys().next().value : null
+		const noteNumber = Number.isFinite(arpeggioNoteNumber) ? arpeggioNoteNumber : this.noteNumber
+		return Number.isFinite(noteNumber) ? [noteNumber] : []
 	}
 
 	/**
@@ -1972,31 +2048,40 @@ export default class Person extends EventTarget{
 	}
 
 	getChordLabelForDisplay(noteNumbers=[]){
-		const uniqueNoteNumbers = Array.from(new Set(noteNumbers.filter(Number.isFinite)))
-		if (uniqueNoteNumbers.length === 0)
+		// Runs every frame while a chord sounds, so a known chord must not allocate
+		let firstNoteNumber
+		let hasSecondNote = false
+		let pitchClassMask = 0
+		for (const noteNumber of noteNumbers)
+		{
+			if (!Number.isFinite(noteNumber)) continue
+			if (firstNoteNumber === undefined) firstNoteNumber = noteNumber
+			else if (noteNumber !== firstNoteNumber) hasSecondNote = true
+			pitchClassMask |= 1 << (((noteNumber % 12) + 12) % 12)
+		}
+
+		if (firstNoteNumber === undefined)
 		{
 			return ""
 		}
 
-		if (uniqueNoteNumbers.length === 1)
+		if (!hasSecondNote)
 		{
-			return MIDI_NOTE_FRIENDLY_NAMES[uniqueNoteNumbers[0]] ?? this.noteFriendlyName
+			return MIDI_NOTE_FRIENDLY_NAMES[firstNoteNumber] ?? this.noteFriendlyName
 		}
 
-		const uniquePitchClasses = Array.from(new Set(uniqueNoteNumbers.map(noteNumber => ((noteNumber % 12) + 12) % 12)))
-		const cacheKey = uniquePitchClasses.slice().sort((a, b) => a - b).join(",")
+		// the first note picks the root, so C6 and Am7 need separate entries
+		const cacheKey = pitchClassMask * 12 + (((firstNoteNumber % 12) + 12) % 12)
 		const cachedLabel = CHORD_NAME_CACHE.get(cacheKey)
 		if (cachedLabel)
 		{
 			return cachedLabel
 		}
 
-		const candidateRoots = [
-			uniqueNoteNumbers[0],
-			...uniqueNoteNumbers.slice(1)
-		]
+		const uniqueNoteNumbers = Array.from(new Set(noteNumbers.filter(Number.isFinite)))
+		const uniquePitchClasses = Array.from(new Set(uniqueNoteNumbers.map(noteNumber => ((noteNumber % 12) + 12) % 12)))
 
-		for (const rootNoteNumber of candidateRoots)
+		for (const rootNoteNumber of uniqueNoteNumbers)
 		{
 			const rootPitchClass = ((rootNoteNumber % 12) + 12) % 12
 			const intervals = uniquePitchClasses
@@ -2450,13 +2535,24 @@ export default class Person extends EventTarget{
 		// Normalised stage coordinates keep the DOM controls aligned when resized.
 		if (this.emojiControls && display.width > 0 && display.height > 0)
 		{
-			const style = this.emojiControls.style
-			style.setProperty('--emoji-x', textX / display.width)
-			style.setProperty('--emoji-y', (emojiY - 15) / display.height)
-			style.setProperty('--emoji-width', (EMOJI_RADIUS + 96) / display.width)
-			style.setProperty('--emoji-height', EMOJI_RADIUS / display.height)
+			const x = textX / display.width
+			const y = (emojiY - 15) / display.height
+			const placed = this.emojiPlacement ??= {}
+			// only touch the DOM when the controls actually move
+			if (placed.element !== this.emojiControls || placed.x !== x || placed.y !== y || placed.width !== display.width || placed.height !== display.height)
+			{
+				placed.element = this.emojiControls
+				placed.x = x
+				placed.y = y
+				placed.width = display.width
+				placed.height = display.height
+				const style = this.emojiControls.style
+				style.setProperty('--emoji-x', x)
+				style.setProperty('--emoji-y', y)
+				style.setProperty('--emoji-width', (EMOJI_RADIUS + 96) / display.width)
+				style.setProperty('--emoji-height', EMOJI_RADIUS / display.height)
+			}
 		}
-		const particleOrigin = this.getMouthParticleOrigin(prediction, display, textX, emojiY)
 		display.drawEmoticon( textX, emojiY, this.emoticon, emojiRotationZ, emojiRotationY, emojiRotationX, this.noteIndex, this.quantityOfPlayableNotes, this.emojiDetector?.isMirrored ?? false, this.headNoteRangeDegrees, this.hsl )
 		const octaveIndicatorHeight = 54 * emojiRotationY
 		display.drawOctaveIndicator?.(
@@ -2467,21 +2563,22 @@ export default class Person extends EventTarget{
 			this.options.octaveHigh ?? 6,
 			octaveIndicatorHeight * (this.octaveIndicatorScale ?? 1)
 		)
-		if (this.options.noteParticles)
+		if (this.options.noteParticles && display.drawNoteParticles)
 		{
-			display.drawNoteParticles?.(
+			const particleOrigin = this.getMouthParticleOrigin(prediction, display, textX, emojiY)
+			// reused every frame: the display reads it before this Person draws again
+			const particleOptions = Object.assign(this.noteParticleDrawOptions ??= {}, this.options)
+			particleOptions.noteParticleNoteName = this.noteName
+			particleOptions.noteParticleHorizontalBias = this.getNoteParticleHorizontalBias(prediction, display)
+			particleOptions.noteParticleVerticalBias = this.getNoteParticleVerticalBias(prediction)
+			particleOptions.noteParticleNotesEnabled = !this.options.noteParticleNotesRequireAudio || this.isPlayPersonAudioActive()
+			particleOptions.noteParticleFaceGlyph = this.emoticon
+			display.drawNoteParticles(
 				particleOrigin.x,
 				particleOrigin.y,
 				this.noteVelocity ?? 0,
 				this.hsl,
-				{
-					...this.options,
-					noteParticleNoteName:this.noteName,
-					noteParticleHorizontalBias:this.getNoteParticleHorizontalBias(prediction, display),
-					noteParticleVerticalBias:this.getNoteParticleVerticalBias(prediction),
-					noteParticleNotesEnabled:!this.options.noteParticleNotesRequireAudio || this.isPlayPersonAudioActive(),
-					noteParticleFaceGlyph:this.emoticon
-				}
+				particleOptions
 			)
 		}
 	}
@@ -2570,7 +2667,6 @@ export default class Person extends EventTarget{
 		const boxHeight = yMax - yMin
 		const boxWidth = boxRight - boxLeft
 		const thirdHeadHeight = boxHeight * 0.333
-		const thirdHeadWidth = boxWidth * 0.333
 		const halfHeadWidth = boxWidth * 0.5
 		const personTextWidth = Math.max(boxWidth, 180)
 
@@ -2593,7 +2689,7 @@ export default class Person extends EventTarget{
 
 		// Draw Bounding Box
 		// display.drawRectangle( xMin, yMin, boxWidth, boxHeight, 4, "rgba(255,0,0,0.5)", "rgba(255,255,255,0.5)" )
-		const hitAreaHeight = 500
+		// const hitAreaHeight = 500
 		// const hitAreaA = display.drawHitArea( xMin, yMin - hitAreaHeight, boxWidth, hitAreaHeight, "rgba(255,0,0,0.5)", "rgba(255,255,255,0.5)" )
 		// const hitAreaB = display.drawHitArea( xMin, yMin, boxWidth, hitAreaHeight, "pink", "rgba(255,255,255,0.5)" )
 		// const hitAreaC = display.drawHitArea( xMin, yMin + hitAreaHeight, boxWidth, hitAreaHeight, "rgba(255,0,0,0.5)", "rgba(255,255,255,0.5)" )
@@ -2601,13 +2697,14 @@ export default class Person extends EventTarget{
 
 		// console.log({xMin, xMax, yMin, yMax })
 
-		const pitch = 1 - Math.abs(prediction.pitch)
-		const yaw = 1 - Math.abs(prediction.yaw) 
+		// missing angles read as facing forwards rather than NaN transforms
+		const pitch = 1 - (Math.abs(prediction.pitch) || 0)
+		const yaw = 1 - (Math.abs(prediction.yaw) || 0)
 
 		// Hover changes the labels, but keeps the emoji and its indicators in place.
 		if (this.isMouseOver || !this.instrumentLoading)
 		{
-			this.drawEmojiText(display, textX, textY, pitch, yaw, prediction.roll, prediction, emojiOffsetY)
+			this.drawEmojiText(display, textX, textY, pitch, yaw, prediction.roll || 0, prediction, emojiOffsetY)
 		}
 
 		// Subtitles off hides the labels but keeps the emoji
@@ -2665,30 +2762,19 @@ export default class Person extends EventTarget{
 		}else{
 
 			// Main data flow -----------------------------
-			const activeNoteNumbers = this.getActiveNoteNumbersForDisplay()
-			const previewNoteNumbers = this.getPreviewNoteNumbersForDisplay()
-			const showPlayingNotes = this.isMouthOpen && this.singing && activeNoteNumbers.length > 0
-			const displayNoteNumbers = showPlayingNotes ? activeNoteNumbers : previewNoteNumbers
-			const notesToDisplay = displayNoteNumbers
+			// only collect the sounding notes when they are going to be drawn
+			const activeNoteNumbers = this.isMouthOpen && this.singing ? this.getActiveNoteNumbersForDisplay() : null
+			const showPlayingNotes = activeNoteNumbers?.length > 0
 
 			const personData = this.userModeData
 			let style = this.playMode === "strum" ?
 				(this.usesCircleOfFifthsSequence ? "STRUM ◯" : "STRUM") :
 				personData.name
 
-			// TODO: highlight and select 
+			// TODO: highlight and select
 			// this.isSelected
 			// this.isHighlighted
 
-			const textNotePlaying = this.singing ? 
-				`${this.noteName} ${style} ♫ ${this.noteSound}` : 
-				this.isMouthOpen ? 
-					`${this.noteName} ${style} <` : 
-					`${this.noteName} ${style} -` 
-					
-			// const suffix = this.singing ? MUSICAL_NOTES[this.counter%(MUSICAL_NOTES.length-1)] : this.isMouthOpen ? `<` : ` ${this.lastNoteSound}`
-			const textPitchBend = this.pitchBendValue && this.pitchBendValue !== 1 ? " / ↝ "+(Math.ceil(this.pitchBendValue* 100) - 100) : ""
-			
 			// flash if selected?
 			this.drawInstrumentText( display, textX, textY, title, style)
 		
@@ -2715,7 +2801,7 @@ export default class Person extends EventTarget{
 				// visual music mode - so no letters, only musical notes!
 
 				// this draws a series of notes on a bridge
-				const notesToDraw = notesToDisplay.length > 0 ? notesToDisplay : previewNoteNumbers
+				const notesToDraw = showPlayingNotes ? activeNoteNumbers : this.getPreviewNoteNumbersForDisplay()
 				const notesY = textY + MUSIC_THEORY_NOTATION_OFFSET_Y
 				if (typeof display.drawNotation === "function")
 				{
@@ -2784,7 +2870,7 @@ export default class Person extends EventTarget{
 						
 						`State: ${this.state} / Singing : ${this.singing}`,
 						
-						`Gain:${(this.gainNode.gain.value||0).toFixed(2)}`, 
+						`Gain:${(this.gainNode?.gain.value||0).toFixed(2)}`,
 						
 						`Happiness:${(prediction.happiness||0).toFixed(3)}`, 
 						`Smirks left:${(prediction.leftSmirk||0).toFixed(3)} / right:${(prediction.rightSmirk||0).toFixed(3)}`, 
@@ -2824,8 +2910,8 @@ export default class Person extends EventTarget{
 	 */
 	sing(){
 
-		// nothing to play?
-		if ( !this.data )
+		// nothing to play, or nowhere to play it yet?
+		if ( !this.data || !this.gainNode )
 		{
 			return DEFAULT_VOICE_OPTIONS
 		}
@@ -2972,7 +3058,8 @@ export default class Person extends EventTarget{
 		// you want the scale to be from 0-1 but from 03-1
 		// Shown as a live marker on the mouth dynamics graph.
 		this.mouthCurvePosition = getLipCurvePosition(lipPercentage, options, prediction.mouthVolumeRatio)
-		let newVolume = options.maximumAmplitude * getLipVolume(lipPercentage, options, prediction.mouthVolumeRatio) * Math.max(1 - this.percentageDead, 0)
+		// AudioParams throw on NaN, so bad options or tracking data fall back to silence
+		let newVolume = options.maximumAmplitude * getLipVolume(lipPercentage, options, prediction.mouthVolumeRatio) * Math.max(1 - this.percentageDead, 0) || 0
 		let note = -1
 		
 		// cache existing 
@@ -3015,7 +3102,8 @@ export default class Person extends EventTarget{
 				//console.log("note not found!", {noteName, roll, octave:this.octave, isMinor})
 			}
 
-			if (!this.active)
+			const isFreshAttack = !this.active
+			if (isFreshAttack)
 			{
 				// fresh note playing
 				this.active = true
@@ -3050,16 +3138,14 @@ export default class Person extends EventTarget{
 			{
 				// https://github.com/djipco/webmidi/blob/develop/src/Output.js
 				//console.log("MIDI",amp, noteNumber, INSTRUMENT_NAMES.length, noteName, this.midiChannel)
-				const midiOptions = { 
-					//attack:newVolume // amp
-				}
 
-				// https://webmidijs.org/api/classes/Output#playNote
-				this.sendMIDIToPlaybackOutputs('playNote', noteName, midiOptions, 'person-sendMIDI')
-				//console.log(this.midi, "MIDI noteOn", noteName, "Channel:"+this.midiChannel, { newVolume, midiOptions, channel:this.midiChannel, hasMIDI:this.hasMIDI} )
-	
-				// console.info("MIDI note on", noteName, midiOptions )
-		
+				// This runs every frame, so only a fresh attack or a new note sends a note-on.
+				// NB. not this.state, which reports ATTACK for two frames after a note change
+				if (isFreshAttack || this.sungMIDINote?.noteName !== noteName)
+				{
+					// https://webmidijs.org/api/classes/Output#playNote
+					this.playSungMIDINote(noteName)
+				}
 
 				if (this.isMIDIActive)
 				{
@@ -3077,6 +3163,9 @@ export default class Person extends EventTarget{
 				// 	//this.midi.setPitchBend( eyeDirection )
 				// 	this.midi.sendKeyAftertouch(noteName, (eyeDirection + 1 ) * 0.5 )
 				// }
+			}else if (this.sungMIDINote){
+				// MIDI was switched off while a note was held
+				this.stopSungMIDINote()
 			}
 			
 			this.isMouthOpen = true
@@ -3103,42 +3192,18 @@ export default class Person extends EventTarget{
 				// this.setState(STATE_INSTRUMENT_ATTACK)
 				// this.setState(STATE_INSTRUMENT_DECAY)
 				
-				//&& this.midiActive If the user has stopped singing we need to stop the midi too!
-				if (this.options.sendMIDI && this.hasMIDI)
+				// If the user has stopped singing we need to stop the midi too!
+				if (this.sungMIDINote)
 				{
-					// this.midi.sendClock( )
-					//this.midi.setSongPosition( getBarProgress() * 16383 )
-						
-					if (!this.singing)
-					{
-						const midiStopOptions = {
-							release:0.2
-						}
-						this.sendMIDIToPlaybackOutputs('stopNote', noteName, {
-							// The velocity at which to release the note (between `0` * and `1`). If the `rawValue` option is `true`, the value should be specified as an integer
-							// between `0` and `127`. An invalid velocity value will silently trigger the default of `0.5`.
-							...midiStopOptions
-						}, 'person-sendMIDI')
-
-						// console.info("MIDI note off", noteName)
-		
-						// immediate mute, but doesn't block (sounds better)
-						//this.midi.turnSoundOff()
-		
-						// fade out but prevents new notes...
-						//this.midi.turnNotesOff()
-						
-						// prevent flooding the off bus
-						this.midiActive = false
-		
-						//console.log(this.midi, "MIDI turnSoundOff", noteName, "Channel:"+this.midiChannel,{ channel:this.midiChannel, hasMIDI:this.hasMIDI, MIDIDeviceName:this.MIDIDeviceName} )
-					}		
+					this.stopSungMIDINote()
+					this.midiActive = false
 				}
 			}
 		
 		}else{
 
 			this.setState(STATE_INSTRUMENT_SILENT)
+			if (this.sungMIDINote) this.stopSungMIDINote()
 
 			// no instrument available or mouth totally closed
 			newVolume = 0
@@ -3737,6 +3802,7 @@ export default class Person extends EventTarget{
 		this.setState(STATE_INSTRUMENT_SILENT)
 		this.clearMIDIRootNoteOverride()
 		this.activeNotes.clear()
+		if (this.sungMIDINote) this.stopSungMIDINote()
 
 		this.instruments.forEach(instrument => {
 			instrument?.noteOff?.()

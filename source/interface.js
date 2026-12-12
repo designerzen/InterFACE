@@ -69,6 +69,7 @@ import { DEFAULT_TENSORFLOW_OPTIONS, MAX_CANVAS_WIDTH, getDomainDefaults } from 
 import { DEFAULT_OPTIONS_DISPLAY_COMPOSITE } from './display/display-options.js'
 import { DEFAULT_PEOPLE_OPTIONS, NAMES, EYE_COLOURS, IDENTIFIERS } from './settings/options.people.js'
 import { loadMLModels } from './models/load-models.js'
+import { resolveFaceModelType } from './models/face-engine-choice.js'
 import { setFaceLandmarkerOptions } from './models/face-landmarks.js'
 
 import { MAX_PERSON_TRIM, PersonManager } from './people/person-manager.js'
@@ -393,6 +394,7 @@ export const createInterface = (
 	const countdownProgressElement = doc.getElementById("countdown-progress")
 	const timeElapsedElement = doc.getElementById("time-elapsed")
 	const timeTotalElement = doc.getElementById("time-total")
+	let lastTimeElapsedText = null
 
 	// pop up infomation box with html content
 	const setFeedbackText = setupFeedbackControls( feedbackElement, 42, 200, false )
@@ -2250,7 +2252,7 @@ export const createInterface = (
 	 * @param {Person} person 
 	 * @returns {Object} of metadata
 	 */
-	const playPersonAudio = async ( person, repeatTick, scheduledTime, arpeggioStepDue = false ) => {
+	const playPersonAudio = ( person, repeatTick, scheduledTime, arpeggioStepDue = false ) => {
 		if (musicFactory?.enabled) return
 		
 		// yaw, pitch, lipPercentage, eyeDirection etc
@@ -2360,26 +2362,26 @@ export const createInterface = (
 
 		// SONIFICATION
 		let audioOutput
+		const useAudioEngine = !stateMachine.get("midiOnly")
 		// Make the Person SING!
-		person.instruments.forEach( async (instrument) => {
-			instrument.scheduleAt?.(scheduledTime)
-
-			let instrumentOutput
-			switch( instrument.type )
-			{
-				case "percussion":
-					instrumentOutput = updtateDrumkitWithPerson( instrument, person, !stateMachine.get("midiOnly") )
-					break
-
-				default:
-					instrumentOutput = updateInstrumentWithPerson( instrument, person, !stateMachine.get("midiOnly"), shouldRepeatNote )
+		// Each instrument is isolated so one failing voice cannot silence the rest
+		const instruments = person.instruments
+		for (let i = 0, l = instruments.length; i < l; ++i)
+		{
+			const instrument = instruments[i]
+			try {
+				instrument.scheduleAt?.(scheduledTime)
+				const instrumentOutput = instrument.type === "percussion" ?
+					updtateDrumkitWithPerson( instrument, person, useAudioEngine ) :
+					updateInstrumentWithPerson( instrument, person, useAudioEngine, shouldRepeatNote )
+				if (instrument.type !== "midi")
+				{
+					audioOutput = instrumentOutput
+				}
+			} catch (error) {
+				console.error("Instrument failed to play", instrument?.type, error)
 			}
-			if (instrument.type !== "midi")
-			{
-				audioOutput = instrumentOutput
-			}
-			// console.log("sing", stateMachine.get("midiOnly") ? "ONLY MIDI OUTPUT": "MIDI + ENGINE", audioOutput, instrument.type, person.state, { instrument, person } )
-		})
+		}
 		if (shouldRepeatNote)
 		{
 			if (isQuantisedCall)
@@ -2499,17 +2501,22 @@ export const createInterface = (
 	 * is no lingering audio playing
 	 * @param {Person} person 
 	 */
-	const stopPersonAudio = async ( person ) => {
+	const stopPersonAudio = ( person ) => {
 		stopUnavailablePersonNotes(person)
 		if (!person)
 		{
 			return
 		}
 		person.markPlayPersonAudioInactive?.()
-		person.instruments.forEach( async (instrument) => {
-			// console.log("sing", instrument.type, person.state, { instrument, person } )
-			instrument.noteOff()
-		})
+		const instruments = person.instruments
+		for (let i = 0, l = instruments.length; i < l; ++i)
+		{
+			try {
+				instruments[i].noteOff()
+			} catch (error) {
+				console.error("Instrument failed to stop", instruments[i]?.type, error)
+			}
+		}
 	}
 
 	const stopAllPersonAudio = () => {
@@ -3107,6 +3114,8 @@ export const createInterface = (
 	 * @param {Object} predictions 
 	 * @returns 
 	 */
+	// Reused every frame to avoid allocating a new Set per prediction
+	const assignedPersonIndexes = new Set()
 	const usePredictions = predictions =>{
 
 		// console.error("where does this loop start?")
@@ -3121,7 +3130,6 @@ export const createInterface = (
 			automator.tock(clock.timeElapsed, clock )
 		}
 	
-		let tickerTape = ''
 		const discoMode = stateMachine.get("disco")
 		const visualiserMode = stateMachine.get("spectrogram") ? getVisualiserMode(stateMachine.get("visualiser")) : null
 		const mtvMode = getMTVMode(discoMode, stateMachine.get('mtvEffect'))
@@ -3237,7 +3245,8 @@ export const createInterface = (
 			// so lets compare the two and tie each prediction 
 			const activePeople = personManager.getPeople()
 			const personPredictionMatches = personManager.matchPredictionsToPeople(hasPredictions ? predictions : [], activePeople)
-			const assignedPersonIndexes = new Set(personPredictionMatches.map(match => match.personIndex))
+			assignedPersonIndexes.clear()
+			for (let i = 0, l = personPredictionMatches.length; i < l; ++i) assignedPersonIndexes.add(personPredictionMatches[i].personIndex)
 			if (directionsSession) {
 				const challengeSnapshot = directionsSession.update(personPredictionMatches.map(match => match.person), {
 					paused:document.hidden || isRecording() || hasUserStayedAfterTimeout || !stateMachine.get('text') || hasOpenDialog() || (setFeedback() && !directionOwnsFeedback)
@@ -3330,7 +3339,6 @@ export const createInterface = (
 						
 					// you want a tight curve
 					//setFrequency( 1/4 * 261.63 + 261.63 * lipPercentage)
-					tickerTape += `<br>PITCH:${prediction.pitch} ROLL:${prediction.roll} YAW:${prediction.yaw} MOUTH:${Math.ceil(100*prediction.mouthRatio)}%`
 					// tickerTape += `<br>PITCH:${Math.ceil(100*prediction.pitch)} ROLL:${Math.ceil(100*prediction.roll)} YAW:${180*prediction.yaw} MOUTH:${Math.ceil(100*prediction.mouthRange/DEFAULT_OPTIONS.LIPS_RANGE)}%`
 					// console.info(i, "Person "+person.name, person, prediction )
 				
@@ -3524,7 +3532,24 @@ export const createInterface = (
 	 * @returns 
 	 */
 	const USER_HOGGING_SYSTEM_LIMIT = stateMachine.get("restartAfter") ?? 10_000
-	const predictionLoop = async ()=>{
+	// Hoisted so the inference hand-off allocates no closures each frame
+	const onPredictionResolved = updatedPrediction => {
+		peoplePredictions = updatedPrediction
+		isPredictionEngineBusy = false
+	}
+	// a failing engine rejects every frame, so report it at most every few seconds
+	let lastPredictionErrorAt = -Infinity
+	let predictionErrorsSinceReport = 0
+	const onPredictionRejected = error => {
+		isPredictionEngineBusy = false
+		predictionErrorsSinceReport++
+		const now = performance.now()
+		if (now - lastPredictionErrorAt < 5000) return
+		console.error(predictionErrorsSinceReport > 1 ? `Face prediction failed (${predictionErrorsSinceReport} times)` : 'Face prediction failed', error)
+		lastPredictionErrorAt = now
+		predictionErrorsSinceReport = 0
+	}
+	const runPredictionFrame = ()=>{
 		frameStallMonitor.beginFrame(inputElement.currentTime)
 		performanceProfiler.beginFrame(inputElement.currentTime)
 
@@ -3534,13 +3559,11 @@ export const createInterface = (
 		{
 			isPredictionEngineBusy = true
 			const inferenceStartedAt = performance.now()
-			fetchPredictionFromEngine( clock.now ).then(updatedPrediction=>{
-				peoplePredictions = updatedPrediction
-			}).catch(error => {
-				console.error('Face prediction failed', error)
-			}).finally(() => {
-				isPredictionEngineBusy = false
-			})
+			try {
+				Promise.resolve(fetchPredictionFromEngine( clock.now )).then(onPredictionResolved, onPredictionRejected)
+			} catch (error) {
+				onPredictionRejected(error)
+			}
 			const totalInferenceElapsed = performance.now() - inferenceStartedAt
 			frameStallMonitor.phase('inference', totalInferenceElapsed)
 			if (typeof performanceProfiler !== 'undefined') {
@@ -3678,6 +3701,26 @@ export const createInterface = (
 		return peoplePredictions
 	}
 
+	// Synchronous on purpose: an async loop allocated a promise every frame and
+	// turned any error into a silent unhandled rejection. A failing frame is
+	// logged (rate limited) and skipped so the animation loop keeps running.
+	let lastFrameErrorMessage = null
+	let repeatedFrameErrors = 0
+	const predictionLoop = ()=>{
+		try {
+			return runPredictionFrame()
+		} catch (error) {
+			const message = error?.message ?? String(error)
+			if (message !== lastFrameErrorMessage || ++repeatedFrameErrors % 300 === 0)
+			{
+				if (message !== lastFrameErrorMessage) repeatedFrameErrors = 0
+				lastFrameErrorMessage = message
+				console.error('Frame update failed', error)
+			}
+			return peoplePredictions
+		}
+	}
+
 	/**
 	 * Loop 2. On metronome timing events
 	 * Use metronome timing events
@@ -3771,11 +3814,13 @@ export const createInterface = (
 		if (countdown)
 		{
 			// update the onscreen timecodes... formatTimeStampFromSeconds( countdown.remaining )
-			if (countdown.hasCompleted){
-				timeElapsedElement.textContent = "--:--"
-			}else{
-				timeElapsedElement.textContent = formatTimeStampFromSeconds( countdown.elapsed * 0.001, false )  // + " @ " + clock.timeCode
-			}		
+			// Only touch the DOM when the visible text changes (ticks run ~48x a second)
+			const elapsedText = countdown.hasCompleted ? "--:--" : formatTimeStampFromSeconds( countdown.elapsed * 0.001, false )
+			if (elapsedText !== lastTimeElapsedText)
+			{
+				lastTimeElapsedText = elapsedText
+				timeElapsedElement.textContent = elapsedText
+			}
 			// isQuarterNote // isAtStart
 			if (isHalfNote)
 			{
@@ -4011,7 +4056,12 @@ export const createInterface = (
 			// midi.setSongPosition( clock.barProgress * 16383 , {})
 			// SEND OUT Midi to every connected MIDI device
 			//sendMIDIEventToAllDevices("clock")
-			getMIDIOutputs().forEach(MIDIoutput => sendGuardedMIDIOutput(MIDIoutput, 'sendClock', 'clock', undefined, 'interface-midiClock') ) // {time:clock.now}
+			// Runs 24 times a beat, so a plain loop rather than a closure per tick
+			const midiOutputs = getMIDIOutputs()
+			for (let i = 0, l = midiOutputs.length; i < l; ++i)
+			{
+				sendGuardedMIDIOutput(midiOutputs[i], 'sendClock', 'clock', undefined, 'interface-midiClock')
+			}
 			//console.info("midi clock",  WebMidi.time)
 		}
 
@@ -5332,7 +5382,12 @@ export const createInterface = (
 		// its MediaPipe bundle/WASM runtime during startup until it is active.
 		if (stateMachine.get("trackFace"))
 		{
-			modelTypes.push("face")
+			// ?faceModel=gpu runs LiteRT on WebGPU, ?faceModel=mediapipe runs MediaPipe,
+			// and the default (auto) uses LiteRT when this machine has a hardware GPU
+			const faceModel = stateMachine.get("faceModel")
+			const faceModelType = await resolveFaceModelType(faceModel)
+			console.info(`Face tracking engine: ${faceModelType === "face-gpu" ? "LiteRT on WebGPU" : "MediaPipe"} (faceModel=${faceModel || "auto"})`)
+			modelTypes.push(faceModelType)
 		}
 
 		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
@@ -5995,7 +6050,8 @@ export const createInterface = (
 		modelOptions.maxFaces = modelOptions.numFaces = selectedPlayers
 		if (needsModelReconfigure)
 		{
-			await setFaceLandmarkerOptions( modelOptions )
+			// MediaPipe and GPU face tracking each provide their own setter
+			await (fetchPrediction?.setOptions ?? setFaceLandmarkerOptions)( modelOptions )
 		}
 		// console.info("Players", stateMachine.get('players'), modelOptions )
 		

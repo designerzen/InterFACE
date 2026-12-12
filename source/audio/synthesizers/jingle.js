@@ -1,19 +1,10 @@
 import { partialDecay, percussionFrequency } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
+import { getShortNoiseBuffer } from './percussion-noise.js';
 import { chokeGains } from '../synthesizers';
 import { DEFAULT_JINGLE_OPTIONS } from './jingle-presets.js';
 export * from './jingle-presets.js';
-const noiseBuffers = new WeakMap();
-const getNoise = context => {
-	let b = noiseBuffers.get(context);
-	if (b) return b;
-	b = context.createBuffer(1, context.sampleRate, context.sampleRate);
-	const d = b.getChannelData(0);
-	for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-	noiseBuffers.set(context, b);
-	return b;
-};
 /** Small detuned metal plates plus shell/seed noise for tambourines and chekeres. */
 export const createJingle = (context, output) => {
 	const oscillators = Array.from({ length:5 }, () => context.createOscillator()),
@@ -24,7 +15,7 @@ export const createJingle = (context, output) => {
 		noiseGain = context.createGain();
 	filter.type = 'bandpass';
 	highpass.type = 'highpass';
-	noise.buffer = getNoise(context);
+	noise.buffer = getShortNoiseBuffer(context);
 	noise.loop = true;
 	oscillators.forEach((osc, i) => {
 		osc.type = i % 2 ? 'square' : 'triangle';

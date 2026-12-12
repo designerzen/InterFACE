@@ -59,12 +59,19 @@ export const BLENDSHAPE_IDS = [
  * compatible model output that omits names.
  */
 export const createBlendshapeScoreReader = (categories = []) => {
-	const scoresByName = new Map()
-	for (let i = 0; i < categories.length; i++) {
-		const category = categories[i]
-		if (category) scoresByName.set(category.categoryName, category.score)
-	}
+	let scoresByName
 	return (categoryName, legacyIndex) => {
+		// MediaPipe's order normally matches the legacy index, so check that slot
+		// before paying for a name lookup table (once per face per frame).
+		const expected = categories[legacyIndex]
+		if (expected?.categoryName === categoryName && Number.isFinite(expected.score)) return expected.score
+		if (!scoresByName) {
+			scoresByName = new Map()
+			for (let i = 0; i < categories.length; i++) {
+				const category = categories[i]
+				if (category) scoresByName.set(category.categoryName, category.score)
+			}
+		}
 		const namedScore = scoresByName.get(categoryName)
 		if (Number.isFinite(namedScore)) return namedScore
 		const indexedScore = categories[legacyIndex]?.score

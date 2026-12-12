@@ -141,8 +141,12 @@ export const getBeatTriggerTime = (
 	{
 		return now + lookahead
 	}
-	if (clock)
+	// called more than once per clock tick, so update the cached entry in place
+	if (cached)
 	{
+		cached.lookahead = lookahead
+		cached.startTime = clock.startTime
+	}else if (clock){
 		beatTriggerLookaheadState.set(clock, {
 			lookahead,
 			startTime: clock.startTime,

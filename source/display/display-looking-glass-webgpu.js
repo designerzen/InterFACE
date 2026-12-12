@@ -304,6 +304,7 @@ export default class DisplayLookingGlassWebGPU extends AbstractDisplay {
   drawPerson(person, _beat, colours) {
     if (!this.available || !person?.data) return
     captureMirrorPerson(this, person)
+    this.followPersonButton(person, person.data)
     this.particlePalette = {
       hue: ((person.hue ?? colours?.h ?? 0) % 360 + 360) % 360 / 360,
       saturation: (person.saturation ?? colours?.s ?? 75) / 100,

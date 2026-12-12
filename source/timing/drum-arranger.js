@@ -664,6 +664,8 @@ export const createDrumArranger = (options={}) => {
 			const previous = state.step - 1 - first
 			if (previous >= 0) cached.sequence[previous] = cached.base[previous]
 			cached.sequence[state.step - first] = parts
+			// Lets visualisers that cache by array identity see in-place edits
+			cached.sequence.revision = (cached.sequence.revision ?? 0) + 1
 		}
 		return parts
 	}

@@ -2,22 +2,11 @@ import { getVelocityTone } from './percussion-envelope.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { chokeGains } from '../synthesizers'
+import { getShortNoiseBuffer } from './percussion-noise.js'
 import { getVelocityEnvelopeLevels } from './percussion-envelope.js'
 import { DEFAULT_HAND_DRUM_OPTIONS } from './hand-drum-presets.js'
 
 export * from './hand-drum-presets.js'
-
-const noiseBuffers = new WeakMap()
-
-const getNoiseBuffer = audioContext => {
-	let buffer = noiseBuffers.get(audioContext)
-	if (buffer) return buffer
-	buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate)
-	const data = buffer.getChannelData(0)
-	for (let index=0; index<data.length; index++) data[index] = Math.random() * 2 - 1
-	noiseBuffers.set(audioContext, buffer)
-	return buffer
-}
 
 /** Tuned membrane voice for congas and bongos, with independently shaped body and hand transient. */
 export const createHandDrum = (audioContext, output) => {
@@ -31,7 +20,7 @@ export const createHandDrum = (audioContext, output) => {
 
 	body.type = "sine"
 	overtone.type = "triangle"
-	transient.buffer = getNoiseBuffer(audioContext)
+	transient.buffer = getShortNoiseBuffer(audioContext)
 	transient.loop = true
 	transientFilter.type = "bandpass"
 

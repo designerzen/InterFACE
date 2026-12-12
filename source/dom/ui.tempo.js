@@ -1,5 +1,26 @@
 import { MOUSE_REPEATING, addMouseRepeaterEvents } from '../hardware/mouse.js'
-import { tapTempo, TIMER_TYPE_ROLLING, TIMER_TYPE_SET_INTERVAL, TIMER_TYPE_SET_TIMEOUT } from 'netronome'
+import { tapTempo, TIMER_TYPE_AUDIO_WORKLET } from 'netronome'
+import { TIMING_WORKERS } from '../timing/timer-workers.js'
+import { connectSelect } from './select.js'
+
+/**
+ * Swap the source of the clock's ticks. netronome restarts a running timer.
+ * @param {Object} timer netronome AudioTimer
+ * @param {String} type netronome timer type
+ */
+const useTimingEngine = async (timer, type) => {
+	if (type === TIMER_TYPE_AUDIO_WORKLET)
+	{
+		await timer.setTimingWorklet(type, '', timer.audioContext)
+		return
+	}
+	// setTimingWorker reports failure by returning null rather than throwing
+	const worker = TIMING_WORKERS[type]
+	if (!worker || !await timer.setTimingWorker(worker))
+	{
+		throw new Error(`Timing engine "${type}" failed to load`)
+	}
+}
 
 export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, onTimerChanged, onUIToggleVisibility ) => {
 		
@@ -141,6 +162,9 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			clockSource.removeListener("clock", onMIDIClockEvent)
 		}
 
+		// Never stack a second repeating timer on top of the previous source's.
+		clearInterval(interval)
+
 		const isInternal = !inputPort
 		if (!isInternal)
 		{
@@ -159,8 +183,6 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			document.querySelector(".form-tempo").setAttribute("disabled", true )
 	
 		}else{
-
-			clearInterval(interval)
 
 			// return to internal clock
 			timer.bypass(false)
@@ -304,22 +326,34 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 	}
 
 	const inputTempoWorker = document.getElementById('tempo-worker')
-	inputTempoWorker.onchange = e => {
-		//console.log("tempo worker",inputTempoWorker, inputTempoWorker.value)
-		switch(inputTempoWorker.value)
-		{
-			case "SetTimeOut Loop":
-				timer.setTimingWorker(SETTIMEOUT_WORKER_URI)
-				break
-
-			case "SetInterval Loop":
-				timer.setTimingWorker(SETINERVAL_WORKER_URI)
-				break
-
-			case "SetTimeOut Rolling":
-				timer.setTimingWorker(ROLLING_WORKER_URI)
-				break
-		}
+	// AudioTimer starts on the audio worklet
+	let timingEngine = inputTempoWorker.value = TIMER_TYPE_AUDIO_WORKLET
+	let engineSwitch = Promise.resolve()
+	let queuedSwitches = 0
+	let keepRunning = false
+	inputTempoWorker.onchange = () => {
+		const requested = inputTempoWorker.value
+		// A switch stops the clock and only reports it running again once the new
+		// engine answers, so remember the transport from before the first queued switch
+		if (queuedSwitches++ === 0) keepRunning = timer.isRunning
+		// one at a time, as loading an engine is asynchronous
+		engineSwitch = engineSwitch.then(async () => {
+			const wasRunning = keepRunning
+			// let the timer restart this engine even if the last one has not answered yet
+			if (wasRunning && !timer.isRunning) timer.isRunning = true
+			try{
+				await useTimingEngine(timer, requested)
+				timingEngine = requested
+			}catch(error){
+				console.warn("Timing engine unavailable", requested, error)
+				inputTempoWorker.value = timingEngine
+				timingFeedback.innerText = `Timing engine unavailable`
+				await useTimingEngine(timer, timingEngine)
+				if (wasRunning) await timer.startTimer()
+			}
+		}).catch(error => console.error("Could not restore the timing engine", error))
+			.finally(() => { queuedSwitches-- })
+		return engineSwitch
 	}
 
 	/*
@@ -397,16 +431,14 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 
 	// -- add some midi
 	const connectMIDI = async () => {
+		if (!midiManager) return
 		const midiConnections = await midiManager.enable(MIDIConnectionClasses, onMIDIDeviceListUpdated)
 		//- const midiConnections = await midiManager.enable(MIDIConnectionClasses, onMIDIDeviceListUpdated)
 		console.info("Main>MIDI:Devices", {midiConnections, midiManager, onMIDIDeviceListUpdated} )
 	}
 
-	const disconnectMIDI = () => {
-		clockSource = null
-		// update ui to prevent tempo input
-		document.querySelector(".form-tempo").removeAttribute("disabled")
-	}
+	// stop following external clock and hand the beat back to the internal timer
+	const disconnectMIDI = () => trackPort(null)
 
 	const inputTimerEnableCheckbox = document.getElementById("timer-toggle")
 	inputTimerEnableCheckbox.onchange = e =>{
@@ -470,7 +502,7 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
  * @param {Number} tempo as a quantity of beats per measure
  */
 export const updateTempo = tempo =>{
-	const b = doc.getElementById('input-tempo')
+	const b = document.getElementById('input-tempo')
 	if (b)
 	{
 		b.setAttribute("value", tempo)

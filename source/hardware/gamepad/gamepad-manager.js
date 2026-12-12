@@ -1,19 +1,21 @@
-import GamePad, { fetchGamePads } from "./gamepad"
-import * as COMMANDS from './gamepad-commands'
+import GamePad, { getGamePads, GAMEPAD_BUTTON_ORDER } from './gamepad'
 
-export const GAME_PAD_CONNECTED = "game-pad-connected"
-export const GAME_PAD_DISCONNECTED = "game-pad-disconnected"
+export const GAME_PAD_CONNECTED = 'game-pad-connected'
+export const GAME_PAD_DISCONNECTED = 'game-pad-disconnected'
+
+const BUTTONS = new Set(GAMEPAD_BUTTON_ORDER)
 
 /**
- * 
  * Manager for the GamePad class
  */
 export class GamePadManager {
-	
+
 	#controllers = new Map()
 	#callbacks = new Set()
 	#held = new Map()
 	#autoUpdate = false
+	#frame = null
+	#connectionIndex = 0
 
 	get isAnyButtonHeld(){
 		return this.#held.size > 0
@@ -24,126 +26,111 @@ export class GamePadManager {
 	}
 
 	constructor(autoUpdate = true){
-
 		this.#autoUpdate = autoUpdate
-
-		// fetch any previously registered game pads
-		let pads = fetchGamePads()
-		let quantity = 0
-		let intervalID = -1
-		const eventLoop = () => {
-
-			// console.info("checking buttons for pads", quantity)
-			this.update()
-			if (quantity > 0 )
-			{
-				//console.info("Gamepads", { pads }, this )
-				cancelAnimationFrame(intervalID)
-				intervalID = requestAnimationFrame( eventLoop )
-			}else{
-				console.warn("Gamepads loop exit", { pads }, this )
-			}
+		window.addEventListener('gamepadconnected', this.#onConnected)
+		window.addEventListener('gamepaddisconnected', this.#onDisconnected)
+		for (const gamepad of getGamePads()) {
+			if (gamepad?.connected) this.#connect(gamepad)
 		}
+		this.#schedule()
+	}
 
-		//pads.forEach( pad => pad && this.controllers.set(pad.index, new GamePad(pad.index)) )
-		console.info("Existing Gamepads", { pads }, this )
+	#onConnected = event => {
+		this.#connect(event.originalEvent?.gamepad ?? event.gamepad)
+		this.#schedule()
+	}
 
-		window.addEventListener("gamepadconnected", e => {
+	#onDisconnected = event => {
+		const index = (event.originalEvent?.gamepad ?? event.gamepad)?.index
+		const gamePad = this.#controllers.get(index)
+		if (!gamePad) return
+		// Release held notes before dropping the browser slot.
+		for (const button of GAMEPAD_BUTTON_ORDER) {
+			if (gamePad[button]) gamePad.setBoolean(false, button)
+		}
+		// Detach first so the wrapper's own "unplugged" message is not treated as a button.
+		gamePad.on(null)
+		this.#controllers.delete(index)
+		// No value (nothing is pressed), but listeners need to know which pad to clean up.
+		this.dispatchEvent(GAME_PAD_DISCONNECTED, undefined, gamePad)
+		gamePad.disconnect()
+		if (!this.#controllers.size && this.#frame !== null) {
+			cancelAnimationFrame(this.#frame)
+			this.#frame = null
+		}
+	}
 
-			const event = e.originalEvent ? e.originalEvent.gamepad : e.gamepad
-			const gamePad = new GamePad(e.index, quantity++)
-			gamePad.connect(e)
-			gamePad.available = true
-			gamePad.on( (buttonName, value, heldFor ) => {
-					
-				switch(buttonName)
-				{
-					// ignore caching these
-					case GAME_PAD_CONNECTED:
-					case GAME_PAD_DISCONNECTED:
-					case COMMANDS.DIRECTION_LEFT_STICK_Y: 
-					case COMMANDS.DIRECTION_LEFT_STICK_X: 
-					case COMMANDS.DIRECTION_RIGHT_STICK_Y: 
-					case COMMANDS.DIRECTION_RIGHT_STICK_X:
-					// case COMMANDS.DIRECTION_UP: 
-					// case COMMANDS.DIRECTION_DOWN: 
-					// case COMMANDS.DIRECTION_LEFT: 
-					// case COMMANDS.DIRECTION_RIGHT: 
-						break
-				
-					default: 
-						if (value)
-						{
-							this.#held.set(buttonName, value)
-						}else{
-							this.#held.delete(buttonName)
-						}
+	#connect(gamepad){
+		if (!gamepad || this.#controllers.has(gamepad.index)) return
+		const gamePad = new GamePad(gamepad.index, this.#connectionIndex++)
+		gamePad.connect({ gamepad })
+		gamePad.available = true
+		gamePad.on((button, value, browserGamepad, heldFor) => {
+			if (BUTTONS.has(button)) {
+				if (value) {
+					this.#held.set(button, value)
+				}else{
+					// A second controller may still be holding the same button.
+					let held = false
+					for (const other of this.#controllers.values()) {
+						if (other[button]) { held = true; break }
+					}
+					if (!held) this.#held.delete(button)
 				}
-				console.info("gamepad message", buttonName, value )
-				this.dispatchEvent( buttonName, value, gamePad, heldFor )
-			})
-						
-			pads = fetchGamePads()
-			this.#controllers.set( event.index, gamePad )
-			
-			console.info(
-				"Gamepad connected at index %d: %s. %d buttons, %d axes.",
-				event.index,
-				event.id,
-				event.buttons.length,
-				event.axes.length,
-				{gamePad, e, event},
-				this.#controllers,
-				pads
-			)
-			this.dispatchEvent( GAME_PAD_CONNECTED, gamePad )
-			// start loop if not started already
-			if (this.#autoUpdate){
-				eventLoop()
 			}
+			this.dispatchEvent(button, value, gamePad, heldFor)
 		})
+		this.#controllers.set(gamepad.index, gamePad)
+		this.dispatchEvent(GAME_PAD_CONNECTED, gamePad)
+	}
 
-		window.addEventListener("gamepaddisconnected", e =>{
-			let gamePad = this.#controllers.get(e.gamepad.connectionIndex)
-			gamePad?.disconnect()
-			this.#controllers.delete(e.gamepad.connectionIndex)
-			quantity--
-			this.dispatchEvent( GAME_PAD_DISCONNECTED, gamePad )
-			gamePad = null
-			console.info("Gamepad disconnected", {gamePad, e}, this.#controllers )
-	 	} )
-
-		// start loop for an existing pre-connected gamepads
-		if (autoUpdate){
-			eventLoop()
+	#schedule(){
+		if (this.#autoUpdate && this.#controllers.size && this.#frame === null) {
+			this.#frame = requestAnimationFrame(this.#tick)
 		}
+	}
+
+	#tick = () => {
+		this.#frame = null
+		// Queue the next poll first so a throwing listener cannot stop polling.
+		this.#schedule()
+		this.update()
 	}
 
 	update(){
-		this.#controllers.forEach( gamePad => gamePad.update() )	
+		// One browser snapshot serves every controller in this poll.
+		if (!this.#controllers.size) return
+		const gamepads = getGamePads()
+		for (const gamePad of this.#controllers.values()) gamePad.update(gamepads)
 	}
 
-	isHeld( buttonName ){
+	isHeld(buttonName){
 		return this.#held.has(buttonName)
 	}
 
-	/**
-	 * 
-	 * @param {String} key 
-	 * @param {Boolean|String|Object} value 
-	 */
-	dispatchEvent( key, value, gamePad, heldFor ){
-		if (this.#callbacks.size)
-		{
-			this.#callbacks.forEach( callback => callback(key, value, gamePad, heldFor) )
-		}
+	dispatchEvent(key, value, gamePad, heldFor){
+		for (const callback of this.#callbacks) callback(key, value, gamePad, heldFor)
 	}
 
-	addEventListener( callback ){
+	addEventListener(callback){
+		if (this.#callbacks.has(callback)) return
 		this.#callbacks.add(callback)
+		// Pads found before anyone was listening still need announcing.
+		for (const gamePad of this.#controllers.values()) callback(GAME_PAD_CONNECTED, gamePad)
 	}
 
-	removeEventListener( callback ){
+	removeEventListener(callback){
 		this.#callbacks.delete(callback)
+	}
+
+	destroy(){
+		this.#autoUpdate = false
+		window.removeEventListener('gamepadconnected', this.#onConnected)
+		window.removeEventListener('gamepaddisconnected', this.#onDisconnected)
+		for (const gamePad of this.#controllers.values()) this.#onDisconnected({ gamepad:gamePad })
+		if (this.#frame !== null) cancelAnimationFrame(this.#frame)
+		this.#frame = null
+		this.#callbacks.clear()
+		this.#held.clear()
 	}
 }

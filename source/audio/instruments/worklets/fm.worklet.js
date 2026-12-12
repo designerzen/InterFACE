@@ -82,7 +82,7 @@ class FMProcessor extends AudioWorkletProcessor {
 	}
 	process(inputs, outputs){
 		const frames = outputs[0]?.[0]?.length ?? 128
-		for (const channels of outputs) for (const channel of channels) channel.fill(0)
+		for (let o=0; o<outputs.length; o++) for (let c=0; c<outputs[o].length; c++) outputs[o][c].fill(0)
 		if (!this.activeParts.size && this.eventIndex === this.events.length) return this.running
 		if (!this.activeParts.size && this.events[this.eventIndex].time > currentTime+(frames-1)/sampleRate) return this.running
 		if (this.mix.length < frames) this.mix = new Float64Array(frames)

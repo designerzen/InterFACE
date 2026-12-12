@@ -168,6 +168,9 @@ export const scheduleAtAudioTime = ({
 export const getPercussionRepeatTicks = part =>
 	PERCUSSION_REPEAT_TICKS[part] ?? 24
 
+// Shared result for the usual tick where nothing repeats
+const NO_REPEATED_PARTS = new Set()
+
 export const createPercussionHoldRepeater = ({
 	onRepeat,
 	holdThresholdTicks = PERCUSSION_HOLD_THRESHOLD_TICKS,
@@ -205,7 +208,8 @@ export const createPercussionHoldRepeater = ({
 		},
 		advance() {
 			tick++
-			const repeatedParts = new Set()
+			let repeatedParts = NO_REPEATED_PARTS
+			if (!heldInputs.size) return repeatedParts
 			for (const held of heldInputs.values()) {
 				const heldTicks = tick - held.pressedAtTick
 				const repeatTicks = getPercussionRepeatTicks(held.part)
@@ -214,6 +218,7 @@ export const createPercussionHoldRepeater = ({
 					&& (heldTicks - holdThresholdTicks) % repeatTicks === 0
 					&& !repeatedParts.has(held.part)
 				) {
+					if (repeatedParts === NO_REPEATED_PARTS) repeatedParts = new Set()
 					repeatedParts.add(held.part)
 					onRepeat?.(held.part, {
 						...held.options,

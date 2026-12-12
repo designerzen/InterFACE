@@ -1,42 +1,64 @@
-import { getEyebrowStyle } from './eyebrow-styles.js'
+import { EYEBROW_STYLES, getEyebrowStyle } from './eyebrow-styles.js'
+import { pickOptions } from '../utils/utils.js'
 import { LEFT_EYE_PATH, LEFT_IRIS_PATH, MEDIAPIPE_FACE_MESH_KEYPOINTS_BY_CONTOUR, RIGHT_EYE_PATH, RIGHT_IRIS_PATH } from '../models/face-landmark-constants.js'
 import { drawEyebrows } from './2d.eyebrows.js'
 import { drawEyes } from './2d.eyes.js'
 import { drawLipOverlay, getLipStyle } from './lip-styles.js'
 
+// Which of these features are on, and the style keys that decide it
+const ENABLED_OPTION_KEYS = [
+	'drawEyes', 'drawMouth', 'lipStyle', 'drawEyebrows', 'eyebrowStyle',
+	...EYEBROW_STYLES.map(style => style.effect).filter(Boolean)
+]
+// Everything drawFaceFeatures and the helpers it calls read from the merged options
+const FEATURE_OPTION_KEYS = [
+	...ENABLED_OPTION_KEYS,
+	'photoSensitive', 'eyeDesign', 'leftEyeIris', 'rightEyeIris', 'irisRadius', 'pupil', 'pupilRadius',
+	'scleraRadius', 'eyeRatio', 'lineWidth', 'leftEyebrow', 'rightEyebrow'
+]
+
 export const hasEnabledFaceFeatures = (displayOptions = {}, personOptions = {}) => {
-	const merged = personOptions ? { ...displayOptions, ...personOptions } : displayOptions
-	return Boolean(merged?.drawEyes) || getLipStyle(merged) !== 'disabled' || getEyebrowStyle(merged) !== 'disabled'
+	const merged = pickOptions(ENABLED_OPTION_KEYS, displayOptions, personOptions)
+	return Boolean(merged.drawEyes) || getLipStyle(merged) !== 'disabled' || getEyebrowStyle(merged) !== 'disabled'
 }
+
+const isNormalised = point => Math.abs(point?.x) <= 1.5 && Math.abs(point?.y) <= 1.5
 
 const toCanvasPoints = (points, canvas) => {
 	if (!Array.isArray(points) || points.length === 0)
 	{
 		return []
 	}
-	const normalized = points.every(point => Math.abs(point?.x) <= 1.5 && Math.abs(point?.y) <= 1.5)
-	return points.map(point => ({
-		...point,
-		x: point.x * (normalized ? canvas.width : 1),
-		y: point.y * (normalized ? canvas.height : 1)
-	}))
+	const normalized = points.every(isNormalised)
+	const scaleX = normalized ? canvas.width : 1
+	const scaleY = normalized ? canvas.height : 1
+	// the eye and eyebrow renderers only read x and y
+	return points.map(point => ({ x: point.x * scaleX, y: point.y * scaleY }))
+}
+
+// Pupils keep their other properties, such as a model supplied diameter
+const toCanvasPupil = (pupil, canvas) => {
+	if (!pupil)
+	{
+		return undefined
+	}
+	const normalized = isNormalised(pupil)
+	return {
+		...pupil,
+		x: pupil.x * (normalized ? canvas.width : 1),
+		y: pupil.y * (normalized ? canvas.height : 1)
+	}
 }
 
 const pointsFromLandmarks = (landmarks, indices) =>
 	Array.isArray(landmarks) ? indices.map(index => landmarks[index]).filter(Boolean) : []
 
-const getFeaturePoints = (prediction, person, canvas) => {
-	const annotations = prediction.annotations ?? {}
-	const landmarks = prediction.faceLandmarks ?? prediction.keypoints ?? []
-	return {
-		leftEyebrow: toCanvasPoints(annotations.leftEyebrow ?? annotations.leftEyebrowLower ?? pointsFromLandmarks(landmarks, MEDIAPIPE_FACE_MESH_KEYPOINTS_BY_CONTOUR.leftEyebrow), canvas),
-		rightEyebrow: toCanvasPoints(annotations.rightEyebrow ?? annotations.rightEyebrowLower ?? pointsFromLandmarks(landmarks, MEDIAPIPE_FACE_MESH_KEYPOINTS_BY_CONTOUR.rightEyebrow), canvas),
-		leftEye: toCanvasPoints(annotations.leftEye ?? annotations.leftEyeSocket ?? pointsFromLandmarks(landmarks, LEFT_EYE_PATH), canvas),
-		rightEye: toCanvasPoints(annotations.rightEye ?? annotations.rightEyeSocket ?? pointsFromLandmarks(landmarks, RIGHT_EYE_PATH), canvas),
-		leftPupil: toCanvasPoints([annotations.leftPupil ?? annotations.leftIris?.[0] ?? landmarks[LEFT_IRIS_PATH[0]]].filter(Boolean), canvas)[0],
-		rightPupil: toCanvasPoints([annotations.rightPupil ?? annotations.rightIris?.[0] ?? landmarks[RIGHT_IRIS_PATH[0]]].filter(Boolean), canvas)[0],
-	}
-}
+const getEyePoints = (annotations, landmarks, canvas) => ({
+	leftEye: toCanvasPoints(annotations.leftEye ?? annotations.leftEyeSocket ?? pointsFromLandmarks(landmarks, LEFT_EYE_PATH), canvas),
+	rightEye: toCanvasPoints(annotations.rightEye ?? annotations.rightEyeSocket ?? pointsFromLandmarks(landmarks, RIGHT_EYE_PATH), canvas),
+	leftPupil: toCanvasPupil(annotations.leftPupil ?? annotations.leftIris?.[0] ?? landmarks[LEFT_IRIS_PATH[0]], canvas),
+	rightPupil: toCanvasPupil(annotations.rightPupil ?? annotations.rightIris?.[0] ?? landmarks[RIGHT_IRIS_PATH[0]], canvas)
+})
 
 const getPupil = (pupil, eye) => {
 	if (!pupil)
@@ -54,7 +76,7 @@ export const drawFaceFeatures = (canvasContext, person, colours = {}, displayOpt
 	{
 		return false
 	}
-	const options = { ...displayOptions, ...person.options }
+	const options = pickOptions(FEATURE_OPTION_KEYS, displayOptions, person.options)
 	const drawLips = getLipStyle(options) !== 'disabled'
 	const drawEyesEnabled = Boolean(options.drawEyes)
 	const eyebrowStyle = getEyebrowStyle(options)
@@ -73,10 +95,13 @@ export const drawFaceFeatures = (canvasContext, person, colours = {}, displayOpt
 		return true
 	}
 
-	const features = getFeaturePoints(prediction, person, canvasContext.canvas)
+	const annotations = prediction.annotations ?? {}
+	const landmarks = prediction.faceLandmarks ?? prediction.keypoints ?? []
+	const canvas = canvasContext.canvas
 
 	if (drawEyesEnabled)
 	{
+		const features = getEyePoints(annotations, landmarks, canvas)
 		const eyeOptions = {
 			eyeDesign:options.eyeDesign,
 			iris:person.hsl ?? options.leftEyeIris ?? 'rgba(100,255,100,0.8)',
@@ -103,8 +128,11 @@ export const drawFaceFeatures = (canvasContext, person, colours = {}, displayOpt
 
 	if (drawEyebrowsEnabled)
 	{
-		drawEyebrows(canvasContext, features.leftEyebrow, true, { ...options, eyebrowStyle, eyebrowAmount:prediction.eyebrowsRaisedBy, color:person.hsl ?? 'rgba(0,0,0,0.8)' })
-		drawEyebrows(canvasContext, features.rightEyebrow, false, { ...options, eyebrowStyle, eyebrowAmount:prediction.eyebrowsRaisedBy, color:person.hsl ?? 'rgba(0,0,0,0.8)' })
+		const leftEyebrow = toCanvasPoints(annotations.leftEyebrow ?? annotations.leftEyebrowLower ?? pointsFromLandmarks(landmarks, MEDIAPIPE_FACE_MESH_KEYPOINTS_BY_CONTOUR.leftEyebrow), canvas)
+		const rightEyebrow = toCanvasPoints(annotations.rightEyebrow ?? annotations.rightEyebrowLower ?? pointsFromLandmarks(landmarks, MEDIAPIPE_FACE_MESH_KEYPOINTS_BY_CONTOUR.rightEyebrow), canvas)
+		const eyebrowOptions = { ...options, eyebrowStyle, eyebrowAmount:prediction.eyebrowsRaisedBy, color:person.hsl ?? 'rgba(0,0,0,0.8)' }
+		drawEyebrows(canvasContext, leftEyebrow, true, eyebrowOptions)
+		drawEyebrows(canvasContext, rightEyebrow, false, eyebrowOptions)
 	}
 	return true
 }

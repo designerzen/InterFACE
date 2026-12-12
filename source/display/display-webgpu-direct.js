@@ -6,8 +6,9 @@
 import AbstractDisplay from './display-abstract.js'
 import { DISPLAY_WEB_GPU_3D } from './display-types.js'
 import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
-import { subdivideKeypoints } from '../models/keypoint-subdivision.js'
-import { getDisplayColourAlpha, getPredictionLandmarks } from './display-landmarks.js'
+import { createKeypointSubdivider } from '../models/keypoint-subdivision.js'
+import { getLandmarkOpacity, getPredictionLandmarks } from './display-landmarks.js'
+import { hexToRgba, hslToHex, hslToRgba } from './display-colour.js'
 import { applyWebGPUParticleMarch } from './webgpu-particle-motion.js'
 import { WebGPUPaint } from './webgpu-paint.js'
 
@@ -22,6 +23,10 @@ const DEFAULT_OPTIONS_DISPLAY_WEBGPU_3D = {
 }
 
 export default class DisplayWebGPU extends AbstractDisplay {
+	// Faces are drawn one at a time and copied straight into GPU buffers, so one
+	// reusable subdivision workspace per display avoids per-frame point objects
+	subdividePoints = createKeypointSubdivider()
+
 
 	name = DISPLAY_WEB_GPU_3D
 	transparentCanvas = true
@@ -250,78 +255,29 @@ export default class DisplayWebGPU extends AbstractDisplay {
 	 * Hex color to RGBA
 	 */
 	hexToRgba(hex) {
-		hex = hex.replace('#', '')
-		const r = parseInt(hex.substring(0, 2), 16)
-		const g = parseInt(hex.substring(2, 4), 16)
-		const b = parseInt(hex.substring(4, 6), 16)
-		const a = hex.length > 6 ? parseInt(hex.substring(6, 8), 16) : 255
-		return [r, g, b, a]
+		return hexToRgba(hex)
 	}
 
 	/**
 	 * Convert HSL to hex color
 	 */
 	hslToHex(h, s, l, a = 1) {
-		h = h % 360
-		s = s / 100
-		l = l / 100
-
-		const c = (1 - Math.abs(2 * l - 1)) * s
-		const hp = h / 60
-		const x = c * (1 - Math.abs((hp % 2) - 1))
-
-		let r = 0, g = 0, b = 0
-
-		if (hp < 1) { r = c; g = x; b = 0 }
-		else if (hp < 2) { r = x; g = c; b = 0 }
-		else if (hp < 3) { r = 0; g = c; b = x }
-		else if (hp < 4) { r = 0; g = x; b = c }
-		else if (hp < 5) { r = x; g = 0; b = c }
-		else if (hp < 6) { r = c; g = 0; b = x }
-
-		const m = l - c / 2
-		r = Math.round(Math.max(0, Math.min(1, r + m)) * 255)
-		g = Math.round(Math.max(0, Math.min(1, g + m)) * 255)
-		b = Math.round(Math.max(0, Math.min(1, b + m)) * 255)
-
-		const alpha = Math.round(Math.max(0, Math.min(1, a)) * 255)
-		return '#' + [r, g, b, alpha].map(x => x.toString(16).padStart(2, '0')).join('')
+		return hslToHex(h, s, l, a)
 	}
 
 	/**
-	 * Convert HSL directly to normalized [r, g, b, a] floats (zero allocations)
+	 * Convert HSL directly to normalized [r, g, b, a] floats (zero allocations:
+	 * the returned array is reused, so read it before the next call)
 	 */
 	hslToRgbaNormalized(h, s, l, a = 1) {
-		h = ((h % 360) + 360) % 360
-		s = s / 100
-		l = l / 100
-
-		const c = (1 - Math.abs(2 * l - 1)) * s
-		const hp = h / 60
-		const x = c * (1 - Math.abs((hp % 2) - 1))
-
-		let r = 0, g = 0, b = 0
-		if (hp < 1) { r = c; g = x }
-		else if (hp < 2) { r = x; g = c }
-		else if (hp < 3) { g = c; b = x }
-		else if (hp < 4) { g = x; b = c }
-		else if (hp < 5) { r = x; b = c }
-		else if (hp < 6) { r = c; b = x }
-
-		const m = l - c / 2
-		return [
-			Math.max(0, Math.min(1, r + m)),
-			Math.max(0, Math.min(1, g + m)),
-			Math.max(0, Math.min(1, b + m)),
-			Math.max(0, Math.min(1, a))
-		]
+		return hslToRgba(h, s, l, a, this._rgba ??= [0, 0, 0, 0])
 	}
 
 	/**
 	 * Draw landmarks as soft points only.
 	 */
 	drawLandmarks(data, colorHexOrRgba) {
-		if (!this.available || this.recovering || !this.device || !this.pipeline || !this.uniformBuffer || !this.bindGroup) return
+		if (!this.available || this.recovering || !this.device || !this.pipeline || !this.uniformBuffer || !this.bindGroup || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 
 		const numPoints = Math.floor(data.length / 2)
 		if (numPoints === 0) return
@@ -394,26 +350,26 @@ export default class DisplayWebGPU extends AbstractDisplay {
 		super.clear()
 		this.frameHasDrawn = false
 		this.frameStarted = this.effectsPainted = false
-		if (!this.available || this.recovering || !this.device) return
+		if (!this.available || this.recovering || !this.device || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 		this.beginFrame()
 	}
 
 	/**
 	 * Draw a person's landmarks
 	 */
-	drawPerson(person, beatJustPlayed, colours, options = {}) {
-		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
-		if (drawMask === false) return
+	drawPerson(person, beatJustPlayed, colours = {}, options = {}) {
+		if (!this.available || this.recovering || this.destroyed || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 		const prediction = person.data
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
-		if (this.count % this.options.updateFaceButtonAfter === 0) {
-			this.movePersonButton(person, prediction)
-		}
+		// the button follows the face even when the mask itself is hidden
+		this.followPersonButton(person, prediction)
+		const drawMask = options.drawMask ?? person.options?.drawMask ?? this.options.drawMask
+		if (drawMask === false) return
 
 		const pointLandmarks = this.options.geometrySubdivisions > 0
-			? subdivideKeypoints(landmarks, this.options.geometrySubdivisions)
+			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
 			: landmarks
 		const hue = colours?.h ?? person.hue ?? 0
 
@@ -421,18 +377,20 @@ export default class DisplayWebGPU extends AbstractDisplay {
 		if (!this._pointBuffer || this._pointBuffer.length < neededFloats) {
 			this._pointBuffer = new Float32Array(neededFloats)
 		}
-		const pointData = this._pointBuffer.length === neededFloats
-			? this._pointBuffer
-			: this._pointBuffer.subarray(0, neededFloats)
+		if (this.pointData?.buffer !== this._pointBuffer.buffer || this.pointData.length !== neededFloats) {
+			this.pointData = this._pointBuffer.length === neededFloats
+				? this._pointBuffer : this._pointBuffer.subarray(0, neededFloats)
+		}
+		const pointData = this.pointData
 		const w = this.canvasWidth
 		const h = this.canvasHeight
 		for (let i = 0; i < pointLandmarks.length; i++) {
-			pointData[i * 2] = (pointLandmarks[i].x || 0) * w
-			pointData[i * 2 + 1] = (pointLandmarks[i].y || 0) * h
+			const point = pointLandmarks[i]
+			pointData[i * 2] = (Number.isFinite(point?.x) ? point.x : 0) * w
+			pointData[i * 2 + 1] = (Number.isFinite(point?.y) ? point.y : 0) * h
 		}
 
-		const rgba = this.hslToRgbaNormalized(hue, colours.s ?? 100, colours.l ?? 50, getDisplayColourAlpha(colours, options))
-		this.pointData = pointData
+		const rgba = this.hslToRgbaNormalized(hue, colours.s ?? 100, colours.l ?? 50, getLandmarkOpacity(person, colours, options))
 
 		applyWebGPUParticleMarch({
 			positions:this.pointData,
@@ -450,8 +408,8 @@ export default class DisplayWebGPU extends AbstractDisplay {
 	onResize(width, height) {
 		if (this.paint && (this.paint.width !== Math.floor(width) || this.paint.height !== Math.floor(height))) this.disposePaint()
 		if (this.device) {
-			this.canvas.width = Math.floor(width)
-			this.canvas.height = Math.floor(height)
+			if (this.canvas.width !== Math.floor(width)) this.canvas.width = Math.floor(width)
+			if (this.canvas.height !== Math.floor(height)) this.canvas.height = Math.floor(height)
 		}
 	}
 
@@ -459,7 +417,7 @@ export default class DisplayWebGPU extends AbstractDisplay {
 	 * Render
 	 */
 	render() {
-		if (!this.available || this.recovering || this.destroyed) return
+		if (!this.available || this.recovering || this.destroyed || this.canvasWidth <= 0 || this.canvasHeight <= 0) return
 		this.beginFrame()
 		this.paintEffects()
 		if (this.faceFeatureOverlay) {
@@ -541,7 +499,7 @@ export default class DisplayWebGPU extends AbstractDisplay {
 	 * Post-process
 	 */
 	postProcess(options) {
-		if (!this.available || this.recovering || this.destroyed) return false
+		if (!this.available || this.recovering || this.destroyed || this.canvasWidth <= 0 || this.canvasHeight <= 0) return false
 		const offsetX = Number.isFinite(options?.offsetX) ? options.offsetX : 0
 		const offsetY = Number.isFinite(options?.offsetY) ? options.offsetY : 0
 		this.getPaint().feedback(offsetX, offsetY)

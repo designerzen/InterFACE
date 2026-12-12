@@ -1,5 +1,5 @@
-// after X amount of frames we move the face button
-export const UPDATE_FACE_BUTTON_AFTER_FRAMES = 750 * 100
+// the face button follows its person, moving at most once in this many frames
+export const UPDATE_FACE_BUTTON_AFTER_FRAMES = 3
 
 export const KEYPOINT_QUANTITY = 478
 

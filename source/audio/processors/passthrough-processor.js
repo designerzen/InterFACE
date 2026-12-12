@@ -21,7 +21,8 @@ class PassthroughProcessor extends AudioWorkletProcessor {
 	  const output = outputs[0]
    
 	  for (let channel = 0; channel < output.length; ++channel) {
-		output[channel].set(input[channel])
+		// there are no input channels while nothing is connected
+		if (input[channel]) output[channel].set(input[channel])
 	  }
    
 	  return true

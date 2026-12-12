@@ -17,10 +17,10 @@ import {
 	DIRECTION_UP,
 } from './hardware/gamepad/gamepad-commands.js'
 import { PICADE_PLASMA_BUTTON_EVENTS } from './hardware/gamepad/picade-plasma.js'
+import { getGamePads } from './hardware/gamepad/gamepad.js'
 import {
 	createPicadeMaxController,
 	findPicadeMaxInputGamepads,
-	getPicadeMaxInputInventory,
 	logPicadeMaxInputInventory,
 	PICADE_MAX_JOYSTICK_DOWN,
 	PICADE_MAX_JOYSTICK_LEFT,
@@ -553,7 +553,8 @@ export const addPicadeMaxEvents = application => {
 	let lightPreset = 'default'
 	let connectingPlasma = false
 	let lastTempoDivision = null
-	let lastInventoryKey = ''
+	let lastInventoryKey = null
+	let replacingController = false
 	let unsubscribeDrumPart = null
 	const playerDrumBanks = [0, 0]
 	const playerSelectHeld = [false, false]
@@ -726,24 +727,20 @@ export const addPicadeMaxEvents = application => {
 	}
 
 	const refreshPicade = async () => {
-		const inventory = getPicadeMaxInputInventory()
-		const inventoryKey = JSON.stringify(inventory.slots.map(slot => ({
-			slot: slot.slot,
-			index: slot.index,
-			connected: slot.connected,
-			id: slot.id,
-			mapping: slot.mapping,
-			buttons: slot.buttons,
-			axes: slot.axes,
-			recognised: slot.recognised,
-			usbId: slot.usbId,
-		})))
-		if (inventoryKey !== lastInventoryKey) {
-			lastInventoryKey = inventoryKey
-			logPicadeMaxInputInventory('interface refresh')
+		// The interval and the connection events can overlap while the old
+		// controller disconnects, which would leave a second one polling.
+		if (replacingController) return
+		const slots = getGamePads()
+		let inventoryKey = ''
+		for (let slot = 0; slot < slots.length; slot++) {
+			const pad = slots[slot]
+			if (pad) inventoryKey += `${slot}:${pad.index}:${pad.connected}:${pad.mapping}:${pad.buttons?.length}:${pad.axes?.length}:${pad.id}|`
 		}
+		const inventoryChanged = inventoryKey !== lastInventoryKey
+		lastInventoryKey = inventoryKey
+		const inventory = inventoryChanged ? logPicadeMaxInputInventory('interface refresh', slots) : null
 
-		const gamepads = findPicadeMaxInputGamepads()
+		const gamepads = findPicadeMaxInputGamepads(slots)
 		lightPreset = getLocationParam('lights') ?? application.options?.lights ?? 'default'
 		const key = [lightPreset, gamepads.map(gamepad => [
 			gamepad.index,
@@ -753,10 +750,12 @@ export const addPicadeMaxEvents = application => {
 			gamepad.axisOffset,
 		].join(':')).join('|')].join('|')
 		if (gamepads.length !== 2) {
-			if (gamepads.length === 0 && inventory.connectedCount) {
-				console.warn('[Picade Max] connected gamepads are visible but none match Picade Max USB IDs', inventory.slots)
+			if (inventoryChanged) {
+				if (gamepads.length === 0 && inventory.connectedCount) {
+					console.warn('[Picade Max] connected gamepads are visible but none match Picade Max USB IDs', inventory.slots)
+				}
+				application.releasePercussionInputs?.('picade:')
 			}
-			application.releasePercussionInputs?.('picade:')
 			if (controller) controller.stop()
 			controller = null
 			controllerKey = ''
@@ -767,7 +766,7 @@ export const addPicadeMaxEvents = application => {
 					`Picade Max input detected (${gamepads.length}/2 player gamepads found)`,
 					true
 				)
-			}else{
+			}else if (inventoryChanged) {
 				application.clearInputStatus?.(PICADE_STATUS_ID)
 				application.clearInputStatus?.(`${PICADE_STATUS_ID}-player-1`)
 				application.clearInputStatus?.(`${PICADE_STATUS_ID}-player-2`)
@@ -777,7 +776,14 @@ export const addPicadeMaxEvents = application => {
 		if (key === controllerKey) return
 
 		application.releasePercussionInputs?.('picade:')
-		await controller?.disconnect()
+		replacingController = true
+		try {
+			await controller?.disconnect()
+		} catch (error) {
+			console.warn('[Picade Max] previous controller did not disconnect cleanly', error)
+		} finally {
+			replacingController = false
+		}
 		controller = createPicadeMaxController(gamepads, {
 			lightPreset,
 			getButtonLightOptions: ({ player, eventType }) => eventType === BUTTON_SELECT

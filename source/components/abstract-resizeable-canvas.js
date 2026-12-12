@@ -11,6 +11,8 @@ export class AbstractResizeable{
     element
     worker
     optional
+    resizeObserver
+    destroyed = false
 
     /**
      * 
@@ -38,8 +40,11 @@ export class AbstractResizeable{
             console.error("NoteVisualiser Worker Message Error:", event);
         }
       
-        const resizeObserver = new ResizeObserver(this.onResize)
-        resizeObserver.observe(canvas, {box: 'content-box'})
+        this.resizeObserver = new ResizeObserver(this.onResize)
+        this.resizeObserver.observe(canvas, {box: 'content-box'})
+        this.onVisibilityChange = () => this.worker.postMessage({type:'visibility', hidden:document.hidden})
+        document.addEventListener('visibilitychange', this.onVisibilityChange)
+        this.onVisibilityChange()
     }
     
     /**
@@ -50,6 +55,8 @@ export class AbstractResizeable{
      */
     resizeCanvasToDisplaySize(width, height, dpr ){
 
+        if (this.destroyed || !Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr) || width <= 0 || height <= 0 || dpr <= 0) return false
+
         // do we ignore the DPR too???
         let displayWidth = Math.round(width * dpr)
         let displayHeight = Math.round(height * dpr)
@@ -57,17 +64,21 @@ export class AbstractResizeable{
 
         // HALVE if over size, and keep halving it till it is smaller
         // the CSS should automatically scale it up
-        while (displayWidth > this.optional.screenBoundary || displayHeight > this.optional.screenBoundary)
+        const boundary = Math.max(1, Number(this.optional.screenBoundary) || DEFAULT_PERFORMANCE_BOUNDARY_SIZE)
+        while (displayWidth > boundary || displayHeight > boundary)
         {
             displayWidth /= 2
             displayHeight /= 2
-            scaleFactor++
+            scaleFactor *= 2
         }
       
         // console.info( "size",{ displayWidth, displayHeight, dpr, width, height })
         // Get the size the browser is displaying the canvas in device pixels.
         // Check if the canvas is not the same size.
-        const needResize = this.element.width !== displayWidth || this.element.height !== displayHeight
+        displayWidth = Math.max(1, Math.round(displayWidth))
+        displayHeight = Math.max(1, Math.round(displayHeight))
+        // The HTML canvas dimensions do not follow its transferred OffscreenCanvas.
+        const needResize = this.width !== displayWidth || this.height !== displayHeight
 
         if (needResize) 
         {
@@ -92,11 +103,12 @@ export class AbstractResizeable{
      */
     onResize(entries) {
        
+        if (this.destroyed) return
         for (const entry of entries) 
         {
             let width
             let height
-            let dpr = window.devicePixelRatio
+            let dpr = window.devicePixelRatio || 1
             // let dprSupport = false
 
             if (entry.devicePixelContentBoxSize) {
@@ -130,5 +142,13 @@ export class AbstractResizeable{
 
             this.resizeCanvasToDisplaySize(width, height, dpr)
         }
+    }
+
+    destroy(){
+        if (this.destroyed) return
+        this.destroyed = true
+        this.resizeObserver.disconnect()
+        document.removeEventListener('visibilitychange', this.onVisibilityChange)
+        this.worker.terminate()
     }
 }

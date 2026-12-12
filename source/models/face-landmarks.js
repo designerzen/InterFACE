@@ -272,6 +272,8 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 		return prediction
 	}
 	fetchModelData.lastMetrics = lastMetrics
+	// each face engine brings its own setter, so callers need not know which loaded
+	fetchModelData.setOptions = setFaceLandmarkerOptions
 
 	return fetchModelData
 }

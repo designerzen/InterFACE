@@ -1,5 +1,6 @@
 import { drawFaceFeatures, hasEnabledFaceFeatures } from '../visual/2d.face-features.js'
 import { drawBars, drawVisualiser } from '../visual/spectrograms.js'
+import { UPDATE_FACE_BUTTON_AFTER_FRAMES } from '../settings/options.displays.js'
 
 // We may want a maximim size
 // that then get's scaled up proportiaonatly
@@ -334,12 +335,27 @@ export default class AbstractDisplay{
 		}
 	}
 
+	/**
+	 * Keep a person's button on their face without altering the DOM every frame.
+	 * Each person is timed separately, in the frames counted by render()
+	 */
+	followPersonButton(person, prediction){
+		if (!person) return
+		this.buttonFrames ??= new WeakMap()
+		const since = this.count - this.buttonFrames.get(person)
+		// a negative gap means the frame counter has wrapped around
+		if (since >= 0 && since < (this.options.updateFaceButtonAfter ?? UPDATE_FACE_BUTTON_AFTER_FRAMES)) return
+		this.buttonFrames.set(person, this.count)
+		this.movePersonButton(person, prediction)
+	}
+
 	movePersonButton(person, prediction){
-		// we only want this every frame or so as this 
-		// is altering the DOM and very costly
-		const boundingBox = prediction.box
+		const boundingBox = prediction?.box
+		if (!boundingBox || !person?.moveButton) return
 		const boundingBoxWidth = boundingBox.width || boundingBox.xMax - boundingBox.xMin
 		const boundingBoxHeight = boundingBox.height || boundingBox.yMax - boundingBox.yMin
+		if (!Number.isFinite(boundingBoxWidth) || !Number.isFinite(boundingBoxHeight) ||
+			!Number.isFinite(boundingBox.xMin) || !Number.isFinite(boundingBox.yMin)) return
 		const xRange = Math.max(1 - boundingBoxWidth, Number.EPSILON)
 		const yRange = Math.max(1 - boundingBoxHeight, Number.EPSILON)
 		
@@ -572,11 +588,17 @@ export default class AbstractDisplay{
 		{
 			return false
 		}
-		this.canvas.width = this.canvasWidth = width
-		this.canvas.height = this.canvasHeight = height
+		width = Math.max(1, Math.floor(width))
+		height = Math.max(1, Math.floor(height))
+		if (this.canvasWidth === width && this.canvasHeight === height &&
+			this.canvas.width === width && this.canvas.height === height) return false
+		this.canvasWidth = width
+		this.canvasHeight = height
+		if (this.canvas.width !== width) this.canvas.width = width
+		if (this.canvas.height !== height) this.canvas.height = height
 		if (this.effectsCanvas) {
-			this.effectsCanvas.width = width
-			this.effectsCanvas.height = height
+			if (this.effectsCanvas.width !== width) this.effectsCanvas.width = width
+			if (this.effectsCanvas.height !== height) this.effectsCanvas.height = height
 		}
 		
 		this.onResize(width, height)
@@ -591,6 +613,8 @@ export default class AbstractDisplay{
      * @returns 
      */
     resizeCanvasToDisplaySize(width, height, dpr ){
+		if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0 ||
+			!Number.isFinite(dpr) || dpr <= 0 || !Number.isFinite(width * dpr) || !Number.isFinite(height * dpr)) return false
 
         // do we ignore the DPR too???
         let displayWidth = Math.round(width * dpr)
@@ -599,13 +623,15 @@ export default class AbstractDisplay{
 
         // HALVE if over size, and keep halving it till it is smaller
         // the CSS should automatically scale it up
-        const screenBoundary = 1080 // DEFAULT_PERFORMANCE_BOUNDARY_SIZE
+        const screenBoundary = DEFAULT_PERFORMANCE_BOUNDARY_SIZE
         while (displayWidth > screenBoundary || displayHeight > screenBoundary)
         {
             displayWidth /= 2
             displayHeight /= 2
             scaleFactor++
         }
+		displayWidth = Math.max(1, Math.floor(displayWidth))
+		displayHeight = Math.max(1, Math.floor(displayHeight))
       
         // console.info( "size",{ displayWidth, displayHeight, dpr, width, height })
         // Get the size the browser is displaying the canvas in device pixels.

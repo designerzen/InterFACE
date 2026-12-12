@@ -75,9 +75,10 @@ fieldset(hidden).form-tempo-synch
 
 	label(for="tempo-worker") Engine
 	select#tempo-worker
-		option SetTimeOut Loop
-		option SetInterval Loop
-		option SetTimeOut Rolling
+		option(value="audio-worklet") Audio Worklet
+		option(value="set-timeout") SetTimeOut Loop
+		option(value="set-interval") SetInterval Loop
+		option(value="rolling") SetTimeOut Rolling
 
 	label(for="tempo-midi-synch") MIDI Toggle
 		input(type="checkbox" value="MIDI Synch")#tempo-midi-synch.toggle

@@ -195,7 +195,7 @@ export default class TripleOscillatorInstrument extends OscillatorInstrument{
         this.filter.frequency.linearRampToValueAtTime(filterSustain, now + this.options.filterAttack + this.options.filterDecay )
 
 		// Change the pitch
-		const frequency = noteNumberToFrequency(noteNumber)// - (this.options.detune ?? 0)
+		const frequency = noteNumberToFrequency(noteNumber) * this.pitchBendRatio // - (this.options.detune ?? 0)
        
 		this.oscillator2.frequency.cancelScheduledValues(now)
 		this.oscillator3.frequency.cancelScheduledValues(now)
@@ -221,16 +221,11 @@ export default class TripleOscillatorInstrument extends OscillatorInstrument{
 		return super.noteOff(noteNumber, velocity)
 	}
 
-	/**
-	 * 
-	 * @param {Number} pitch 
-	 */
-    pitchBend(pitch){
-		const now = this.currentTime
-		const frequency = pitch // - (this.options.detune ?? 0)
-        super.pitchBend(pitch)
-        this.oscillator2.frequency.exponentialRampToValueAtTime( frequency, now + this.options.slideDuration )
-        this.oscillator3.frequency.exponentialRampToValueAtTime( frequency/2, now + this.options.slideDuration )
+    applyPitchBend(){
+        super.applyPitchBend()
+		const frequency = this.baseFrequency * this.pitchBendRatio
+		this.glideFrequency( this.oscillator2.frequency, frequency )
+		this.glideFrequency( this.oscillator3.frequency, frequency / 2 )
     }
 
 	/**
