@@ -1,3 +1,4 @@
+@use "../gadgets/close-bar";
 html.beginner #control-panel #control-panel-engine { display: none; }
 html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-within)) #feedback { visibility: hidden; }
 html:has(#folder-engine:target) #feedback { visibility: hidden; }
@@ -28,23 +29,12 @@ html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-with
 	padding: 0 0 calc(62px + env(safe-area-inset-bottom));
 	margin: 0;
 	overflow: hidden;
-	// Same chevron close bar as the other folders; the text stays for screen readers
+	// The shared chevron close bar (gadgets/_close-bar.scss); the text stays for screen readers
 	> a.folder-return {
-		box-sizing: border-box;
-		display: block;
-		color: transparent;
-		font-size: 0;
-		background-color: var(--shade-dark);
-		background-image: var(--bg), linear-gradient(0deg, black, transparent);
-		background-size: 44px, 100%;
-		background-repeat: no-repeat;
-		background-position: center, center;
+		@include close-bar.bar;
 		position: absolute;
 		inset: auto 0 0;
-		height: calc(62px + env(safe-area-inset-bottom));
-		border-top: 1px solid color-mix(in srgb, var(--shade-white) 20%, transparent);
 		z-index: 3;
-		&:focus-visible { outline: 3px solid var(--shade-yellow, #ffda62); outline-offset: -3px; }
 	}
 	&::after { display: none; }
 }

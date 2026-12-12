@@ -12,6 +12,7 @@ describe('Expanded controls view', () => {
 			<main><menu id="control-panel">
 				<header class="controls-list-header" hidden><h1 id="controls-list-title">All controls</h1></header>
 				<section class="controls-list-section" id="controls-list-music" hidden></section>
+				<button type="button" class="controls-list-footer" hidden data-controls-list-close>Close the list of controls</button>
 				<div id="shared-controls" class="controls">
 					<button id="button-controls-list" aria-expanded="false" aria-label="View controls as a list" hidden><span class="controls-view-caption">View: List</span></button>
 					<label id="beats-label" style="--controls-list-order:10;--controls-list-section:beats">Beats<input id="beats" type="checkbox"></label>
@@ -63,16 +64,35 @@ describe('Expanded controls view', () => {
 		expect(document.getElementById('already-inert').hasAttribute('inert')).toBe(true)
 	})
 
-	test('tabs in section order and wraps between Close and Fullscreen', () => {
+	test('tabs in section order and wraps between the view button and the chevron bar', () => {
 		controls.open()
 		const tab = shiftKey => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }))
 		tab(false)
 		expect(document.activeElement.id).toBe('key')
 		document.getElementById('button-controls-list').focus()
 		tab(true)
+		expect(document.activeElement.matches('[data-controls-list-close]')).toBe(true)
+		tab(true)
 		expect(document.activeElement.id).toBe('button-fullscreen')
 		tab(false)
+		tab(false)
 		expect(document.activeElement.id).toBe('button-controls-list')
+	})
+
+	test('the chevron bar along the bottom closes the list, or the open folder first', () => {
+		const bar = document.querySelector('[data-controls-list-close]')
+		const launcher = document.getElementById('button-controls-list')
+		launcher.focus()
+		controls.open()
+		expect(bar.hidden).toBe(false)
+		controls.openFolder('folder-tempo')
+		bar.click()
+		expect(controls.isOpen).toBe(true)
+		expect(document.querySelector('.folder-menu').classList.contains('controls-list-folder-open')).toBe(false)
+		bar.click()
+		expect(controls.isOpen).toBe(false)
+		expect(bar.hidden).toBe(true)
+		expect(document.activeElement).toBe(launcher)
 	})
 
 	test('expands folders without changing the URL and restores their original attributes', () => {
@@ -158,6 +178,7 @@ describe('Expanded controls view', () => {
 			<main><menu id="control-panel">
 				<header class="controls-list-header" hidden><h1 id="controls-list-title">All controls</h1></header>
 				<section class="controls-list-section" id="controls-list-music" hidden></section>
+				<button type="button" class="controls-list-footer" hidden data-controls-list-close>Close the list of controls</button>
 				<div id="shared-controls" class="controls">
 					<button id="button-controls-list" aria-expanded="false" hidden><span class="controls-view-caption">View: List</span></button>
 					<label id="key-label" style="--controls-list-order:3;--controls-list-section:music">Key<select id="select-key"><option value="C">C</option><option value="D">D</option></select></label>

@@ -1,6 +1,7 @@
 @use "../gadgets/_button.scss" as button;
 @use "sass:list";
 @use "sass:math";
+@use "../gadgets/close-bar";
 
 #control-panel > :is(.controls-list-header, .controls-list-section, .controls-list-footer)[hidden] { display: none; }
 
@@ -273,10 +274,9 @@ html.controls-list-open { overflow: hidden; }
 		&::after { display: none; }
 		> a[href="#control-panel"] { display: none; }
 		> a.folder-return {
-			display: block;
+			@include close-bar.bar;
 			position: fixed;
 			inset: auto 0 0;
-			height: calc(62px + env(safe-area-inset-bottom));
 			z-index: 1100;
 		}
 	}
@@ -311,15 +311,13 @@ html.controls-list-open { overflow: hidden; }
 	}
 	#mixer-panel { block-size: 22rem; max-block-size: none; }
 
+	// The shared chevron bar closes the list; the view, share and fullscreen buttons sit on it.
 	.controls-list-footer {
-		display: block;
+		@include close-bar.bar;
 		position: fixed;
 		inset: auto 0 0;
-		height: calc(76px + env(safe-area-inset-bottom));
-		background: var(--shade-dark, #181818);
-		border-top: 1px solid currentColor;
+		block-size: calc(76px + env(safe-area-inset-bottom));
 		z-index: 6;
-		pointer-events: none;
 	}
 	#shared-controls > #button-share, #shared-controls > label[for="button-fullscreen"] {
 		@include button.add-icon-hide-text;

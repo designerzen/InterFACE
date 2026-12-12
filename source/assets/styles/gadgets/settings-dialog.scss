@@ -6,6 +6,8 @@
 // the first block are the only place colours are chosen; the rest of the file
 // uses the aliases. tests/design-tokens.test.js fails on raw colour values.
 
+@use "./close-bar";
+
 dialog#settings-dialog {
 	// Surfaces and text, derived from --shade-dark / --shade-white like the Options drawers
 	--settings-bg: var(--shade-dark);
@@ -115,14 +117,15 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	display: grid;
 	block-size: 100%;
 	grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
-	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
 	grid-template-areas:
 		"header header"
 		"nav panels"
-		"footer footer";
+		"footer footer"
+		"return return";
 }
 
-// Header: title, search and Done ------------------------------------------------
+// Header: title, search and a second close button -------------------------------
 
 #settings-dialog .settings-header {
 	grid-area: header;
@@ -139,7 +142,8 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	display: grid;
 	gap: calc(var(--settings-gap) * .15);
 	min-inline-size: 0;
-	h2 { font-size: calc(var(--s3) * 1rem); font-weight: 700; line-height: 1.15; }
+	// states.scss hides every h2 once the app has loaded
+	h2 { font-size: calc(var(--s3) * 1rem); font-weight: 700; line-height: 1.15; visibility: inherit; }
 	p { color: var(--settings-muted); font-size: var(--settings-text-small); }
 }
 
@@ -176,7 +180,7 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	color: var(--settings-accent);
 }
 
-#settings-dialog :is(.settings-close, .settings-undo-all, .settings-action, .settings-row-undo, [data-settings-expert]) {
+#settings-dialog :is(.settings-undo-all, .settings-action, .settings-row-undo, [data-settings-expert]) {
 	all: unset;
 	box-sizing: border-box;
 	display: inline-flex;
@@ -203,10 +207,12 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	&:focus-visible { outline: calc(var(--settings-stroke) * 4) solid var(--settings-focus); outline-offset: calc(var(--settings-stroke) * 2); }
 	&:disabled { opacity: .5; cursor: not-allowed; }
 }
-#settings-dialog .settings-close {
-	background: var(--settings-accent);
-	color: var(--settings-on-accent);
-	&:hover { background: color-mix(in srgb, var(--settings-accent) 85%, var(--settings-text)); }
+// The app's shared close button (gadgets/close-button.scss), kept in the header row.
+// The main way out is the chevron bar along the bottom, near the thumbs.
+#settings-dialog .settings-header > .button-close {
+	position: static;
+	align-self: center;
+	justify-self: end;
 }
 
 // Category tabs --------------------------------------------------------------
@@ -558,9 +564,15 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	align-items: center;
 	gap: calc(var(--settings-gap) * .5) calc(var(--settings-gap) * 1.5);
 	padding: calc(var(--settings-gap) * .75) var(--settings-gutter);
-	padding-bottom: max(calc(var(--settings-gap) * .75), env(safe-area-inset-bottom));
 	border-block-start: var(--settings-stroke) solid var(--settings-line);
 	background: var(--settings-bg);
+}
+
+// The shared chevron bar along the bottom closes Settings, like the Options drawers.
+#settings-dialog .settings-return {
+	@include close-bar.bar;
+	grid-area: return;
+	inline-size: 100%;
 }
 #settings-dialog .settings-changes { color: var(--settings-muted); font-size: var(--settings-text-small); }
 #settings-dialog .settings-status {
@@ -579,8 +591,8 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 @media (max-width: 52rem) {
 	#settings-dialog .settings-shell {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto auto minmax(0, 1fr) auto;
-		grid-template-areas: "header" "nav" "panels" "footer";
+		grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+		grid-template-areas: "header" "nav" "panels" "footer" "return";
 	}
 	#settings-dialog .settings-header {
 		grid-template-columns: minmax(0, 1fr) auto;

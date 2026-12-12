@@ -10,7 +10,8 @@ const DIALOG = `
 		<p id="settings-changes"></p>
 		<p id="settings-status"></p>
 		<button type="button" data-settings-undo-all hidden>Undo all changes</button>
-		<button type="button" data-settings-close>Done</button>
+		<button type="button" class="button-close" data-settings-close aria-label="Close Settings"></button>
+		<button type="button" class="settings-return" data-settings-close>Close Settings</button>
 	</dialog>
 `
 
@@ -103,12 +104,15 @@ describe('settings screen', () => {
 		expect(row('button-metronome')).not.toBeNull()
 	})
 
-	test('a launcher opens the dialog on the requested tab and Done closes it', () => {
+	test('a launcher opens the dialog on the requested tab and the bottom chevron bar closes it', () => {
 		const { dialog } = setup()
 		document.getElementById('button-open-settings').click()
 		expect(dialog.showModal).toHaveBeenCalled()
 		expect(dialog.open).toBe(true)
-		dialog.querySelector('[data-settings-close]').click()
+		dialog.querySelector('.settings-return').click()
+		expect(dialog.open).toBe(false)
+		document.getElementById('button-open-settings').click()
+		dialog.querySelector('.button-close').click()
 		expect(dialog.open).toBe(false)
 		expect(openSettingsScreen({ tab: 'visuals' })).toBe(true)
 		expect(document.getElementById('settings-tab-visuals').getAttribute('aria-selected')).toBe('true')
