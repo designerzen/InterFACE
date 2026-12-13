@@ -12,7 +12,9 @@
  *   value:    string,           // required - option value
  *   label:    string,           // required - display text
  *   icon:     string,           // optional - emoji, image URL, or inline SVG string
+ *   thumbnail: string,          // optional - image URL of a preview, shown larger than an icon
  *   detail:   string,           // optional - secondary text (e.g. "BPM", "48kHz")
+ *   description: string,        // optional - a sentence shown under the label
  *   selected: boolean,          // optional - pre-selected state
  *   disabled: boolean,          // optional - disabled state
  *   className: string,          // optional - custom CSS class on the <option>
@@ -118,7 +120,7 @@ export const enhanceSelect = (select) => {
 		}
 	}
 
-	for (const option of select.querySelectorAll('option:is([data-icon], [data-swatch], [data-detail])')) {
+	for (const option of select.querySelectorAll('option:is([data-icon], [data-swatch], [data-thumbnail], [data-detail], [data-description])')) {
 		if (option.querySelector('.option-label')) {
 			continue
 		}
@@ -178,6 +180,24 @@ const createIcon = (icon) => {
 	return span
 }
 
+const supportsCustomizableSelect = () => globalThis.CSS?.supports?.('appearance', 'base-select') ?? false
+
+/**
+ * Create a preview picture in place of an icon
+ * @param {string} src - Image URL
+ * @returns {HTMLImageElement}
+ */
+const createThumbnail = (src) => {
+	const img = document.createElement('img')
+	img.src = src
+	img.alt = ''
+	img.loading = 'lazy'
+	img.decoding = 'async'
+	img.setAttribute('aria-hidden', 'true')
+	img.className = 'option-thumbnail'
+	return img
+}
+
 /**
  * Create a round colour chip in place of an icon
  * @param {string} colour - Any CSS background, gradients included
@@ -212,23 +232,25 @@ const createLegend = (text, icon) => {
  * @param {Object} item
  * @returns {HTMLOptionElement}
  */
-const createRichOption = ({ value, label, icon, swatch, detail, selected, disabled, className }) => {
+const createRichOption = ({ value, label, icon, swatch, thumbnail, detail, description, selected, disabled, className }) => {
 	const option = document.createElement('option')
 	option.value = value
 	if (selected) option.selected = true
 	if (disabled) option.disabled = true
 	if (className) option.className = className
-	return fillRichOption(option, { label, icon, swatch, detail })
+	return fillRichOption(option, { label, icon, swatch, thumbnail, detail, description })
 }
 
 /**
- * Fill an <option> with [icon] [label] [detail] markup
+ * Fill an <option> with [icon] [label / description] [detail] markup
  * @param {HTMLOptionElement} option
- * @param {Object} content - label, plus optional icon, swatch colour and detail
+ * @param {Object} content - label, plus optional icon, swatch colour, thumbnail, detail and description
  * @returns {HTMLOptionElement}
  */
-const fillRichOption = (option, { label, icon, swatch, detail }) => {
-	if (swatch) {
+const fillRichOption = (option, { label, icon, swatch, thumbnail, detail, description }) => {
+	if (thumbnail) {
+		option.appendChild(createThumbnail(thumbnail))
+	} else if (swatch) {
 		option.appendChild(createSwatch(swatch))
 	} else if (icon) {
 		option.appendChild(createIcon(icon))
@@ -237,7 +259,27 @@ const fillRichOption = (option, { label, icon, swatch, detail }) => {
 	const labelSpan = document.createElement('span')
 	labelSpan.className = 'option-label'
 	labelSpan.textContent = label
-	option.appendChild(labelSpan)
+
+	if (description) {
+		// The description sits under the label in the picker and is read after
+		// the option's name, so it is hidden from the name itself
+		const text = document.createElement('span')
+		text.className = 'option-text'
+		const descriptionSpan = document.createElement('span')
+		descriptionSpan.className = 'option-description'
+		descriptionSpan.setAttribute('aria-hidden', 'true')
+		descriptionSpan.textContent = description
+		text.append(labelSpan, descriptionSpan)
+		option.appendChild(text)
+		option.setAttribute('aria-description', description)
+		// A label attribute replaces the rich content of a customizable select,
+		// so only classic selects, which show text alone, get the short label
+		if (!supportsCustomizableSelect()) {
+			option.label = detail ? `${label} ${detail}` : label
+		}
+	} else {
+		option.appendChild(labelSpan)
+	}
 
 	if (detail) {
 		// keeps the words apart when a browser only shows the option's text
@@ -257,10 +299,11 @@ const fillRichOption = (option, { label, icon, swatch, detail }) => {
  * @param {Object} item
  * @returns {HTMLOptionElement}
  */
-const createPlainOption = ({ value, label, detail, selected, disabled }) => {
+const createPlainOption = ({ value, label, detail, description, selected, disabled }) => {
 	const option = document.createElement('option')
 	option.value = value
 	option.textContent = detail ? `${label} ${detail}` : label
+	if (description) option.title = description
 	if (selected) option.selected = true
 	if (disabled) option.disabled = true
 	return option

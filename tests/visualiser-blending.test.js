@@ -49,7 +49,7 @@ test('named Butterchurn options select their own blend regardless of the canvas 
 	const instance = display()
 	instance.setFilter(2)
 	const presets = VISUALISER_MODES.filter(mode => mode.renderer === 'butterchurn')
-	expect(presets).toHaveLength(13)
+	expect(presets).toHaveLength(14)
 	expect(getVisualiserMode('butterchurn-screen').label).toBe('Psychedelic Brass Rubbing')
 	for (const mode of presets) {
 		expect(normaliseVisualiser(mode.id)).toBe(mode.id)

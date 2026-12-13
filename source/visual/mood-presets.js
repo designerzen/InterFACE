@@ -1,0 +1,72 @@
+import {
+	EMOJI_NEUTRAL_EYES_CLOSED, EMOJI_LEFT_WINK, EMOJI_DIAGONAL_MOUTH, EMOJI_EYES_ROLLING_UP, EMOJI_SMILING_SLIGHTLY, EMOJI_SMILING_EYES_CLOSED,
+	EMOJI_SMILING_GRIN, EMOJI_SMILING_BIG_GRIN, EMOJI_SMILING_GRIN_SQUINT, EMOJI_SMILING_BIG_TEETH_GRIN_EYES_CLOSED, EMOJI_SMILING_GRIN_EYES_CLOSED,
+	EMOJI_OPEN_MOUTH, EMOJI_OPEN_MOUTH_BIG, EMOJI_WAIL, EMOJI_ASTONISHED, EMOJI_GRIMACING, EMOJI_ZANY, EMOJI_KISS, EMOJI_KISS_EYES_CLOSED,
+	EMOJI_KISS_EYES_CLOSED_EYEBROWS_RAISED, EMOJI_SMIRK, EMOJI_UNAMUSED, EMOJI_RAISED_EYEBROW, EMOJI_CONFUSED, EMOJI_WORRIED, EMOJI_FROWNING,
+	EMOJI_FROWN_EYES_CLOSED, EMOJI_ANGRY, EMOJI_TRIPPY, EMOJI_SHAKING, EMOJI_SHAKING_HORIZONTALLY, EMOJI_SHAKING_VERTICALLY, EMOJI_CRYING,
+	EMOJI_KISSING_WINK, EMOJI_HEARTS, EMOJI_HEART_EYES, EMOJI_STAR_STRUCK, EMOJI_PARTY, EMOJI_HAPPY_TEARS, EMOJI_HOLDING_TEARS, EMOJI_SAVORING,
+	EMOJI_TONGUE, EMOJI_TONGUE_WINK, EMOJI_TONGUE_SQUINT, EMOJI_HALO, EMOJI_HAND_OVER_MOUTH, EMOJI_GIGGLING, EMOJI_YAWNING, EMOJI_HUGGING,
+	EMOJI_PEEKING, EMOJI_SCREAMING, EMOJI_MONOCLE, EMOJI_EXHALING, EMOJI_STEAM, EMOJI_RAGE, EMOJI_PLEADING, EMOJI_ANXIOUS, EMOJI_FEARFUL,
+	EMOJI_ANGUISHED_EYEBROWS_RAISED, EMOJI_ANGUISHED, EMOJI_FLUSHED, EMOJI_MIND_BLOWN, EMOJI_DOWNCAST_SWEAT, EMOJI_PERSEVERING, EMOJI_TIRED,
+	EMOJI_DIZZY, EMOJI_DOTTED_LINE, EMOJI_SLEEPING, EMOJI_SLEEPY
+} from '../models/emoji.js'
+
+export const MOOD_NEUTRAL = 'neutral'
+
+// One Butterchurn preset per mood, chosen to read as that feeling
+export const MOOD_PRESETS = Object.freeze({
+	[MOOD_NEUTRAL]:'Rovastar - Oozing Resistance',
+	joyful:'suksma - Rovastar - Sunflower Passion (Enlightment Mix)_Phat_edit + flexi und martin shaders - circumflex in character classes in regular expression',
+	calm:'Aderrasi - Songflower (Moss Posy)',
+	tense:'Cope - The Neverending Explosion of Red Liquid Fire',
+	sad:'martin - stormy sea (2010 update)',
+	surprised:'Fumbling_Foo & Flexi, Martin, Orb, Unchained - Star Nova v7b'
+})
+
+const MOOD_EMOTICONS = {
+	joyful:[EMOJI_SMILING_GRIN, EMOJI_SMILING_BIG_GRIN, EMOJI_SMILING_GRIN_SQUINT, EMOJI_SMILING_BIG_TEETH_GRIN_EYES_CLOSED, EMOJI_SMILING_GRIN_EYES_CLOSED,
+		EMOJI_ZANY, EMOJI_STAR_STRUCK, EMOJI_PARTY, EMOJI_HEART_EYES, EMOJI_TONGUE, EMOJI_TONGUE_WINK, EMOJI_TONGUE_SQUINT, EMOJI_GIGGLING, EMOJI_SAVORING, EMOJI_LEFT_WINK],
+	calm:[EMOJI_SMILING_SLIGHTLY, EMOJI_SMILING_EYES_CLOSED, EMOJI_HEARTS, EMOJI_HALO, EMOJI_KISS, EMOJI_KISS_EYES_CLOSED, EMOJI_KISS_EYES_CLOSED_EYEBROWS_RAISED,
+		EMOJI_KISSING_WINK, EMOJI_HUGGING, EMOJI_HAPPY_TEARS, EMOJI_HOLDING_TEARS, EMOJI_SLEEPING, EMOJI_SLEEPY, EMOJI_YAWNING, EMOJI_EXHALING, EMOJI_SMIRK, EMOJI_NEUTRAL_EYES_CLOSED],
+	tense:[EMOJI_ANGRY, EMOJI_RAGE, EMOJI_STEAM, EMOJI_GRIMACING, EMOJI_SCREAMING, EMOJI_ANXIOUS, EMOJI_FEARFUL, EMOJI_PERSEVERING, EMOJI_TIRED, EMOJI_WAIL,
+		EMOJI_SHAKING, EMOJI_SHAKING_HORIZONTALLY, EMOJI_SHAKING_VERTICALLY, EMOJI_UNAMUSED, EMOJI_EYES_ROLLING_UP],
+	sad:[EMOJI_FROWNING, EMOJI_FROWN_EYES_CLOSED, EMOJI_CRYING, EMOJI_WORRIED, EMOJI_CONFUSED, EMOJI_PLEADING, EMOJI_DOWNCAST_SWEAT, EMOJI_ANGUISHED,
+		EMOJI_ANGUISHED_EYEBROWS_RAISED, EMOJI_DIAGONAL_MOUTH, EMOJI_DOTTED_LINE],
+	surprised:[EMOJI_OPEN_MOUTH, EMOJI_OPEN_MOUTH_BIG, EMOJI_ASTONISHED, EMOJI_FLUSHED, EMOJI_MIND_BLOWN, EMOJI_HAND_OVER_MOUTH, EMOJI_PEEKING,
+		EMOJI_RAISED_EYEBROW, EMOJI_MONOCLE, EMOJI_TRIPPY, EMOJI_DIZZY]
+}
+
+const EMOTICON_MOODS = new Map(Object.entries(MOOD_EMOTICONS).flatMap(([mood, emoticons]) => emoticons.map(emoticon => [emoticon, mood])))
+
+export const getEmoticonMood = emoticon => EMOTICON_MOODS.get(emoticon) ?? MOOD_NEUTRAL
+
+// Seconds Butterchurn takes to melt from one mood into the next
+export const MOOD_BLEND_SECONDS = 3
+
+/**
+ * Follows the mood most people on screen share. A new mood has to last
+ * holdTime ms before the visuals change, so passing expressions don't flicker.
+ */
+export const createMoodPresetSelector = ({ holdTime = 2000 } = {}) => {
+	let mood = MOOD_NEUTRAL, candidate = MOOD_NEUTRAL, candidateSince = 0
+	const votes = new Map()
+	return {
+		get mood(){ return mood },
+		update(people = [], now = 0){
+			votes.clear()
+			for (const person of people) {
+				if (!person || person.dead) continue
+				const personMood = getEmoticonMood(person.emoticon)
+				if (personMood !== MOOD_NEUTRAL) votes.set(personMood, (votes.get(personMood) ?? 0) + 1)
+			}
+			let leader = MOOD_NEUTRAL, most = 0
+			for (const [personMood, count] of votes) if (count > most) { leader = personMood; most = count }
+			if (leader !== candidate) {
+				candidate = leader
+				candidateSince = now
+			}
+			if (candidate !== mood && now - candidateSince >= holdTime) mood = candidate
+			return MOOD_PRESETS[mood]
+		}
+	}
+}

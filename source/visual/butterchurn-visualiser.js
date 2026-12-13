@@ -35,7 +35,7 @@ export const createButterchurnVisualiser = ({ load = loadButterchurn, createCanv
 			canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
 			visualiser = canvas = collection = activePreset = null
 		},
-		render(audioContext, audioNode, nextWidth, nextHeight, presetName = DEFAULT_PRESET) {
+		render(audioContext, audioNode, nextWidth, nextHeight, presetName = DEFAULT_PRESET, blendSeconds = 1) {
 			if (destroyed || failed || !audioContext || !audioNode || nextWidth <= 0 || nextHeight <= 0) return null
 			if (!visualiser) {
 				if (!loading) loading = load().then(({ engine, presets }) => {
@@ -54,7 +54,7 @@ export const createButterchurnVisualiser = ({ load = loadButterchurn, createCanv
 			try {
 				const preset = collection[presetName] ?? collection[DEFAULT_PRESET] ?? Object.values(collection)[0]
 				if (activePreset !== preset) {
-					visualiser.loadPreset(preset, activePreset ? 1 : 0)
+					visualiser.loadPreset(preset, activePreset ? blendSeconds : 0)
 					activePreset = preset
 				}
 				if (connectedNode !== audioNode) {

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createButterchurnVisualiser, loadButterchurn } from '../source/visual/butterchurn-visualiser.js'
 import { getVisualiserMode, VISUALISER_MODES } from '../source/visual/visualiser-modes.js'
+import { MOOD_PRESETS } from '../source/visual/mood-presets.js'
 
 test('real installed packages expose a visualizer and populated presets through the loader', async () => {
 	const previousWindow = globalThis.window
@@ -13,6 +14,7 @@ test('real installed packages expose a visualizer and populated presets through 
 		const modes = VISUALISER_MODES.filter(mode => mode.renderer === 'butterchurn')
 		assert.equal(new Set(modes.map(mode => mode.preset)).size, modes.length)
 		for (const mode of modes) assert.ok(collection[mode.preset], `${mode.label} preset is installed`)
+		for (const [mood, preset] of Object.entries(MOOD_PRESETS)) assert.ok(collection[preset], `${mood} mood preset is installed`)
 	} finally {
 		if (previousWindow === undefined) delete globalThis.window
 		else globalThis.window = previousWindow

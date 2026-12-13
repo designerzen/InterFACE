@@ -14,9 +14,9 @@ export const setupVisualEffectsMenus = ({ state, setDiscoMode, stopButterchurn, 
 		{ value:'off', label:'Off' }
 	])
 	const mtv = populateSelect(document.getElementById('select-mtv'), [
-		{ value:'off', label:'Off' },
-		{ value:'disco', label:'Classic MTV' },
-		...MTV_MODES.map(mode => ({ value:mode.id, label:mode.label }))
+		{ value:'off', label:'Off', description:'No effect over the video' },
+		{ value:'disco', label:'Classic MTV', description:'Echoing trails of the video that drift as you move' },
+		...MTV_MODES.map(mode => ({ value:mode.id, label:mode.label, thumbnail:mode.thumbnail, description:mode.description }))
 	])
 	const strength = document.getElementById('mtv-strength')
 	const strengthValue = document.getElementById('mtv-strength-value')

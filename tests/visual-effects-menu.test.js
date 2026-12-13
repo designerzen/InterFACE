@@ -1,6 +1,7 @@
 import { setupVisualEffectsMenus } from '../source/dom/ui.visual-effects.js'
 import { MTV_MODES, getMTVMode, normaliseMTVStrength } from '../source/visual/visualiser-modes.js'
 import pug from 'pug'
+import { existsSync } from 'node:fs'
 
 const fixture = (saved = {}) => {
 	document.body.innerHTML = '<label><select id="select-viz"></select></label><label><select id="select-mtv"></select></label><input id="button-disco" type="checkbox"><input id="mtv-strength" type="range" min="0" max="100"><output id="mtv-strength-value"></output>'
@@ -23,6 +24,17 @@ test('all named effects live in MTV and are absent from the VU menu', () => {
 		expect(Array.from(mtv.options).find(option => option.value === mode.id)?.textContent).toContain(mode.label)
 		expect(Array.from(audio.options).some(option => option.value === mode.id)).toBe(false)
 	}
+})
+
+test('every MTV effect shows a rendered thumbnail and a description', () => {
+	const { mtv } = fixture()
+	for (const mode of MTV_MODES) {
+		const option = Array.from(mtv.options).find(candidate => candidate.value === mode.id)
+		expect(option.querySelector('.option-thumbnail').getAttribute('src')).toBe(`./assets/images/mtv/${mode.id}.webp`)
+		expect(existsSync(`static/assets/images/mtv/${mode.id}.webp`)).toBe(true)
+		expect(option.querySelector('.option-description').textContent.length).toBeGreaterThan(10)
+	}
+	for (const value of ['off', 'disco']) expect(Array.from(mtv.options).find(option => option.value === value).getAttribute('aria-description')).toBeTruthy()
 })
 
 test('control panel provides a visible MTV selector and retains the device toggle', () => {

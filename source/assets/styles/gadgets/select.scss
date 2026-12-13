@@ -39,6 +39,7 @@ select {
 @supports not (appearance: base-select) {
 	// Some browsers keep rich option markup without being able to lay it out
 	.option-icon,
+	.option-thumbnail,
 	optgroup > legend {
 		display: none;
 	}
@@ -186,6 +187,11 @@ select[data-native-select]:not([multiple]):not([size]) {
 			opacity: 1;
 		}
 
+		// Options with a description need room to read it
+		&:has(.option-description)::picker(select) {
+			min-inline-size: max(anchor-size(width), min(26rem, 90vw));
+		}
+
 		@starting-style {
 			&:open::picker(select) {
 				opacity: 0;
@@ -261,9 +267,37 @@ select[data-native-select]:not([multiple]):not([size]) {
 			// Rich option icons/details belong in the open picker. In the
 			// compact control they crowd and overlap the tile label.
 			.option-icon,
-			.option-detail {
+			.option-thumbnail,
+			.option-detail,
+			.option-description {
 				display: none;
 			}
+		}
+
+		// Label with a description underneath
+		.option-text {
+			display: flex;
+			flex-direction: column;
+			flex: 1 1 auto;
+			min-inline-size: 0;
+			gap: calc(var(--pad) * 0.15);
+		}
+
+		.option-description {
+			font-size: 0.8em;
+			font-weight: normal;
+			opacity: 0.75;
+			white-space: normal;
+		}
+
+		// A preview of what the option looks like
+		.option-thumbnail {
+			flex-shrink: 0;
+			inline-size: 5.5rem;
+			aspect-ratio: 16 / 9;
+			object-fit: cover;
+			border-radius: calc(var(--curve) * 0.5);
+			background: var(--select-panel-bg);
 		}
 
 		.option-label {

@@ -138,6 +138,7 @@ import { getVisualiserMode, getMTVMode, normaliseMTVStrength } from './visual/vi
 import { setupVisualEffectsMenus } from './dom/ui.visual-effects.js'
 import { createVisualiserNotes } from './visual/visualiser-notes.js'
 import { createButterchurnVisualiser } from './visual/butterchurn-visualiser.js'
+import { createMoodPresetSelector, MOOD_BLEND_SECONDS } from './visual/mood-presets.js'
 import { observeSessionEvents } from './storage/session-events.js'
 import { setupBackingMelody } from './dom/ui.backing-melody.js'
 import { setupMusicFactory } from './dom/ui.music-factory.js'
@@ -473,6 +474,7 @@ export const createInterface = (
 	// VIZ
 	let visualiserManager
 	const visualiserNotes = createVisualiserNotes()
+	const moodPresets = createMoodPresetSelector()
 	const butterchurnVisualiser = createButterchurnVisualiser({ onError:error => {
 		console.error('Butterchurn visualisation failed', error)
 		setFeedback('Butterchurn could not start. WebGL 2 is required.', 0)
@@ -3214,7 +3216,9 @@ export const createInterface = (
 			
 			if (mtvMode && !isPhotosensitiveSafe()) {
 				const vizStart = performance.now()
-				const canvas = butterchurnVisualiser.render(audioContext, getMasterMixdown(), display.width, display.height, mtvMode.preset)
+				const canvas = mtvMode.mood ?
+					butterchurnVisualiser.render(audioContext, getMasterMixdown(), display.width, display.height, moodPresets.update(personManager.getPeople(), vizStart), MOOD_BLEND_SECONDS) :
+					butterchurnVisualiser.render(audioContext, getMasterMixdown(), display.width, display.height, mtvMode.preset)
 				if (canvas) display.drawElement(canvas, 0, 0, false, display.width, display.height, { blendMode:mtvMode.blendMode, opacity:normaliseMTVStrength(stateMachine.get('mtvStrength')) })
 				performanceProfiler.recordPhase('visualiser', performance.now() - vizStart)
 			}
