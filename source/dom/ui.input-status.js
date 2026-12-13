@@ -55,7 +55,10 @@ const createRow = document => {
 	row.addEventListener('mouseleave', () => row.classList.remove('is-tooltip-dismissed'))
 	row.addEventListener('blur', () => row.classList.remove('is-tooltip-dismissed'))
 
-	return { row, label, detail, tooltipLabel, tooltipDetail, tooltipDetails }
+	// Updating textContent replaces child nodes, invalidating document-wide
+	// :has() rules on every status tick. Keep the text nodes stable.
+	const text = element => element.appendChild(document.createTextNode(''))
+	return { row, label, detail:text(detail), tooltipLabel:text(tooltipLabel), tooltipDetail:text(tooltipDetail), tooltipDetails }
 }
 
 export const createInputStatusOverlay = listElement => {

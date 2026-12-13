@@ -490,6 +490,7 @@
 		anchor-name: --folder-mouth;
 	}
 
+	a.folder-link[href="#folder-lighting"],
 	a.folder-link[href="#folder-head"]{
 		--col-hover:var(--shade-blue);
 		--col-select:var(--shade-green);

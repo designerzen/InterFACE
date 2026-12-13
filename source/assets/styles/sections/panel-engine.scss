@@ -4,6 +4,7 @@ html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-with
 html:has(#folder-engine:target) #feedback { visibility: hidden; }
 // A transformed settings drawer captures fixed descendants even at translate(0).
 // Release that containing block while the engine occupies the viewport.
+html:has(#control-panel-lighting:is(.open, .controls-list-folder-open, :focus-within), #folder-lighting:target),
 html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-within), #folder-engine:target) {
 	#settings { transform: none; animation: none; will-change: auto; z-index: 1300; }
 	#control-panel { z-index: 1300; }
@@ -175,3 +176,27 @@ html:has(#control-panel-engine:is(.open, .controls-list-folder-open, :focus-with
 }
 
 #control-panel.controls-list-open .control-settings { max-block-size: none; }
+
+#camera-lighting-settings {
+	#lighting-preview {
+		display: block;
+		position: static;
+		inline-size: min(100%, 320px);
+		block-size: auto;
+		margin: var(--pad) auto;
+		border-radius: var(--curve);
+	}
+	.lighting-actions {
+		display: flex;
+		gap: var(--pad);
+		flex-wrap: wrap;
+		button {
+			padding: var(--pad);
+			font: inherit;
+			color: inherit;
+			border: var(--stroke) solid var(--rule);
+			border-radius: var(--curve);
+			background: transparent;
+		}
+	}
+}

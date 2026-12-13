@@ -470,6 +470,7 @@
 		"electron-devtools-installer": "^4.0.0",
 		"electron-icon-maker": "^0.0.5",
 		"electron-winstaller": "^5.4.4",
+		"esbuild": "0.21.5",
 		"events": "^3.3.0",
 		"feed": "^6.0.0",
 		"generate-changelog": "^1.8.0",

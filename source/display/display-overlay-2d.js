@@ -245,6 +245,7 @@ export default class DisplayOverlay2d {
 	beatVizMode = null
 	beatStaticLayer = null
 	emojiSprites = null
+	emojiBitmaps = new Map()
 
 	get width() {
 		return this.canvasWidth
@@ -272,7 +273,7 @@ export default class DisplayOverlay2d {
 		return result
 	}
 
-	constructor(canvas, initialWidth = canvas.width, initialHeight = canvas.height) {
+	constructor(canvas, initialWidth = canvas.width, initialHeight = canvas.height, rasterizer = null) {
 		this.canvas = canvas
 		this.canvasWidth = initialWidth
 		this.canvasHeight = initialHeight
@@ -284,6 +285,8 @@ export default class DisplayOverlay2d {
 			throw new Error('Could not create overlay canvas context')
 		}
 		this.context = context
+		this.rasterizer = rasterizer
+		if (rasterizer) return
 		this.emojiSprites = createEmojiSpriteSheet()
 
 		document.fonts?.load(`900 54px ${EMOJI_FONT}`)
@@ -298,9 +301,12 @@ export default class DisplayOverlay2d {
 	destroy() {
 		this.clear()
 		this.preparedTextCache.clear()
-		this.instrumentSprites.clear()
+		this.rasterizer?.close()
+		for (const cache of [this.instrumentSprites, this.noteSprites, this.emojiBitmaps]) {
+			for (const bitmap of cache.values()) bitmap.close?.()
+			cache.clear()
+		}
 		this.emojiSprites = null
-		this.noteSprites.clear()
 		this.beatStaticLayer = null
 		this.context = null
 	}
@@ -908,6 +914,10 @@ export default class DisplayOverlay2d {
 		const w = Math.ceil(width + 2 * size)
 		const h = Math.ceil(size * 4)
 		if (w > 1024 || h > 128 || !(size > 0)) return null
+		if (this.rasterizer?.request(this.instrumentSprites, key, 8, {
+			kind:'label', width:w, height:h, text, font, textWidth:width,
+			shadow:{shadowColor:SHADOW_COLOUR, shadowBlur:SHADOW_BLUR, shadowOffsetX:SHADOW_OFFSET_X, shadowOffsetY:SHADOW_OFFSET_Y}
+		})) return null
 		const canvas = document.createElement('canvas')
 		canvas.width = w
 		canvas.height = h
@@ -1097,10 +1107,22 @@ export default class DisplayOverlay2d {
 			context.save()
 			context.transform(0, rotationY, rotationX, 0, x, y)
 			context.rotate(rotationZ)
+			const fill = '#fff'
+			const key = size + ':' + flipX + ':' + emoji
+			const bitmap = this.emojiBitmaps.get(key)
+			if (bitmap) {
+				context.drawImage(bitmap, -bitmap.width/2, -bitmap.height/2)
+				context.restore()
+				return
+			}
+			if (!this.emojiSprites && !this.rasterizer?.request(this.emojiBitmaps, key, 48, {
+				kind:'emoji', width:size*2, height:size*2, text:emoji, font:EMOJI_SPRITE_FONT,
+				mirrored:flipX, fill, stroke:SHADOW_STROKE_COLOUR
+			})) this.emojiSprites = createEmojiSpriteSheet()
 			const drawnFromSprite = this.emojiSprites?.draw(context, emoji, 0, 0, {
 				font:`900 ${size}px ${EMOJI_FONT}`,
 				mirrored:flipX,
-				fillStyle:'#fff',
+				fillStyle:fill,
 				strokeStyle:SHADOW_STROKE_COLOUR
 			})
 			if (!drawnFromSprite) {
@@ -1420,6 +1442,10 @@ export default class DisplayOverlay2d {
 		const cached = this.noteSprites.get(key)
 		if (cached) return cached
 		// Let normal text drawing trigger font loading before caching any pixels.
+		if (this.rasterizer?.request(this.noteSprites, key, NOTE_SPRITE_LIMIT, {
+			kind:'note', width:NOTE_SPRITE_SIZE, height:NOTE_SPRITE_SIZE, text:glyph, font:MUSIC_FONT,
+			fill:colour, stroke:SHADOW_STROKE_COLOUR, lineWidth:PARTICLE_FONT_SIZE * .08
+		})) return null
 		if (!globalThis.document?.fonts?.check?.(MUSIC_FONT, glyph)) return null
 		const canvas = document.createElement('canvas')
 		canvas.width = canvas.height = NOTE_SPRITE_SIZE

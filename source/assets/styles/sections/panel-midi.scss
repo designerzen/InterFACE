@@ -14,6 +14,29 @@
 	50% { transform: scale(1.7); opacity: 1; }
 }
 
+#control-panel-midi > .folder-link {
+	--count-bg: var(--shade-yellow);
+	--count-ink: var(--shade-dark);
+	position: relative;
+
+	.midi-available-count:not([hidden]) {
+		position: absolute;
+		inset-block-start: calc(var(--pad) / 4);
+		inset-inline-end: calc(var(--pad) / 4);
+		pointer-events: none;
+		min-inline-size: 1.5em;
+		padding-inline: calc(var(--pad) / 4);
+		border-radius: var(--curve);
+		background: var(--count-bg);
+		color: var(--count-ink);
+		font-size: calc(1rem / var(--s1));
+		font-weight: bold;
+		line-height: 1.5;
+		text-align: center;
+		text-shadow: none;
+	}
+}
+
 // Token aliases shared by the MIDI panel (in drawer or Settings) and MIDI dialogs.
 // Every foreground/background pair targets WCAG AAA contrast (>= 7:1).
 #midi-tabs,

@@ -1,11 +1,10 @@
-import { setToast } from './tooltips.js'
 import { setupTabs } from './tabs.js'
 import { getMIDIPortDisplayName, isDigitCMPSRPort } from '../hardware/digit/cmpsr.js'
 import { dispatchMIDIActivity, MIDI_ACTIVITY_EVENT, sendGuardedMIDIOutput } from '../audio/midi/midi-echo-guard.js'
 import { getPersonMIDIOutputs, getPersonMIDIChannel, getMIDIPortTransport } from '../audio/midi/midi-routing.js'
 import { stopMIDIEyebrowsForPerson } from '../audio/midi/person-eyebrow-expression.js'
 import { describeMIDIDeviceIntegration, getMIDIDeviceIntegration, INTEGRATION_MODES, INTEGRATION_MONITOR, onMIDIDeviceIntegrationChanged, setMIDIDeviceIntegration } from '../audio/midi/midi-device-integration.js'
-import { offerMIDIDeviceGuides, showMIDIDeviceGuide } from './ui.midi-device-guide.js'
+import { showMIDIDeviceGuide } from './ui.midi-device-guide.js'
 import { findMIDIDeviceProfile, getMIDIDeviceCatalogue, getMIDIDeviceProfileChoice, setMIDIDeviceProfileChoice, groupMIDIPortsByDevice, loadMIDIDeviceCatalogue, onMIDIDeviceCatalogueLoaded, midiDeviceAssetURL, describeMIDIControlMessage, PROFILE_AUTOMATIC, PROFILE_NONE } from '../audio/midi/midi-device-profiles.js'
 
 const state = { people: [], outputs: [], inputs: [], statusAPI: null }
@@ -234,8 +233,40 @@ const createDeviceCard = (port, direction, index, people, outputs, partner, open
 	</article>`
 }
 
+let announcementTimer
+const updateAvailability = devices => {
+	const link = document.querySelector('[href="#folder-midi"]')
+	if (!link) return
+	const count = devices.length
+	const device = devices[0]
+	const name = count === 1 && (device.profile?.name ?? getMIDIPortDisplayName(device.input ?? device.output, ''))
+	const summary = count === 0 ? 'No MIDI devices available'
+		: count === 1 ? '1 MIDI device available' + (name ? ' · ' + name : '')
+		: count + ' MIDI devices available'
+	// The shared hover and keyboard tooltip reads the control's accessible label.
+	const label = 'Show MIDI instruments · ' + summary
+	if (link.getAttribute('aria-label') === label) return
+	link.setAttribute('aria-label', label)
+	const badge = link.querySelector('.midi-available-count')
+	if (badge) {
+		badge.hidden = !count
+		badge.textContent = count ? String(count) : ''
+	}
+
+	// Drivers can report each port separately. Announce only the settled total.
+	clearTimeout(announcementTimer)
+	const status = document.getElementById('midi-availability')
+	if (status && (count || status.textContent)) {
+		announcementTimer = setTimeout(() => {
+			if (status.textContent !== summary) status.textContent = summary
+		}, 350)
+	}
+}
+
 export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) => {
 	Object.assign(state, { people, outputs, inputs })
+	const devices = groupMIDIPortsByDevice(inputs, outputs)
+	updateAvailability(devices)
 	const container = document.getElementById('midi-monitor-devices')
 	if (!container) return
 	const empty = document.getElementById('midi-monitor-empty')
@@ -243,7 +274,6 @@ export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) 
 	const summary = document.getElementById('midi-routing-summary')
 	if (summary) summary.textContent = !outputs.length ? 'Connect a MIDI output to send music.' : outputs.length === 1 ? 'Automatic routing with one output: each person gets their own channel.' : outputs.length < people.length ? 'Automatic routing with fewer outputs than people: devices are shared using separate channels.' : 'Automatic routing with dedicated outputs: each person gets their own device, sending on all channels.'
 	if (inputs.length + outputs.length && !getMIDIDeviceCatalogue()) loadMIDIDeviceCatalogue()
-	const devices = groupMIDIPortsByDevice(inputs, outputs)
 	const badge = document.getElementById('midi-device-count')
 	if (badge) {
 		const count = devices.length
@@ -509,13 +539,12 @@ const monitorInputs = inputs => {
 	})
 }
 
-const updateDevices = (button, people, outputs, inputs, setFeedback, statusAPI) => {
+const updateDevices = (button, people, outputs, inputs, statusAPI) => {
 	outputs = outputs.filter(port => port.state !== 'disconnected')
 	inputs = inputs.filter(port => port.state !== 'disconnected')
 	Object.assign(state, { people, outputs, inputs, statusAPI })
 	refreshRouting()
 	monitorInputs(inputs)
-	offerMIDIDeviceGuides(inputs, outputs, people).catch(error => console.warn('[MIDI] Could not offer device guide', error))
 	const connected = outputs.length + inputs.length > 0
 	const main = document.querySelector('main')
 	main?.classList.toggle('midi-no-devices', !connected)
@@ -528,13 +557,10 @@ const updateDevices = (button, people, outputs, inputs, setFeedback, statusAPI) 
 	const legacy = document.getElementById('no-midi-devices')
 	if (legacy) legacy.hidden = true
 	;(button?.element ?? button)?.classList.toggle('connected', connected)
-	const message = connected ? `${inputs.length} MIDI inputs · ${outputs.length} MIDI outputs connected` : 'Connect MIDI devices - zero devices found'
-	setFeedback?.(message, 0)
-	setToast(message)
 }
 
 export const enableMIDI = async (button, manager, classes, people, setFeedback, statusAPI = null) => {
-	const update = (outputs, inputs) => updateDevices(button, people, outputs, inputs, setFeedback, statusAPI)
+	const update = (outputs, inputs) => updateDevices(button, people, outputs, inputs, statusAPI)
 	const connections = await manager.enable(classes, update)
 	update(manager.outputs ?? [], manager.inputs ?? [])
 	return connections
@@ -543,7 +569,7 @@ export const enableMIDI = async (button, manager, classes, people, setFeedback, 
 export const disableMIDI = async (button, manager) => {
 	state.people.forEach(person => person.stopAllNotes?.())
 	await manager.disable()
-	updateDevices(button, state.people, [], [], null, state.statusAPI)
+	updateDevices(button, state.people, [], [], state.statusAPI)
 }
 
 export const setupMIDIButton = (button, callback) => {
@@ -575,7 +601,7 @@ export const setMIDIControls = async (manager, classes, people, optionsOrFeedbac
 	const toggle = document.getElementById('toggle-midi')
 	let enabled = false
 	let pending = false
-	const update = (outputs, inputs) => updateDevices(toggle, people, outputs, inputs, feedback, statusAPI)
+	const update = (outputs, inputs) => updateDevices(toggle, people, outputs, inputs, statusAPI)
 	const connect = async () => {
 		if (pending || enabled) return
 		pending = true

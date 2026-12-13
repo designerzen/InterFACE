@@ -1,3 +1,5 @@
+import { createCameraKernel } from './camera-kernel.js'
+import { adjustPixels } from './camera-lighting.js'
 /**
  * LiteRT.js face landmarks on WebGPU, as an alternative to the MediaPipe
  * FaceLandmarker in face-landmarks.js. Follows the same contract: the loader
@@ -16,7 +18,6 @@
 import { readModelOutputs } from './read-model-outputs.js'
 import { unzipSync } from 'fflate'
 import { loadLiteRt, loadAndCompile, setWebGpuDevice, Tensor } from '@litertjs/core'
-import FACE_LANDMARK_TASK from "url:./tasks/face_landmarker.task"
 import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculations'
 import {
 	DETECTOR_INPUT_SIZE,
@@ -120,11 +121,12 @@ const compileModel = async (bytes, name, preferGpu) => {
  * Run one model and copy requested outputs into a plain typed array
  */
 const runModel = async (entry, data, shape, outputCount) => {
-	const hostInput = new Tensor(data, shape)
+	const onDevice = typeof GPUBuffer !== "undefined" && data instanceof GPUBuffer
+	const hostInput = onDevice ? new Tensor(data, shape, "float32") : new Tensor(data, shape)
 	let input = hostInput
 	let outputs
 	try {
-		if (entry.accelerator === 'webgpu') input = await hostInput.copyTo('webgpu')
+		if (!onDevice && entry.accelerator === 'webgpu') input = await hostInput.copyTo('webgpu')
 		outputs = await entry.model.run(input)
 	} catch (error) {
 		throw new Error(`${entry.name} failed on ${entry.accelerator} with input [${shape}]`, { cause: error })
@@ -139,14 +141,14 @@ const getInputShape = entry => Array.from(entry.model.getInputDetails()[0].shape
 
 const findOutput = (outputs, length) => outputs.find(output => output.length === length)
 
-const loadEngine = async progress => {
+const loadEngine = async (progress, taskURL) => {
 	progress?.("Loading Brains")
 	await loadLiteRt(getLiteRtPath())
 	// LiteRT must be loaded before it is handed a device
 	const device = await requestWebGpuDevice()
 
 	progress?.("Loading Face tracking")
-	const response = await fetch(FACE_LANDMARK_TASK)
+	const response = await fetch(taskURL)
 	if (!response.ok) throw new Error(`Unable to fetch the face model: ${response.status}`)
 	const files = unzipSync(new Uint8Array(await response.arrayBuffer()))
 	const preferGpu = Boolean(device)
@@ -173,7 +175,13 @@ const loadEngine = async progress => {
 	const outputCount = outputSizes[0] === LANDMARK_COUNT * 3 && outputSizes[1] === 1 ? 2 : undefined
 	const detectorSize = detectorShape[2] ?? DETECTOR_INPUT_SIZE
 	const landmarkSize = landmarkShape[2] ?? 256
+	let kernel
+	if (device?.importExternalTexture && typeof document === 'undefined') {
+		try { kernel = await createCameraKernel(device, Math.max(detectorSize, landmarkSize)) }
+		catch (error) { console.warn('Using canvas camera crops', error) }
+	}
 	const engine = {
+		kernel,
 		accelerator: preferGpu ? 'webgpu' : 'wasm',
 		lost: null,
 		detector: { ...detector, shape: detectorShape, size: detectorSize, data: new Float32Array(detectorSize * detectorSize * 3), ...createCanvas(detectorSize, detectorSize) },
@@ -196,6 +204,7 @@ const loadEngine = async progress => {
  */
 const readPixels = (context, size, target, min, max) => {
 	const pixels = context.getImageData(0, 0, size, size).data
+	adjustPixels(pixels)
 	const scale = (max - min) / 255
 	for (let p = 0, t = 0; p < pixels.length; p += 4, t += 3)
 	{
@@ -206,16 +215,31 @@ const readPixels = (context, size, target, min, max) => {
 	return target
 }
 
-const detectFaces = async (engine, source, width, height, options) => {
-	const { detector } = engine
-	const { context, size } = detector
-	const letterbox = getLetterbox(width, height, size)
+const runCrop = async (engine, entry, source, transform, min) => {
+	const { size, context, shape, outputCount } = entry
+	if (engine.kernel && entry.accelerator === 'webgpu' && source.displayWidth) {
+		try {
+			const buffer = engine.kernel(source, transform, size, min)
+			return await runModel(entry, buffer, shape, outputCount)
+		} catch (error) {
+			engine.kernel = null
+			console.warn('GPU crop failed, using canvas', error)
+		}
+	}
 	context.setTransform(1, 0, 0, 1, 0, 0)
 	context.fillStyle = '#000'
 	context.fillRect(0, 0, size, size)
-	context.drawImage(source, letterbox.x, letterbox.y, letterbox.width, letterbox.height)
-	// BlazeFace expects [-1, 1]
-	const outputs = await runModel(detector, readPixels(context, size, detector.data, -1, 1), detector.shape)
+	context.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f)
+	context.drawImage(source, 0, 0)
+	return runModel(entry, readPixels(context, size, entry.data, min, 1), shape, outputCount)
+}
+
+const detectFaces = async (engine, source, width, height, options) => {
+	const { detector } = engine
+	const { size } = detector
+	const letterbox = getLetterbox(width, height, size)
+	const {scale, x, y} = letterbox
+	const outputs = await runCrop(engine, detector, source, {a:scale, b:0, c:0, d:scale, e:x, f:y}, -1)
 	const anchorCount = engine.anchors.length / 2
 	const boxes = findOutput(outputs, anchorCount * DETECTOR_VALUES_PER_ANCHOR)
 	const scores = findOutput(outputs, anchorCount)
@@ -226,16 +250,8 @@ const detectFaces = async (engine, source, width, height, options) => {
 
 const trackFace = async (engine, region, source, width, height, options) => {
 	const { landmarker, blendshapes } = engine
-	const { context, size } = landmarker
-	const transform = getRegionCropTransform(region, size)
-	context.setTransform(1, 0, 0, 1, 0, 0)
-	context.fillStyle = '#000'
-	context.fillRect(0, 0, size, size)
-	context.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f)
-	context.drawImage(source, 0, 0, width, height)
-	context.setTransform(1, 0, 0, 1, 0, 0)
-	// the landmark model expects [0, 1]
-	const outputs = await runModel(landmarker, readPixels(context, size, landmarker.data, 0, 1), landmarker.shape, landmarker.outputCount)
+	const { size } = landmarker
+	const outputs = await runCrop(engine, landmarker, source, getRegionCropTransform(region, size), 0)
 	const values = findOutput(outputs, LANDMARK_COUNT * 3)
 	// the face flag is the second output; a later single value is not presence
 	const presence = outputs[1]?.length === 1 ? outputs[1] : findOutput(outputs, 1)
@@ -271,8 +287,8 @@ const getRegionBounds = region => ({
 
 // Natural size of the camera frame; the crops are drawn straight from it
 const getInferenceSize = inputElement => {
-	const width = inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
-	const height = inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
+	const width = inputElement?.displayWidth || inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
+	const height = inputElement?.displayHeight || inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
 	return { width, height }
 }
 
@@ -372,7 +388,7 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
  * @param {Boolean} flipHorizontally mirror x after inference
  * @returns {Function} async (time) => predictions
  */
-export const loadFaceLandmarksModel = async (inputElement, options = {}, progressCallback, flipHorizontally = true) => {
+export const loadFaceLandmarksModel = async (inputElement, options = {}, progressCallback, flipHorizontally = true, taskURL) => {
 	const startLoadProgress = 0.5
 	const loadRange = 0.3
 	const steps = 3
@@ -383,7 +399,7 @@ export const loadFaceLandmarksModel = async (inputElement, options = {}, progres
 	// Single flight: concurrent or repeated start-up shares one runtime and model set
 	if (!enginePromise)
 	{
-		enginePromise = loadEngine(progress).catch(error => {
+		enginePromise = loadEngine(progress, taskURL).catch(error => {
 			enginePromise = null
 			throw error
 		})
@@ -399,9 +415,11 @@ export const loadFaceLandmarksModel = async (inputElement, options = {}, progres
 		inferenceHeight: 0,
 		accelerator: engine.accelerator,
 	}
-	const fetchModelData = async () => {
+	const fetchModelData = async (time, frame = inputElement) => {
 		try {
-			return await predict(engine, inputElement, options, flipHorizontally, lastMetrics)
+			const people = await predict(engine, frame, options, flipHorizontally, lastMetrics)
+			lastMetrics.preprocessing = engine.kernel && engine.landmarker.accelerator === 'webgpu' ? 'webgpu' : 'canvas'
+			return people
 		} catch (error) {
 			// lose the tracked faces so the next frame starts again from detection
 			engine.tracks = []

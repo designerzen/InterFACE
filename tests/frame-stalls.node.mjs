@@ -94,11 +94,11 @@ test('replacing a loop cancels its old callback', () => withFrames(frames => {
 test('detection uses milliseconds after extended playback and increments equal clock readings', async () => {
 	const calls = []
 	const detector = {detectForVideo:(...args) => {calls.push(args); return {faceLandmarks:[]}}}
-	const load = new Function('performance', 'FilesetResolver', 'FaceLandmarker', 'FACE_LANDMARK_TASK',
+	const load = new Function('performance', 'resolveVisionTasksFileset', 'FaceLandmarker', 'adjusted',
 		withoutImports(read('models/face-landmarks.js')).replaceAll('export const ', 'const ').replaceAll('import.meta.url', JSON.stringify(import.meta.url)) + '\nreturn loadFaceLandmarksModel')(
-		{now:() => 1_200_000}, {forVisionTasks:async () => ({})}, {createFromOptions:async () => detector}, 'face.task')
-	const video = {currentTime:1200}
-	const predict = await load(video, {})
+		{now:() => 1_200_000}, async () => ({}), {createFromOptions:async () => detector}, false)
+	const video = {currentTime:1200, videoWidth:640, videoHeight:480}
+	const predict = await load(video, {}, undefined, true, 'face.task')
 	await predict()
 	await predict()
 	assert.equal(calls.length, 1)

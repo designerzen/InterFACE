@@ -1,3 +1,6 @@
+import { createOverlayRasterizer } from './display/overlay-rasterizer.js'
+import { setupCameraLighting } from './dom/ui.camera-lighting.js'
+import { watchCamera } from './models/camera-frames.js'
 import { setupLookingGlassPanel } from './dom/ui.looking-glass.js'
 import { normaliseMouthGate } from './people/lip-sensitivity.js'
 import { setupMouthDynamicsInterface } from './dom/ui.mouth-dynamics.js'
@@ -481,7 +484,7 @@ export const createInterface = (
 	let lookingGlassPanel
 	let display = null
 	let displayManager
-	let overlayDisplay = canvasOverlayElement ? new DisplayOverlay2d(canvasOverlayElement) : null
+	let overlayDisplay = canvasOverlayElement ? new DisplayOverlay2d(canvasOverlayElement, undefined, undefined, createOverlayRasterizer()) : null
 	
 	// lazy loaded imports
 	let getInstruction, getHelp
@@ -3105,7 +3108,8 @@ export const createInterface = (
 	// Ensure that the video element is always being fed data
 	// return if camera is still connecting...
 	// otherwise tensorflow will try and calculate blankness
-	const shouldLoopBeAllowed = () => !isCameraLoading && !isLoading
+	let cameraReady = () => true
+	const shouldLoopBeAllowed = () => !isCameraLoading && !isLoading && cameraReady()
 	const getParticleTarget = () => display?.getParticleContext?.() ?? display?.canvas2DContext ?? null
 
 	/**
@@ -3544,6 +3548,7 @@ export const createInterface = (
 			performanceProfiler.updateMetadata({
 				inferenceWidth: metrics.inferenceWidth, inferenceHeight: metrics.inferenceHeight,
 				trackingLatencyMs: metrics.inferenceMs + metrics.faceCalcMs,
+				trackingWorker: Boolean(metrics.worker), preprocessing: metrics.preprocessing ?? 'canvas',
 			})
 		}
 	}
@@ -4169,6 +4174,7 @@ export const createInterface = (
 
 		// MOTION TRACKING --------------------------------------------------------------------------------
 		fetchPredictionFromEngine = fetchPredictions
+		cameraReady = watchCamera(inputElement)
 		body.classList.toggle("initialising", true)
 
 		// TIMING ----------------------------------------------------------------------
@@ -4805,6 +4811,7 @@ export const createInterface = (
 			setFeedback(`Points ${status ? 'enabled' : 'disabled'}`, 0, 'points')
 		}, stateMachine.get('showPoints'))
 
+		setupCameraLighting(inputElement, () => quantityOfActivePlayers)
 		setupMouthDynamicsInterface({
 			get:key => stateMachine.get(key),
 			set:(key, value) => stateMachine.set(key, value),

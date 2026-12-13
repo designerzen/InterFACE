@@ -140,6 +140,42 @@ describe('MIDI device monitor', () => {
 		expect(document.querySelectorAll('.midi-device-card')).toHaveLength(0)
 	})
 
+	test('device bursts update one button without interrupting play or opening guides', async () => {
+		jest.useFakeTimers()
+		try {
+			document.body.innerHTML = '<button>Play</button><a href="#folder-midi">MIDI<span class="midi-available-count"></span></a><span id="midi-availability"></span><div id="midi-monitor-devices"></div>'
+			const play = document.querySelector('button')
+			play.focus()
+			const link = document.querySelector('a')
+			const badge = link.querySelector('span')
+			const status = document.getElementById('midi-availability')
+			const feedback = jest.fn()
+			const manager = { inputs: [], outputs: [], enable: jest.fn().mockResolvedValue([{}]) }
+			await setMIDIControls(manager, [], [], { autoConnect: true }, feedback)
+			const update = manager.enable.mock.calls[0][1]
+			const keys = { id: 'in', name: 'Keys' }
+			const output = { id: 'out', name: 'Keys' }
+			update([output], [keys])
+			expect(link.getAttribute('aria-label')).toContain('1 MIDI device available · Keys')
+			expect(badge.textContent).toBe('1')
+			update([output], [keys, { name: 'Pads' }, { name: 'Bus 1' }, { name: 'Bus 2' }])
+			expect(badge.textContent).toBe('4')
+			expect(status.textContent).toBe('')
+			jest.advanceTimersByTime(400)
+			expect(status.textContent).toBe('4 MIDI devices available')
+			expect(document.activeElement).toBe(play)
+			expect(document.querySelector('dialog')).toBeNull()
+			expect(feedback).not.toHaveBeenCalled()
+			expect(document.querySelector('[data-midi-guide]')).toBeTruthy()
+			update([], [{ ...keys, state: 'disconnected' }])
+			jest.advanceTimersByTime(400)
+			expect(badge.hidden).toBe(true)
+			expect(status.textContent).toBe('No MIDI devices available')
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
 	test('enable toggle uses the device monitor and clears routes on disable', async () => {
 		document.body.innerHTML = '<main></main><input id="toggle-midi" type="checkbox"><p id="midi-monitor-empty"></p><div id="midi-monitor-devices"></div>'
 		const output = {id:'a', name:'Synth'}

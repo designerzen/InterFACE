@@ -1,3 +1,4 @@
+import { loadCameraPredictor } from './camera-predictor.js'
 export const loadMLModels = async (types=[], loadProgress=()=>{} ) => {
 	
 	const dictionary = {}
@@ -23,7 +24,7 @@ export const loadMLModels = async (types=[], loadProgress=()=>{} ) => {
 					const faceLandmarker = await import('./face-landmarks.js')
 					return faceLandmarker.loadFaceLandmarksModel(...args)
 				}
-				const loadFaceWithFallback = async (...args) => {
+				const loadLocalGPU = async args => {
 					let predictor
 					try {
 						const faceLandmarkerGPU = await import('./face-landmarks-gpu.js')
@@ -33,19 +34,23 @@ export const loadMLModels = async (types=[], loadProgress=()=>{} ) => {
 						return loadMediaPipeFace(args)
 					}
 					// no progress callback once running: the loading screen has gone
-					const [inputElement, options, , flipHorizontally] = args
+					const [inputElement, options, , flipHorizontally, taskURL] = args
 					const { createFallbackPredictor } = await import('./face-runtime-fallback.js')
-					return createFallbackPredictor(predictor, () => loadMediaPipeFace([inputElement, options, undefined, flipHorizontally]))
+					return createFallbackPredictor(predictor, () => loadMediaPipeFace([inputElement, options, undefined, flipHorizontally, taskURL]))
 				}
+				const loadFaceWithFallback = (...args) => loadCameraPredictor(true, args, loadLocalGPU)
 				dictionary[type] = loadFaceWithFallback
 				dictionary.face = loadFaceWithFallback
 				return loadFaceWithFallback
 
 			// Face Landmarks
 			default:
-				const faceLandmarker = await import('./face-landmarks.js')
-				dictionary[type] = faceLandmarker.loadFaceLandmarksModel
-				return faceLandmarker.loadFaceLandmarksModel
+				const loadFace = (...args) => loadCameraPredictor(false, args, async localArgs => {
+					const model = await import('./face-landmarks.js')
+					return model.loadFaceLandmarksModel(...localArgs)
+				})
+				dictionary[type] = loadFace
+				return loadFace
 		}
 	})
 

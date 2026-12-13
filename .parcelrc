@@ -11,6 +11,7 @@
 		"parcel-reporter-static-files-copy"
 	],
 	"transformers": {
+		"*-face.worker.js": ["./actions/parcel-transformer-face.cjs"],
 		"*.pug": ["./actions/parcel-transformer-locales.cjs"],
 		"wam:*": [],
 		"raw:*": ["@parcel/transformer-raw"],

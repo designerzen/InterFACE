@@ -1,0 +1,26 @@
+fieldset#camera-lighting-settings.control-settings
+	legend Camera lighting
+	p Adjust the image used for face tracking. Your stage video stays unchanged. Settings are saved in this browser and excluded from shared links.
+	canvas#lighting-preview(width="320" height="240" role="img" aria-label="Adjusted camera image used for tracking")
+	p#lighting-face-status(role="status")
+	fieldset
+		legend Starting points
+		.lighting-actions
+			button(type="button" data-lighting-preset="dim") Dim room
+			button(type="button" data-lighting-preset="bright") Bright light
+			button(type="button" data-lighting-preset="backlit") Backlit
+			button(type="button" data-lighting-preset="neutral") Reset
+	fieldset
+		legend Fine adjustments
+		each title, key in {lightness:'Lightness', contrast:'Contrast', shadows:'Shadows', highlights:'Highlights'}
+			label.control-settings-field(for='lighting-' + key)= title
+				input(type="range" id='lighting-' + key min="-100" max="100" step="1" value="0" data-lighting=key aria-describedby="lighting-help")
+				output(for='lighting-' + key) 0
+		p#lighting-help Raise shadows to bring out a dark face. Lower highlights to soften glare. If details are washed out, move away from direct light.
+	fieldset
+		legend Transfer settings
+		.lighting-actions
+			button#lighting-import(type="button") Import JSON
+			input#lighting-file(type="file" accept=".json,application/json" hidden)
+			button#lighting-export(type="button") Export JSON
+		p#lighting-status(role="status" aria-live="polite")

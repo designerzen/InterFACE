@@ -31,6 +31,19 @@ describe('input status HUD', () => {
 		expect(tooltipDetail.textContent).toBe('Connected on input 2')
 	})
 
+	test('periodic status changes preserve the visible and accessible text nodes', () => {
+		const overlay = createInputStatusOverlay(document.getElementById('input-status-list'))
+		overlay.setDeviceStatus('camera', {detail:'30 fps'})
+		const fields = [...document.querySelectorAll('.input-status-detail, .input-status-tooltip-detail')]
+		const nodes = fields.map(field => field.firstChild)
+		overlay.setDeviceStatus('camera', {detail:'29 fps'})
+		expect(fields).toHaveLength(2)
+		fields.forEach((field, index) => {
+			expect(field.firstChild).toBe(nodes[index])
+			expect(field.textContent).toBe('29 fps')
+		})
+	})
+
 	test('renders structured connection details in a definition list', () => {
 		const overlay = createInputStatusOverlay(document.getElementById('input-status-list'))
 		overlay.setDeviceStatus('midi-output', {

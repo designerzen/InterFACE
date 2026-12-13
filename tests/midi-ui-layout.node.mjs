@@ -63,6 +63,8 @@ ${dialogsHTML}
 <script type="module">
 import { setupMIDIMenu, renderMIDIDeviceMonitor } from '/source/dom/ui.midi.js'
 import { showMIDIDeviceGuide } from '/source/dom/ui.midi-device-guide.js'
+import { addTooltip } from "/source/dom/tooltips.js"
+addTooltip(document.querySelector('[href="#folder-midi"]'))
 setupMIDIMenu()
 window.renderMIDIDeviceMonitor = renderMIDIDeviceMonitor
 window.showMIDIDeviceGuide = showMIDIDeviceGuide
@@ -118,6 +120,13 @@ window.midiReady = true
 			]
 			window.renderMIDIDeviceMonitor(people, outputs, inputs)
 		})
+
+		const count = midiLink.locator('.midi-available-count')
+		assert.equal(await count.textContent(), '4')
+		assert.ok(await count.isVisible(), 'Device count is visible with the drawer closed')
+		await midiLink.hover()
+		await page.locator('#toast').waitFor({ state: 'visible', timeout: 3000 })
+		assert.match(await page.locator('#toast').textContent(), /4 MIDI devices available/)
 
 		// 1. Open MIDI panel and verify close via top-right close button, bottom return bar, and Escape
 		await midiLink.click()
@@ -202,6 +211,8 @@ window.midiReady = true
 
 		const guideDialog = page.locator('dialog.midi-device-guide')
 		await guideDialog.waitFor({ state: 'visible' })
+		// Measure touch targets after the opening scale animation finishes.
+		await guideDialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
 		assert.equal(await guideDialog.evaluate(el => el.matches(':modal')), true, 'Device guide opens as modal')
 
 		// Start playing, Monitor only, and MIDI settings buttons must ALL exist, be visible, opaque, inside viewport, and >= 44px!

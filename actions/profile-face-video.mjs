@@ -1,5 +1,6 @@
 // Run after pnpm run build:web:parcel with Chrome and ffmpeg installed.
 // pnpm exec node actions/profile-face-video.mjs auto mediapipe
+// Add --labels to time instrument drawing, and --headroom to keep labels in view.
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -7,6 +8,10 @@ import { extname, join, resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
 
 const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
+const args = process.argv.slice(2)
+const models = args.filter(arg => !arg.startsWith('--'))
+const measureLabels = args.includes('--labels')
+const videoFilter = args.includes('--headroom') ? 'scale=416:312,pad=640:480:112:152' : 'scale=640:480'
 const origin = 'https://photosynth.test'
 const types = {
 	'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -18,7 +23,19 @@ const serveBuild = async route => {
 	const file = resolve(root, '.' + decodeURIComponent(url.pathname))
 	if (url.origin !== origin || !file.startsWith(root + sep)) return route.abort()
 	try {
-		const body = await readFile(file)
+		let body = await readFile(file)
+		// Instrument only the in-memory benchmark response. Ignore the initial
+		// queueing call so each label is counted once when the batch is painted.
+		if (measureLabels && /source\.[\w-]+\.js$/.test(file)) {
+			body = body.toString().replace(/drawInstrument\(([^)]*)\)\{(?=[^{}]*this\.queueFrameCommand)/, `
+				drawInstrument(...args) {
+					if (!this.renderingBatch) return this.profiledInstrument(...args)
+					const start = performance.now()
+					this.profiledInstrument(...args)
+					window.labelTimings.push(performance.now() - start)
+				}
+				profiledInstrument($1){`)
+		}
 		return route.fulfill({ body, contentType:types[extname(file)] || 'application/octet-stream' })
 	} catch {
 		return route.abort()
@@ -31,6 +48,7 @@ const profile = async (browser, model) => {
 	})
 	try {
 		await page.route('**/*', serveBuild)
+		if (measureLabels) await page.addInitScript(() => { window.labelTimings = [] })
 		const errors = []
 		page.on('pageerror', error => errors.push(error.message))
 		page.on('console', message => {
@@ -45,6 +63,8 @@ const profile = async (browser, model) => {
 		const report = await page.evaluate(async () => {
 			const profiler = window.photosynthProfiler
 			profiler.reset()
+			const labels = window.labelTimings
+			if (labels) labels.length = 0
 			// One metadata update per completed prediction, independent of display FPS.
 			const tracking = []
 			const update = profiler.updateMetadata
@@ -61,6 +81,11 @@ const profile = async (browser, model) => {
 			const sorted = samples.map(frame => frame.dt).sort((a, b) => a - b)
 			const average = key => +(samples.reduce((sum, frame) => sum + frame[key], 0) / samples.length).toFixed(2)
 			return {
+				labels:labels?.length ? {
+					count:labels.length,
+					meanMs:labels.reduce((sum, ms) => sum + ms, 0) / labels.length,
+					maxMs:Math.max(...labels)
+				} : undefined,
 				frames:samples.length, durationMs, fps:+(1000 * samples.length / durationMs).toFixed(1),
 				predictionsPerSecond:+(1000 * tracking.length / durationMs).toFixed(1),
 				trackingP95Ms:tracking[Math.floor(tracking.length * .95)],
@@ -71,6 +96,7 @@ const profile = async (browser, model) => {
 		})
 		console.log(JSON.stringify({ model, ...report }))
 		if (errors.length) throw new Error(errors[0])
+		if (measureLabels && !report.labels) throw new Error('No instrument draws recorded. Check subtitles and the benchmark instrumentation.')
 		if (!report.frames || !report.metadata.activePlayers) throw new Error('No active face at capture end')
 		if (!report.predictionsPerSecond) throw new Error('No completed tracking measurements. Rebuild the web app.')
 	} finally {
@@ -84,13 +110,13 @@ const video = join(temp, 'camera.y4m')
 let browser
 try {
 	execFileSync('ffmpeg', ['-loglevel', 'error', '-i', 'tests/data/matt evans - rockstar.mp4',
-		'-t', '30', '-vf', 'scale=640:480', '-pix_fmt', 'yuv420p', video])
+		'-t', '30', '-vf', videoFilter, '-pix_fmt', 'yuv420p', video])
 	browser = await chromium.launch({
 		channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome',
 		args:['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
 			'--use-file-for-fake-video-capture=' + video, '--autoplay-policy=no-user-gesture-required']
 	})
-	for (const model of process.argv.length > 2 ? process.argv.slice(2) : ['auto']) await profile(browser, model)
+	for (const model of models.length ? models : ['auto']) await profile(browser, model)
 } finally {
 	await browser?.close()
 	await rm(temp, { recursive:true, force:true })

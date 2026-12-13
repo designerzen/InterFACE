@@ -158,6 +158,13 @@ export const SETTINGS_TABS = [
 				]
 			},
 			{
+				id: 'playing-lighting',
+				title: 'Camera lighting',
+				keywords: ['brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking'],
+				host: 'camera-lighting-settings',
+				container: 'control-panel-lighting',
+			},
+			{
 				id: 'playing-mouth',
 				title: 'Mouth: loudness',
 				intro: 'How opening your mouth turns into loudness. The marker on the graph follows the open mouth live, so try it while you adjust.',

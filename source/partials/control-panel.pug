@@ -160,10 +160,13 @@ menu#control-panel
 		//- label(for="button-midi-menu" ) MIDI<span class="hide-text"> Menu</span>
 		//- 	input#button-midi-menu(type="checkbox" aria-label="Show MIDI Options")
 		#control-panel-midi.folder-menu.bottom.horizontal.right(data-advanced-mode-only)
-			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments" aria-expanded="false" aria-controls="folder-midi") <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
+			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments" aria-expanded="false" aria-controls="folder-midi")
+				| <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
+				span.midi-available-count(aria-hidden="true" hidden)
 			menu.folder-content.settings-folder#folder-midi(aria-labelledby="midi-panel-title")
 				include midi-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close MIDI panel") Return to the control menu
+			span#midi-availability.sr-only(role="status" aria-atomic="true")
 
 		label(for="button-points") Points<span class="hide-text"> and achievements</span>
 			input#button-points(type="checkbox" aria-label="Show and track points for players")
@@ -392,6 +395,11 @@ menu#control-panel
 			menu.folder-content.settings-folder#folder-engine
 				include engine-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+		#control-panel-lighting.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
+			a.folder-link.secondary.type-input.group-tracking(href="#folder-lighting" aria-label="Camera lighting settings") Camera lighting
+			menu.folder-content.settings-folder#folder-lighting
+				include camera-lighting.pug
+				a.folder-return(href="#control-panel" aria-label="Close camera lighting") Return to the control menu
 		#control-panel-mouth.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
 			a.folder-link.secondary.type-input.group-tracking(href="#folder-mouth" aria-label="Show mouth dynamics settings") Mouth
 			menu.folder-content.settings-folder#folder-mouth

@@ -19,11 +19,11 @@ export const createFallbackPredictor = (primary, loadFallback, maxFailures = MAX
 
 	const switchToFallback = cause => {
 		canSwitch = false
-		console.warn('GPU face tracking stopped working, switching to MediaPipe', cause)
+		console.warn('Face tracking failed, switching to fallback', cause)
 		switching = Promise.resolve()
 			.then(loadFallback)
-			.then(fallback => { active = fallback })
-			.catch(error => console.error('MediaPipe face tracking could not start either', error))
+			.then(fallback => { primary.dispose?.(); active = fallback })
+			.catch(error => console.error('Fallback face tracking could not start', error))
 			.finally(() => { switching = null })
 	}
 

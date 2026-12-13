@@ -1,3 +1,4 @@
+import { adjusted, adjustPixels } from './camera-lighting.js'
 /**
  * 
  * Follows interface
@@ -10,7 +11,6 @@
 
 // const FACE_LANDMARK_WASM =  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm"
 //const FACE_LANDMARK_TASK = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
-import FACE_LANDMARK_TASK from "url:./tasks/face_landmarker.task"
 // import BLAZE_FACE_SHORT_RANGE_MODEL_PATH from "url:./tasks/blaze_face_short_range.tflite"
 // import FACE_LANDMARK_WORKER from "worker:./face-landmarks-worker.js"
 
@@ -23,17 +23,9 @@ import { FaceLandmarker } from "@mediapipe/tasks-vision"
 import { resolveVisionTasksFileset } from "./tasks-vision-files.js"
 import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculations'
 
-// This flips to using a seperate thread for the 
-// prediction calculations - dunno if it makes it quicker
-// but it certainly uses more CPU which then shonks audio
-const useWorker = false
-
-// inline 
 let faceLandmarker 
 let faceLandmarkerPromise
-// via worker... preferred but requires re-render
-let faceLandmarksWorker 
-let lastVideoTime = 0 
+let lastVideoTime = -1
 let lastDetectionTime = -Infinity
 
 let previousPrediction = []
@@ -52,13 +44,6 @@ export const setFaceLandmarkerOptions = async (options) => {
 }
 
 
-const getWorkerEnhancedPrediction = (prediction) => new Promise( (resolve,reject) => {
-	faceLandmarksWorker.onmessage = (e) => {
-		resolve( e.data )
-	}
-	faceLandmarksWorker.postMessage(prediction)
-})
-
 // Downscale high-resolution video streams (e.g. 1080p/4K) before MediaPipe
 // inference. FaceLandmarker internally resizes to <=256px and outputs normalized
 // [0..1] coordinates, so uploading 1920x1080 pixels via texImage2D / glReadPixels
@@ -69,16 +54,16 @@ let inferenceCanvas = null
 let inferenceContext = null
 
 const getInferenceSource = inputElement => {
-	const width = inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
-	const height = inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
-	if (!width || !height || width <= MAX_INFERENCE_WIDTH || typeof document === 'undefined') {
+	const width = inputElement?.displayWidth || inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
+	const height = inputElement?.displayHeight || inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
+	if (!width || !height || (!adjusted && width <= MAX_INFERENCE_WIDTH && !inputElement.displayWidth)) {
 		return { source: inputElement, width, height }
 	}
-	const scale = MAX_INFERENCE_WIDTH / width
-	const targetWidth = MAX_INFERENCE_WIDTH
+	const targetWidth = Math.min(MAX_INFERENCE_WIDTH, width)
+	const scale = targetWidth / width
 	const targetHeight = Math.max(2, Math.round(height * scale) & ~1)
 	if (!inferenceCanvas) {
-		inferenceCanvas = document.createElement('canvas')
+		inferenceCanvas = typeof document === 'undefined' ? new OffscreenCanvas(targetWidth, targetHeight) : document.createElement('canvas')
 		inferenceContext = inferenceCanvas.getContext('2d', { alpha: false, desynchronized: true })
 	}
 	if (!inferenceContext) {
@@ -89,6 +74,11 @@ const getInferenceSource = inputElement => {
 		inferenceCanvas.height = targetHeight
 	}
 	inferenceContext.drawImage(inputElement, 0, 0, targetWidth, targetHeight)
+	if (adjusted) {
+		const image = inferenceContext.getImageData(0, 0, targetWidth, targetHeight)
+		adjustPixels(image.data)
+		inferenceContext.putImageData(image, 0, 0)
+	}
 	return { source: inferenceCanvas, width: targetWidth, height: targetHeight }
 }
 
@@ -151,15 +141,7 @@ const predict = async (time, inputElement, detector, flipHorizontally=true, metr
 				const faceBlendshapes = results.faceBlendshapes[i]
 				const faceMatrix = results.facialTransformationMatrixes[i]
 				
-				if (!useWorker)	
-				{	
-					// direct (no worker)
-					people[i] = enhanceFaceLandmarksModelPrediction( faceLandmarks, faceBlendshapes, faceMatrix, lastVideoTime, flipHorizontally )
-				}else{
-					// using async worker (is it any faster?)
-					const personData = await getWorkerEnhancedPrediction( {faceLandmarks, faceBlendshapes, facialTransformationMatrixes:faceMatrix, time:lastVideoTime, flipHorizontally} )
-					people[i] = personData
-				}
+				people[i] = enhanceFaceLandmarksModelPrediction(faceLandmarks, faceBlendshapes, faceMatrix, lastVideoTime, flipHorizontally)
 			}
 
 			if (metrics) {
@@ -203,11 +185,11 @@ const predict = async (time, inputElement, detector, flipHorizontally=true, metr
  * @param {Boolean} flipHorizontally - should we flip the x direction of the model? 
  * @returns Function to cause update
  */
-export const loadFaceLandmarksModel = async (inputElement, options, progressCallback, flipHorizontally=true) => {
+export const loadFaceLandmarksModel = async (inputElement, options, progressCallback, flipHorizontally=true, taskURL) => {
 	
 	const startLoadProgress = 0.5
 	const loadRange = 0.3
-	const loadTotal = useWorker ? 3 : 2
+	const loadTotal = 2
 	let loadIndex = 0
 	
 	const faceLandmarkerOptions ={
@@ -216,7 +198,7 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 		baseOptions: {
 			// this needs to be absolute yet relative :/
 			// modelAssetPath: BLAZE_FACE_SHORT_RANGE_MODEL_PATH,
-			modelAssetPath: FACE_LANDMARK_TASK,
+			modelAssetPath: taskURL,
 			delegate: "GPU"
 		}
 	}
@@ -245,20 +227,6 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 
 	faceLandmarker = detector
 	
-	if (useWorker)
-	{
-		faceLandmarksWorker = new Worker(
-			new URL('./face-landmarks-calculations-worker.js', import.meta.url), 
-			{type:'module'} 
-		)
-		
-		progressCallback && progressCallback( startLoadProgress + loadRange * (loadIndex++/loadTotal), "Installing Brains")
-	
-	}else{
-
-		progressCallback && progressCallback( startLoadProgress + loadRange * (loadIndex++/loadTotal), "Loading Brains")		
-	}
-
 	// now subscribe to events and monitor
 	const lastMetrics = {
 		didRun: false,
@@ -267,10 +235,7 @@ export const loadFaceLandmarksModel = async (inputElement, options, progressCall
 		inferenceWidth: 0,
 		inferenceHeight: 0,
 	}
-	const fetchModelData = async (time) => { 
-		const prediction = await predict(time, inputElement, detector, flipHorizontally, lastMetrics) 
-		return prediction
-	}
+	const fetchModelData = (time, frame = inputElement) => predict(time, frame, detector, flipHorizontally, lastMetrics)
 	fetchModelData.lastMetrics = lastMetrics
 	// each face engine brings its own setter, so callers need not know which loaded
 	fetchModelData.setOptions = setFaceLandmarkerOptions

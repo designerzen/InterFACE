@@ -66,6 +66,7 @@ export const createPerformanceProfiler = ({
 		inferenceWidth: 0,
 		inferenceHeight: 0,
 		trackingLatencyMs: null,
+		trackingWorker: false, preprocessing: 'unknown',
 		activePlayers: 0,
 		audioLagMs: 0,
 		audioDriftMs: 0,

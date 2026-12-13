@@ -1,12 +1,7 @@
-/**
- * Guide people through a newly connected MIDI device: what it is (from the
- * midi-devices catalogue), how to get it working, and which people it
- * should augment. Each device is offered once per session; devices that
- * have already been set up only announce themselves.
- */
+// Opened on request from a MIDI device card.
 import { setToast } from './tooltips.js'
 import { getMIDIPortDisplayName } from '../hardware/digit/cmpsr.js'
-import { groupMIDIPortsByDevice, loadMIDIDeviceCatalogue, midiDeviceAssetURL } from '../audio/midi/midi-device-profiles.js'
+import { midiDeviceAssetURL } from '../audio/midi/midi-device-profiles.js'
 import { describeMIDIDeviceIntegration, getMIDIDeviceIntegration, INTEGRATION_MODES, INTEGRATION_MONITOR, INTEGRATION_NOTES, setMIDIDeviceIntegration } from '../audio/midi/midi-device-integration.js'
 
 // Extra help for devices whose profiles cannot say enough on their own
@@ -26,9 +21,6 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character =>
 const personLabel = (person, index) => person?.displayName || person?.name || `Person ${(person?.playerNumber ?? index) + 1}`
 const linkHTML = (url, title) => /^https?:/.test(url ?? '') ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(title)}</a>` : ''
 
-const offered = new Set()
-let connected = new Set()
-let queue = []
 let dialog = null
 let returnFocus = null
 
@@ -41,7 +33,6 @@ const getDialog = () => {
 	dialog.addEventListener('close', () => {
 		const reason = dialog.returnValue
 		setTimeout(() => {
-			if (showNextGuide()) return
 			if (reason !== 'settings' && returnFocus?.isConnected) {
 				returnFocus.focus?.({ preventScroll: true })
 			}
@@ -152,45 +143,4 @@ export const showMIDIDeviceGuide = (group, people = []) => {
 	else element.setAttribute('open', '')
 	const body = element.querySelector('.midi-dialog-body')
 	if (body) body.scrollTop = 0
-}
-
-function showNextGuide(){
-	// Skip devices unplugged while they waited
-	queue = queue.filter(({ group }) => connected.has(group.signature))
-	if ((dialog?.isConnected && dialog.open) || !queue.length) return false
-	const { group, people } = queue.shift()
-	showMIDIDeviceGuide(group, people)
-	return true
-}
-
-/**
- * Offer guides for devices connected at launch or plugged in later.
- * Devices already set up are announced rather than interrupting play.
- */
-export const offerMIDIDeviceGuides = async (inputs = [], outputs = [], people = []) => {
-	forgetMIDIDeviceGuides(inputs, outputs)
-	if (!inputs.length && !outputs.length) return
-	await loadMIDIDeviceCatalogue()
-	groupMIDIPortsByDevice(inputs, outputs).forEach(group => {
-		const port = group.input ?? group.output
-		const key = group.signature
-		// Devices can be unplugged while the catalogue loads
-		if (offered.has(key) || !connected.has(key)) return
-		offered.add(key)
-		const integration = getMIDIDeviceIntegration(port)
-		if (!integration.configured) {
-			queue.push({ group, people })
-			return
-		}
-		const name = group.profile?.name ?? getMIDIPortDisplayName(port, 'MIDI device')
-		setToast(escapeHTML(`${name} connected${group.input ? ` · ${describeMIDIDeviceIntegration(integration, people)}` : ''}`))
-	})
-	showNextGuide()
-}
-
-// Let an unplugged device be offered again when it returns
-const forgetMIDIDeviceGuides = (inputs = [], outputs = []) => {
-	connected = new Set(groupMIDIPortsByDevice(inputs, outputs).map(group => group.signature))
-	offered.forEach(key => { if (!connected.has(key)) offered.delete(key) })
-	queue = queue.filter(({ group }) => connected.has(group.signature))
 }
