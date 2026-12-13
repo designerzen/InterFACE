@@ -50,7 +50,7 @@ const descriptions = {
 	'select-voice-engine': 'Choose the voice engine for all players. Percussion uses its own engine.',
 	'select-camera': 'Choose which camera supplies the live video and tracking.',
 	'select-keyboard-mode': 'Choose whether the keyboard controls the app or plays notes, chords, drums or samples.',
-	'folder-lighting': 'Adjust lightness and contrast for face tracking on this device.',
+	'folder-lighting': 'Choose a camera or video file, adjust face-tracking lighting in real time, and configure capture options.',
 	'folder-head': 'Adjust how head movement plays notes for all players: side-to-side lean range, up-and-down nod range and the neutral height.',
 	'head-note-range': 'Set the head turning angle that covers the available note range.',
 	'head-vertical-offset': 'Set the head height that plays the middle octave. Higher means looking ahead plays lower octaves and the top octave needs a higher head.',

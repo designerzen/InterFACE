@@ -79,14 +79,15 @@ export const setControls = (fragment, personName='person-a-controls') => {
  * @param {Function} callback Mehod to trigger when camera selected
  * @returns {Boolean} true if the user hit duet
  */
-export const setupCameraForm = (cameras, callback) => {
+export const setupCameraForm = (cameras, callback, selectedDeviceId) => {
 	
 	const cameraForm = doc.getElementById("camera")
 	const select = cameraForm.querySelector('#camera select')
 
 	const items = cameras.map( camera => ({
 		value: camera.deviceId,
-		label: camera.label,
+		label: camera.label || 'Camera',
+		selected: Boolean(selectedDeviceId && camera.deviceId === selectedDeviceId),
 		icon: '📷'
 	}))
 

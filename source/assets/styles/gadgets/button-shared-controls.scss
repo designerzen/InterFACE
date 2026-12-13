@@ -490,7 +490,13 @@
 		anchor-name: --folder-mouth;
 	}
 
-	a.folder-link[href="#folder-lighting"],
+	a.folder-link[href="#folder-lighting"]{
+		--col-hover:var(--shade-blue);
+		--col-select:var(--shade-yellow);
+		--bg:url(/source/assets/icons/camera_enhance-24px.svg);
+		anchor-name: --folder-lighting;
+	}
+
 	a.folder-link[href="#folder-head"]{
 		--col-hover:var(--shade-blue);
 		--col-select:var(--shade-green);

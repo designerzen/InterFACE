@@ -514,6 +514,16 @@ export const createInterface = (
 	const toggles = {}
 	const selects = {}
 	let enginePanel
+	let cameraPanel = null
+	let cameraRuntime = {
+		devices: [],
+		usingUploadedMedia: false,
+		uploadedMediaName: '',
+		selectCamera: null,
+		refreshDevices: null,
+		useMediaFile: null,
+		useLiveCamera: null
+	}
 	const buttons = {}
 
 	// SharedLocal cookie data includes time played for, return visits etc.
@@ -2942,6 +2952,8 @@ export const createInterface = (
 					camera = newCamera
 					usingUploadedMedia = false
 					uploadedMedia = null
+					cameraRuntime.usingUploadedMedia = false
+					cameraRuntime.uploadedMediaName = ''
 					// resize canvvas to match video!
 					// otherwise the aspect-ratio might not be the same
 					resizeCanvasAndVideo()
@@ -2950,6 +2962,7 @@ export const createInterface = (
 					store.setItem('camera', {deviceId:selected.value})
 					//console.log( selected.value , "Camera selected",selected, camera)
 					setToast( `Camera ${selected.label} changed`, 0 )
+					cameraPanel?.syncDevices?.(cameraRuntime.devices, selected.value)
 				}else{
 					// no camera?
 					console.warn( selected.value , "Camera selected but could not load",selected, camera)
@@ -2985,16 +2998,50 @@ export const createInterface = (
 			isCameraLoading = false
 		}
 
+		const getActiveCameraDeviceId = () =>
+			videoStream.srcObject?.getVideoTracks?.()?.[0]?.getSettings?.()?.deviceId ?? ''
+
 		// show / hide camera button
 		const updateCameraSelector = videoCameraDevices => {
+			cameraRuntime.devices = videoCameraDevices
+			cameraRuntime.usingUploadedMedia = usingUploadedMedia
+			cameraRuntime.uploadedMediaName = uploadedMedia?.name ?? ''
+			const activeDeviceId = usingUploadedMedia ? '' : getActiveCameraDeviceId()
 			if (videoCameraDevices.length > 0) {
-				setupCameraForm(videoCameraDevices, onCameraSelected)
+				setupCameraForm(videoCameraDevices, onCameraSelected, activeDeviceId)
 			}
+			cameraPanel?.syncDevices?.(videoCameraDevices, activeDeviceId)
 			main.classList.toggle( "multiple-cameras", usingUploadedMedia ? videoCameraDevices.length > 0 : videoCameraDevices.length > 1 )
 		}
 
-		// check to see if there are multiple cameras and we want a selector
-		if ( quantityOfCameras > 1)
+		cameraRuntime.selectCamera = (deviceId, label) => onCameraSelected({ value: deviceId, label })
+		cameraRuntime.refreshDevices = async () => {
+			const videoCameraDevices = await fetchVideoCameras()
+			updateCameraSelector(videoCameraDevices)
+			return videoCameraDevices
+		}
+		cameraRuntime.useMediaFile = async file => {
+			destroyCamera(videoStream)
+			const loaded = await setupVideoStream(videoStream, file)
+			usingUploadedMedia = true
+			uploadedMedia = loaded
+			cameraRuntime.usingUploadedMedia = true
+			cameraRuntime.uploadedMediaName = loaded?.name ?? file?.name ?? ''
+			setToast(`Using uploaded ${loaded.kind}: ${loaded.name}`, 0, 'camera')
+			setFeedback(`Using uploaded ${loaded.kind} in place of camera`, 0, 'camera')
+			updateCameraSelector(cameraRuntime.devices)
+			return loaded
+		}
+		cameraRuntime.useLiveCamera = async () => {
+			const videoCameraDevices = await fetchVideoCameras()
+			const target = videoCameraDevices[0]
+			if (!target) throw new Error('No live camera available.')
+			await onCameraSelected({ value: target.deviceId, label: target.label || 'Camera' })
+			updateCameraSelector(videoCameraDevices)
+		}
+
+		// Populate selectors even with a single camera so the Camera panel always shows the active device
+		if ( quantityOfCameras > 0)
 		{
 			updateCameraSelector( investigation.videoCameraDevices )
 		}
@@ -4863,7 +4910,38 @@ export const createInterface = (
 			setFeedback(`Points ${status ? 'enabled' : 'disabled'}`, 0, 'points')
 		}, stateMachine.get('showPoints'))
 
-		setupCameraLighting(inputElement, () => quantityOfActivePlayers)
+		cameraPanel = setupCameraLighting(inputElement, () => quantityOfActivePlayers, {
+			getDevices: () => cameraRuntime.devices.length ? cameraRuntime.devices : fetchVideoCameras(),
+			refreshDevices: () => cameraRuntime.refreshDevices ? cameraRuntime.refreshDevices() : fetchVideoCameras(),
+			selectCamera: (deviceId, label) => cameraRuntime.selectCamera?.(deviceId, label),
+			useMediaFile: file => cameraRuntime.useMediaFile
+				? cameraRuntime.useMediaFile(file)
+				: setupVideoStream(inputElement, file),
+			useLiveCamera: () => cameraRuntime.useLiveCamera?.(),
+			getActiveMedia: () => {
+				const track = inputElement?.srcObject?.getVideoTracks?.()?.[0] ?? null
+				return {
+					isUploaded: cameraRuntime.usingUploadedMedia,
+					uploadedName: cameraRuntime.uploadedMediaName,
+					deviceId: track?.getSettings?.()?.deviceId ?? '',
+					label: track?.label ?? '',
+					track
+				}
+			},
+			applyTrackConstraints: async constraints => {
+				const track = inputElement?.srcObject?.getVideoTracks?.()?.[0]
+				if (!track) return null
+				await track.applyConstraints(constraints)
+				syncDisplayToMedia(inputElement)
+				return track.getSettings?.() ?? null
+			},
+			getFaceModel: () => stateMachine.get('faceModel') || 'auto',
+			setFaceModel: mode => stateMachine.set('faceModel', mode),
+			onFeedback: message => setFeedback(message, 0, 'camera')
+		})
+		if (cameraRuntime.devices.length > 0) {
+			cameraPanel?.syncDevices?.(cameraRuntime.devices)
+		}
 		setupMouthDynamicsInterface({
 			get:key => stateMachine.get(key),
 			set:(key, value) => stateMachine.set(key, value),

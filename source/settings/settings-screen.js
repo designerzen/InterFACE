@@ -152,15 +152,9 @@ export const SETTINGS_TABS = [
 		sections: [
 			{
 				id: 'playing-camera',
-				title: 'Camera',
-				items: [
-					{ control: 'select-camera', label: 'Camera', keywords: ['webcam', 'video', 'tracking'], emptyText: 'No camera listed yet. Connect a camera, or allow camera access when the browser asks.' },
-				]
-			},
-			{
-				id: 'playing-lighting',
-				title: 'Camera lighting',
-				keywords: ['brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking'],
+				title: 'Camera and lighting',
+				intro: 'Choose a camera or video source, adjust face-tracking lighting in real time, and configure capture options.',
+				keywords: ['webcam', 'video', 'camera', 'upload', 'resolution', 'frame rate', 'zoom', 'torch', 'mirror', 'brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking', 'mediapipe', 'webgpu'],
 				host: 'camera-lighting-settings',
 				container: 'control-panel-lighting',
 			},

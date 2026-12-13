@@ -1,26 +1,147 @@
-fieldset#camera-lighting-settings.control-settings
-	legend Camera lighting
-	p Adjust the image used for face tracking. Your stage video stays unchanged. Settings are saved in this browser and excluded from shared links.
-	canvas#lighting-preview(width="320" height="240" role="img" aria-label="Adjusted camera image used for tracking")
-	p#lighting-face-status(role="status")
-	fieldset
-		legend Starting points
-		.lighting-actions
-			button(type="button" data-lighting-preset="dim") Dim room
-			button(type="button" data-lighting-preset="bright") Bright light
-			button(type="button" data-lighting-preset="backlit") Backlit
-			button(type="button" data-lighting-preset="neutral") Reset
-	fieldset
-		legend Fine adjustments
-		each title, key in {lightness:'Lightness', contrast:'Contrast', shadows:'Shadows', highlights:'Highlights'}
-			label.control-settings-field(for='lighting-' + key)= title
-				input(type="range" id='lighting-' + key min="-100" max="100" step="1" value="0" data-lighting=key aria-describedby="lighting-help")
-				output(for='lighting-' + key) 0
-		p#lighting-help Raise shadows to bring out a dark face. Lower highlights to soften glare. If details are washed out, move away from direct light.
-	fieldset
-		legend Transfer settings
-		.lighting-actions
-			button#lighting-import(type="button") Import JSON
-			input#lighting-file(type="file" accept=".json,application/json" hidden)
-			button#lighting-export(type="button") Export JSON
-		p#lighting-status(role="status" aria-live="polite")
+fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
+	legend Camera settings
+	p.camera-settings-intro Choose a camera or video source, adjust face-tracking lighting in real time, and configure capture options. Lighting stays in this browser and is excluded from shared links.
+
+	.camera-workspace
+		.camera-stage-column
+			.camera-preview-frame
+				canvas#lighting-preview.is-mirrored(width="480" height="360" role="img" aria-label="Adjusted camera image used for tracking")
+				.camera-preview-badges(aria-hidden="true")
+					span#camera-preview-mode.camera-preview-badge Adjusted
+					span#camera-stream-badge.camera-preview-badge(hidden)
+
+			.camera-telemetry
+				.camera-telemetry-row
+					p#lighting-face-status.camera-face-status(role="status" data-tracking="none") No face tracked
+					p#lighting-exposure-status.camera-exposure-status(role="status" data-exposure="idle") Waiting for camera
+				.camera-histogram-wrap
+					canvas#lighting-histogram(width="192" height="36" aria-hidden="true")
+					span#lighting-brightness-value.camera-brightness-value(aria-hidden="true") —
+
+			.camera-preview-toolbar(role="group" aria-label="Preview controls")
+				button#camera-compare-original.camera-tool-button(type="button" aria-pressed="false")
+					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+						path(d="M12 3v18M4 6h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4V6zm16 0h-5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+					span Compare original
+				button#camera-mirror-preview.camera-tool-button(type="button" aria-pressed="true")
+					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+						path(d="M12 4v16M8 8l-5 4 5 4V8zm8 0 5 4-5 4V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+					span Mirror
+
+		.camera-controls-column
+			fieldset.camera-presets-group
+				legend Starting points
+				.lighting-presets(role="group" aria-label="Lighting presets")
+					button.camera-preset-button(type="button" data-lighting-preset="dim" aria-pressed="false")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							path(d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+						span Dim room
+					button.camera-preset-button(type="button" data-lighting-preset="bright" aria-pressed="false")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							circle(cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2")
+							path(d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+						span Bright light
+					button.camera-preset-button(type="button" data-lighting-preset="backlit" aria-pressed="false")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							circle(cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2")
+							path(d="M12 3a9 9 0 0 1 0 18z" fill="currentColor")
+						span Backlit
+					button.camera-preset-button(type="button" data-lighting-preset="neutral" aria-pressed="true")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							path(d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7M4 4v4.7h4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+						span Reset
+
+			fieldset.camera-faders-group
+				legend Levels
+				.camera-fader-bank
+					each title, key in {lightness:'Lightness', contrast:'Contrast', shadows:'Shadows', highlights:'Highlights'}
+						fieldset.mixer-channel.camera-fader-channel
+							legend= title
+							label.sr-only(for='lighting-' + key)= title
+							input.vertical(type="range" id='lighting-' + key min="-100" max="100" step="1" value="0" list="lighting-fader-ticks" data-lighting=key aria-describedby="lighting-help")
+							.volume-step-controls(role="group" aria-label=title + ' adjustment controls')
+								button.volume-step-button(type="button" data-lighting-target='lighting-' + key data-lighting-step="-10" aria-label='Decrease ' + title.toLowerCase()) −
+								button.volume-step-button(type="button" data-lighting-target='lighting-' + key data-lighting-step="10" aria-label='Increase ' + title.toLowerCase()) +
+							output(id='lighting-' + key + '-output' for='lighting-' + key) 0
+				datalist#lighting-fader-ticks
+					option(value="-100" label="-100")
+					option(value="-50" label="-50")
+					option(value="0" label="0")
+					option(value="50" label="+50")
+					option(value="100" label="+100")
+				p#lighting-help.camera-help-note Raise shadows to bring out a dark face. Lower highlights to soften glare. Double-click any fader to zero it.
+
+			fieldset.camera-source-group
+				legend Camera source
+				.camera-source-row
+					label.control-settings-field(for="camera-panel-select")
+						span Active camera
+						select#camera-panel-select(data-native-select aria-label="Choose camera")
+							option(value="") Detecting cameras…
+					.camera-source-actions
+						button#camera-refresh.camera-action-button(type="button")
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								path(d="M20 12a8 8 0 1 1-2.3-5.6L20 8.7M20 4v4.7h-4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+							span Refresh
+						button#camera-upload-trigger.camera-action-button(type="button")
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								path(d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+							span Use video or image
+						input#camera-media-file(type="file" accept="video/*,image/*" hidden)
+						button#camera-use-live.camera-action-button(type="button" hidden)
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								path(d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm13 2 5-3v10l-5-3v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
+							span Return to live camera
+				p#camera-source-status.camera-inline-status(role="status" aria-live="polite")
+
+			fieldset.camera-capture-group
+				legend Capture &amp; tracking options
+				.camera-options-grid
+					label.control-settings-field(for="camera-resolution")
+						span Capture resolution
+						select#camera-resolution(data-native-select aria-label="Preferred capture resolution")
+							option(value="auto") Auto (camera default)
+							option(value="480p") 480p (640×480 — fastest)
+							option(value="720p") 720p (1280×720 — balanced)
+							option(value="1080p") 1080p (1920×1080 — sharpest)
+					label.control-settings-field(for="camera-framerate")
+						span Target frame rate
+						select#camera-framerate(data-native-select aria-label="Preferred capture frame rate")
+							option(value="auto") Auto
+							option(value="30") 30 fps
+							option(value="60") 60 fps
+					label.control-settings-field(for="camera-face-model")
+						span Face tracking engine
+						select#camera-face-model(data-native-select aria-label="Face tracking engine")
+							option(value="auto") Auto (WebGPU when available)
+							option(value="gpu") LiteRT on WebGPU
+							option(value="mediapipe") MediaPipe
+				#camera-hardware-controls.camera-hardware-group(hidden)
+					.camera-hardware-row#camera-hw-zoom-row(hidden)
+						label.control-settings-field(for="camera-hw-zoom")
+							span Camera zoom
+							input#camera-hw-zoom(type="range" min="1" max="1" step="0.1" value="1")
+							output#camera-hw-zoom-output(for="camera-hw-zoom") 1.0×
+					.camera-hardware-row#camera-hw-exposure-row(hidden)
+						label.control-settings-field(for="camera-hw-exposure")
+							span Hardware exposure
+							input#camera-hw-exposure(type="range" min="-2" max="2" step="0.1" value="0")
+							output#camera-hw-exposure-output(for="camera-hw-exposure") 0
+					.camera-hardware-row#camera-hw-torch-row(hidden)
+						label.camera-switch-field(for="camera-hw-torch")
+							span Camera light (torch)
+							input#camera-hw-torch.camera-switch(type="checkbox" role="switch")
+
+			fieldset.camera-transfer-group
+				legend Transfer lighting settings
+				.lighting-actions
+					button#lighting-import.camera-action-button(type="button")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							path(d="M12 4v11M8 11l4 4 4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+						span Import JSON
+					input#lighting-file(type="file" accept=".json,application/json" hidden)
+					button#lighting-export.camera-action-button(type="button")
+						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+							path(d="M12 15V4M8 8l4-4 4 4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+						span Export JSON
+				p#lighting-status(role="status" aria-live="polite")
