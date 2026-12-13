@@ -187,7 +187,8 @@ menu#control-panel
 			kbd.keyboard-shortcut(aria-hidden="true") D
 			select#select-mtv(aria-label="Choose MTV video effect")
 				option(value="off" selected) Off
-				option(value="disco") Classic MTV
+				option(value="fire") Light My Fire
+				option(value="disco") Face Brush Painting
 		span(hidden)
 			input#button-disco(type="checkbox" aria-label="Toggle MTV video effects")
 		
@@ -386,7 +387,7 @@ menu#control-panel
 					label.control-settings-field(for="mtv-strength") Effect strength
 						input#mtv-strength(type="range" min="0" max="100" step="1" value="50" aria-describedby="mtv-strength-help")
 						output#mtv-strength-value(for="mtv-strength") 50%
-					p#mtv-strength-help How strongly Butterchurn effects blend over the video. Classic MTV is unaffected.
+					p#mtv-strength-help How strongly Butterchurn effects blend over the video. Face Brush Painting and Light My Fire are unaffected.
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 
 		#control-panel-engine.folder-menu.bottom.horizontal.right.primary.type-sound.group-engine(data-advanced-mode-only)

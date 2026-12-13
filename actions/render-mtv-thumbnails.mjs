@@ -1,8 +1,9 @@
 /**
- * Renders a thumbnail for every Butterchurn MTV effect into
+ * Renders a thumbnail for every MTV effect into
  * static/assets/images/mtv/<effect id>.webp, so the MTV picker can show
- * what each effect looks like. Each preset plays for a few seconds to a
- * synthetic beat in headless Chromium, then one frame is saved.
+ * what each effect looks like. Each Butterchurn preset plays for a few
+ * seconds to a synthetic beat in headless Chromium, then one frame is saved.
+ * The canvas effects paint a dotted face through their real per-frame motion.
  *
  *   node actions/render-mtv-thumbnails.mjs            every effect
  *   node actions/render-mtv-thumbnails.mjs mood-ring  effects whose id contains the text
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { MTV_MODES } from '../source/visual/visualiser-modes.js'
 import { MOOD_NEUTRAL, MOOD_PRESETS } from '../source/visual/mood-presets.js'
+import { CANVAS_MTV_MODES, LIGHT_MY_FIRE, getCanvasMTVOffset } from '../source/visual/canvas-mtv.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUTPUT = join(ROOT, 'static', 'assets', 'images', 'mtv')
@@ -23,7 +25,7 @@ const SECONDS = 10
 const require = createRequire(import.meta.url)
 
 const filter = process.argv[2]
-const modes = MTV_MODES.filter(mode => !filter || mode.id.includes(filter))
+const modes = [...CANVAS_MTV_MODES, ...MTV_MODES].filter(mode => !filter || mode.id.includes(filter))
 if (!modes.length) throw new Error(`No MTV effect matches ${filter}`)
 
 // Uses the installed Chrome, so no Playwright browser download is needed
@@ -130,12 +132,54 @@ try {
 			}
 			return sheet.toDataURL('image/webp', 0.82)
 		}
+		// Paints a face of dots the way the app draws people, letting each
+		// frame's offset smear the earlier frames, at full size then shrunk
+		globalThis.paintCanvasEffect = (offsets, hue) => {
+			const paint = Object.assign(document.createElement('canvas'), { width:width * 4, height:height * 4 })
+			const context2d = paint.getContext('2d')
+			context2d.fillStyle = 'black'
+			context2d.fillRect(0, 0, paint.width, paint.height)
+			const ring = (count, cx, cy, rx, ry, from = 0, to = Math.PI * 2) => Array.from({ length:count }, (_, index) => {
+				const angle = from + (to - from) * index / (count - (to - from >= Math.PI * 2 ? 0 : 1))
+				return [cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry]
+			})
+			const face = [
+				...ring(40, 0, 0, 150, 195),
+				...ring(12, -60, -40, 34, 14), ...ring(12, 60, -40, 34, 14),
+				...ring(8, -60, -75, 42, 16, Math.PI * 1.1, Math.PI * 1.9), ...ring(8, 60, -75, 42, 16, Math.PI * 1.1, Math.PI * 1.9),
+				...Array.from({ length:6 }, (_, index) => [0, -30 + index * 16]),
+				...ring(20, 0, 95, 62, 22)
+			]
+			offsets.forEach(({ offsetX, offsetY }, frame) => {
+				context2d.drawImage(paint, offsetX, offsetY)
+				const cx = paint.width / 2 + Math.sin(frame * 0.03) * 40
+				const cy = paint.height * 0.58 + Math.cos(frame * 0.05) * 15
+				context2d.fillStyle = `hsl(${hue + Math.sin(frame * 0.02) * 20}, 95%, 60%)`
+				for (const [x, y] of face) {
+					context2d.beginPath()
+					context2d.arc(cx + x, cy + y, 6, 0, Math.PI * 2)
+					context2d.fill()
+				}
+			})
+			const thumbnail = Object.assign(document.createElement('canvas'), { width, height })
+			thumbnail.getContext('2d').drawImage(paint, 0, 0, width, height)
+			return thumbnail.toDataURL('image/webp', 0.82)
+		}
 	}, { width:WIDTH, height:HEIGHT })
+
+	// beats in the music, and the eyes looking around for Face Brush Painting
+	const canvasOffsets = effect => Array.from({ length:240 }, (_, frame) => getCanvasMTVOffset(effect, {
+		frame,
+		level:0.25 + 0.7 * Math.exp(-(frame % 30) / 8),
+		pan:{ x:Math.sin(frame * 0.02) * 1.2, y:Math.cos(frame * 0.013) * 0.8 }
+	}))
 
 	await mkdir(OUTPUT, { recursive:true })
 	for (const mode of modes) {
 		const moods = Object.entries(MOOD_PRESETS).filter(([mood]) => mood !== MOOD_NEUTRAL).map(([, preset]) => preset)
-		const data = mode.mood ?
+		const data = !mode.renderer ?
+			await page.evaluate(({ offsets, hue }) => paintCanvasEffect(offsets, hue), { offsets:canvasOffsets(mode.id), hue:mode.id === LIGHT_MY_FIRE ? 25 : 190 }) :
+			mode.mood ?
 			await page.evaluate(({ names, seconds }) => captureStrips(names, seconds), { names:moods, seconds:SECONDS }) :
 			await page.evaluate(({ name, seconds }) => capture(name, seconds), { name:mode.preset, seconds:SECONDS })
 		if (!data.startsWith('data:image/webp')) throw new Error(`${mode.id} did not render a WebP image`)

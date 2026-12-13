@@ -290,6 +290,23 @@ select[data-native-select]:not([multiple]):not([size]) {
 			white-space: normal;
 		}
 
+		// Icons share the thumbnail column when other options have previews
+		&:has(.option-thumbnail) option > .option-icon {
+			display: grid;
+			place-items: center;
+			inline-size: 5.5rem;
+			block-size: auto;
+			aspect-ratio: 16 / 9;
+			border-radius: calc(var(--curve) * 0.5);
+			background: var(--select-panel-bg);
+			color: var(--shade-grey);
+
+			> svg {
+				inline-size: 1.75em;
+				block-size: 1.75em;
+			}
+		}
+
 		// A preview of what the option looks like
 		.option-thumbnail {
 			flex-shrink: 0;

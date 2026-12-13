@@ -79,6 +79,24 @@ export const monitor = (analyser) => {
 }
 
 /**
+ * Loudness of whatever the analyser hears right now, from 0 to about 1.
+ * Reads at the analyser's current size so the visualiser keeps its own.
+ * @param {AnalyserNode} [analyser]
+ * @returns {number}
+ */
+export const sampleAmplitude = analyser => {
+	if (!analyser) return 0
+	const samples = getBuffer(analyser, "time", analyser.fftSize)
+	analyser.getByteTimeDomainData(samples)
+	let sum = 0
+	for (let index = 0; index < samples.length; ++index) {
+		const value = (samples[index] - 128) / 128
+		sum += value * value
+	}
+	return Math.min(1, Math.sqrt(sum / samples.length) * 3)
+}
+
+/**
  * 
  * @param {AudioContext} audioContext 
  * @param {Object} options 

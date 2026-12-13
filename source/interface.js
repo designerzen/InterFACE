@@ -68,7 +68,7 @@ import StateWithIO from './utils/state-io.js'
 import { createFrameStallMonitor } from './utils/frame-stall-monitor.js'
 
 // MODELS
-import { TAU, clamp } from "./maths/maths.js"
+import { clamp } from "./maths/maths.js"
 import { DEFAULT_TENSORFLOW_OPTIONS, MAX_CANVAS_WIDTH, getDomainDefaults } from './settings/options.js'
 import { DEFAULT_OPTIONS_DISPLAY_COMPOSITE } from './display/display-options.js'
 import { DEFAULT_PEOPLE_OPTIONS, NAMES, EYE_COLOURS, IDENTIFIERS } from './settings/options.people.js'
@@ -132,9 +132,11 @@ import {
 } from './audio/audio.js'
 import {
 	setupAnalyser,
-	sampleVisualiserAudio
+	sampleVisualiserAudio,
+	sampleAmplitude
 } from './audio/audio-visual.js'
 import { getVisualiserMode, getMTVMode, normaliseMTVStrength } from './visual/visualiser-modes.js'
+import { getCanvasMTVOffset, LIGHT_MY_FIRE } from './visual/canvas-mtv.js'
 import { setupVisualEffectsMenus } from './dom/ui.visual-effects.js'
 import { createVisualiserNotes } from './visual/visualiser-notes.js'
 import { createButterchurnVisualiser } from './visual/butterchurn-visualiser.js'
@@ -974,6 +976,8 @@ export const createInterface = (
 
 	// for disco mode!
 	const cameraPan = {x:1,y:1}
+	// smoothed loudness that sways Light My Fire
+	let fireLevel = 0
 
 	// This allows us to determine how long the app has been running for?
 	let counter = 0
@@ -3172,14 +3176,10 @@ export const createInterface = (
 			} else if (discoMode && !isPhotosensitiveSafe())
 			{	
 				// FUNKY DISCO MODE...
-				// switch effect type?
-				const t = (counter * 0.01) % TAU
-				const discoX = -7 * cameraPan.x + Math.sin(t)
-				const discoY = -4 * cameraPan.y + Math.cos(t)
-				// console.info("DISCO", {t, cameraPan, discoX,discoY})
-				display.postProcess({ 
-					offsetX:discoX, offsetY:discoY
-				})
+				// Face Brush Painting follows the eyes, Light My Fire rises with the music
+				const effect = stateMachine.get('mtvEffect')
+				if (effect === LIGHT_MY_FIRE) fireLevel += (sampleAmplitude(analyser) - fireLevel) * 0.25
+				display.postProcess(getCanvasMTVOffset(effect, { frame:counter, pan:cameraPan, level:fireLevel }))
 		
 				// this will change the filter
 				// if (counter% 100 === 0)

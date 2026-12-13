@@ -1,6 +1,7 @@
 import { setupVisualEffectsMenus } from '../source/dom/ui.visual-effects.js'
 import { MTV_MODES, getMTVMode, normaliseMTVStrength } from '../source/visual/visualiser-modes.js'
 import pug from 'pug'
+import { CANVAS_MTV_MODES } from '../source/visual/canvas-mtv.js'
 import { existsSync } from 'node:fs'
 
 const fixture = (saved = {}) => {
@@ -26,15 +27,34 @@ test('all named effects live in MTV and are absent from the VU menu', () => {
 	}
 })
 
+test('MTV lists Off, Light My Fire, Mood Ring and Face Brush Painting first', () => {
+	const { mtv } = fixture()
+	expect(Array.from(mtv.options).slice(0, 4).map(option => option.value)).toEqual(['off', 'fire', 'butterchurn-mood', 'disco'])
+	expect(mtv.options.length).toBe(MTV_MODES.length + 3)
+	const off = mtv.options[0]
+	expect(off.querySelector('.option-icon svg')).not.toBeNull()
+	expect(off.querySelector('.option-icon').getAttribute('aria-hidden')).toBe('true')
+	expect(off.querySelector('.option-thumbnail')).toBeNull()
+})
+
 test('every MTV effect shows a rendered thumbnail and a description', () => {
 	const { mtv } = fixture()
-	for (const mode of MTV_MODES) {
+	for (const mode of [...CANVAS_MTV_MODES, ...MTV_MODES]) {
 		const option = Array.from(mtv.options).find(candidate => candidate.value === mode.id)
 		expect(option.querySelector('.option-thumbnail').getAttribute('src')).toBe(`./assets/images/mtv/${mode.id}.webp`)
 		expect(existsSync(`static/assets/images/mtv/${mode.id}.webp`)).toBe(true)
 		expect(option.querySelector('.option-description').textContent.length).toBeGreaterThan(10)
 	}
-	for (const value of ['off', 'disco']) expect(Array.from(mtv.options).find(option => option.value === value).getAttribute('aria-description')).toBeTruthy()
+	for (const value of ['off', 'disco', 'fire']) expect(Array.from(mtv.options).find(option => option.value === value).getAttribute('aria-description')).toBeTruthy()
+})
+
+test('Light My Fire is chosen and restored like the other effects', () => {
+	const { mtv, state, select } = fixture()
+	select(mtv, 'fire')
+	expect(state.get('mtvEffect')).toBe('fire')
+	expect(state.get('disco')).toBe(true)
+	expect(mtv.value).toBe('fire')
+	expect(Array.from(mtv.options).find(option => option.value === 'disco').textContent).toContain('Face Brush Painting')
 })
 
 test('control panel provides a visible MTV selector and retains the device toggle', () => {
