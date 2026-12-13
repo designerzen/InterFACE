@@ -2,7 +2,7 @@
 	"name": "PhotoSYNTH",
 	"packageManager": "pnpm@12.29.0",
 	"description": "Instant Musical Superpowers! Body controllable accessible musical instrument",
-	"version": "0.61.7",
+	"version": "0.61.63",
 	"time": 1786271335986,
 	"author": "designerzen <github@designerzen.com>",
 	"license": "AGPL-3.0-or-later",
@@ -107,6 +107,7 @@
 			"source": [
 				"source/index.pug",
 				"source/app.pug",
+				"source/accessibility.pug",
 				"source/integrations.pug",
 				"source/integration-cameras.pug",
 				"source/integration-ableton.pug",

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { injectManifest } from 'workbox-build'
 import { LOCALES } from '../source/locales/locale.js'
@@ -67,6 +67,13 @@ await writeFile(
 		totalBytes: audioFiles.reduce((total, file) => total + file.bytes, 0),
 	}, null, 2)}\n`,
 	'utf8',
+)
+
+// Publish an unhashed changelog at /changelog.html so older installed clients
+// can fetch the new release's notes when an update is waiting.
+await copyFile(
+	resolve(projectRoot, 'source', 'changelog.html'),
+	resolve(outputRoot, 'changelog.html'),
 )
 
 // Parcel puts lazy bundle URLs in the entry page's import map and in generated

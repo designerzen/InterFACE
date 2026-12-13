@@ -295,11 +295,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: true
+          fetch-depth: 0
 
-      - name: Apply release version to desktop web application
+      - name: Apply release version and changelog to desktop web application
         env:
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
-        run: node actions/electron-release-version.mjs --apply "$RELEASE_VERSION"
+        run: |
+          node actions/electron-release-version.mjs --apply "$RELEASE_VERSION"
+          node actions/changelog.mjs --version "$RELEASE_VERSION"
         shell: bash
 
       - name: Install pnpm

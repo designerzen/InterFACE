@@ -1,0 +1,65 @@
+extends _page.pug
+
+block top
+	a.a11y-skip-link(href="#accessibility-guide") Skip to accessibility and inclusion
+
+block title
+	+title('Accessibility & Inclusion')
+
+block page-nav
+	+pageNav("./index.pug#accessibility-inclusion", "./accessibility.pug")
+
+block nav
+
+block preload
+
+block main
+	main#accessibility-page(aria-labelledby="accessibility-guide-title")
+		section#accessibility-guide.mixed-content
+			h3#accessibility-guide-title Accessibility & inclusion
+			p.accessibility-lead PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with #[a(href="https://www.drakemusic.org/" rel="noopener noreferrer" target="_blank") Drake Music] (#DMLab), alongside #[a(href="https://www.rixinclusiveresearch.org/" rel="noopener noreferrer" target="_blank") RIX Inclusive Research] and the #[a(href="https://midi.org/the-music-accessibility-standard-special-interest-group-massig" rel="noopener noreferrer" target="_blank") MIDI Association Music Accessibility Standards Special Interest Group (MASSIG)], where disabled musicians and technologists build instruments together.
+			p Accessibility problems in PhotoSYNTH work against that purpose, so we treat them as bugs rather than extra features.
+
+			h4 Ways to play & current support
+			ul.accessibility-support-list(role="list")
+				li
+					h5 Hands-free camera play
+					p Play melodies, chords and expressions using natural head and facial movements. All camera tracking runs locally on your device and no video frames ever leave the app.
+				li
+					h5 Six keyboard modes
+					p Play without a camera using App shortcuts, Notes, Notes (high), Chords, Percussion or Samples. Switch modes with #[kbd F1]–#[kbd F6] or #[kbd Page Up] / #[kbd Page Down], and press #[kbd Space] to open the on-screen keyboard guide.
+				li
+					h5 Assistive & external hardware
+					p Connect MIDI instruments, game controllers, Elgato Stream Deck, Cosmo Dots and other accessible inputs. See the #[a(href="./integrations.pug") hardware and software setup guides] for step-by-step setup and connection tests.
+				li
+					h5 High Contrast theme
+					p Switch to High Contrast from the Theme menu in Options for stronger contrast across controls and panels.
+				li
+					h5 Reduced motion & photosensitive-safe mode
+					p When your operating system’s “reduce motion” setting is on, PhotoSYNTH reduces interface animation, hides animated backgrounds and switches to photosensitive-safe mode—turning off beat-synced flashes, rainbow colour cycling and hardware LED flashing. You can also enable photosensitive-safe mode by adding #[code ?photoSensitive=true] to the URL.
+				li
+					h5 All settings in one dialog
+					p Open “All settings” from Options, press #[kbd Ctrl] + #[kbd ,] (#[kbd Cmd] + #[kbd ,] on macOS) or use the command palette for labelled switches, cross-category search, live change announcements and Undo.
+				li
+					h5 Skip link & dialog-safe shortcuts
+					p The first #[kbd Tab] press on the instrument page reveals “Skip to instrument”, and app keyboard shortcuts pause automatically while a dialog is open or while typing in a text field.
+
+			h4 Honesty about current status & known limitations
+			p PhotoSYNTH has not yet adopted a formal conformance target such as WCAG 2.2 AA and has not been formally evaluated with disabled musicians using screen readers (NVDA, JAWS, VoiceOver, TalkBack), voice control or switch-access setups. Automated checks currently cover parts of the interface only.
+			ul.accessibility-limitations
+				li The dedicated accessibility settings panel is still unfinished and remains switched off in builds.
+				li Single-key shortcuts and holding eyes closed to change instruments do not yet have visible off switches.
+				li Live feedback while playing is mostly visual and audio, and has not been checked with a screen reader.
+				li The control button shown over each face moves with the player on the camera display.
+				li Beat-synced visual effects can run unless reduced motion or photosensitive-safe mode is enabled.
+				li This page and the full technical statement are currently available in English only.
+			p
+				a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank") Read the full technical accessibility statement and known limitations (ACCESSIBILITY.md on GitHub)
+
+			h4 Report an accessibility barrier or request support
+			p If something stops you from setting up or playing PhotoSYNTH, or if a specific feature would help you play, please let us know. It helps to share what you were trying to do, what got in the way, and your device, browser, input method or assistive technology.
+			p.accessibility-privacy-note GitHub issues are public, so please do not include personal health details, camera recordings of people or passwords.
+			.accessibility-actions
+				a.button.button-push.text-always(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report a barrier on GitHub
+				a.accessibility-secondary-link(href="mailto:radio@awesomething.co.uk") Email radio@awesomething.co.uk
+				a.accessibility-secondary-link(href="https://designerzen.com/" rel="noopener noreferrer" target="_blank") Contact via designerzen.com
