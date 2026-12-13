@@ -218,6 +218,7 @@ export const DEFAULT_PERSON_OPTIONS = {
 
 	// left / right ear stereo panning
 	stereoPan:true,
+	instrumentGestures:true,
 
 	// Enable eyebrow expression (MIDI output type is chosen in MIDI settings).
 	pitchBend:false,

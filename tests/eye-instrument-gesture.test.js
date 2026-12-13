@@ -6,7 +6,7 @@ import { readFileSync } from 'fs'
 import { DEFAULT_EYE_INSTRUMENT_GESTURE_OPTIONS } from '../source/settings/options.gestures.js'
 import { getPersonQueryOptions } from '../source/people/person.query.js'
 
-test.each([[100,500], [400,500], [800,1000], [1600,2000], [4000,2000], [60000,2000]])(
+test.each([[100,1000], [400,1000], [800,1000], [1600,2000], [4000,2000], [60000,2000]])(
 	'a %s ms bar gives a %s ms hold within the default limits', (barMs, expected) => {
 		expect(eyeInstrumentHoldMs(barMs)).toBe(expected)
 	})
@@ -33,42 +33,86 @@ const hold = (gesture, pose, from, to, bar = 2000, blocked = false) => {
 	return actions
 }
 
+const readyGesture = (options) => {
+	const gesture = new EyeInstrumentGesture(options)
+	hold(gesture, 'open', -400, -100)
+	return gesture
+}
+
 test.each(['left', 'right', 'both'])('%s eye holds respect both default time limits', pose => {
-	const slow = new EyeInstrumentGesture()
+	const slow = readyGesture()
 	expect(hold(slow, pose, 0, 1900, 60000)).toEqual([])
 	expect(hold(slow, pose, 2000, 5000, 60000)).toHaveLength(1)
-	const fast = new EyeInstrumentGesture()
-	expect(hold(fast, pose, 0, 400, 100)).toEqual([])
-	expect(hold(fast, pose, 500, 1000, 100)).toHaveLength(1)
+	const fast = readyGesture()
+	expect(hold(fast, pose, 0, 900, 100)).toEqual([])
+	expect(hold(fast, pose, 1000, 1500, 100)).toHaveLength(1)
 })
 
 test.each([['left','previous'], ['right','next'], ['both','random']])('%s triggers %s once after more than one bar', (pose, action) => {
-	const gesture = new EyeInstrumentGesture({maxHoldMs:10000})
+	const gesture = readyGesture({maxHoldMs:10000})
 	expect(hold(gesture, pose, 0, 2400)).toEqual([])
 	expect(hold(gesture, pose, 2500, 9000)).toEqual([action])
 	expect(hold(gesture, 'both', 9100, 12000)).toEqual([])
-	gesture.update(frame('open', 12100), 12100, 2000)
-	expect(hold(gesture, pose, 12200, 15000)).toEqual([action])
+	hold(gesture, 'open', 12100, 12400)
+	expect(hold(gesture, pose, 12500, 15000)).toEqual([action])
 })
 
-test('blinks, changing poses and tracking loss cancel incomplete holds', () => {
-	const gesture = new EyeInstrumentGesture({maxHoldMs:10000})
-	expect(hold(gesture, 'left', 0, 100)).toEqual([])
-	gesture.update(frame('open', 200), 200, 2000)
-	expect(hold(gesture, 'left', 300, 2300)).toEqual([])
-	expect(hold(gesture, 'both', 2400, 4400)).toEqual([])
-	gesture.update(null, 4500, 2000)
-	expect(hold(gesture, 'both', 4600, 6600)).toEqual([])
-	expect(hold(gesture, 'both', 6700, 7200)).toEqual(['random'])
+test('repeated short blinks never add up to a hold, even at the fastest tempo', () => {
+	const gesture = readyGesture()
+	for (let time = 0; time < 4000; time += 800) {
+		expect(hold(gesture, 'both', time, time + 300, 100)).toEqual([])
+		expect(hold(gesture, 'open', time + 400, time + 700, 100)).toEqual([])
+	}
+	expect(hold(gesture, 'both', 4000, 5000, 100)).toEqual(['random'])
 })
 
-test('stale cached predictions and long gaps do not count as a held gesture', () => {
-	const gesture = new EyeInstrumentGesture({maxHoldMs:10000})
-	hold(gesture, 'both', 0, 2000)
-	expect(gesture.update(frame('both', 2000), 2600, 2000)).toBeNull()
-	expect(hold(gesture, 'both', 2700, 4700)).toEqual([])
-	expect(gesture.update(frame('both', 6000), 6000, 2000)).toBeNull()
-	expect(hold(gesture, 'both', 6100, 8500)).toEqual(['random'])
+test('closed eyes at startup and a single false open frame cannot arm or rearm a change', () => {
+	const gesture = new EyeInstrumentGesture()
+	expect(hold(gesture, 'both', 0, 3000)).toEqual([])
+	hold(gesture, 'open', 3100, 3100)
+	expect(hold(gesture, 'left', 3200, 6000)).toEqual([])
+	hold(gesture, 'open', 6100, 6400)
+	expect(hold(gesture, 'right', 6500, 9000)).toEqual(['next'])
+	hold(gesture, 'open', 9100, 9100)
+	expect(hold(gesture, 'right', 9200, 12000)).toEqual([])
+})
+
+test.each([
+	['tracking loss', null, 1900],
+	['cached frame', frame('both', 1800), 1900],
+	['older frame', frame('both', 1500), 1900],
+	['gap', frame('both', 2400), 2400],
+	['uncertain closure', { ...frame('both', 1900), leftEyeClosedBy:0.65, rightEyeClosedBy:0.96 }, 1900],
+	['changed pose', frame('left', 1900), 1900],
+	['reopened eyes', frame('open', 1900), 1900]
+])('%s interrupts a hold until both eyes are steadily open again', (_, input, now) => {
+	const gesture = readyGesture()
+	expect(hold(gesture, 'both', 0, 1800)).toEqual([])
+	expect(gesture.update(input, now, 2000)).toBeNull()
+	expect(hold(gesture, 'both', now + 100, 5000)).toEqual([])
+	hold(gesture, 'open', 5100, 5500)
+	expect(hold(gesture, 'both', 5600, 7600)).toEqual(['random'])
+})
+
+test.each([[0.64, 0.1], [0.95, 0.58], [0.94, 0.69], [NaN, 0.1], [0.94, undefined]])(
+	'ambiguous blink scores (%s, %s) cannot select a preset', (leftEyeClosedBy, rightEyeClosedBy) => {
+		const gesture = readyGesture()
+		for (let time = 0; time <= 3000; time += 100) {
+			const input = { ...frame(rightEyeClosedBy > 0.6 ? 'both' : 'left', time), leftEyeClosedBy, rightEyeClosedBy }
+			expect(gesture.update(input, time, 2000)).toBeNull()
+		}
+	})
+
+test('a deliberate wink can pass through partial closure before the hold begins', () => {
+	const gesture = new EyeInstrumentGesture()
+	const actions = []
+	for (let time = 0; time <= 3000; time += 100) {
+		const leftEyeClosedBy = time < 500 ? 0.1 : time < 700 ? 0.65 : 0.94
+		const input = { ...frame(time < 500 ? 'open' : 'left', time), leftEyeClosedBy, rightEyeClosedBy:0.1 }
+		const action = gesture.update(input, time, 2000)
+		if (action) actions.push([time, action])
+	}
+	expect(actions).toEqual([[2700, 'previous']])
 })
 
 test('loading blocks gestures and duration follows bar length, frozen at gesture start', () => {
@@ -76,9 +120,11 @@ test('loading blocks gestures and duration follows bar length, frozen at gesture
 	expect(eyeInstrumentHoldMs(4000, {maxHoldMs:10000})).toBe(5000)
 	expect(eyeInstrumentHoldMs(undefined)).toBe(2000)
 	expect(hold(gesture, 'both', 0, 6000, 4000, true)).toEqual([])
-	gesture.update(frame('both', 6100), 6100, 4000)
-	expect(hold(gesture, 'both', 6200, 11000, 1000)).toEqual([])
-	expect(gesture.update(frame('both', 11100), 11100, 1000)).toBe('random')
+	expect(hold(gesture, 'both', 6100, 9000)).toEqual([])
+	hold(gesture, 'open', 9100, 9400)
+	gesture.update(frame('both', 9500), 9500, 4000)
+	expect(hold(gesture, 'both', 9600, 14400, 1000)).toEqual([])
+	expect(gesture.update(frame('both', 14500), 14500, 1000)).toBe('random')
 })
 
 test('role pools preserve percussion, harmony, bass and lead families', () => {

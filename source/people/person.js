@@ -1669,7 +1669,7 @@ export default class Person extends EventTarget{
 		const eyeGesturesDisabled = typeof document !== 'undefined' && document.documentElement?.classList?.contains('a11y-disableEyeGestures')
 		const eyeAction = this.eyeInstrumentGesture.update(
 			shouldTrackActivity ? prediction : null, this.now, this.getBarDuration?.(),
-			this.instrumentLoading || this.eyeInstrumentLoading || eyeGesturesDisabled
+			this.instrumentLoading || this.eyeInstrumentLoading || eyeGesturesDisabled || !this.options.instrumentGestures
 		)
 		if (eyeAction) {
 			this.loadEyeGesturePreset(eyeAction).catch(error => console.error('Eye instrument change failed', error))

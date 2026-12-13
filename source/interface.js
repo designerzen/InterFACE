@@ -3464,7 +3464,8 @@ export const createInterface = (
 						stopUnavailablePersonNotes(person)
 					}
 
-					person.update(cachedPrediction, timeNow)
+					// Keep drawing the last face without counting it as fresh gesture input.
+					person.update(null, timeNow)
 
 					if (!controlsOnly && display && (discoMode || stateMachine.get("overlays")))
 					{

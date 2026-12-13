@@ -193,6 +193,7 @@ const createPersonOptionsHTML = (person) => {
 			${createSelectControl("Lips", "lipStyle", getLipStyle(options), LIP_STYLE_OPTIONS, "data-person-option")}
 			${createToggleControl("Draw nose", "drawNose", options.drawNose)}
 			${createToggleControl("Use eye direction to stereo pan", "stereoPan", options.stereoPan)}
+			${createToggleControl("Change instruments with a wink or closed eyes", "instrumentGestures", options.instrumentGestures)}
 			${createSelectControl("Particles", "noteParticleGraphics", options.noteParticleGraphics ?? NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC, NOTE_PARTICLE_GRAPHIC_OPTIONS, "data-person-option", "person-option-wide")}
 		</div>
 	</details>`

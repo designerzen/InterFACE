@@ -188,8 +188,8 @@ test('wink gestures request host instrument changes even while the mouth is clos
 	const sdk = new Photosynth({ maxPerformers: 1, performer: { maxHoldMs: 500, minHoldMs: 500 } })
 	const events = []
 	sdk.onMusic(event => events.push(event))
-	for (const time of [1000, 1200, 1400, 1600]) {
-		sdk.process([prediction(0.1, { mouthRatio: 0, happiness: 0, time, leftEyeClosed: true, rightEyeClosed: false })], time)
+	for (const time of [500, 650, 800, 1000, 1200, 1400, 1600]) {
+		sdk.process([prediction(0.1, { mouthRatio: 0, happiness: 0, time, leftEyeClosed: time >= 1000, rightEyeClosed: false })], time)
 	}
 	assert(events.some(event => event.type === 'instrumentRequest' && event.action === 'previous'))
 	assert(!events.some(event => event.type === 'noteOn' || event.type === 'chordOn'))

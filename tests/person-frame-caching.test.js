@@ -3,6 +3,8 @@ jest.mock('../source/audio/sound-font-instruments.js', () => ({}))
 jest.mock('../source/dom/person-report-dialog.js', () => ({ openPersonReportDialog:jest.fn() }))
 
 import Person from '../source/people/person.js'
+import { addInteractivityToInstrumentPanel, populateInstrumentPanel } from '../source/dom/ui.panel-instruments.js'
+import { exportPersonQueryOptions } from '../source/people/person.query.js'
 import { PersonManager } from '../source/people/person-manager.js'
 import PersonalProgress from '../source/people/person-progress.js'
 import { updateStereoPan, forgetStereoPan } from '../source/people/stereo-pan.js'
@@ -15,7 +17,7 @@ const createPerson = (options={}) => {
 		<div class="emoji-controls"></div>
 		<button class="note-button"></button>
 		<button class="mode-button"></button>
-	</div>`
+	</div><form class="person-a-controls"></form>`
 	return new Person(0, options)
 }
 
@@ -27,6 +29,38 @@ const prediction = (changes={}) => ({
 })
 
 afterEach(() => jest.restoreAllMocks())
+
+test('the player switch blocks preset changes while eye tracking continues', async () => {
+	const person = createPerson()
+	Object.defineProperty(person, 'instrumentLoading', { value:false })
+	person.loadEyeGesturePreset = jest.fn().mockResolvedValue()
+	person.emojiDetector = { detect:() => person.emoticon, reset(){} }
+	await populateInstrumentPanel(person.controls, { name:'Oscillator', getPresets:async () => [] }, person)
+	const cleanup = addInteractivityToInstrumentPanel(person.controls, person.onInstrumentInput.bind(person))
+	const toggle = person.controls.querySelector('[data-person-option="instrumentGestures"]')
+	expect(toggle.checked).toBe(true)
+	expect(toggle.labels[0].textContent).toContain('Change instruments')
+	let time = 1000
+	jest.spyOn(performance, 'now').mockImplementation(() => time)
+	const track = (closed, frames) => {
+		for (let i = 0; i < frames; i++, time += 100) {
+			person.update(prediction({ time, leftEyeClosed:closed, rightEyeClosed:closed }), time / 1000)
+		}
+	}
+	toggle.click()
+	expect(exportPersonQueryOptions(person)['p-1-instrumentGestures']).toBe(false)
+	track(false, 5)
+	track(true, 25)
+	expect(person.areEyesClosed).toBe(true)
+	toggle.click()
+	track(true, 25)
+	expect(person.loadEyeGesturePreset).not.toHaveBeenCalled()
+	track(false, 5)
+	track(true, 25)
+	expect(person.loadEyeGesturePreset).toHaveBeenCalledTimes(1)
+	expect(person.loadEyeGesturePreset).toHaveBeenCalledWith('random')
+	cleanup()
+})
 
 describe('per-frame colours', () => {
 	test('refreshes one object in place and follows eye, beat and option changes', () => {
