@@ -44,6 +44,7 @@
 		auto
 		auto
 		auto
+		auto
 		auto;
 
 	// mmake this big to give adequate room to breathe
@@ -53,6 +54,7 @@
 		"a11y"
 		"contact"
 		"hardware"
+		"accessibility"
 		"support"
 		"affiliates"
 		"app"
@@ -767,7 +769,7 @@
 	}
 
 	// Website sections must not create implicit grid tracks in the desktop app.
-	#contact, #integration, #supported-by, #affiliates,
+	#contact, #integration, #accessibility-inclusion, #supported-by, #affiliates,
 	#button-share, #button-fullscreen{
 		display: none;
 	}

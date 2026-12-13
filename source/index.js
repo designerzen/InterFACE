@@ -96,7 +96,19 @@ const showUpgradeDialog = updateAction => {
 		document.getElementById("upgrade-pwa"),
 	].filter(Boolean)
 
-	showChangelog(document.getElementById("changelog")).catch(error => {
+	showChangelog(document.getElementById("changelog")).then(result => {
+		const latestVersion = typeof result === 'object' ? result?.version : null
+		if (!latestVersion) return
+		const titleEl = document.getElementById("pwa-updates-title")
+		if (titleEl) {
+			titleEl.textContent = latestVersion !== VERSION
+				? `Update available — v${latestVersion}`
+				: 'Updates available!'
+		}
+		upgradeButtons.forEach(button => {
+			button.title = `Upgrade to v${latestVersion}`
+		})
+	}).catch(error => {
 		console.warn('Unable to load the changelog', error)
 	})
 

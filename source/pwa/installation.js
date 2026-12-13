@@ -164,10 +164,10 @@ export const uninstall = async () => {
 }
 
 export const showChangelog = async domElement => {
-	const { fetchChangesAsText } = await import('./changes.js')
-	const changes = await fetchChangesAsText('changelog')
+	const { fetchChangesAsText, extractLatestVersion } = await import('./changes.js')
+	const changes = await fetchChangesAsText()
 	if (domElement) domElement.innerHTML = changes
-	return changes
+	return { html: changes, version: extractLatestVersion(changes) }
 }
 
 export const installOrUpdate = async (debug = false) => {

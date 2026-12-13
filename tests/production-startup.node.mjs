@@ -89,7 +89,7 @@ try {
 							width: document.documentElement.clientWidth,
 							columns: getComputedStyle(document.body).gridTemplateColumns.split(' ').length,
 							launcher: rect('#desktop-branding-launcher'), form: rect('#onboard'), start: rect('#button-start-label'),
-							websiteSectionsHidden: ['#contact', '#integration', '#supported-by', '#affiliates'].every(selector => getComputedStyle(document.querySelector(selector)).display === 'none'),
+							websiteSectionsHidden: ['#contact', '#integration', '#accessibility-inclusion', '#supported-by', '#affiliates'].every(selector => getComputedStyle(document.querySelector(selector)).display === 'none'),
 							playerLabels: [...document.querySelectorAll('#player-selector label:not([hidden])')].map(label => {
 								const range = document.createRange()
 								range.selectNodeContents(label)
