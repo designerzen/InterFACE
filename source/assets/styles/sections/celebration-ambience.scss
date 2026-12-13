@@ -1,0 +1,52 @@
+// Glyphs drifting over the camera during a celebration: snow at Christmas,
+// petals or hearts at other times. Made by dom/ui.celebration-ambience.js,
+// it sits above the video but below the faces and the notes, and never
+// takes a click
+#stage > .celebration-ambience{
+	--ambience-colour: var(--celebration-ambience, var(--shade-white));
+	--fall-duration: 16s;
+
+	grid-area: 1 / 1;
+	z-index: 2;
+	position: relative;
+	overflow: clip;
+	pointer-events: none;
+	color: var(--ambience-colour);
+	text-shadow: 0 0 calc(var(--stroke) * 4) color-mix(in srgb, var(--ambience-colour) 60%, transparent);
+
+	&[hidden]{
+		display: none;
+	}
+
+	> span{
+		--duration: calc(var(--fall-duration) / var(--speed, 1));
+		position: absolute;
+		inset: 0 auto auto calc(var(--x, 0.5) * 100%);
+		font-size: calc(var(--s2) * 1rem * var(--size, 1));
+		line-height: 1;
+		opacity: calc(0.35 + var(--size, 1) * 0.35);
+		animation: celebration-ambience-fall var(--duration) linear calc(var(--delay, 0) * var(--duration)) infinite;
+		will-change: transform;
+	}
+}
+
+@keyframes celebration-ambience-fall{
+	from{
+		transform: translate(0, -10vh) rotate(0turn);
+	}
+	to{
+		transform: translate(calc(var(--sway, 0) * 12vw), 110vh) rotate(calc(var(--sway, 0) * 1turn));
+	}
+}
+
+// Still and scattered when motion should be kept to a minimum
+@media (prefers-reduced-motion: reduce){
+	#stage > .celebration-ambience > span{
+		top: calc(var(--y, 0.5) * 100%);
+		animation: none;
+	}
+}
+:root:is(.a11y-reduce-motion, .a11y-photoSensitive) #stage > .celebration-ambience > span{
+	top: calc(var(--y, 0.5) * 100%);
+	animation: none;
+}

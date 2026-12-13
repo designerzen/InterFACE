@@ -366,6 +366,9 @@ export const DEFAULT_OPTIONS = {
 	// what theme to show on screen
 	theme:"theme-friendly",
 
+	// seasonal edition such as "xmas", see settings/celebrations.js
+	celebration:"",
+
 	instrumentPack:INSTRUMENT_PACK_OPEN_SF,
 	voiceEngine:'native',
 	voiceEngineSettings:JSON.stringify({

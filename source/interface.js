@@ -285,6 +285,9 @@ import { WebMidi } from 'webmidi'
 
 // THEME
 import { getThemeFromReferer, setTheme, setupThemeControls } from './theme/theme.js'
+import { getCelebrationKeyboardSamples, getCelebrationPersonOptions } from './settings/celebrations.js'
+import { setupCelebration } from './dom/ui.celebration-ambience.js'
+import { KEYBOARD_SAMPLE_ASSIGNMENTS } from './hardware/keyboard/keyboard-performance.js'
 import { fetchBrandColor as fetchBrandColour } from './settings/palette.js'
 
 // DISPLAYS
@@ -1973,7 +1976,9 @@ export const createInterface = (
 		
 		const personOptions = Object.assign({},
 			defaultOptions,
-			{ 
+			// festive colours and particles, under anything the player saved
+			getCelebrationPersonOptions(stateMachine.get('celebration'), person.personIndex),
+			{
 				dots:eyeColour, 
 				leftEyeIris:eyeColour, 
 				rightEyeIris:eyeColour,
@@ -5475,6 +5480,8 @@ export const createInterface = (
 		// UI:THEME -------------------------------------------------------
 		const theme = stateMachine.get("theme") ?? getThemeFromReferer(referer)
 		setTheme(theme)
+		// seasonal edition such as Christmas: body class and falling snow
+		setupCelebration(stateMachine.get("celebration"))
 		getAccessibilityControls()
 
 		colourBrand = fetchBrandColour()
@@ -5639,6 +5646,7 @@ export const createInterface = (
 		// drum kit comes from the preset
 		const restorableEnsembleOptions = ({ id, percussion }) => ({ id, percussion:percussion?.kit && { kit:percussion.kit } })
 		const ensemblePresetAPI = await setupEnsemblePresetPanel(personManager.people, {
+			celebration:stateMachine.get("celebration"),
 			applyOptions:async (preset, { restore }={}) => {
 				if (restore) return applyEnsemblePresetOptions(restorableEnsembleOptions(preset))
 				applyEnsemblePresetOptions(preset)
@@ -5869,6 +5877,7 @@ export const createInterface = (
 			getAudioContext: () => audioContext,
 			loadAudioSample: loadAudio,
 			playAudioSample: playTrack,
+			keyboardSampleAssignments: getCelebrationKeyboardSamples(stateMachine.get("celebration"), KEYBOARD_SAMPLE_ASSIGNMENTS),
 			startSessionRecording,
 			stopSessionRecording,
 			startMediaRecording:sessionController.startMedia,

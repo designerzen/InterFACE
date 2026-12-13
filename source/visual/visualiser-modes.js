@@ -24,6 +24,9 @@ export const VISUALISER_MODES = Object.freeze([
 	{ id:'butterchurn-exclusion', label:'Cosmic Sherbet', renderer:'butterchurn', blendMode:'exclusion', preset:"TonyMilkdrop - Magellan's Nebula [Flexi - you enter first + multiverse]" },
 	{ id:'butterchurn-color', label:'Technicolour Tea Party', renderer:'butterchurn', blendMode:'color', preset:"Zylot - Paint Spill (Music Reactive Paint Mix)" },
 	{ id:'butterchurn-luminosity', label:'Moonlight Etching', renderer:'butterchurn', blendMode:'luminosity', preset:"Geiss - Spiral Artifact" },
+	// Wintry looks, used by the Christmas celebration
+	{ id:'butterchurn-frosty', label:'Frosty Caves', renderer:'butterchurn', blendMode:'screen', preset:"martin - frosty caves 2" },
+	{ id:'butterchurn-ornament', label:'Star Ornament', renderer:'butterchurn', blendMode:'lighter', preset:"Zylot - Star Ornament" },
 	{ id:'notes-horizontal', label:'Notes → Horizontal' },
 	{ id:'notes-vertical', label:'Notes ↑ Vertical' },
 ].map(mode => Object.freeze({ fftSize:2048, ...(mode.renderer === 'butterchurn' ? { opacity:0.5 } : {}), ...mode })))

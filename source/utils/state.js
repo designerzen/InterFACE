@@ -4,6 +4,7 @@
  */
 
 import { getDomainDefaults, getFactoryDefaults } from '../settings/options.js'
+import { getCelebration } from '../settings/celebrations.js'
 import { addToHistory, getLocationSettings, getRefererHostname } from './location-handler.js'
 import { decodeLocationState, URL_LENGTH_BUDGET } from './state-encoding.js'
 
@@ -702,7 +703,8 @@ export const createStateOptionsFromHost = (extraOptions={}) => {
 	const hostName = getRefererHostname()
 	const globalOptions = Object.assign({}, globalThis._synth)
 	const domainOptions = getDomainDefaults( hostName )
-	const defaultOptions = { ...domainOptions, ...globalOptions, ...extraOptions }
+	const celebration = getCelebration(extraOptions.celebration ?? globalOptions.celebration)
+	const defaultOptions = { ...domainOptions, ...(celebration?.options ?? {}), ...globalOptions, ...extraOptions }
 
 	return defaultOptions
 }

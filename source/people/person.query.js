@@ -15,7 +15,9 @@ export const PERSON_INHERITED_OPTION_KEYS = new Set([
 	'showPoints', 'headNoteRangeDegrees', 'lipRange', 'mouthDynamics',
 	'headVerticalRangeDegrees', 'headVerticalOffsetDegrees', 'stereoPan',
 	'drawMask', 'drawEyes', 'drawEyebrows', 'drawMouth', 'lipStyle',
-	'recordData', 'mouthCutOff', 'mouthSilence', 'trim'
+	'recordData', 'mouthCutOff', 'mouthSilence', 'trim',
+	// set by the page's celebration (settings/celebrations.js)
+	'noteParticleCelebrationGlyphs'
 ])
 
 export const getPersonQueryPrefixes = (personOrIndex=0) => {

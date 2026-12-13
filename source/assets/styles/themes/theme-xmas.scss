@@ -1,0 +1,35 @@
+@use "../_palette.scss";
+
+// Christmas: holly red buttons that turn snow white when chosen and
+// deep crimson while active. See settings/celebrations.js
+.theme-xmas{
+	--hue-brand: #{palette.$hue-red};
+	--hue-accent: #{palette.$hue-red};
+	--curve:18px;
+
+	// colour of the falling snow (sections/celebration-ambience.scss)
+	--celebration-ambience: hsl(var(--hue-white), 40%, 97%);
+
+	:is(
+		button,
+		.button,
+		input[type=list],
+		.controls > *:not(div),
+		.controls .folder-link
+	){
+		--range:8%;
+		--button-border-size:3px;
+
+		--hue: #{palette.$hue-red};
+		--hue-selected: #{palette.$hue-white};
+		--hue-active: #{palette.$hue-red};
+
+		--s:78%;
+		--s-selected:40%;
+		--s-active:70%;
+
+		--l:42%;
+		--l-selected:92%;
+		--l-active:28%;
+	}
+}

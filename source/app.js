@@ -6,6 +6,7 @@ import { VERSION } from './version.js'
 import { setLoadProgress } from './dom/load-progress.js'
 import { getAppLocale } from './locales/i18n.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
+import { applyCelebrationOptions } from './settings/celebrations.js'
 import { showError } from './dom/errors.js'
 import Capabilities from './capabilities.js'
 import { setupDesktopBranding } from './dom/desktop-branding.js'
@@ -23,16 +24,7 @@ body.classList.toggle('debug', debugMode)
 body.classList.add('interface', 'desktop')
 setupDesktopBranding()
 
-const applyGlobalOptions = defaults => {
-	const options = { ...defaults }
-	const globalOptions = globalThis._synth ?? {}
-
-	for (const key of Object.keys(globalOptions)) {
-		if (Object.hasOwn(options, key)) options[key] = globalOptions[key]
-	}
-
-	return options
-}
+const applyGlobalOptions = defaults => applyCelebrationOptions(defaults, globalThis._synth ?? {})
 
 const reportLoadProgress = (progress, message, hideLoader = false) => {
 	if (hideLoader) {

@@ -3517,6 +3517,154 @@
 					"tubular_bells"
 				]
 			}
+		},
+		{
+			"id": "xmas-carol-choir",
+			"title": "Carol Choir",
+			"celebration": "xmas",
+			"icon": "🔔",
+			"description": "Carol singers and church organ with tubular bells, ringing out over gentle sleigh bells in St Nicolaes church.",
+			"tempo": {
+				"bpm": 84,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "G",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "sleigh-ride",
+				"sound": "sleigh-ride",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "church",
+				"mix": 0.32
+			},
+			"voicings": {
+				"1": [
+					"choir_aahs"
+				],
+				"2": [
+					"choir_aahs",
+					"church_organ"
+				],
+				"3": [
+					"choir_aahs",
+					"church_organ",
+					"tubular_bells"
+				],
+				"4": [
+					"choir_aahs",
+					"church_organ",
+					"tubular_bells",
+					"voice_oohs"
+				]
+			}
+		},
+		{
+			"id": "xmas-sleigh-ride",
+			"title": "Sleigh Ride",
+			"celebration": "xmas",
+			"icon": "🛷",
+			"description": "Glockenspiel, oom-pah tuba and brass with tinkling bells, played in a pentatonic scale so every note fits.",
+			"tempo": {
+				"bpm": 120,
+				"swing": 0.08
+			},
+			"harmony": {
+				"key": "F",
+				"scale": "PENTATONIC_MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "sleigh-ride",
+				"sound": "sleigh-ride",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "hall",
+				"mix": 0.18
+			},
+			"voicings": {
+				"1": [
+					"glockenspiel"
+				],
+				"2": [
+					"glockenspiel",
+					"tuba"
+				],
+				"3": [
+					"glockenspiel",
+					"tuba",
+					"brass_section"
+				],
+				"4": [
+					"glockenspiel",
+					"tuba",
+					"brass_section",
+					"tinkle_bell"
+				]
+			}
+		},
+		{
+			"id": "xmas-snowfall-waltz",
+			"title": "Snowfall Waltz",
+			"celebration": "xmas",
+			"icon": "❄️",
+			"description": "A soft 3/4 waltz of music box, celesta and strings for a quiet snowy evening.",
+			"tempo": {
+				"bpm": 66,
+				"swing": 0,
+				"feel": "Waltz"
+			},
+			"harmony": {
+				"key": "C",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "romantic-piano",
+				"sound": "romantic-piano",
+				"phraseBars": 4,
+				"meter": [
+					3,
+					4
+				]
+			},
+			"reverb": {
+				"space": "large-hall",
+				"mix": 0.26
+			},
+			"voicings": {
+				"1": [
+					"music_box"
+				],
+				"2": [
+					"music_box",
+					"cello"
+				],
+				"3": [
+					"music_box",
+					"cello",
+					"celesta"
+				],
+				"4": [
+					"music_box",
+					"cello",
+					"celesta",
+					"string_ensemble_1"
+				]
+			}
 		}
 	]
 }

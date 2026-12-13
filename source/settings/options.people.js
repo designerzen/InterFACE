@@ -93,6 +93,8 @@ export const NOTE_PARTICLE_GRAPHICS_FACE = "face"
 export const NOTE_PARTICLE_GRAPHICS_EMOJI = "emoji"
 export const NOTE_PARTICLE_GRAPHICS_NUMBERS = "numbers"
 export const NOTE_PARTICLE_GRAPHICS_NOTE_NAME = "note-name"
+// Musical notes mixed with the glyphs of the active celebration (snowflakes, hearts, eggs...)
+export const NOTE_PARTICLE_GRAPHICS_CELEBRATION = "celebration"
 
 export const NOTE_PARTICLE_GRAPHIC_OPTIONS = [
 	[NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC, "Music duration"],
@@ -109,7 +111,8 @@ export const NOTE_PARTICLE_GRAPHIC_OPTIONS = [
 	[NOTE_PARTICLE_GRAPHICS_FACE, "Current face"],
 	[NOTE_PARTICLE_GRAPHICS_EMOJI, "Current emoji"],
 	[NOTE_PARTICLE_GRAPHICS_NUMBERS, "Amplitude numbers"],
-	[NOTE_PARTICLE_GRAPHICS_NOTE_NAME, "Note and octave"]
+	[NOTE_PARTICLE_GRAPHICS_NOTE_NAME, "Note and octave"],
+	[NOTE_PARTICLE_GRAPHICS_CELEBRATION, "Music and celebration"]
 ]
 
 export const DEFAULT_NOTE_PARTICLE_OPTIONS = {
@@ -167,6 +170,8 @@ export const DEFAULT_NOTE_PARTICLE_OPTIONS = {
 	noteParticleBeeGlyph:'🐝',
 	noteParticleGlyphs:['♪', '♫', '♬'],
 	noteParticleDinosaurGlyphs:['🦕', '🦖'],
+	// Replaced by the active celebration, see settings/celebrations.js
+	noteParticleCelebrationGlyphs:['🎉', '✨', '🎈'],
 	noteParticleAmplitudeNoteGlyphs:['♩', '♩', '♩', '♪', '♪', '♫', '♫', '♬', '𝅗𝅥']
 }
 

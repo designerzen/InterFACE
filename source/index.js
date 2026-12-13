@@ -12,6 +12,7 @@ import { getAppLocale } from './locales/i18n.js'
 import { LOCALE_PREFERENCE_KEY } from './locales/locale.js'
 import { setupLocaleNavigation } from './locales/navigation.js'
 import { getDomainDefaults, INSTRUMENT_OPTIONS } from './settings/options.js'
+import { applyCelebrationOptions } from './settings/celebrations.js'
 import { showChangelog, installOrUpdate, uninstall, activateWaitingWorker } from './pwa/installation.js'
 import { showError } from './dom/errors.js'
 import { addToolTips, setToast } from './dom/tooltips.js'
@@ -131,12 +132,10 @@ const start = async () => {
 	const globalOptions = Object.assign({}, globalThis._synth)
 	// then we fetch the defaults for this domain if specified
 	const domainOptions = getDomainDefaults(HOST)
-	// now combine both data sets
-	const defaultOptions = { ...domainOptions }
-	// only overwrite objects with the same keys!
-	const validOptionKeys = Object.keys(defaultOptions)
-	// favour global options over domain options
-	Object.keys(globalOptions).forEach(key => validOptionKeys.indexOf(key) > -1 ? defaultOptions[key] = globalOptions[key] : null)
+	// now combine both data sets, favouring global options over a celebration's
+	// (such as Christmas) and those over domain options. Only keys the domain
+	// options know are kept
+	const defaultOptions = applyCelebrationOptions(domainOptions, globalOptions)
 
 	// and the start time for metrics
 	let startLoadTime = Date.now()
@@ -313,7 +312,7 @@ const start = async () => {
 		if (debugMode) {
 			console.info(`InterFACE Version ${VERSION}] from ${getReferer()} in ${language} used ${application.count} times, loaded in ${(loadTime / 1000).toFixed(2)} seconds, last time was ${timeBetweenSessions} seconds ago`)
 			console.info({ application, store, title, defaultOptions, globalOptions, domainOptions, referer: getReferer(), capabilities, DOMAIN, HOST, LTD })
-			console.info( "Options:", {globalOptions, domainOptions, defaultOptions, validOptionKeys })
+			console.info( "Options:", {globalOptions, domainOptions, defaultOptions })
 			// console.log(`Loaded App ${VERSION} ${needsInstall ? "Installable" : needsUpdate ? "Update Available" : ""}` )	
 			// console.info("Initialising", runningVersion, { capabilities, DOMAIN, HOST, LTD })
 		}

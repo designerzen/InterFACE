@@ -814,11 +814,11 @@ const handleKeyboardPercussionDown = (event, application, state) => {
 	return drum
 }
 
-const createKeyboardSamplePlayer = application => createSampleBankPlayer({
+const createKeyboardSamplePlayer = (application, samples = KEYBOARD_SAMPLE_ASSIGNMENTS) => createSampleBankPlayer({
 	banks: [{
 		id: 'keyboard-samples',
 		label: 'Keyboard Samples',
-		samples: KEYBOARD_SAMPLE_ASSIGNMENTS,
+		samples,
 	}],
 	getContext: () => application.getAudioContext?.(),
 	getDestination: () => application.getSampleOutput?.() ?? application.getMasterMixdown?.(),
@@ -831,7 +831,7 @@ const handleKeyboardSampleDown = (event, application, state) => {
 	const performanceKey = getKeyboardPerformanceKey(event)
 	if (!performanceKey) return null
 	const sampleIndex = performanceKey.row === 'numbers' ? performanceKey.index : performanceKey.index - 10
-	const sample = KEYBOARD_SAMPLE_ASSIGNMENTS[sampleIndex]
+	const sample = state.keyboardSamples[sampleIndex]
 	if (event.repeat || state.heldKeyboardSamples.has(performanceKey.code)) return sample
 
 	state.heldKeyboardSamples.add(performanceKey.code)
@@ -883,7 +883,7 @@ const getGuideAction = (definition, mode, state) => {
 	if (mode.type === KEYBOARD_TYPE_OPERATIONAL) {
 		const padNumber = getKeyboardNumber(definition)
 		if (padNumber != null) {
-			return KEYBOARD_SAMPLE_ASSIGNMENTS[padNumber]?.label?.replace(/[\s_-]+\d{5,}$/u, '') ?? ''
+			return state.keyboardSamples[padNumber]?.label?.replace(/[\s_-]+\d{5,}$/u, '') ?? ''
 		}
 		const regular = OPERATIONAL_SHORTCUTS.find(shortcut => shortcut.key === definition.key)
 		const shifted = OPERATIONAL_SHORTCUTS.find(shortcut => shortcut.key === `shift+${definition.key}`)
@@ -891,7 +891,7 @@ const getGuideAction = (definition, mode, state) => {
 	}
 	if (mode.type === KEYBOARD_TYPE_SAMPLES) {
 		const sampleIndex = performanceKey.row === 'numbers' ? performanceKey.index : performanceKey.index - 10
-		return KEYBOARD_SAMPLE_ASSIGNMENTS[sampleIndex]?.label
+		return state.keyboardSamples[sampleIndex]?.label
 			?.replace(/[\s_-]+\d{5,}$/u, '')
 			?? ''
 	}
@@ -1050,6 +1050,8 @@ export const addKeyboardEvents = application => {
 		keyboardModeIndex: 0,
 		heldKeyboardNotes: new Map(),
 		heldKeyboardSamples: new Set(),
+		// a celebration such as Christmas brings its own sounds
+		keyboardSamples: application.keyboardSampleAssignments ?? KEYBOARD_SAMPLE_ASSIGNMENTS,
 		heldKeyboardPercussion: new Map(),
 		numericOctaveOffset: 0,
 		guideKey: null,
@@ -1067,7 +1069,7 @@ export const addKeyboardEvents = application => {
 			if (modeIndex >= 0) setKeyboardMode(application, state, modeIndex)
 		})
 	}
-	state.keyboardSamplePlayer = createKeyboardSamplePlayer(application)
+	state.keyboardSamplePlayer = createKeyboardSamplePlayer(application, state.keyboardSamples)
 	const audioContext = application.getAudioContext?.()
 	const masterMixdown = application.getMasterMixdown?.()
 	if (audioContext?.createGain && masterMixdown) {
@@ -1270,7 +1272,7 @@ export const addKeyboardEvents = application => {
 			state.numberSequence = ''
 			const padNumber = getKeyboardNumber(event)
 			if (padNumber != null) {
-				const sample = KEYBOARD_SAMPLE_ASSIGNMENTS[padNumber]
+				const sample = state.keyboardSamples[padNumber]
 				if (sample && !event.repeat && !state.heldKeyboardSamples.has(event.code)) {
 					state.heldKeyboardSamples.add(event.code)
 					state.keyboardSamplePlayer.trigger(padNumber).catch(error => {

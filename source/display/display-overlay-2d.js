@@ -6,6 +6,7 @@ import {
 	NOTE_PARTICLE_GRAPHICS_AMPLITUDE_MUSIC,
 	NOTE_PARTICLE_GRAPHICS_BEES,
 	NOTE_PARTICLE_GRAPHICS_BUBBLES,
+	NOTE_PARTICLE_GRAPHICS_CELEBRATION,
 	NOTE_PARTICLE_GRAPHICS_DINOSAURS,
 	NOTE_PARTICLE_GRAPHICS_EMOJI,
 	NOTE_PARTICLE_GRAPHICS_FACE,
@@ -141,7 +142,7 @@ const RANDOM_NOTE_PARTICLE_GRAPHICS = Object.freeze([
 	NOTE_PARTICLE_GRAPHICS_NOTE_NAME
 ])
 const NOTE_PARTICLE_SHAPES = Object.freeze(['circle', 'triangle', 'diamond', 'square', 'pentagon', 'hexagon', 'cross', 'plus', 'ring', 'line', 'crescent', 'heart'])
-const EMOJI_PARTICLE_TYPES = new Set(['bee', 'dinosaur', 'face', 'emoji'])
+const EMOJI_PARTICLE_TYPES = new Set(['bee', 'dinosaur', 'face', 'emoji', 'celebration'])
 const TEXT_PARTICLE_TYPES = new Set([...EMOJI_PARTICLE_TYPES, 'number', 'note-name'])
 // Outline of a plus sign as x,y pairs in units of its radius
 const CROSS_ARM = 0.36
@@ -1247,6 +1248,8 @@ export default class DisplayOverlay2d {
 				return 'bee'
 			case NOTE_PARTICLE_GRAPHICS_DINOSAURS:
 				return 'dinosaur'
+			case NOTE_PARTICLE_GRAPHICS_CELEBRATION:
+				return notesEnabled && Math.random() >= particleOptions.noteParticleStarProbability ? 'note' : 'celebration'
 			case NOTE_PARTICLE_GRAPHICS_FACE:
 				return 'face'
 			case NOTE_PARTICLE_GRAPHICS_EMOJI:
@@ -1267,6 +1270,8 @@ export default class DisplayOverlay2d {
 				return particleOptions.noteParticleBeeGlyph ?? DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleBeeGlyph
 			case 'dinosaur':
 				return this.getRandomGlyph(particleOptions.noteParticleDinosaurGlyphs, DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleDinosaurGlyphs)
+			case 'celebration':
+				return this.getRandomGlyph(particleOptions.noteParticleCelebrationGlyphs, DEFAULT_NOTE_PARTICLE_OPTIONS.noteParticleCelebrationGlyphs)
 			case 'face':
 			case 'emoji':
 				return particleOptions.noteParticleFaceGlyph ?? particleOptions.noteParticleDefaultFaceGlyph

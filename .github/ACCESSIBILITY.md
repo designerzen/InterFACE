@@ -137,6 +137,7 @@ yet. Severity uses the scale in section 10.
 | "Mouth Repeats" (off by default) makes repeated notes faster as the mouth opens wider. The current repeat speed is only heard, never shown or announced, and holding a steady speed needs fine control of the mouth. The control and the per-player "Mouth sets repeat speed" switch have not been checked with a screen reader. | Deaf and hard of hearing musicians; people with limited facial movement; screen reader users | Not assessed | Leave it off and choose a fixed "Repeats per beat" for each player |
 | After Upgrade is pressed, an "Installing update…" dialog with an animated loader stays until the page reloads and cannot be dismissed. It has not been checked with a screen reader. With reduce motion on, the loader does not move. | Screen reader and keyboard users; people with reduce motion on | Not assessed | The text says an update is installing; the page reloads by itself |
 | The expanded percussion timbre choices and Circuit & Materials kit group have automated routing and audio checks, but have not been tested with a screen reader or disabled musicians. | Screen reader users and musicians choosing percussion sounds | Not assessed | Existing labelled selection controls and keyboard percussion input |
+| Celebration editions such as Christmas (`xmas.html`) start with an MTV visual effect switched on and draw decorative glyphs (snow) falling over the camera. The falling glyphs are hidden from assistive technology and stand still with reduce motion or photosensitive-safe mode, but the MTV effect does not; neither has been checked with motion-sensitive or photosensitive players. Celebration samples on the keyboard are named in the keyboard guide but have not been checked with a screen reader. | People with photosensitive epilepsy, migraine or motion sensitivity; screen reader users | Not assessed; treat as possibly Critical | Choose Off under MTV in Options, and turn on reduce motion in your operating system before opening the page |
 | This page and the accessibility panel are in English only, although the app has pages in other languages. | People who do not read English | Low | Machine translation |
 
 ## 7. Contributor requirements
@@ -247,6 +248,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-12-11 | Face dots on the WebGPU, WebGL, particle and Babylon displays stay visible when the player is not hovered; added their known limitation |
 | 2026-12-12 | Settings and the list of controls now close from the same chevron bar along the bottom of the screen as the Options drawers, a named button that comes last in the Tab order; the Settings title no longer disappears once the app has loaded |
 | 2026-12-13 | Integration cards open to quick steps and a device connection with announced status and feedback, whose test controls appear once connected; added their known limitation |
+| 2026-12-13 | Added celebration editions, starting with Christmas: a red and white theme, festive ensembles and keyboard samples, and falling snow that stands still when motion is reduced; added their known limitation |
 
 ## 13. References
 

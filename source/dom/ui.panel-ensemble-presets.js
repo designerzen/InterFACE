@@ -78,7 +78,7 @@ const createPresetSettings = preset => {
 const createPresetHTML = (preset, index, quantityOfPeople) => `
 	<li class="ensemble-preset">
 		<label for="ensemble-preset-${escapeAttribute(preset.id)}" title="${escapeAttribute(preset.description ?? preset.title)}">
-			<span class="ensemble-preset-icon" aria-hidden="true">${PRESET_ICONS[preset.style] ?? PRESET_ICONS[preset.id] ?? "🎵"}</span>
+			<span class="ensemble-preset-icon" aria-hidden="true">${escapeAttribute(preset.icon ?? PRESET_ICONS[preset.style] ?? PRESET_ICONS[preset.id] ?? "🎵")}</span>
 			<strong>${escapeAttribute(preset.title)}</strong>
 			<small class="ensemble-preset-settings">${escapeAttribute(createPresetSettings(preset))}</small>
 			<small>${escapeAttribute(createPresetLineup(preset, quantityOfPeople))}</small>
@@ -98,6 +98,14 @@ const setPanelState = (panel, open) => {
 	panel.querySelector(TOGGLE_SELECTOR)?.setAttribute("aria-expanded", String(open))
 	document.documentElement.classList.toggle("ensemble-preset-panel-showing", open)
 }
+
+// Ensembles made for the active celebration (Christmas, Easter...) come first
+export const featureCelebrationPresets = (presets, celebration="") => celebration ?
+	[
+		...presets.filter(preset => preset.celebration === celebration),
+		...presets.filter(preset => preset.celebration !== celebration)
+	] :
+	presets
 
 const resolvePresetForPerson = async (person, requestedPreset) => {
 	const activeInstrument = person.activeInstrument
@@ -318,7 +326,7 @@ export const setupEnsemblePresetPanel = async (people, optionsOrOnApplied) => {
 		throw Error("The ensemble preset panel is missing the required menu element")
 	}
 
-	const presets = await loadEnsembleInstrumentPresets(options.url)
+	const presets = featureCelebrationPresets(await loadEnsembleInstrumentPresets(options.url), options.celebration)
 	populateEnsemblePresetPanel(controls, presets, people.length)
 	addVerticalDrawerInteractivity(panel, controls)
 
