@@ -108,6 +108,7 @@
 				"source/index.pug",
 				"source/app.pug",
 				"source/integrations.pug",
+				"source/integration-cameras.pug",
 				"source/integration-ableton.pug",
 				"source/integration-opendaw.pug",
 				"source/integration-other-daws.pug",

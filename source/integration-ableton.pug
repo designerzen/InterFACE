@@ -5,7 +5,15 @@ block title
 
 block guide
 	+integrationGuide("ableton")
-		p Send PhotoSYNTH's notes to #[a(href="https://www.ableton.com/" rel="noopener noreferrer" target="_blank") Ableton Live] over Web MIDI to play Live's instruments and record editable MIDI clips.
+		p Send PhotoSYNTH's notes to #[a(href="https://www.ableton.com/en/live/" rel="noopener noreferrer" target="_blank") Ableton Live] over Web MIDI to play Live's instruments and record editable MIDI clips.
+		figure.integration-diagram
+			img(src="./assets/hardware/virtual-midi-port.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: PhotoSYNTH sends notes through a virtual MIDI port to a MIDI track in your DAW")
+			figcaption Notes travel from PhotoSYNTH through a virtual MIDI port, which Live reads like a hardware keyboard.
+		h4 What you need
+		ul
+			li A computer running Ableton Live and a browser with Web MIDI support, such as Chrome or Edge. Safari does not support Web MIDI.
+			li A virtual MIDI port: the IAC Driver on macOS, or #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] on Windows.
+		h4 Connect & set up
 		ol
 			li
 				| Create a virtual MIDI port on the same computer. On macOS, open Audio MIDI Setup → Show MIDI Studio, double-click IAC Driver and enable Device is online. On Windows, install and open 
@@ -14,12 +22,24 @@ block guide
 			li Open PhotoSYNTH in a browser with Web MIDI support, such as Chrome. In MIDI routing, switch on Enable MIDI and allow the browser's MIDI permission request. Expand Fine-tune devices and channels and set each person's Output device to the virtual port. If the port is missing, reload PhotoSYNTH after creating it.
 			li In Live, open Settings (Preferences in older versions) → Link, Tempo & MIDI. Under MIDI Ports, enable Track for the virtual port's input. Enable Remote too if you want to map MIDI CC messages to Live's controls.
 			li Create a MIDI track and load an instrument. Set MIDI From to the virtual port and choose All Channels, or a person's assigned channel to record them separately. Set Monitor to Auto and arm the track.
-			li Play PhotoSYNTH and check that Live receives notes. Click an empty Session clip slot's record button, or start Arrangement recording, to record your performance.
-		p
-			| Follow 
-			a(href="https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus" rel="noopener noreferrer" target="_blank") Ableton's virtual MIDI bus setup guide
-			|  (also linked in the PhotoSYNTH FAQ) for the connection used by Web MIDI, and see 
-			a(href="https://help.ableton.com/hc/en-us/articles/209774205-Live-s-MIDI-Settings" rel="noopener noreferrer" target="_blank") Live's MIDI settings guide
-			|  for port configuration.
+		h4 Play & record
+		ol
+			li Play PhotoSYNTH and check that Live receives notes. The track's input meter should move.
+			li Click an empty Session clip slot's record button, or start Arrangement recording, to record your performance.
 		h4 Record the PhotoSYNTH audio
 		p To record PhotoSYNTH's audio, route your browser audio through an audio interface's loopback inputs or a virtual audio device. Select that device in Live's Audio settings, create an audio track, set Audio From to Ext. In and select the routed input channels. Set Monitor to Off to avoid a feedback loop, arm the track and record. MIDI ports carry notes and controls; capturing browser audio requires this separate audio connection.
+		h4 Troubleshooting
+		ul
+			li The port is missing in PhotoSYNTH: create it first, keep loopMIDI running, then reload PhotoSYNTH.
+			li Live shows no input: check that Track is enabled for the port in Settings → Link, Tempo & MIDI, and that the track is armed with MIDI From set to the port.
+			li Notes arrive but nothing sounds: the MIDI track needs an instrument, not just a MIDI effect.
+			li Recorded notes sound doubled or loop back: do not send Live's MIDI output into the same virtual port.
+		h4 Learn more
+		ul
+			li #[a(href="https://www.ableton.com/en/live/" rel="noopener noreferrer" target="_blank") Ableton Live], the product page.
+			li #[a(href="https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus" rel="noopener noreferrer" target="_blank") Ableton's virtual MIDI bus setup guide] (also linked in the PhotoSYNTH FAQ).
+			li #[a(href="https://help.ableton.com/hc/en-us/articles/209774205-Live-s-MIDI-Settings" rel="noopener noreferrer" target="_blank") Live's MIDI settings guide] for port configuration.
+			li #[a(href="https://www.ableton.com/en/manual/midi-and-key-remote-control/" rel="noopener noreferrer" target="_blank") MIDI and Key Remote Control] in the Live manual, for mapping controls.
+			li #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] for Windows virtual ports.
+			li #[a(href="https://support.apple.com/guide/audio-midi-setup/transfer-midi-information-between-apps-ams1013/mac" rel="noopener noreferrer" target="_blank") Apple's guide to sending MIDI between apps] (IAC Driver) on Mac.
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" rel="noopener noreferrer" target="_blank") Web MIDI API on MDN] and #[a(href="https://caniuse.com/midi" rel="noopener noreferrer" target="_blank") browser support for Web MIDI].

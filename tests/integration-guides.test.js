@@ -20,23 +20,52 @@ const renderPage = filename => {
 
 const guidePages = readdirSync(sourceRoot).filter(file => /^integration-.+\.pug$/.test(file))
 
-test('integration cards link every guide and preserve connection controls without long instructions', () => {
+test('the index lists every device open, with closed cards that show steps, a tester and the full guide', () => {
 	renderPage('index.pug')
 	const integration = document.getElementById('integration')
-	expect(integration.querySelectorAll('.integration-list > details')).toHaveLength(11)
-	expect(integration.querySelector('ol')).toBeNull()
+	const cards = integration.querySelectorAll('.integration-list > details.integration-card')
+	expect(cards).toHaveLength(guidePages.length)
+	// Both groups are open so every device can be seen at a glance; each card starts closed
+	expect(integration.querySelector('#integration-hardware').open).toBe(true)
+	expect(integration.querySelector('#integration-software').open).toBe(true)
+	expect(integration.querySelector('[data-connected-summary]').getAttribute('role')).toBe('status')
+	for (const card of cards) {
+		expect(card.open).toBe(false)
+		const summary = card.querySelector('summary')
+		expect(summary.querySelector('img')).not.toBeNull()
+		expect(summary.querySelector('small').textContent.trim()).not.toBe('')
+		expect(summary.querySelector('.integration-setup-badge').textContent.trim()).not.toBe('')
+		expect(summary.querySelector('a, button, input')).toBeNull()
+		expect(card.querySelectorAll('.integration-steps > li').length).toBeGreaterThan(1)
+		expect(card.querySelector(`.integration-guide-link a[href="./integration-${card.id}.pug"]`).textContent).toMatch(/^See the full/)
+		const tester = card.querySelector('device-tester')
+		if (tester) {
+			expect(summary.querySelector('[data-device-status]')).not.toBeNull()
+			expect(tester.querySelector('[data-connect]').type).toBe('button')
+			expect(tester.querySelector('[role="status"] [data-status-text]')).not.toBeNull()
+			expect(tester.querySelector('output[data-output]')).not.toBeNull()
+		}
+	}
 	for (const filename of guidePages) {
-		expect(integration.querySelector(`a[href="./${filename}"]`)).not.toBeNull()
 		expect(locals.package.targets.web.source).toContain(`source/${filename}`)
 	}
 	expect(locals.package.targets.web.source).toContain('source/integrations.pug')
 	expect(integration.querySelectorAll('a[download]')).toHaveLength(2)
-	expect(integration.querySelector('#picade-plasma-test-btn').type).toBe('button')
 	expect(integration.querySelector('#picade-plasma-config-btn').getAttribute('href')).toBe('./test.picade-plasma.pug')
 	expect(integration.querySelector('#looking-glass-preparation').getAttribute('role')).toBe('status')
-	for (const summary of integration.querySelectorAll('summary')) {
-		expect(summary.querySelector('a, button, input')).toBeNull()
-	}
+	expect(integration.querySelectorAll('#cosmo-dots .cosmo-note-dot[data-key]')).toHaveLength(9)
+})
+
+test('devices that connect by themselves or need permission can be tested; OpenDAW has nothing to connect', () => {
+	renderPage('index.pug')
+	const driverOf = id => document.querySelector(`#${id} device-tester`)?.dataset.driver
+	expect(driverOf('gamepads')).toBe('gamepad')
+	expect(driverOf('cameras')).toBe('camera')
+	expect(driverOf('midi-instruments')).toBe('midi-in')
+	expect(driverOf('cosmo-dots')).toBe('cosmo')
+	expect(driverOf('opendaw')).toBeUndefined()
+	expect(document.querySelector('#cosmo-dots summary .integration-setup-badge').textContent).toBe('Needs setup')
+	expect(document.querySelector('#gamepads summary .integration-setup-badge').textContent).toBe('Plug & play')
 })
 
 test.each(['integrations.pug', ...guidePages])('%s renders with existing styles, return navigation and valid local guide links', filename => {
@@ -52,7 +81,8 @@ test.each(['integrations.pug', ...guidePages])('%s renders with existing styles,
 	expect(document.querySelector('nav a[href="./index.pug#integration"]')).not.toBeNull()
 	expect(document.querySelector('link[rel="stylesheet"]').getAttribute('href')).toBe('index.scss')
 	expect(document.querySelector('style')).toBeNull()
-	expect(main.querySelector('button')).toBeNull()
+	// Only the connection tester has controls; the guide itself is reading material
+	for (const button of main.querySelectorAll('button')) expect(button.closest('device-tester')).not.toBeNull()
 	for (const link of main.querySelectorAll('a[href^="."]')) {
 		const file = link.getAttribute('href').split('#')[0]
 		expect(existsSync(resolve(sourceRoot, file))).toBe(true)

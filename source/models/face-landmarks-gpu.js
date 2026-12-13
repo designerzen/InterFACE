@@ -69,8 +69,6 @@ const BLENDSHAPE_NAMES = Object.freeze([
 	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut'
 ])
 
-// While at least one face is tracked, look for extra faces on every Nth frame only
-const DETECT_INTERVAL_WHILE_TRACKING = 3
 // followed faces overlapping more than this have converged on one person
 const TRACK_OVERLAP_LIMIT = 0.5
 
@@ -189,7 +187,8 @@ const loadEngine = async (progress, taskURL) => {
 		blendshapes: { ...blendshapes, shape: getInputShape(blendshapes), data: new Float32Array(BLENDSHAPE_LANDMARK_INDICES.length * 2) },
 		anchors: createBlazeFaceAnchors(detectorSize),
 		tracks: [],
-		frame: 0
+		nextSearch: 0,
+		searchDelay: 0
 	}
 	// a lost device never answers again: stop using it and let the next load start afresh
 	device?.lost?.then(info => {
@@ -249,7 +248,7 @@ const detectFaces = async (engine, source, width, height, options) => {
 }
 
 const trackFace = async (engine, region, source, width, height, options) => {
-	const { landmarker, blendshapes } = engine
+	const { landmarker } = engine
 	const { size } = landmarker
 	const outputs = await runCrop(engine, landmarker, source, getRegionCropTransform(region, size), 0)
 	const values = findOutput(outputs, LANDMARK_COUNT * 3)
@@ -261,6 +260,10 @@ const trackFace = async (engine, region, source, width, height, options) => {
 
 	const landmarks = projectLandmarks(values, region, size, width, height, LANDMARK_COUNT)
 
+	return landmarks
+}
+
+const scoreExpression = async (blendshapes, landmarks, width, height) => {
 	const input = blendshapes.data
 	for (let i = 0; i < BLENDSHAPE_LANDMARK_INDICES.length; i++)
 	{
@@ -275,7 +278,7 @@ const trackFace = async (engine, region, source, width, height, options) => {
 	{
 		categories[i] = { index:i, score:scores[i], categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
 	}
-	return { landmarks, blendshapes:{ categories, headIndex:-1, headName:'' }, presence:presenceScore }
+	return { categories, headIndex:-1, headName:'' }
 }
 
 const getRegionBounds = region => ({
@@ -312,7 +315,6 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 	const { width, height } = getInferenceSize(inputElement)
 	const startedAt = performance.now()
 	const maxFaces = Math.max(1, options.numFaces ?? 1)
-	engine.frame++
 
 	const detectNewFaces = async tracks => {
 		const detections = await detectFaces(engine, inputElement, width, height, options)
@@ -331,10 +333,10 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 		for (const region of tracks)
 		{
 			if (people.length >= maxFaces) break
-			const face = await trackFace(engine, region, inputElement, width, height, options)
-			if (!face) continue
+			const landmarks = await trackFace(engine, region, inputElement, width, height, options)
+			if (!landmarks) continue
 			// follow the face from its own landmarks next frame (before they are mirrored)
-			const next = getRegionFromLandmarks(face.landmarks, width, height)
+			const next = getRegionFromLandmarks(landmarks, width, height)
 			if (next && next.size > 0)
 			{
 				// two tracks that have drifted onto one face are the same person
@@ -342,15 +344,23 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 				if (nextTracks.some(kept => intersectionOverUnion(getRegionBounds(kept), bounds) > TRACK_OVERLAP_LIMIT)) continue
 				nextTracks.push(next)
 			}
-			people.push(face)
+			// Score only distinct faces, once per person.
+			people.push({landmarks, blendshapes:await scoreExpression(engine.blendshapes, landmarks, width, height)})
 		}
 	}
 
 	// Look for new faces when there is room for them
 	let tracks = engine.tracks
-	const shouldDetect = tracks.length === 0 ||
-		(tracks.length < maxFaces && engine.frame % DETECT_INTERVAL_WHILE_TRACKING === 0)
-	if (shouldDetect) await detectNewFaces(tracks)
+	const previousCount = tracks.length
+	const shouldDetect = !previousCount || (previousCount < maxFaces && startedAt >= engine.nextSearch)
+	if (shouldDetect) {
+		await detectNewFaces(tracks)
+		// Back off only when there is a stable player and empty slots. A
+		// missing face still triggers an immediate search on the next sample.
+		engine.searchDelay = previousCount && tracks.length === previousCount
+			? Math.min(250, engine.searchDelay + 50) : 100
+		engine.nextSearch = startedAt + engine.searchDelay
+	}
 
 	const people = []
 	const nextTracks = []
@@ -361,6 +371,7 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 		tracks = await detectNewFaces([])
 		await trackFaces(tracks, people, nextTracks)
 	}
+	if (nextTracks.length < previousCount) engine.nextSearch = 0
 	engine.tracks = nextTracks
 	const inferenceEndedAt = performance.now()
 

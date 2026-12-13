@@ -323,7 +323,7 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 	 * Draw person with updated particle positions
 	 */
 	drawPerson(person, beatJustPlayed, colours, options = {}) {
-		const prediction = person.data
+		const prediction = person.visualData ?? person.data
 		if (!prediction) return
 
 		// Update face button position, even when the mask itself is hidden
@@ -335,8 +335,9 @@ export default class DisplayThreeWebGPUParticle extends AbstractDisplay {
 
 		const landmarks = getPredictionLandmarks(prediction)
 		if (landmarks.length === 0) return
-		const pointLandmarks = this.options.geometrySubdivisions > 0
-			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
+		const subdivisions = Math.max(0, (this.options.geometrySubdivisions ?? 0) - (this.qualityLevel ?? 0))
+		const pointLandmarks = subdivisions > 0
+			? this.subdividePoints(landmarks, subdivisions)
 			: landmarks
 
 		let state = this.people.get(person)

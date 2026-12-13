@@ -1,5 +1,7 @@
 extends _page.pug
 
+include partials/integrations/device-tester.pug
+
 mixin integrationGuide(id)
 	include partials/integrations/catalogue.pug
 	- var guide = integrationGuides.find(item => item.id === id)
@@ -9,6 +11,8 @@ mixin integrationGuide(id)
 		figure.integration-diagram
 			img(src=guide.image alt=guide.title decoding="async")
 	section(id=guide.id aria-label="Setup instructions")
+		if guide.tester
+			+deviceTesterFor(guide)
 		block
 
 block top
@@ -25,3 +29,4 @@ block main
 
 block scripts
 	script(type="module" src="accessibility/start-accessibility.js")
+	script(type="module" src="dom/device-tester.js")

@@ -6,6 +6,14 @@ block title
 block guide
 	+integrationGuide("other-daws")
 		p Any app that accepts MIDI input can play its instruments from PhotoSYNTH, record your notes and respond to PhotoSYNTH's controls.
+		figure.integration-diagram
+			img(src="./assets/hardware/virtual-midi-port.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: PhotoSYNTH sends notes through a virtual MIDI port to a MIDI track in your DAW")
+			figcaption A virtual MIDI port carries notes from PhotoSYNTH to any app on the same computer.
+		h4 What you need
+		ul
+			li A DAW or MIDI app that can take MIDI input, such as Logic Pro, Reaper, Bitwig Studio, Cubase or FL Studio.
+			li A browser with Web MIDI support, such as Chrome or Edge. Safari does not support Web MIDI.
+			li A virtual MIDI port: the IAC Driver on macOS, or #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] on Windows.
 		h4 Connect & record MIDI
 		ol
 			li Create a virtual MIDI port: on macOS enable the IAC Driver in Audio MIDI Setup → Show MIDI Studio; on Windows create a port in #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] and keep it running.
@@ -15,3 +23,15 @@ block guide
 		h4 Control your app
 		p PhotoSYNTH sends its control changes as MIDI CC on the App control channel (16 by default). Use your app's MIDI learn to map them, or open CC codes in MIDI routing to see each code. Keep two-way CC control enabled to let your app move PhotoSYNTH's controls too.
 		p Avoid sending your app's MIDI output back into the same virtual port, as this can create a feedback loop. To record PhotoSYNTH's sound rather than notes, route browser audio through a loopback or virtual audio device into an audio track.
+		h4 Troubleshooting
+		ul
+			li The port is missing in PhotoSYNTH: create it first, keep loopMIDI running, then reload PhotoSYNTH.
+			li Your app sees no notes: check that the port is enabled as an input in the app's MIDI settings, and that the track is armed and listening to the right channel.
+			li Notes stick or repeat: look for a feedback loop between the app's MIDI output and the virtual port.
+			li PhotoSYNTH lists no MIDI devices: use Chrome or Edge, and allow the browser's MIDI permission request.
+		h4 Learn more
+		ul
+			li #[a(href="https://www.tobias-erichsen.de/software/loopmidi.html" rel="noopener noreferrer" target="_blank") loopMIDI] for Windows virtual ports.
+			li #[a(href="https://support.apple.com/guide/audio-midi-setup/transfer-midi-information-between-apps-ams1013/mac" rel="noopener noreferrer" target="_blank") Apple's guide to sending MIDI between apps] (IAC Driver) on Mac.
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" rel="noopener noreferrer" target="_blank") Web MIDI API on MDN] and #[a(href="https://caniuse.com/midi" rel="noopener noreferrer" target="_blank") browser support for Web MIDI].
+			li #[a(href="./integration-ableton.pug") PhotoSYNTH's Ableton Live guide] for a worked example, and #[a(href="./integration-opendaw.pug") the openDAW guide] if you want to edit a recorded session in your browser.

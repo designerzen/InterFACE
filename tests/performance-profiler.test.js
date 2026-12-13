@@ -21,6 +21,8 @@ describe('Performance profiler', () => {
 			inferenceWidth: 640,
 			inferenceHeight: 360,
 			trackingLatencyMs: 12.5,
+			trackingRoundTripMs: 14,
+			qualityLevel: 1,
 		})
 
 		// Simulate 20 smooth ~16.6ms frames with 30fps camera updates
@@ -40,6 +42,7 @@ describe('Performance profiler', () => {
 		}
 
 		const summary = profiler.getSummary()
+		expect(summary.metadata).toMatchObject({trackingRoundTripMs:14, qualityLevel:1})
 		expect(summary.frames).toBe(19)
 		expect(summary.fps).toBeGreaterThan(40)
 		expect(summary.videoFps).toBeGreaterThan(15)

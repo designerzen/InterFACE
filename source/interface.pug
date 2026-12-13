@@ -25,32 +25,7 @@ block scripts
 	script(type="module" src="accessibility/start-accessibility.js")
 	script(type="module" src="dom/start-background.js")
 	script(type="module" src="index.js")
-	script(type="module").
-		const plasmaBtn = document.querySelector('#picade-plasma-test-btn')
-		const plasmaStatus = document.querySelector('#picade-plasma-status')
-		const plasmaConfigBtn = document.querySelector('#picade-plasma-config-btn')
-		if (plasmaBtn) {
-			plasmaBtn.addEventListener('click', async () => {
-				plasmaBtn.disabled = true
-				try {
-					const { testPicadePlasmaLights } = await import('./hardware/gamepad/picade-plasma-test.js')
-					plasmaBtn.disabled = false
-					await testPicadePlasmaLights(plasmaBtn, plasmaStatus)
-				} catch (error) {
-					plasmaStatus.textContent = 'PhotoSYNTH could not load Picade Plasma support. Please try again.'
-					plasmaStatus.dataset.state = 'error'
-					plasmaBtn.disabled = false
-					console.warn('Unable to load Picade Plasma light support', error)
-				}
-			})
-		}
-		if (plasmaConfigBtn) {
-			plasmaConfigBtn.addEventListener('click', async event => {
-				event.preventDefault()
-				const { getPicadeConfiguratorUrl } = await import('./hardware/gamepad/picade-config-navigation.js')
-				window.location.href = getPicadeConfiguratorUrl(window.location.href, plasmaConfigBtn.href)
-			})
-		}
+	script(type="module" src="dom/device-tester.js")
 
 block main
 
@@ -119,17 +94,19 @@ block main
 
 	section#integration.connections.mixed-content(aria-labelledby="integration-title")
 		h3#integration-title Connect devices & music software
-		p: a(href="./integrations.pug") Browse all hardware and software setup guides
-		details#integration-software.accordion
-			summary
-				h4 Software · Use your DAW & apps
-			.details
-				+integrationList("software", true)
-		details#integration-hardware.accordion
+		p Open a card to see how a device connects and to test it. Devices PhotoSYNTH can already reach are marked Connected.
+		p.integration-connected(data-connected-summary role="status") Looking for connected devices…
+		details#integration-hardware.accordion(open)
 			summary
 				h4 Hardware · Use external gear
 			.details
 				+integrationList("hardware", true)
+		details#integration-software.accordion(open)
+			summary
+				h4 Software · Use your DAW & apps
+			.details
+				+integrationList("software", true)
+		p: a(href="./integrations.pug") Browse all hardware and software setup guides
 
 	section#supported-by.connections
 		block supported

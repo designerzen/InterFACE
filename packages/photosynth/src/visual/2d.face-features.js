@@ -71,7 +71,7 @@ const getPupil = (pupil, eye) => {
 
 /** Draw the optional facial features for predictions from either face model. */
 export const drawFaceFeatures = (canvasContext, person, colours = {}, displayOptions = {}, beatJustPlayed = false) => {
-	const prediction = person?.data
+	const prediction = person?.visualData ?? person?.data
 	if (!canvasContext || !prediction)
 	{
 		return false

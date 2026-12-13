@@ -1,25 +1,33 @@
+include device-tester.pug
+
+//- One integration as a closed card: the summary shows enough to recognise the device and its state,
+//- the body holds short steps, a connection tester and a link to the full guide.
 mixin integrationCard(guide)
-	details(id=guide.id name=guide.group)
+	- var setupLabel = { ready: "Plug & play", permission: "Allow access", setup: "Needs setup" }[guide.setup]
+	details.integration-card(id=guide.id data-setup=guide.setup)
 		summary.with-image
 			img.hardware-summary-photo(class=guide.image.endsWith('.svg') ? 'integration-icon' : undefined src=guide.image width="96" height="96" loading="lazy" decoding="async" alt="")
 			span.integration-summary-copy
 				span.hardware-summary-name= guide.title
-				small= guide.tagline
+				small(id=`${guide.id}-tagline`)= guide.tagline
+				span.integration-badges
+					span.integration-setup-badge(data-setup=guide.setup)= setupLabel
+					if guide.tester
+						span.integration-status-badge(data-device-status="disconnected") Not connected
 		.details
-			p= guide.hint
-			p: a(href=`./integration-${guide.id}.pug`)= `${guide.title} setup guide`
+			p.integration-hint= guide.hint
+			ol.integration-steps
+				each step in guide.steps
+					li= step
 			block
+			p.integration-guide-link: a(href=`./integration-${guide.id}.pug`) See the full #{guide.title} guide
 
-//- withControls adds the connection and download controls, which only work inside the app
-mixin integrationList(group, withControls)
+mixin integrationList(group)
 	include catalogue.pug
 	.integration-list
 		each guide in integrationGuides.filter(item => item.group === group)
-			if withControls && guide.id === 'looking-glass-portrait'
-				include ../looking-glass-integration.pug
-			else
-				+integrationCard(guide)
-					if guide.id === 'stream-deck'
-						include streamdeck-downloads.pug
-					if withControls && guide.id === 'picade-plasma-lights'
-						include picade-controls.pug
+			+integrationCard(guide)
+				if guide.id === 'stream-deck'
+					include streamdeck-downloads.pug
+				if guide.tester
+					+deviceTesterFor(guide)

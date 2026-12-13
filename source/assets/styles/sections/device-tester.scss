@@ -1,0 +1,360 @@
+// Integration cards and the <device-tester> inside them (partials/integrations/*.pug)
+
+#integration {
+	// Colours are chosen once here so app themes still apply
+	--tester-ink: var(--shade-dark);
+	--tester-surface: var(--shade-white);
+	--tester-sunken: color-mix(in srgb, var(--shade-dark) 6%, var(--shade-white));
+	--tester-rule: color-mix(in srgb, var(--shade-dark) 25%, transparent);
+	--tester-connected: var(--shade-green);
+	--tester-connecting: var(--shade-yellow);
+	--tester-idle: var(--shade-grey);
+	--tester-accent: var(--shade-brand);
+	--tester-ready: var(--shade-green);
+	--tester-permission: var(--shade-blue);
+	--tester-setup: var(--shade-orange);
+	--tester-small: calc(1rem / var(--s1));
+}
+
+// "Connected now: …" above the cards
+#integration .integration-connected {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--pad) / 2);
+	margin: var(--pad) 0 0;
+	padding: calc(var(--pad) / 2) var(--pad);
+	border-radius: var(--curve);
+	background: var(--tester-surface);
+	color: var(--tester-ink);
+	font-weight: 600;
+
+	&::before {
+		content: '';
+		flex: none;
+		width: .75em;
+		height: .75em;
+		border-radius: 50%;
+		background: var(--tester-idle);
+	}
+	&:not([data-count="0"])[data-count]::before { background: var(--tester-connected); }
+}
+
+// ------------------------------------------------------------------ the card
+
+#integration details.integration-card {
+	// Cards that can be reached right now stand out while closed
+	&[data-status="connected"] {
+		border-color: var(--tester-connected);
+		box-shadow: 0 0 0 calc(var(--stroke) * 2) var(--tester-connected);
+	}
+
+	.integration-badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--pad) / 3);
+		margin-top: calc(var(--pad) / 4);
+	}
+
+	.integration-setup-badge,
+	.integration-status-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: .4em;
+		padding: .1em .6em;
+		border: var(--stroke) solid var(--badge, var(--tester-rule));
+		border-radius: var(--curve);
+		font-size: var(--tester-small);
+		font-weight: 700;
+		line-height: 1.5;
+		opacity: 1;
+	}
+
+	.integration-setup-badge {
+		&[data-setup="ready"] { --badge: var(--tester-ready); }
+		&[data-setup="permission"] { --badge: var(--tester-permission); }
+		&[data-setup="setup"] { --badge: var(--tester-setup); }
+		background: color-mix(in srgb, var(--badge) 12%, var(--tester-surface));
+	}
+
+	.integration-status-badge {
+		&::before {
+			content: '';
+			width: .6em;
+			height: .6em;
+			border-radius: 50%;
+			background: var(--badge, var(--tester-idle));
+		}
+		&[data-device-status="connected"] {
+			--badge: var(--tester-connected);
+			background: var(--tester-connected);
+			color: var(--tester-surface);
+			&::before { background: var(--tester-surface); }
+		}
+		&:is([data-device-status="connecting"], [data-device-status="disconnecting"]) { --badge: var(--tester-connecting); }
+	}
+
+	// One readable size for everything inside a card
+	> .details :is(p, li, output, label, select, h5) { font-size: calc(var(--s0) * 1rem); line-height: 1.5; }
+	.integration-hint { margin-top: 0; font-weight: 600; }
+
+	// Numbered steps with large counters
+	ol.integration-steps {
+		counter-reset: step;
+		display: grid;
+		gap: calc(var(--pad) / 2);
+		margin: var(--pad) 0;
+		padding: 0;
+		list-style: none;
+
+		> li {
+			counter-increment: step;
+			display: grid;
+			grid-template-columns: 1.75rem minmax(0, 1fr);
+			gap: calc(var(--pad) / 2);
+			align-items: start;
+			margin: 0;
+
+			&::before {
+				content: counter(step);
+				display: grid;
+				place-items: center;
+				width: 1.75rem;
+				height: 1.75rem;
+				border-radius: 50%;
+				background: var(--tester-accent);
+				color: var(--tester-surface);
+				font-weight: 700;
+				line-height: 1;
+			}
+		}
+	}
+
+	.integration-guide-link { margin-bottom: 0; font-weight: 700; }
+}
+
+// ------------------------------------------------------------------ the tester
+// Scoped to #integration so the section's prose styles do not reach inside
+#integration {
+
+	device-tester {
+		display: grid;
+		gap: var(--pad);
+		margin: var(--pad) 0;
+		padding: var(--pad);
+		border: var(--stroke) solid var(--tester-rule);
+		border-radius: var(--curve);
+		background: var(--tester-sunken);
+		color: var(--tester-ink);
+		min-width: 0;
+
+		&[data-status="connected"] { border-color: var(--tester-connected); }
+
+		// Lists inside take no spacing from the guide's prose lists
+		li + li { margin-top: 0; }
+		select { max-width: 100%; }
+	}
+
+	.device-tester-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: calc(var(--pad) / 2) var(--pad);
+	}
+
+	.device-tester-title {
+		flex: 1 1 12rem;
+		margin: 0;
+		font-size: 1em;
+	}
+
+	.device-tester-status {
+		display: inline-flex;
+		align-items: center;
+		gap: .5em;
+		margin: 0;
+		font-weight: 700;
+	}
+
+	.device-tester-light {
+		width: .85em;
+		height: .85em;
+		border-radius: 50%;
+		background: var(--tester-idle);
+		box-shadow: 0 0 0 calc(var(--stroke) * 2) color-mix(in srgb, var(--tester-idle) 30%, transparent);
+
+	}
+
+	device-tester[data-status="connected"] .device-tester-light {
+		background: var(--tester-connected);
+		box-shadow: 0 0 0 calc(var(--stroke) * 3) color-mix(in srgb, var(--tester-connected) 35%, transparent);
+	}
+
+	device-tester:is([data-status="connecting"], [data-status="disconnecting"]) .device-tester-light {
+		background: var(--tester-connecting);
+		animation: Pulse calc(var(--ease-s) * 5) infinite both;
+	}
+
+	// Compact buttons that sit inside a card, unlike the large front page buttons
+	.device-tester-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.75rem;
+		margin: 0;
+		padding: 0 calc(var(--pad) * 1.25);
+		border: var(--stroke) solid var(--tester-accent);
+		border-radius: var(--curve);
+		background: var(--tester-surface);
+		color: var(--tester-accent);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color var(--ease-s) ease-out, color var(--ease-s) ease-out;
+
+		&:hover:not(:disabled) { background: color-mix(in srgb, var(--tester-accent) 12%, var(--tester-surface)); }
+		&:focus-visible { outline: calc(var(--stroke) * 3) solid var(--tester-accent); outline-offset: calc(var(--stroke) * 2); }
+		&:disabled { cursor: not-allowed; opacity: .55; }
+	}
+
+	// Connect is the main action, so it is filled
+	.device-tester-connect[data-action="connect"]:not(:disabled) {
+		background: var(--tester-accent);
+		color: var(--tester-surface);
+		&:hover { background: color-mix(in srgb, var(--tester-accent) 80%, var(--tester-ink)); }
+	}
+
+	.device-tester-gadgets {
+		display: grid;
+		gap: calc(var(--pad) / 2);
+		min-width: 0;
+		&:empty { display: none; }
+	}
+
+	.device-tester-label {
+		margin: 0;
+		font-size: var(--tester-small);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: .06em;
+	}
+
+	.device-tester-ports {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--pad) / 3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			padding: .1em .6em;
+			border: var(--stroke) solid var(--tester-rule);
+			border-radius: var(--curve);
+			background: var(--tester-surface);
+			font-size: var(--tester-small);
+		}
+	}
+
+	.device-tester-field,
+	.device-tester-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: calc(var(--pad) / 2) var(--pad);
+
+		label { font-weight: 700; }
+	}
+
+	// Focus here so key presses from keyboards, Stream Decks and Cosmo Dots can be heard
+	.device-tester-pad {
+		display: block;
+		width: 100%;
+		min-height: 4.5rem;
+		margin: 0;
+		padding: var(--pad);
+		border: calc(var(--stroke) * 2) dashed var(--tester-rule);
+		border-radius: var(--curve);
+		background: var(--tester-surface);
+		color: inherit;
+		font: inherit;
+		font-weight: 700;
+		cursor: text;
+
+		&:focus-visible,
+		&:focus {
+			border-style: solid;
+			border-color: var(--tester-accent);
+			outline: calc(var(--stroke) * 3) solid color-mix(in srgb, var(--tester-accent) 35%, transparent);
+			outline-offset: calc(var(--stroke) * 2);
+		}
+	}
+
+	// Buttons of a controller, numbered as the Gamepad API reports them
+	.device-tester-buttons {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+		gap: calc(var(--pad) / 3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			display: grid;
+			place-items: center;
+			aspect-ratio: 1;
+			border: var(--stroke) solid var(--tester-rule);
+			border-radius: 50%;
+			background: var(--tester-surface);
+			font-size: var(--tester-small);
+			font-weight: 700;
+			transition: background-color var(--ease-s) ease-out, transform var(--ease-s) ease-out;
+
+			&[data-active] {
+				background: var(--tester-accent);
+				color: var(--tester-surface);
+				transform: scale(1.12);
+			}
+		}
+	}
+
+	// Cosmo Dots light up as they are pressed
+	device-tester .cosmo-note-dots {
+		grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+		gap: calc(var(--pad) / 2);
+
+		.cosmo-note-dot {
+			opacity: .55;
+			transition: opacity var(--ease-s) ease-out, transform var(--ease-s) ease-out;
+
+			&[data-active] {
+				opacity: 1;
+				transform: scale(1.12);
+				outline: calc(var(--stroke) * 3) solid var(--tester-accent);
+			}
+		}
+		.cosmo-note-number { font-size: calc(var(--s3) * 1rem); }
+	}
+
+	.device-tester-preview {
+		display: block;
+		width: min(100%, 24rem);
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: var(--curve);
+		background: var(--tester-ink);
+		transform: scaleX(-1); // a mirror is easier to line up with
+		&[hidden] { display: none; }
+	}
+
+	.device-tester-note { margin: 0; }
+
+	.device-tester-output {
+		display: block;
+		min-height: 1.6em;
+		padding: calc(var(--pad) / 2) var(--pad);
+		border-left: calc(var(--stroke) * 4) solid var(--tester-accent);
+		border-radius: calc(var(--curve) / 2);
+		background: var(--tester-surface);
+		overflow-wrap: anywhere;
+	}
+}

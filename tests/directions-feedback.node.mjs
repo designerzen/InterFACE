@@ -48,9 +48,13 @@ import {JSDOM} from 'jsdom'
 		setFeedback('X', 0, 'volume')
 		tick(1000)
 		assert.equal(element.textContent, 'X')
+		const textNode = element.firstChild
 		assert.equal(session.getSnapshot().phase, 'paused')
 		await new Promise(resolve => setTimeout(resolve, 250))
+		assert.equal(element.firstChild, textNode)
+		assert.equal(element.textContent, '')
 		tick(10000)
+		assert.equal(element.firstChild, textNode)
 		assert.match(element.textContent, /Solar smile received/)
 		const state = session.getSnapshot()
 		state.responses = []

@@ -1,0 +1,34 @@
+extends _integration-guide.pug
+
+block title
+	+title("Cameras & webcams")
+
+block guide
+	+integrationGuide("cameras")
+		p PhotoSYNTH turns your face into music, so it needs a camera. The camera built into a laptop, tablet or phone works, and so does any USB webcam. Video is processed on your device and never leaves it.
+		h4 What you need
+		ul
+			li A built-in camera or a USB webcam. A higher frame rate helps more than a higher resolution.
+			li A browser with camera support, such as Chrome, Edge, Firefox or Safari.
+			li Light falling on your face from the front, such as a window or lamp behind the camera.
+		h4 Connect & allow access
+		ol
+			li Plug in a USB camera, or open your device's camera cover if it has one.
+			li Use the test above: press Connect and choose Allow when your browser asks for the camera.
+			li If you have more than one camera, choose one from the list and check the preview.
+			li Start PhotoSYNTH. It uses the camera you allowed, and you can switch with Camera in the controls.
+		h4 Get a good view
+		ul
+			li Sit so your whole face fits in the preview, about an arm's length from the camera.
+			li Avoid a bright window behind you: it hides your face in shadow.
+			li Each person who plays needs their face in view, so step back to fit everyone in.
+		h4 Troubleshooting
+		ul
+			li #[strong No permission prompt:] camera access was blocked before. Select the camera or lock icon beside the address and allow the camera, then reload.
+			li #[strong The camera is busy:] close video call apps or other tabs using the camera, then press Connect again.
+			li #[strong No camera listed:] reconnect the USB cable and check your system's privacy settings allow this browser to use the camera.
+		h4 Learn more
+		ul
+			li: a(href="https://support.google.com/chrome/answer/2693767" rel="noopener noreferrer" target="_blank") Use your camera and microphone in Chrome
+			li: a(href="https://support.mozilla.org/kb/how-manage-your-camera-and-microphone-permissions" rel="noopener noreferrer" target="_blank") Manage camera permissions in Firefox
+			li: a(href="https://support.apple.com/guide/safari/websites-ibrwe2159f50/mac" rel="noopener noreferrer" target="_blank") Change website settings in Safari

@@ -1,3 +1,6 @@
+//- Every integration's card content. setup: what a person must do before it works
+//- ("ready" plug & play, "permission" allow access in the browser, "setup" install or configure something first).
+//- tester: the device-tester driver that checks the connection (source/dom/device-drivers.js), if it can be tested here.
 -
 	var integrationGuides = [
 		{
@@ -6,7 +9,15 @@
 			"title": "Ableton Live",
 			"tagline": "Record audio & MIDI in your DAW",
 			"image": "./assets/icons/music_note.svg",
-			"hint": "Enable MIDI routing and select a virtual MIDI port to send notes to Live."
+			"setup": "setup",
+			"tester": "midi-out",
+			"hint": "Send each person's notes to Live through a virtual MIDI port to play its instruments and record clips.",
+			"steps": [
+				"Create a virtual MIDI port: IAC Driver on macOS, or loopMIDI on Windows.",
+				"Connect below, choose the port and send a test note.",
+				"In Live's MIDI settings, turn on Track for that port, then arm a MIDI track that listens to it.",
+				"In PhotoSYNTH's MIDI routing, set each person's output to the port and play."
+			]
 		},
 		{
 			"id": "opendaw",
@@ -14,7 +25,13 @@
 			"title": "OpenDAW",
 			"tagline": "Make music in an open source workstation",
 			"image": "./assets/icons/music_video.svg",
-			"hint": "Export DAWproject notes from Recordings, then import the file into OpenDAW."
+			"setup": "setup",
+			"hint": "Take a recorded performance into OpenDAW as editable notes. No connection is needed.",
+			"steps": [
+				"Record a performance in PhotoSYNTH.",
+				"In Recordings, export the notes as a DAWproject file.",
+				"Open OpenDAW and import the file to edit and arrange it."
+			]
 		},
 		{
 			"id": "other-daws",
@@ -22,15 +39,30 @@
 			"title": "Other DAWs & MIDI apps",
 			"tagline": "Logic, GarageBand, FL Studio, Reaper, Bitwig & more",
 			"image": "./assets/icons/equalizer.svg",
-			"hint": "Enable MIDI routing and choose a virtual MIDI port for your music app."
+			"setup": "setup",
+			"tester": "midi-out",
+			"hint": "Any app that accepts MIDI can play and record PhotoSYNTH through a virtual MIDI port.",
+			"steps": [
+				"Create a virtual MIDI port: IAC Driver on macOS, or loopMIDI on Windows.",
+				"Connect below, choose the port and send a test note.",
+				"In your app, enable the port as a MIDI input and arm an instrument track.",
+				"In PhotoSYNTH's MIDI routing, set each person's output to the port and play."
+			]
 		},
 		{
-			"id": "looking-glass-portrait",
+			"id": "cameras",
 			"group": "hardware",
-			"title": "Looking Glass Portrait",
-			"tagline": "Show your scene on a holographic display",
-			"image": "./assets/icons/looking-glass-logo.svg",
-			"hint": "Connect your Portrait before starting PhotoSYNTH, then use Open Looking Glass in the controls."
+			"title": "Cameras & webcams",
+			"tagline": "Play with your face, built-in or USB",
+			"image": "./assets/icons/camera_enhance-24px.svg",
+			"setup": "permission",
+			"tester": "camera",
+			"hint": "PhotoSYNTH follows your face through any camera. Video never leaves your device.",
+			"steps": [
+				"Plug in a USB camera, or use the one built into your device.",
+				"Press Connect and allow camera access when your browser asks.",
+				"Check the preview: face the camera with your whole face lit and in view."
+			]
 		},
 		{
 			"id": "midi-instruments",
@@ -38,15 +70,31 @@
 			"title": "MIDI Keyboards & Sound Modules",
 			"tagline": "Play PhotoSYNTH from MIDI gear, or send notes out",
 			"image": "./assets/icons/piano-24px.svg",
-			"hint": "Connect your MIDI gear, allow MIDI access and choose how its notes play in MIDI routing."
+			"setup": "permission",
+			"tester": "midi-in",
+			"hint": "Play PhotoSYNTH from a keyboard or controller, or send each person's notes to a synth or sound module.",
+			"steps": [
+				"Connect your device by USB, or through a MIDI interface for 5-pin DIN gear.",
+				"Press Connect and allow MIDI access when your browser asks.",
+				"Play a few notes: each one appears below.",
+				"In PhotoSYNTH, choose how the device plays: Play its notes, Set the key, Harmonise or Monitor only."
+			]
 		},
 		{
 			"id": "arcana-strum",
 			"group": "hardware",
 			"title": "Arcana Strum",
 			"tagline": "Strum chords & melodies with an adaptive guitar",
-			"image": "./assets/icons/music_note.svg",
-			"hint": "Connect and power on your Strum by USB, allow MIDI access and choose Play its notes."
+			"image": "./assets/hardware/arcana-strum-panel.svg",
+			"setup": "permission",
+			"tester": "strum",
+			"hint": "The Strum is an accessible guitar that plays PhotoSYNTH over USB MIDI.",
+			"steps": [
+				"Connect your Strum by USB and switch it on.",
+				"Press Connect and allow MIDI access when your browser asks.",
+				"Strum or press a chord button: each note appears below.",
+				"In PhotoSYNTH, choose Play its notes for the Strum."
+			]
 		},
 		{
 			"id": "gamepads",
@@ -54,7 +102,14 @@
 			"title": "Gamepads",
 			"tagline": "Play notes, beats & chords with a controller",
 			"image": "./assets/icons/gamepad_black_24dp.svg",
-			"hint": "Connect by USB or Bluetooth, then press a controller button with PhotoSYNTH focused."
+			"setup": "ready",
+			"tester": "gamepad",
+			"hint": "Xbox, PlayStation, Switch Pro, adaptive and arcade controllers work by USB or Bluetooth.",
+			"steps": [
+				"Pair your controller over Bluetooth, or plug it in by USB.",
+				"Press any button: browsers only reveal a controller after a press.",
+				"Press buttons and move the sticks to see them below."
+			]
 		},
 		{
 			"id": "qwerty-keyboards",
@@ -62,7 +117,14 @@
 			"title": "QWERTY Keyboards",
 			"tagline": "Play & control PhotoSYNTH with your keyboard",
 			"image": "./assets/icons/keyboard.svg",
-			"hint": "Focus PhotoSYNTH and leave text fields. Choose a Keyboard Mode with F1–F6 or the on-screen controls."
+			"setup": "ready",
+			"tester": "keyboard",
+			"hint": "Any computer keyboard plays notes, chords, drums and samples, and works the controls.",
+			"steps": [
+				"Select the test area below and press some keys.",
+				"In PhotoSYNTH, choose a Keyboard Mode with F1–F6 or the on-screen controls.",
+				"Keep PhotoSYNTH focused and leave text fields while you play."
+			]
 		},
 		{
 			"id": "stream-deck",
@@ -70,7 +132,15 @@
 			"title": "Stream Deck (& XL)",
 			"tagline": "Dedicated buttons for notes, chords, drums & samples",
 			"image": "./assets/hardware/stream-deck-xl.jpg",
-			"hint": "Import the profile for your device in Stream Deck, select it and keep PhotoSYNTH focused."
+			"setup": "setup",
+			"tester": "streamdeck",
+			"hint": "A ready-made profile turns every key into a PhotoSYNTH control.",
+			"steps": [
+				"Install Elgato's Stream Deck app and connect your Stream Deck.",
+				"Download the profile for your model below and open it to import.",
+				"Select the PhotoSYNTH profile in the Stream Deck app.",
+				"Select the test area below and press a key to check the profile."
+			]
 		},
 		{
 			"id": "cosmo-dots",
@@ -78,7 +148,15 @@
 			"title": "Cosmo Dots",
 			"tagline": "Accessible wireless buttons for musical performance",
 			"image": "./assets/hardware/cosmo-dot.jpg",
-			"hint": "Configure each Dot to send a different number from 1–9, then focus PhotoSYNTH and choose a Keyboard Mode."
+			"setup": "setup",
+			"tester": "cosmo",
+			"hint": "Each Dot sends a number key, so up to nine Dots can play notes, chords, drums or samples.",
+			"steps": [
+				"Connect your Dots to this device using their keyboard configuration.",
+				"In your Cosmo setup, give each Dot a different number from 1 to 9.",
+				"Select the test area below and press each Dot: its light shows here.",
+				"In PhotoSYNTH, choose a Keyboard Mode to change what the Dots play."
+			]
 		},
 		{
 			"id": "picade-plasma-lights",
@@ -86,6 +164,29 @@
 			"title": "Picade Max Input Plasma Lights",
 			"tagline": "Test button lights & configure their physical order",
 			"image": "./assets/hardware/picade-max-controller.jpg",
-			"hint": "Connect by USB, choose Connect & Test Lights and select your controller. Use the configurator to set the light order."
+			"setup": "permission",
+			"tester": "picade",
+			"hint": "Light up your arcade buttons as you play. Needs Chrome, Edge or the desktop app.",
+			"steps": [
+				"Connect the Picade Max Input board by USB.",
+				"Press Connect and choose the controller in your browser's list.",
+				"Watch each button light in turn, then use Flash lights to test again.",
+				"If the order looks wrong, use Configure lights to match your buttons."
+			]
+		},
+		{
+			"id": "looking-glass-portrait",
+			"group": "hardware",
+			"title": "Looking Glass Portrait",
+			"tagline": "Show your scene on a holographic display",
+			"image": "./assets/icons/looking-glass-logo.svg",
+			"setup": "ready",
+			"tester": "looking-glass",
+			"hint": "Show the scene in 3D on a Looking Glass Portrait beside your computer.",
+			"steps": [
+				"Connect your Portrait by USB-C and HDMI before starting PhotoSYNTH.",
+				"Press Open Looking Glass in the controls and allow the new window.",
+				"In the Portrait window, press Enter fullscreen."
+			]
 		}
 	]

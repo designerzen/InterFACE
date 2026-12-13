@@ -6,9 +6,25 @@ block title
 block guide
 	+integrationGuide("gamepads")
 		p Use a compatible gamepad to play beats, instruments and chords, control visual effects, and adjust performance controls.
+		figure.integration-diagram
+			img(src="./assets/hardware/device-connection.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: a device connects to the computer by USB cable or Bluetooth, and PhotoSYNTH runs in the computer's browser")
+			figcaption Connect the controller by USB or Bluetooth. The browser reads it directly.
+		h4 What you need
+		ul
+			li A gamepad that your computer recognises, wired by USB or paired over Bluetooth. Most Xbox, PlayStation and generic USB controllers work.
+			li A browser with Gamepad API support. Chrome, Edge and Firefox all support it.
 		h4 Connect & play
 		ol
 			li Pair your controller over Bluetooth or connect it by USB before playing.
 			li Start PhotoSYNTH, then press a controller button so the browser can detect it.
 			li Try the buttons and sticks to explore the available performance controls. Mappings depend on the controller.
-		p If nothing responds, check that your device recognises the controller, return focus to PhotoSYNTH and press a button again.
+		h4 Troubleshooting
+		ul
+			li Nothing responds: check that your device recognises the controller, return focus to PhotoSYNTH and press a button again.
+			li The controller works in other apps but not here: press a button after the page has loaded. Browsers only list a gamepad once it has been used.
+			li Buttons do the wrong thing: mappings depend on the controller, so try another one, or use the keyboard or Stream Deck instead.
+		h4 Learn more
+		ul
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API" rel="noopener noreferrer" target="_blank") Gamepad API on MDN], how browsers read controllers.
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API" rel="noopener noreferrer" target="_blank") Using the Gamepad API], including why a button press is needed first.
+			li #[a(href="https://caniuse.com/gamepad" rel="noopener noreferrer" target="_blank") Browser support for the Gamepad API].

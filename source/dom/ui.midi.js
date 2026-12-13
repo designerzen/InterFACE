@@ -233,7 +233,6 @@ const createDeviceCard = (port, direction, index, people, outputs, partner, open
 	</article>`
 }
 
-let announcementTimer
 const updateAvailability = devices => {
 	const link = document.querySelector('[href="#folder-midi"]')
 	if (!link) return
@@ -252,15 +251,45 @@ const updateAvailability = devices => {
 		badge.hidden = !count
 		badge.textContent = count ? String(count) : ''
 	}
+}
 
-	// Drivers can report each port separately. Announce only the settled total.
+// Feedback already provides a polite live region and optional speech. Only report
+// new devices, even when the driver adds the other half of a port pair later.
+let announcementTimer
+let announcedPorts = new Set()
+const portKey = (port, direction) => JSON.stringify([direction, port.id || [port.manufacturer, port.name]])
+const announceConnections = (inputs, outputs, feedback) => {
 	clearTimeout(announcementTimer)
-	const status = document.getElementById('midi-availability')
-	if (status && (count || status.textContent)) {
-		announcementTimer = setTimeout(() => {
-			if (status.textContent !== summary) status.textContent = summary
-		}, 350)
+	announcementTimer = null
+	if (!inputs.length && !outputs.length) {
+		announcedPorts.clear()
+		return
 	}
+	if (!feedback) return
+	const catalogue = loadMIDIDeviceCatalogue()
+	const timer = setTimeout(async () => {
+		await catalogue
+		if (timer !== announcementTimer) return
+		const current = new Set()
+		const added = groupMIDIPortsByDevice(inputs, outputs).filter(device => {
+			const keys = []
+			if (device.input) keys.push(portKey(device.input, 'input'))
+			if (device.output) keys.push(portKey(device.output, 'output'))
+			keys.forEach(key => current.add(key))
+			return !keys.some(key => announcedPorts.has(key))
+		})
+		announcedPorts = current
+		if (!added.length) return
+		if (added.length > 1) {
+			feedback(added.length + ' MIDI devices connected', 0, 'midi')
+			return
+		}
+		const { profile, input, output } = added[0]
+		const name = profile?.name || getMIDIPortDisplayName(input ?? output, '')
+		const message = 'MIDI connected' + (name ? ' · ' + name : '') + (profile?.description ? ' — ' + profile.description : '')
+		feedback(escapeHTML(message), 0, 'midi')
+	}, 350)
+	announcementTimer = timer
 }
 
 export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) => {
@@ -539,12 +568,13 @@ const monitorInputs = inputs => {
 	})
 }
 
-const updateDevices = (button, people, outputs, inputs, statusAPI) => {
+const updateDevices = (button, people, outputs, inputs, statusAPI, feedback) => {
 	outputs = outputs.filter(port => port.state !== 'disconnected')
 	inputs = inputs.filter(port => port.state !== 'disconnected')
 	Object.assign(state, { people, outputs, inputs, statusAPI })
 	refreshRouting()
 	monitorInputs(inputs)
+	announceConnections(inputs, outputs, feedback)
 	const connected = outputs.length + inputs.length > 0
 	const main = document.querySelector('main')
 	main?.classList.toggle('midi-no-devices', !connected)
@@ -560,7 +590,7 @@ const updateDevices = (button, people, outputs, inputs, statusAPI) => {
 }
 
 export const enableMIDI = async (button, manager, classes, people, setFeedback, statusAPI = null) => {
-	const update = (outputs, inputs) => updateDevices(button, people, outputs, inputs, statusAPI)
+	const update = (outputs, inputs) => updateDevices(button, people, outputs, inputs, statusAPI, setFeedback)
 	const connections = await manager.enable(classes, update)
 	update(manager.outputs ?? [], manager.inputs ?? [])
 	return connections
@@ -601,7 +631,7 @@ export const setMIDIControls = async (manager, classes, people, optionsOrFeedbac
 	const toggle = document.getElementById('toggle-midi')
 	let enabled = false
 	let pending = false
-	const update = (outputs, inputs) => updateDevices(toggle, people, outputs, inputs, statusAPI)
+	const update = (outputs, inputs) => updateDevices(toggle, people, outputs, inputs, statusAPI, feedback)
 	const connect = async () => {
 		if (pending || enabled) return
 		pending = true

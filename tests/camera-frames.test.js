@@ -30,7 +30,7 @@ test('a stalled callback cannot permanently stop predictions', () => {
 
 test('worker closes transferred frames on success and failure, and applies local lighting', async () => {
 	const saved = {onmessage:self.onmessage, postMessage:self.postMessage, VideoFrame:self.VideoFrame, OffscreenCanvas:self.OffscreenCanvas}
-	const predict = jest.fn(async () => ['tracked'])
+	const predict = jest.fn(async () => [{keypoints:[{x:1,y:2,z:3}]}])
 	predict.setOptions = jest.fn()
 	predict.lastMetrics = {didRun:true}
 	const load = jest.fn(async () => predict)
@@ -45,7 +45,9 @@ test('worker closes transferred frames on success and failure, and applies local
 		await self.onmessage({data:{id:2, frame, time:100, mediaTime:1, lighting:presets.dim}})
 		expect(frame.close).toHaveBeenCalledTimes(1)
 		expect(lighting).toEqual(presets.dim)
-		expect(self.postMessage).toHaveBeenLastCalledWith({id:2, people:['tracked'], metrics:{didRun:true}})
+		const [result, transfer] = self.postMessage.mock.calls.at(-1)
+		expect(result).toMatchObject({id:2, faces:[{count:1}], metrics:{didRun:true}})
+		expect(transfer).toEqual([result.mesh.buffer])
 		await self.onmessage({data:{id:3, options:{numFaces:2}}})
 		expect(predict.setOptions).toHaveBeenCalledWith({numFaces:2})
 		predict.mockRejectedValueOnce(new Error('device lost'))

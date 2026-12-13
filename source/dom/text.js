@@ -1,4 +1,3 @@
-import {debounce} from '../utils/utils'
 const supportsPopover = HTMLElement.prototype.hasOwnProperty("popover")
 
 /**
@@ -18,25 +17,16 @@ export const bindTextElement = (element, rate=350, clearAfter=0, split=false, po
 		.filter(Boolean)
 	
 	let cachedMessage = null
-	let interval = -1
 	let clearInterval = -1
-	let currentMessage = null
 	let previousStyles = ['empty']
-	
-	/**
-	 * Debounces the writing of the text to prevent multiple uneccesssary writes
-	 */
-	const db = debounce((message)=>{
-		element.innerHTML = message
-		console.error("Writing debounced text", {element, message})
-	}, rate)
-
 	
 	/**
 	 * Clear the textfield and hide empty outlines
 	 */
 	const clearText = () => {
-		element.textContent = ''
+		// Keep the text node attached. Replacing children invalidates document-wide :has() rules.
+		if (element.childNodes?.length === 1 && element.firstChild.nodeType === 3) element.firstChild.data = ''
+		else element.textContent = ''
 		if (canUsePopover() && element.matches?.(':popover-open'))
 		{
 			element.hidePopover()	
@@ -106,34 +96,15 @@ export const bindTextElement = (element, rate=350, clearAfter=0, split=false, po
 			previousStyles = styleTokens
 		}
 
-		// save the message to write out in the future?
-		currentMessage = message
-		
-		// debounce and only change if var has
-		if (cachedMessage != message || element.textContent === '')
+		if (cachedMessage !== message || element.textContent === '')
 		{
-			// prevent it blanking from previous request
 			resetTimer()
-
-			// if 0 then we want to instantly wipe the text
-			// if (responseRate === 0)
-			// {
-			// 	// instant overwrite instead of debounce?
-			// 	clearTimeout(interval)
-			// 	interval = -1
-			// 	// immediately write the message to the screen
-			// 	element.innerHTML = message
-			// 	console.error("IMMEDIATE WRITE" )
-			// }else{
-			// 	// change it after debounce timeout to prevent flooding
-			// 	console.error("WRITE DEBOUNCING..." )	
-			// 	interval = db(message)			
-			// }
-					
-			// immediately write the message to the screen
-			// clearTimeout(interval)
-			// interval = -1
-			element.innerHTML = message
+			if (typeof message === 'string' && !/[<&\r]/.test(message) &&
+				element.childNodes?.length === 1 && element.firstChild.nodeType === 3) {
+				element.firstChild.data = message
+			} else {
+				element.innerHTML = message
+			}
 			cachedMessage = message
 			// console.error("UPDATING MESSAGE", {message} )
 

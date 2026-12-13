@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img" aria-labelledby="t d" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" font-family="sans-serif" font-size="16">
+<title id="t">MIDI hardware connection</title><desc id="d">Original diagram: a MIDI keyboard connects by USB, or through a MIDI interface for 5-pin DIN cables, to the computer running PhotoSYNTH, which can send notes on to a sound module.</desc>
+<g><rect x="10" y="40" width="130" height="70" rx="6"/><path d="M35 40v40 M60 40v40 M85 40v40 M110 40v40 M22 80h106"/><text x="75" y="140" text-anchor="middle" fill="currentColor" stroke="none">Keyboard</text></g>
+<path d="M140 75h70"/><text x="175" y="62" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">USB</text>
+<path d="M140 120c35 0 25 40 70 40" stroke-dasharray="3 9"/><text x="175" y="185" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">or DIN + interface</text>
+<g><rect x="210" y="40" width="210" height="100" rx="8"/><text x="315" y="85" text-anchor="middle" fill="currentColor" stroke="none">Computer</text><text x="315" y="107" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">PhotoSYNTH + Web MIDI</text></g>
+<path d="M420 90h70 M470 76l20 14-20 14"/><text x="455" y="75" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">MIDI out</text>
+<g><rect x="490" y="40" width="140" height="100" rx="6"/><circle cx="530" cy="90" r="14"/><circle cx="580" cy="90" r="14"/><text x="560" y="170" text-anchor="middle" fill="currentColor" stroke="none">Sound module</text></g>
+</svg>

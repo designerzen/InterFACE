@@ -1,7 +1,7 @@
 import { getPicadeConnectionFeedback } from './picade-config-navigation.js'
 import { PicadePlasma } from './picade-plasma.js'
 
-const PICADE_RAINBOW = [
+export const PICADE_RAINBOW = [
 	'#ff0000', '#ff8800', '#ffff00', '#88ff00',
 	'#00ff00', '#00ff88', '#00ffff', '#0088ff',
 	'#0000ff', '#8800ff', '#ff00ff', '#ff0088',

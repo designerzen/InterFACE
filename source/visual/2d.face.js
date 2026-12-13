@@ -50,7 +50,7 @@ const FACE_OPTION_KEYS = ['drawMask', 'drawNodes', 'drawMesh', 'drawOutline', 'm
 export const drawFace = ( canvasContext, person, beatJustPlayed, colours, drawingUtils, FaceLandmarker, displayOptions={} ) => {
 
 	// const isSelected = person.isSelected
-	const prediction = person.data
+	const prediction = person.visualData ?? person.data
 	const raw = getPredictionLandmarks(prediction)
 	if (!raw.length || !drawingUtils)
 	{

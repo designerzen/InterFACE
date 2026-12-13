@@ -140,15 +140,43 @@ describe('MIDI device monitor', () => {
 		expect(document.querySelectorAll('.midi-device-card')).toHaveLength(0)
 	})
 
+	test('waits for the catalogue and skips devices unplugged during lookup', async () => {
+		jest.useFakeTimers()
+		const originalFetch = globalThis.fetch
+		try {
+			document.body.innerHTML = ''
+			let resolveCatalogue
+			globalThis.fetch = jest.fn(() => new Promise(resolve => { resolveCatalogue = resolve }))
+			let enable
+			jest.isolateModules(() => { enable = require('../source/dom/ui.midi.js').enableMIDI })
+			const input = { id: 'port-1', name: 'USB 01' }
+			const manager = { inputs: [input], outputs: [], enable: jest.fn().mockResolvedValue([{}]) }
+			const feedback = jest.fn()
+			await enable(null, manager, [], [], feedback)
+			const update = manager.enable.mock.calls[0][1]
+			await jest.advanceTimersByTimeAsync(400)
+			update([], [])
+			const profile = { id: 'keys', ids: [], portNames: ['USB 01'], name: 'Studio Keys', description: 'Keyboard & pad controller' }
+			resolveCatalogue({ ok: true, json: async () => ({ devices: [profile] }) })
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).not.toHaveBeenCalled()
+			update([], [input])
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).toHaveBeenCalledWith('MIDI connected · Studio Keys — Keyboard &amp; pad controller', 0, 'midi')
+		} finally {
+			globalThis.fetch = originalFetch
+			jest.useRealTimers()
+		}
+	})
+
 	test('device bursts update one button without interrupting play or opening guides', async () => {
 		jest.useFakeTimers()
 		try {
-			document.body.innerHTML = '<button>Play</button><a href="#folder-midi">MIDI<span class="midi-available-count"></span></a><span id="midi-availability"></span><div id="midi-monitor-devices"></div>'
+			document.body.innerHTML = '<button>Play</button><a href="#folder-midi">MIDI<span class="midi-available-count"></span></a><div id="midi-monitor-devices"></div>'
 			const play = document.querySelector('button')
 			play.focus()
 			const link = document.querySelector('a')
 			const badge = link.querySelector('span')
-			const status = document.getElementById('midi-availability')
 			const feedback = jest.fn()
 			const manager = { inputs: [], outputs: [], enable: jest.fn().mockResolvedValue([{}]) }
 			await setMIDIControls(manager, [], [], { autoConnect: true }, feedback)
@@ -160,17 +188,27 @@ describe('MIDI device monitor', () => {
 			expect(badge.textContent).toBe('1')
 			update([output], [keys, { name: 'Pads' }, { name: 'Bus 1' }, { name: 'Bus 2' }])
 			expect(badge.textContent).toBe('4')
-			expect(status.textContent).toBe('')
-			jest.advanceTimersByTime(400)
-			expect(status.textContent).toBe('4 MIDI devices available')
+			expect(feedback).not.toHaveBeenCalled()
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).toHaveBeenCalledWith('4 MIDI devices connected', 0, 'midi')
 			expect(document.activeElement).toBe(play)
 			expect(document.querySelector('dialog')).toBeNull()
-			expect(feedback).not.toHaveBeenCalled()
+			expect(feedback).toHaveBeenCalledTimes(1)
 			expect(document.querySelector('[data-midi-guide]')).toBeTruthy()
 			update([], [{ ...keys, state: 'disconnected' }])
-			jest.advanceTimersByTime(400)
+			await jest.advanceTimersByTimeAsync(400)
 			expect(badge.hidden).toBe(true)
-			expect(status.textContent).toBe('No MIDI devices available')
+			expect(feedback).toHaveBeenCalledTimes(1)
+			update([], [keys])
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).toHaveBeenLastCalledWith('MIDI connected · Keys', 0, 'midi')
+			update([output], [keys])
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).toHaveBeenCalledTimes(2)
+			update([output], [keys, { id: 'pads', name: 'Pads & <Keys>' }])
+			await jest.advanceTimersByTimeAsync(400)
+			expect(feedback).toHaveBeenLastCalledWith('MIDI connected · Pads &amp; &lt;Keys&gt;', 0, 'midi')
+			update([], [])
 		} finally {
 			jest.useRealTimers()
 		}

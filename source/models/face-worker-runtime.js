@@ -1,3 +1,4 @@
+import { packFaces } from './face-transfer.js'
 import { applyLighting } from './camera-lighting.js'
 
 export const runFaceWorker = load => {
@@ -13,7 +14,8 @@ export const runFaceWorker = load => {
 				if (data.lighting) applyLighting(data.lighting)
 				frame.currentTime = data.mediaTime
 				const people = await predict(data.time, frame)
-				self.postMessage({id, people, metrics:predict.lastMetrics})
+				const result = packFaces(predict.lastMetrics.didRun ? people : [], data.buffer)
+				self.postMessage({id, ...result, metrics:predict.lastMetrics}, [result.mesh.buffer])
 			} else {
 				await predict.setOptions(data.options)
 				self.postMessage({id})

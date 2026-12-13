@@ -6,6 +6,10 @@ block title
 block guide
 	+integrationGuide("picade-plasma-lights")
 		p Connect your #[a(href="https://shop.pimoroni.com/products/picade-max-usb-controller" rel="noopener noreferrer" target="_blank") Picade Max controller] to test the Plasma button lights, or configure their physical order without connecting.
+		h4 What you need
+		ul
+			li A Picade Max Input controller and a USB cable.
+			li A browser that can connect to USB devices, such as Chrome or Edge.
 		h4 Set up the lights
 		ol
 			li Connect the Picade Max Input controller by USB.
@@ -13,3 +17,11 @@ block guide
 			li Open Configure Plasma Lights to match the light order to your physical button layout. You can configure the order before connecting the controller.
 		p: a(href="./index.pug#picade-plasma-lights") Return to PhotoSYNTH to connect and test your lights
 		p: a(href="./test.picade-plasma.pug") Open the Plasma light configurator
+		h4 Troubleshooting
+		ul
+			li The controller is not listed when you connect: check the USB cable, unplug and replug the controller, then try again.
+			li The lights are in the wrong order: open the configurator and match the order to your buttons. You can do this without a controller connected.
+		h4 Learn more
+		ul
+			li #[a(href="https://shop.pimoroni.com/products/picade-max-usb-controller" rel="noopener noreferrer" target="_blank") Picade Max controller] at Pimoroni.
+			li #[a(href="https://pimoroni.com/picademax" rel="noopener noreferrer" target="_blank") Picade Max arcade kit] at Pimoroni.

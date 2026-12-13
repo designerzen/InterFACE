@@ -315,7 +315,7 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 		const drawMesh = options.drawMesh ?? person.options?.drawMesh ?? this.options.drawMesh
 		const drawNodes = options.drawNodes ?? person.options?.drawNodes ?? this.options.drawNodes
 		const meshOnSing = options.meshOnSing ?? person.options?.meshOnSing ?? this.options.meshOnSing
-		const prediction = person.data
+		const prediction = person.visualData ?? person.data
 		const landmarks = getPredictionLandmarks(prediction)
 		if (!prediction || landmarks.length === 0) return
 
@@ -326,8 +326,9 @@ export default class DisplayWebGL3D extends AbstractDisplay {
 
 		const connections = drawMesh || (!drawNodes && meshOnSing && person.singing)
 		const nodes = drawNodes || !drawMesh
-		const pointLandmarks = nodes && this.options.geometrySubdivisions > 0
-			? this.subdividePoints(landmarks, this.options.geometrySubdivisions)
+		const subdivisions = Math.max(0, (this.options.geometrySubdivisions ?? 0) - (this.qualityLevel ?? 0))
+		const pointLandmarks = nodes && subdivisions > 0
+			? this.subdividePoints(landmarks, subdivisions)
 			: landmarks
 		const hue = colours?.h ?? person.hue ?? 0
 

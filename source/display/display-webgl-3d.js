@@ -995,7 +995,7 @@ export default class DisplayWebGL3D extends AbstractDisplay{
 			return
 		}
 
-		const prediction = person.data
+		const prediction = person.visualData ?? person.data
 		if (this.avatar?.scene?.userData.humanFace) {
 			captureMirrorPerson(this, person)
 			this.followPersonButton(person, prediction)

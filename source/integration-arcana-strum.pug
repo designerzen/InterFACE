@@ -6,6 +6,13 @@ block title
 block guide
 	+integrationGuide("arcana-strum")
 		p Play PhotoSYNTH with the #[a(href="https://arcanainstruments.com/product/arcana-instrument/" rel="noopener noreferrer" target="_blank") Arcana Strum]. Your Strum chooses the chords and notes; PhotoSYNTH gives them a voice and visuals.
+		h4 What you need
+		ul
+			li An Arcana Strum and its USB cable.
+			li A browser with Web MIDI support, such as Chrome or Edge. Safari does not support Web MIDI.
+		figure.integration-diagram
+			img(src="./assets/hardware/device-connection.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: a device connects to the computer by USB cable, and PhotoSYNTH runs in the computer's browser")
+			figcaption The Strum connects by USB and shows up as a MIDI device in the browser.
 		h4 Connect & play
 		ol
 			li Connect the Strum by USB, which also charges it, and turn it on with its Power button. You can connect it before or after starting PhotoSYNTH.
@@ -18,3 +25,14 @@ block guide
 		figure.integration-diagram
 			img(src="./assets/hardware/arcana-strum-panel.svg" width="1400" height="530" loading="lazy" decoding="async" alt="Arcana Strum top panel: five playing keys, mode buttons and the strum stick")
 			figcaption Strum controls. Diagram from the #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices] catalogue.
+		h4 Troubleshooting
+		ul
+			li PhotoSYNTH does not notice the Strum: check it is on and plugged in by USB, allow the browser's MIDI permission and reload.
+			li No sound: choose Play its notes, Set the key or Harmonise with emotion, as a new device only shows its activity until you choose.
+			li Change your choice later: use the Strum's card under Connected MIDI devices.
+		h4 Learn more
+		ul
+			li #[a(href="https://arcanainstruments.com/product/arcana-instrument/" rel="noopener noreferrer" target="_blank") Arcana Strum] at Arcana Instruments.
+			li #[a(href="https://arcanainstruments.com/support/" rel="noopener noreferrer" target="_blank") Arcana Instruments support].
+			li #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices catalogue] of device diagrams.
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" rel="noopener noreferrer" target="_blank") Web MIDI API on MDN].

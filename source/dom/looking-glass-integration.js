@@ -10,17 +10,13 @@ export function createLookingGlassStartup({
   probe = probeLookingGlassPortraits,
   loadRenderer = loadPortraitRenderer
 } = {}) {
-  const status = doc?.getElementById('looking-glass-connection')
   const preparation = doc?.getElementById('looking-glass-preparation')
   const discovery = Promise.resolve()
     .then(() => probe({ includeDevices: true }))
     .catch(() => ({ status: 'unavailable', count: 0, devices: [] }))
     .then(result => {
-      // The guide always stays listed and closed; detection only updates its status text.
-      if (result.count > 0) {
-        if (status) status.textContent = result.count === 1 ? 'Portrait connected' : `${result.count} Portrait displays connected`
-        if (preparation) preparation.textContent = 'Getting your Portrait ready…'
-      }
+      // The card stays closed; its device tester shows whether a Portrait is connected.
+      if (result.count > 0 && preparation) preparation.textContent = 'Getting your Portrait ready…'
       return result
     })
   // Handle import failures here so a missing optional integration cannot block music.

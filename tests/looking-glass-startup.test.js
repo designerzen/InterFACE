@@ -1,11 +1,20 @@
 jest.mock('../packages/looking-glass/src/detect.js', () => ({ probeLookingGlassPortraits: jest.fn() }))
 
-import { renderFile } from 'pug'
+import { render } from 'pug'
 import { createLookingGlassStartup, prepareLookingGlassIntegration } from '../source/dom/looking-glass-integration.js'
 import { probeLookingGlassPortraits } from '../packages/looking-glass/src/detect.js'
 
+// The Looking Glass card exactly as the integration lists render it
+const renderCard = () => render([
+  'include /partials/integrations/card.pug',
+  'include /partials/integrations/catalogue.pug',
+  "- var guide = integrationGuides.find(item => item.id === 'looking-glass-portrait')",
+  '+integrationCard(guide)',
+  '  +deviceTesterFor(guide)',
+].join('\n'), { basedir: 'source', filename: 'source/looking-glass-card.pug' })
+
 beforeEach(() => {
-  document.body.innerHTML = `<details id="integration-hardware">${renderFile('source/partials/looking-glass-integration.pug')}</details>`
+  document.body.innerHTML = `<details id="integration-hardware">${renderCard()}</details>`
 })
 
 test.each([1, 2])('reports %i Portraits without opening the guide and loads support after discovery', async count => {
@@ -22,7 +31,6 @@ test.each([1, 2])('reports %i Portraits without opening the guide and loads supp
   expect(document.getElementById('integration-hardware').open).toBe(false)
   expect(document.getElementById('looking-glass-portrait').open).toBe(false)
   expect(document.getElementById('looking-glass-portrait').hidden).toBe(false)
-  expect(document.getElementById('looking-glass-connection').textContent).toContain('connected')
   expect(document.getElementById('looking-glass-preparation').textContent).toContain('Getting your Portrait ready')
   expect(loadRenderer).toHaveBeenCalledTimes(1)
   let ready = false
@@ -41,7 +49,7 @@ test.each(['connected', 'unavailable'])('keeps the guide listed but does not pre
   expect(loadRenderer).not.toHaveBeenCalled()
   expect(document.getElementById('looking-glass-portrait').hidden).toBe(false)
   expect(document.getElementById('looking-glass-portrait').open).toBe(false)
-  expect(document.getElementById('looking-glass-connection').textContent).toContain('holographic display')
+  expect(document.getElementById('looking-glass-portrait-tagline').textContent).toContain('holographic display')
   expect(document.getElementById('integration-hardware').open).toBe(false)
 })
 

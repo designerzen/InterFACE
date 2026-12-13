@@ -1,0 +1,31 @@
+//- A connection tester for one device: status, connect / disconnect, gadgets and a feedback panel.
+//- source/dom/device-tester.js brings it to life; without JavaScript it explains that testing needs it.
+mixin deviceTester(guide, idPrefix="")
+	- var base = `${idPrefix}${guide.id}-tester`
+	device-tester.device-tester(data-driver=guide.tester data-status="disconnected" data-title=guide.title aria-labelledby=`${base}-title`)
+		.device-tester-bar
+			h5.device-tester-title(id=`${base}-title`) Test #{guide.title}
+			p.device-tester-status(id=`${base}-status` role="status")
+				span.device-tester-light(aria-hidden="true")
+				span(data-status-text) Not connected
+			button.device-tester-connect.device-tester-button(type="button" data-connect disabled aria-describedby=`${base}-status`) Connect
+		.device-tester-gadgets(data-gadgets)
+			if block
+				block
+		output.device-tester-output(data-output aria-live="polite")
+			noscript Testing needs JavaScript.
+			span(data-output-text) Checking for your device…
+
+//- The tester for a catalogue entry, with the extra gadgets that device needs
+mixin deviceTesterFor(guide)
+	+deviceTester(guide)
+		if guide.id === 'cosmo-dots'
+			ol.device-tester-keys.cosmo-note-dots(aria-label="Dots 1 to 9 and the notes they play in Notes mode")
+				each number, index in [1, 2, 3, 4, 5, 6, 7, 8, 9]
+					li.cosmo-note-dot(data-key=`Digit${number}` style=`--note-hue: ${[353, 20, 54, 69, 177, 256, 325, 353, 20][index]}; --note-saturation: 70%; --note-lightness: 55%`)
+						span.cosmo-note-number= number
+						span.cosmo-note-name= ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D'][index]
+		if guide.id === 'picade-plasma-lights'
+			include picade-controls.pug
+		if guide.id === 'looking-glass-portrait'
+			p#looking-glass-preparation.device-tester-note(role="status" aria-live="polite") Connect your Portrait before starting PhotoSYNTH so it can be detected.

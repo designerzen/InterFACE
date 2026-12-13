@@ -12,6 +12,7 @@ import {createDirectionsFeedback} from './dom/directions-feedback.js'
 // import * as EMOJI from "./models/emoji.js"
 
 // DOM UI
+import { createMatchCache, createVisualMesh, createFrameBudget } from './display/frame-budget.js'
 import { setupFeedbackControls } from './dom/text.js'
 import { setupCommandPalette } from './dom/command-palette.js'
 import { setupSettingsScreen } from './dom/ui.settings.js'
@@ -3121,6 +3122,10 @@ export const createInterface = (
 	 */
 	// Reused every frame to avoid allocating a new Set per prediction
 	const assignedPersonIndexes = new Set()
+	const matchFaces = createMatchCache(personManager)
+	const visualMesh = createVisualMesh()
+	const frameBudget = createFrameBudget()
+	let qualityLevel = 0
 	const usePredictions = predictions =>{
 
 		// console.error("where does this loop start?")
@@ -3248,8 +3253,13 @@ export const createInterface = (
 			// NB: The order of persons will be different
 			// from the order of model predictions
 			// so lets compare the two and tie each prediction 
-			const activePeople = personManager.getPeople()
-			const personPredictionMatches = personManager.matchPredictionsToPeople(hasPredictions ? predictions : [], activePeople)
+			const activePeople = personManager.people
+			const personPredictionMatches = matchFaces(predictions)
+			const frameTime = performance.now()
+			qualityLevel = frameBudget(frameTime, audioGlitches?.underruns)
+			if (overlayDisplay) overlayDisplay.qualityLevel = qualityLevel
+			if (display) display.qualityLevel = qualityLevel
+			const interpolate = qualityLevel === 0 && !isPhotosensitiveSafe()
 			assignedPersonIndexes.clear()
 			for (let i = 0, l = personPredictionMatches.length; i < l; ++i) assignedPersonIndexes.add(personPredictionMatches[i].personIndex)
 			if (directionsSession) {
@@ -3301,8 +3311,11 @@ export const createInterface = (
 					haveFacesBeenDetected = true
 
 					// first update the person - this allows us to sing at will
-					person.update( prediction, timeNow )
-					musicFactory?.observe(personIndex, prediction, timeNow, person)
+					if (person.data !== prediction) {
+						person.update(prediction, timeNow)
+						musicFactory?.observe(personIndex, prediction, timeNow, person)
+					}
+					person.visualData = null
 						
 					// add face overlay
 					if (display && (discoMode || stateMachine.get("overlays")))
@@ -3310,6 +3323,7 @@ export const createInterface = (
 						// FIXME:
 						// TODO:
 						// prediction, forceRefresh=false
+						person.visualData = visualMesh(person, prediction, frameTime, interpolate)
 						const colours = person.setColours( prediction, false, hasBeatJustPlayed)
 					// TODO: Add highlighted and selected variants
 						display.drawPerson( person, hasBeatJustPlayed, colours )
@@ -3357,6 +3371,7 @@ export const createInterface = (
 					return
 				}
 
+				person.visualData = null
 				const cachedPrediction = person.data
 				if (!cachedPrediction?.box)
 				{
@@ -3548,6 +3563,7 @@ export const createInterface = (
 			performanceProfiler.updateMetadata({
 				inferenceWidth: metrics.inferenceWidth, inferenceHeight: metrics.inferenceHeight,
 				trackingLatencyMs: metrics.inferenceMs + metrics.faceCalcMs,
+				trackingRoundTripMs: metrics.roundTripMs ?? null,
 				trackingWorker: Boolean(metrics.worker), preprocessing: metrics.preprocessing ?? 'canvas',
 			})
 		}
@@ -3619,7 +3635,7 @@ export const createInterface = (
 				overlayHeight: overlayDisplay?.height ?? 0,
 				videoWidth: inputElement?.videoWidth || inputElement?.naturalWidth || 0,
 				videoHeight: inputElement?.videoHeight || inputElement?.naturalHeight || 0,
-				activePlayers: quantityOfActivePlayers,
+				activePlayers: quantityOfActivePlayers, qualityLevel,
 				audioState: audioContext?.state ?? 'unknown',
 				audioSampleRate: audioContext?.sampleRate ?? 0,
 				audioBaseLatencyMs: (audioContext?.baseLatency ?? 0) * 1000,

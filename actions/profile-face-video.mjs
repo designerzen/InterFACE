@@ -1,5 +1,6 @@
 // Run after pnpm run build:web:parcel with Chrome and ffmpeg installed.
 // pnpm exec node actions/profile-face-video.mjs auto mediapipe
+// Use --faces=2 or --faces=4 for a tiled recording of the same speaker.
 // Add --labels to time instrument drawing, and --headroom to keep labels in view.
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -11,7 +12,11 @@ const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
 const args = process.argv.slice(2)
 const models = args.filter(arg => !arg.startsWith('--'))
 const measureLabels = args.includes('--labels')
-const videoFilter = args.includes('--headroom') ? 'scale=416:312,pad=640:480:112:152' : 'scale=640:480'
+const faces = Number(args.find(arg => arg.startsWith('--faces='))?.split('=')[1] ?? 1)
+if (![1,2,4].includes(faces)) throw new Error('Expected --faces=1, 2 or 4')
+const videoFilter = faces === 2 ? 'scale=640:480,crop=320:480,split[a][b];[a][b]hstack'
+	: faces === 4 ? 'scale=320:240,split[a][b];[a][b]hstack,split[c][d];[c][d]vstack'
+	: args.includes('--headroom') ? 'scale=416:312,pad=640:480:112:152' : 'scale=640:480'
 const origin = 'https://photosynth.test'
 const types = {
 	'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -55,21 +60,29 @@ const profile = async (browser, model) => {
 			if (/Face tracking/.test(message.text())) console.log(message.text())
 			if (/Face prediction failed|Frame update failed/.test(message.text())) errors.push(message.text())
 		})
-		await page.goto(origin + '/app.html?faceModel=' + encodeURIComponent(model), { waitUntil:'domcontentloaded' })
+		await page.goto(origin + '/app.html?faceModel=' + encodeURIComponent(model) + '&players=' + faces, { waitUntil:'domcontentloaded' })
+		if (faces > 1) {
+			const mode = faces === 2 ? 'duet' : 'quartet'
+			await page.locator('html.player-selection').waitFor({state:'attached'})
+			await page.locator('#button-' + mode).evaluate(input => input.click())
+			await page.locator('html.' + mode).waitFor({state:'attached'})
+		}
 		await page.locator('label[for=button-start]').click()
 		await page.waitForFunction(() => document.documentElement.classList.contains('loaded'), null, { timeout:90000 })
 		await page.waitForFunction(() => window.photosynthProfiler?.getSummary().metadata.activePlayers > 0)
 		await page.waitForTimeout(4000)
 		const report = await page.evaluate(async () => {
 			const profiler = window.photosynthProfiler
+			const before = profiler.getSummary().metadata.audioUnderruns
 			profiler.reset()
 			const labels = window.labelTimings
 			if (labels) labels.length = 0
 			// One metadata update per completed prediction, independent of display FPS.
-			const tracking = []
+			const tracking = [], trips = []
 			const update = profiler.updateMetadata
 			profiler.updateMetadata = patch => {
 				if (Number.isFinite(patch?.trackingLatencyMs)) tracking.push(patch.trackingLatencyMs)
+				if (Number.isFinite(patch?.trackingRoundTripMs)) trips.push(patch.trackingRoundTripMs)
 				update(patch)
 			}
 			const timeout = setTimeout(() => profiler.stopCapture(), 20000)
@@ -78,6 +91,7 @@ const profile = async (browser, model) => {
 			profiler.updateMetadata = update
 			const { samples, durationMs } = capture
 			tracking.sort((a, b) => a - b)
+			trips.sort((a, b) => a - b)
 			const sorted = samples.map(frame => frame.dt).sort((a, b) => a - b)
 			const average = key => +(samples.reduce((sum, frame) => sum + frame[key], 0) / samples.length).toFixed(2)
 			return {
@@ -89,15 +103,18 @@ const profile = async (browser, model) => {
 				frames:samples.length, durationMs, fps:+(1000 * samples.length / durationMs).toFixed(1),
 				predictionsPerSecond:+(1000 * tracking.length / durationMs).toFixed(1),
 				trackingP95Ms:tracking[Math.floor(tracking.length * .95)],
+				workerP95Ms:trips[Math.floor(trips.length * .95)],
+				p99Ms:sorted[Math.floor(sorted.length * .99)], maxMs:sorted.at(-1),
 				p95Ms:sorted[Math.floor(sorted.length * .95)], over50ms:sorted.filter(ms => ms > 50).length,
 				workMs:average('work'), overlayMs:average('ovl'), renderMs:average('ren'),
+				audioUnderrunsDuringCapture:before == null ? null : summary.metadata.audioUnderruns - before,
 				longTasks:summary.longTasks, metadata:summary.metadata
 			}
 		})
-		console.log(JSON.stringify({ model, ...report }))
+		console.log(JSON.stringify({ model, faces, ...report }))
 		if (errors.length) throw new Error(errors[0])
 		if (measureLabels && !report.labels) throw new Error('No instrument draws recorded. Check subtitles and the benchmark instrumentation.')
-		if (!report.frames || !report.metadata.activePlayers) throw new Error('No active face at capture end')
+		if (!report.frames || report.metadata.activePlayers < faces) throw new Error('Missing face at capture end')
 		if (!report.predictionsPerSecond) throw new Error('No completed tracking measurements. Rebuild the web app.')
 	} finally {
 		await page.close()

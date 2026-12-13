@@ -166,8 +166,8 @@
 		gap: .75rem;
 		align-items: start;
 		margin-top: var(--pad);
-		> details[name]{ margin: 0; }
-		> details[name][open]{ grid-column: 1 / -1; }
+		> details.integration-card{ margin: 0; }
+		> details.integration-card[open]{ grid-column: 1 / -1; }
 	}
 	grid-area: hardware;
 	min-width: 0;
@@ -189,7 +189,7 @@
 		> :last-child{ margin-bottom: 0; }
 	}
 
-	details[name]{
+	details.integration-card{
 		margin: .65rem 0 0;
 		border: 1px solid currentColor;
 		border-radius: var(--curve);
@@ -277,15 +277,15 @@
 	@media (max-width: 600px){
 		// Keep the content usable inside the site's mixed-content section.
 		&.mixed-content{ padding: var(--pad); }
-		details[name] > summary.with-image{
+		details.integration-card > summary.with-image{
 			grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
 			min-height: 4.5rem;
 			gap: .75rem;
 			padding: .65rem .75rem;
 		}
-		details[name] .hardware-summary-photo{ width: 3.25rem; height: 3.25rem; }
-		details[name] .integration-icon{ padding: .75rem; }
-		details[name] > .details{ padding: 1rem; }
+		details.integration-card .hardware-summary-photo{ width: 3.25rem; height: 3.25rem; }
+		details.integration-card .integration-icon{ padding: .75rem; }
+		details.integration-card > .details{ padding: 1rem; }
 	}
 }
 
@@ -417,37 +417,6 @@
 }
 
 #picade-plasma-lights{
-	.picade-plasma-feedback{
-		max-width: 52rem;
-		padding: 0.75rem 1rem;
-		border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-		border-radius: calc(var(--curve, 1rem) * 0.5);
-		background: color-mix(in srgb, currentColor 5%, transparent);
-	}
-
-	.picade-plasma-feedback[data-state="cancelled"],
-	.picade-plasma-feedback[data-state="error"]{
-		border-color: #b45309;
-		background: #fff4d6;
-	}
-
-	.picade-plasma-feedback[data-state="success"]{
-		border-color: #15803d;
-		background: #e6f7ec;
-	}
-
-	.picade-plasma-actions{
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--pad, 1rem);
-		align-items: stretch;
-		margin-top: 1rem;
-	}
-
-	#picade-plasma-test-btn{
-		--bg: url(/source/assets/icons/lightbulb.svg);
-	}
-
 	.picade-plasma-config-link{
 		display: inline-flex;
 		gap: 0.5rem;

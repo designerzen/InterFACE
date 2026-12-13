@@ -1,0 +1,66 @@
+import {createFrameBudget, createMatchCache, createVisualMesh} from '../source/display/frame-budget.js'
+import {packFaces, unpackFaces} from '../source/models/face-transfer.js'
+
+const face = x => ({keypoints:[{x,y:.25,z:-.1,visibility:0}], time:x})
+
+test('recycled mesh buffers preserve aliases, visibility and the lost player snapshot', () => {
+	const packet = packFaces([face(.25),face(.75)])
+	const [a,b] = unpackFaces(packet)
+	expect(a.keypoints).toBe(a.faceLandmarks)
+	expect(a.time).toBe(.25)
+	expect(b.keypoints[0].visibility).toBe(0)
+	const next = packFaces([face(.5)],packet.mesh.buffer)
+	expect(next.mesh.buffer).toBe(packet.mesh.buffer)
+	expect(unpackFaces(next)).toHaveLength(1)
+	expect(a.keypoints[0].x).toBe(.25)
+	expect(unpackFaces(packFaces([],next.mesh.buffer))).toEqual([])
+})
+
+test('duplicate refreshes reuse matches until the roster or result changes', () => {
+	const manager = {people:[{}], matchPredictionsToPeople:jest.fn(() => [])}
+	const match = createMatchCache(manager)
+	const people = [face(.5)]
+	expect(match(people)).toBe(match(people))
+	manager.people[0] = {}
+	match(people)
+	match([])
+	expect(manager.matchPredictionsToPeople).toHaveBeenCalledTimes(3)
+})
+
+test('visual easing keeps the raw point untouched and skips jumps, gaps and reduced motion', () => {
+	const mesh = createVisualMesh()
+	const person = {}
+	expect(mesh(person,face(.4),0,true)).toBeNull()
+	const next = face(.45)
+	const sample = mesh(person,next,33,true)
+	expect(sample.keypoints[0].x).toBeGreaterThan(.4)
+	expect(sample.keypoints[0].x).toBeLessThan(.45)
+	expect(next.keypoints[0].x).toBe(.45)
+	expect(mesh(person,next,50,true)).toBeNull()
+	expect(mesh(person,face(.7),66,true)).toBeNull()
+	expect(mesh(person,face(.71),166,true)).toBeNull()
+	expect(mesh(person,face(.72),199,false)).toBeNull()
+	expect(mesh(person,face(.73),232,true)).toBeNull()
+})
+
+test('decorative quality ignores isolated pauses, backs off and gradually recovers', () => {
+	const budget = createFrameBudget()
+	let now = 0, level = budget(now)
+	const tick = (n,dt) => {
+		for(let i=0;i<n;i++) level = budget(now += dt)
+		return level
+	}
+	tick(1,90)
+	expect(tick(90,16)).toBe(0)
+	expect(tick(100,32)).toBe(2)
+	expect(tick(1,4500)).toBe(2)
+	expect(tick(290,16)).toBe(1)
+	expect(tick(290,16)).toBe(0)
+})
+
+test('new audio underruns reduce decorative load even when display frames are steady', () => {
+	const budget = createFrameBudget()
+	for (let i = 0; i <= 100; i++) expect(budget(i * 16, 12)).toBe(0)
+	for (let i = 101; i <= 190; i++) budget(i * 16, 14)
+	expect(budget(191 * 16,14)).toBe(1)
+})

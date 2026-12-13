@@ -6,6 +6,14 @@ block title
 block guide
 	+integrationGuide("midi-instruments")
 		p Play PhotoSYNTH from a MIDI keyboard or controller, or send each person's notes to a synthesiser, drum machine or sound module.
+		h4 What you need
+		ul
+			li A MIDI keyboard, controller, synthesiser, drum machine or sound module.
+			li A USB cable, or a MIDI interface and 5-pin DIN cables for older gear.
+			li A browser with Web MIDI support, such as Chrome or Edge. Safari does not support Web MIDI.
+		figure.integration-diagram
+			img(src="./assets/hardware/midi-hardware-chain.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: a keyboard connects by USB, or by DIN cable and interface, to the computer running PhotoSYNTH, which sends MIDI out to a sound module")
+			figcaption Gear can feed PhotoSYNTH, receive its notes, or both.
 		h4 Connect your MIDI gear
 		ol
 			li Connect your device by USB, or through a MIDI interface for 5-pin DIN gear. You can plug it in before or after starting PhotoSYNTH.
@@ -16,3 +24,13 @@ block guide
 		h4 Two-way control
 		p Hardware knobs and faders can change PhotoSYNTH's controls over MIDI CC on the App control channel (16 by default). Open CC codes in MIDI routing for the full list, and use Send current controls to update your gear to PhotoSYNTH's settings.
 		p Change a device's choices, or reopen its Setup guide, from its card under Connected MIDI devices → Device details. If a device is missing, reconnect it. Web MIDI needs a supporting browser such as Chrome or Edge.
+		h4 Troubleshooting
+		ul
+			li The device is not listed: reconnect it, allow the browser's MIDI permission and check you are using Chrome or Edge.
+			li No sound from your module: check its channel matches the person's channel under Fine-tune devices and channels.
+			li Notes play but do nothing in PhotoSYNTH: choose Play its notes, Set the key or Harmonise with emotion for the device.
+		h4 Learn more
+		ul
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" rel="noopener noreferrer" target="_blank") Web MIDI API on MDN] and #[a(href="https://caniuse.com/midi" rel="noopener noreferrer" target="_blank") browser support for Web MIDI].
+			li #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices catalogue] for gear diagrams and manuals.
+			li #[a(href="./integration-other-daws.pug") Other DAWs & MIDI apps] to record into software.

@@ -1147,7 +1147,7 @@ export default class DisplayOverlay2d {
 		const particleOptions = this.getNoteParticleOptions(options)
 		const rawAmplitude = Number(amplitude) || 0
 		const amplitudeRatio = clamp(rawAmplitude, 0, 1)
-		const quantity = Math.ceil(particleOptions.noteParticleMinQuantity + amplitudeRatio * particleOptions.noteParticleQuantityRange)
+		const quantity = Math.ceil(particleOptions.noteParticleMinQuantity + amplitudeRatio * particleOptions.noteParticleQuantityRange / (1 + (this.qualityLevel ?? 0)))
 		const baseSize = particleOptions.noteParticleMinSize + amplitudeRatio * particleOptions.noteParticleSizeRange
 		const horizontalForce = particleOptions.noteParticleHorizontalForceMin + amplitudeRatio * particleOptions.noteParticleHorizontalForceRange
 		const verticalForce = particleOptions.noteParticleVerticalForceMin + amplitudeRatio * particleOptions.noteParticleVerticalForceRange
