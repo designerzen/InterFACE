@@ -149,6 +149,8 @@
 
 		&[data-status="connected"] { border-color: var(--tester-connected); }
 
+		// Gadgets hide parts until they apply, whatever display they use
+		[hidden] { display: none !important; }
 		// Lists inside take no spacing from the guide's prose lists
 		li + li { margin-top: 0; }
 		select { max-width: 100%; }
@@ -201,16 +203,20 @@
 		justify-content: center;
 		min-height: 2.75rem;
 		margin: 0;
-		padding: 0 calc(var(--pad) * 1.25);
+		// Buttons redefine --pad and add icon slots, so size these from the text instead
+		padding: 0 1.25em;
 		border: var(--stroke) solid var(--tester-accent);
 		border-radius: var(--curve);
 		background: var(--tester-surface);
 		color: var(--tester-accent);
 		font: inherit;
+		font-size: calc(var(--s0) * 1rem);
 		font-weight: 700;
+		letter-spacing: normal;
 		cursor: pointer;
 		transition: background-color var(--ease-s) ease-out, color var(--ease-s) ease-out;
 
+		&::before, &::after { content: none; display: none; }
 		&:hover:not(:disabled) { background: color-mix(in srgb, var(--tester-accent) 12%, var(--tester-surface)); }
 		&:focus-visible { outline: calc(var(--stroke) * 3) solid var(--tester-accent); outline-offset: calc(var(--stroke) * 2); }
 		&:disabled { cursor: not-allowed; opacity: .55; }
@@ -267,8 +273,12 @@
 
 	// Focus here so key presses from keyboards, Stream Decks and Cosmo Dots can be heard
 	.device-tester-pad {
-		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
 		width: 100%;
+		max-width: none;
 		min-height: 4.5rem;
 		margin: 0;
 		padding: var(--pad);
@@ -277,9 +287,13 @@
 		background: var(--tester-surface);
 		color: inherit;
 		font: inherit;
+		font-size: calc(var(--s0) * 1rem);
 		font-weight: 700;
+		letter-spacing: normal;
+		text-align: center;
 		cursor: text;
 
+		&::before, &::after { content: none; display: none; }
 		&:focus-visible,
 		&:focus {
 			border-style: solid;
