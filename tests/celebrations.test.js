@@ -66,6 +66,14 @@ describe.each(Object.values(CELEBRATIONS).map(celebration => [celebration.id, ce
 		expect(celebration.options.players).toBeLessThanOrEqual(4)
 	})
 
+	test('is built, linked and has a season with a page', () => {
+		expect(JSON.parse(read('package.json')).targets.web.source).toContain(`source/${id}.pug`)
+		expect(read('source/locations.pug')).toContain(`href="./${id}.pug"`)
+		expect(read('source/sitemap.pug')).toContain(`href="./${id}.pug"`)
+		expect(celebration.page).toBe(`${id}.html`)
+		expect(celebration.season.date).toBeDefined()
+	})
+
 	test('starts on one of its own ensembles, each playable for one to four people', () => {
 		const own = presets.filter(preset => preset.celebration === id)
 		expect(own.map(preset => preset.id)).toContain(celebration.options.ensemblePreset)
@@ -116,6 +124,11 @@ describe('celebration ambience', () => {
 		expect(layer.firstElementChild.style.getPropertyValue('--x')).toBe('0.500')
 		result.ambience.setVisible(false)
 		expect(layer.hidden).toBe(true)
+	})
+
+	test('hearts can float up instead of falling', () => {
+		expect(setupCelebration('valentines').ambience.element.classList).toContain('is-rising')
+		expect(setupCelebration('xmas').ambience.element.classList).not.toContain('is-rising')
 	})
 
 	test('switching celebration off removes the class and the glyphs', () => {

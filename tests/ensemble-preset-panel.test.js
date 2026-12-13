@@ -14,7 +14,7 @@ beforeEach(()=>{
 
 test('shows all ensembles with tempo, key, swing and meter alongside the instrument lineup', async()=>{
 	await setupEnsemblePresetPanel([player(),player()])
-	expect(document.querySelectorAll('.ensemble-preset-input')).toHaveLength(73)
+	expect(document.querySelectorAll('.ensemble-preset-input')).toHaveLength(81)
 	const jig=document.querySelector('label[for="ensemble-preset-genre-irish-jig-inspired"]')
 	expect(jig.textContent).toContain('168 BPM')
 	expect(jig.textContent).toContain('D major')

@@ -1,0 +1,33 @@
+// Valentine's Day: rose buttons that blush pale pink when chosen and deep
+// crimson while active, under floating hearts. See settings/celebrations.js
+.theme-valentines{
+	--hue-brand: 340;
+	--hue-accent: 350;
+	--curve:24px;
+
+	// colour of the floating hearts (sections/celebration-ambience.scss)
+	--celebration-ambience: hsl(345, 85%, 72%);
+
+	:is(
+		button,
+		.button,
+		input[type=list],
+		.controls > *:not(div),
+		.controls .folder-link
+	){
+		--range:8%;
+		--button-border-size:3px;
+
+		--hue: 340;
+		--hue-selected: 345;
+		--hue-active: 350;
+
+		--s:68%;
+		--s-selected:70%;
+		--s-active:75%;
+
+		--l:46%;
+		--l-selected:90%;
+		--l-active:30%;
+	}
+}

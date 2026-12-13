@@ -1,0 +1,28 @@
+extends index.pug
+
+//- New Year edition: midnight and gold theme, a countdown disco and Auld Lang Syne for bagpipes and fiddle, party horn and midnight bell samples, fireworks sung out of every mouth and falling confetti. Up to four people can play together.
+//- Everything festive comes from the "newyear" entry in settings/celebrations.js,
+//- including when the edition is open (settings/celebration-calendar.js).
+block options
+	script.
+		globalThis._synth = {
+			celebration:'newyear',
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			automationMode:false,
+			referer:'newyear'
+		}
+
+block headline
+	| PhotoSYNTH
+	span.sr-only  New Year edition
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Count down to midnight with up to four friends: dance to the countdown disco, then link arms for Auld Lang Syne, all with your face.
+
+block tagline
+	strong Happy New Year!
+	|  Sing-along Synthesizer

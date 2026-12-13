@@ -8,9 +8,11 @@
  * - a theme in assets/styles/themes/theme-<id>.scss (and an option in partials/theme-selector.pug)
  * - ensembles in static/assets/ensemble-presets.json tagged `"celebration":"<id>"`
  * - optionally samples in static/assets/audio/fx/celebrations/<id>/
- * - a page in source/<id>.pug that extends index.pug
+ * - a page in source/<id>.pug that extends index.pug, listed in package.json's web targets
  *
  * Fields:
+ * - season: when it can be played, see settings/celebration-calendar.js
+ * - page: where its edition lives, relative to the site root
  * - options: app settings this celebration starts with (the page can still override them)
  * - people: options given to every player, and a hue per player
  * - ambience: glyphs that drift across the screen behind the players
@@ -20,7 +22,10 @@ import { NOTE_PARTICLE_GRAPHICS_CELEBRATION } from './options.people.js'
 
 export const CELEBRATION_CLASS_PREFIX = 'celebration-'
 
-const XMAS_SAMPLES = './assets/audio/fx/celebrations/xmas/'
+const FX = './assets/audio/fx/'
+const XMAS_SAMPLES = `${FX}celebrations/xmas/`
+const MEME = `${FX}meme/`
+const SPELLS = `${FX}spells/`
 
 const sample = (id, label, symbol, src, extra = {}) => Object.freeze({ id, label, symbol, src, interrupt:'self', ...extra })
 
@@ -30,6 +35,14 @@ const SOLFEGE = Object.freeze([
 	['So', 3 / 2], ['La', 5 / 3], ['Ti', 15 / 8], ['High Do', 2]
 ])
 
+/**
+ * Eight pads playing one sound up a just major scale
+ * @param {Number} baseRate playback rate of the lowest pad
+ */
+const tunedPads = (id, label, symbol, src, baseRate = 1) => SOLFEGE.map(([name, playbackRate], index) => sample(
+	`${id}-${index + 1}`, `${label} ${name}`, `${symbol} ${index + 1}`, src, { playbackRate:playbackRate * baseRate }
+))
+
 export const CELEBRATIONS = Object.freeze({
 
 	xmas:Object.freeze({
@@ -37,6 +50,9 @@ export const CELEBRATIONS = Object.freeze({
 		title:'Christmas',
 		icon:'🎄',
 		theme:'theme-xmas',
+		page:'xmas.html',
+		// Advent to Twelfth Night: 1 December to 6 January
+		season:Object.freeze({ date:Object.freeze({ month:12, day:25 }), opensBefore:24, closesAfter:12 }),
 
 		options:Object.freeze({
 			theme:'theme-xmas',
@@ -88,10 +104,231 @@ export const CELEBRATIONS = Object.freeze({
 				`tubular-bell-${index + 1}`, `Tubular Bell ${name}`, name.toUpperCase(),
 				`${XMAS_SAMPLES}tubular-bell.wav`, { playbackRate }
 			)),
-			...SOLFEGE.map(([name, playbackRate], index) => sample(
-				`church-bell-${index + 1}`, `Church Bells ${name}`, `PEAL ${index + 1}`,
-				`${XMAS_SAMPLES}church-bells-peal.wav`, { playbackRate:playbackRate * 0.75 }
-			))
+			...tunedPads('church-bell', 'Church Bells', 'PEAL', `${XMAS_SAMPLES}church-bells-peal.wav`, 0.75)
+		])
+	}),
+
+	valentines:Object.freeze({
+		id:'valentines',
+		title:"Valentine's Day",
+		icon:'💘',
+		theme:'theme-valentines',
+		page:'valentines.html',
+		// the week up to 14 February
+		season:Object.freeze({ date:Object.freeze({ month:2, day:14 }), opensBefore:7, closesAfter:0 }),
+
+		options:Object.freeze({
+			theme:'theme-valentines',
+			// made for two, with room for friends
+			players:2,
+			ensemblePreset:'valentines-slow-dance',
+			bpm:92,
+			key:5,
+			keyScale:'MAJOR_SCALE',
+			harmonyMode:'global-key',
+			drumkit:'bossa-nova',
+			backingTrack:true,
+			metronome:false,
+			quantise:true,
+			disco:true,
+			mtvEffect:'butterchurn-soft-light',
+			mtvStrength:0.3
+		}),
+
+		people:Object.freeze({
+			options:Object.freeze({
+				noteParticleGraphics:NOTE_PARTICLE_GRAPHICS_CELEBRATION,
+				noteParticleCelebrationGlyphs:Object.freeze(['💖', '💘', '💌', '🌹', '💋', '💕'])
+			}),
+			// rose, scarlet, orchid and coral
+			hues:Object.freeze([340, 0, 310, 15])
+		}),
+
+		ambience:Object.freeze({
+			label:'Floating hearts',
+			glyphs:Object.freeze(['♥', '❤', '♡', '•']),
+			quantity:30,
+			direction:'rise'
+		}),
+
+		keyboardSamples:Object.freeze([
+			sample('valentines-twinkle', 'Twinkle', 'TWINKLE', `${SPELLS}magical-twinkle-242245.mp3`),
+			sample('valentines-sparkle', 'Sparkle', 'SPARKLE', `${SPELLS}magic-sparkle-190030.mp3`),
+			sample('valentines-swoon', 'Swoon', 'WOW', `${MEME}anime-wow-sound-effect.mp3`),
+			sample('valentines-kiss', 'Kiss', 'KISS', `${MEME}pop_7e9Is8L.mp3`, { playbackRate:1.6 }),
+			sample('valentines-shine', 'Shine', 'SHINE', `${SPELLS}shine-magic-sound-4-sounds-190258.mp3`),
+			sample('valentines-spell', 'Love Spell', 'SPELL', `${SPELLS}enchanted-spell-casting-229208.mp3`),
+			sample('valentines-applause', 'Applause', 'CLAP', `${MEME}applause-4.mp3`),
+			sample('valentines-heartbreak', 'Heartbreak', 'SAD', `${MEME}freesound_community-wah-wah-sad-trombone-6347.mp3`),
+			...tunedPads('music-box', 'Music Box', 'BOX', `${SPELLS}symponium-disc-player-played-with-a-fingernail-32926.mp3`),
+			...tunedPads('love-mallet', 'Chime', 'CHIME', `${SPELLS}magic-mallet-6262.mp3`, 0.75)
+		])
+	}),
+
+	easter:Object.freeze({
+		id:'easter',
+		title:'Easter',
+		icon:'🐣',
+		theme:'theme-easter',
+		page:'easter.html',
+		// Palm Sunday to Easter Monday
+		season:Object.freeze({ date:Object.freeze({ easter:0 }), opensBefore:7, closesAfter:1 }),
+
+		options:Object.freeze({
+			theme:'theme-easter',
+			players:4,
+			ensemblePreset:'easter-hallelujah',
+			bpm:92,
+			key:2,
+			keyScale:'MAJOR_SCALE',
+			harmonyMode:'global-key',
+			drumkit:'baroque-counterpoint',
+			backingTrack:true,
+			metronome:false,
+			quantise:true,
+			disco:true,
+			mtvEffect:'butterchurn-color',
+			mtvStrength:0.3
+		}),
+
+		people:Object.freeze({
+			options:Object.freeze({
+				noteParticleGraphics:NOTE_PARTICLE_GRAPHICS_CELEBRATION,
+				noteParticleCelebrationGlyphs:Object.freeze(['🐣', '🥚', '🐰', '🌷', '🌼', '🍫'])
+			}),
+			// primrose, lilac, spring green and sky
+			hues:Object.freeze([50, 275, 120, 195])
+		}),
+
+		ambience:Object.freeze({
+			label:'Drifting blossom',
+			glyphs:Object.freeze(['✿', '❀', '🌸', '•']),
+			quantity:36
+		}),
+
+		keyboardSamples:Object.freeze([
+			sample('easter-crack', 'Egg Crack', 'CRACK', `${MEME}pop_7e9Is8L.mp3`, { playbackRate:0.8 }),
+			sample('easter-hatch', 'Hatch', 'HATCH', `${MEME}pop_7e9Is8L.mp3`, { playbackRate:1.4 }),
+			sample('easter-twinkle', 'Twinkle', 'TWINKLE', `${SPELLS}magical-twinkle-242245.mp3`),
+			sample('easter-sparkle', 'Sparkle', 'SPARKLE', `${SPELLS}magic-sparkle-190030.mp3`),
+			sample('easter-flutter', 'Flutter', 'FLUTTER', `${SPELLS}particles-143023.mp3`),
+			sample('easter-found', 'Found One!', 'WOW', `${MEME}anime-wow-sound-effect.mp3`),
+			sample('easter-good', 'Good', 'GOOD', `${MEME}freesound_community-good-6081.mp3`),
+			sample('easter-applause', 'Applause', 'CLAP', `${MEME}applause-4.mp3`),
+			...tunedPads('easter-chime', 'Chime', 'CHIME', `${SPELLS}magic-mallet-6262.mp3`),
+			...tunedPads('easter-bell', 'Church Bells', 'PEAL', `${XMAS_SAMPLES}church-bells-peal.wav`)
+		])
+	}),
+
+	halloween:Object.freeze({
+		id:'halloween',
+		title:'Halloween',
+		icon:'🎃',
+		theme:'theme-halloween',
+		page:'halloween.html',
+		// a fortnight of frights up to All Saints' Day
+		season:Object.freeze({ date:Object.freeze({ month:10, day:31 }), opensBefore:13, closesAfter:1 }),
+
+		options:Object.freeze({
+			theme:'theme-halloween',
+			players:4,
+			ensemblePreset:'halloween-haunted-house',
+			bpm:104,
+			key:2,
+			keyScale:'HARMONIC_MINOR_SCALE',
+			harmonyMode:'global-key',
+			drumkit:'synthwave',
+			backingTrack:true,
+			metronome:false,
+			quantise:true,
+			disco:true,
+			mtvEffect:'butterchurn-difference',
+			mtvStrength:0.3
+		}),
+
+		people:Object.freeze({
+			options:Object.freeze({
+				noteParticleGraphics:NOTE_PARTICLE_GRAPHICS_CELEBRATION,
+				noteParticleCelebrationGlyphs:Object.freeze(['🎃', '👻', '🦇', '🕷️', '💀', '🍬'])
+			}),
+			// pumpkin, witch purple, slime and ghostly blue
+			hues:Object.freeze([28, 275, 90, 190])
+		}),
+
+		ambience:Object.freeze({
+			label:'Falling leaves and bats',
+			glyphs:Object.freeze(['🍂', '🍁', '🦇', '•']),
+			quantity:24
+		}),
+
+		keyboardSamples:Object.freeze([
+			sample('halloween-spooky', 'Spooky Magic', 'SPOOKY', `${SPELLS}spookymagic-7050.mp3`),
+			sample('halloween-curse', 'Curse', 'CURSE', `${SPELLS}magic-spell-cast-sound-effect-224173.mp3`),
+			sample('halloween-fireball', 'Fireball', 'FIRE', `${SPELLS}whoosh-fire-cast-243100.mp3`),
+			sample('halloween-boo', 'Boo!', 'BOO', `${MEME}anime-wow-sound-effect.mp3`, { playbackRate:0.6 }),
+			sample('halloween-thud', 'Coffin Lid', 'THUD', `${MEME}dragon-studio-thud-sound-effect-405470.mp3`),
+			sample('halloween-oof', 'Zombie', 'OOF', `${MEME}roblox-death-sound_1.mp3`, { playbackRate:0.7 }),
+			sample('halloween-trombone', 'Sad Ghost', 'SAD', `${MEME}freesound_community-wah-wah-sad-trombone-6347.mp3`, { playbackRate:0.8 }),
+			sample('halloween-rimshot', 'Bad Joke', 'TSS', `${MEME}ba-dum-tss_87uziQL.mp3`),
+			// a slow toll from the haunted belfry
+			...tunedPads('halloween-toll', 'Toll', 'TOLL', `${XMAS_SAMPLES}church-bells-peal.wav`, 0.5),
+			...tunedPads('halloween-bones', 'Bones', 'BONES', `${SPELLS}magic-mallet-6262.mp3`, 0.6)
+		])
+	}),
+
+	newyear:Object.freeze({
+		id:'newyear',
+		title:'New Year',
+		icon:'🎆',
+		theme:'theme-newyear',
+		page:'newyear.html',
+		// 27 December to 2 January
+		season:Object.freeze({ date:Object.freeze({ month:1, day:1 }), opensBefore:5, closesAfter:1 }),
+
+		options:Object.freeze({
+			theme:'theme-newyear',
+			players:4,
+			ensemblePreset:'newyear-countdown',
+			bpm:124,
+			key:9,
+			keyScale:'NATURAL_MINOR_SCALE',
+			harmonyMode:'global-key',
+			drumkit:'disco-house',
+			backingTrack:true,
+			metronome:false,
+			quantise:true,
+			disco:true,
+			mtvEffect:'butterchurn-hard-light',
+			mtvStrength:0.3
+		}),
+
+		people:Object.freeze({
+			options:Object.freeze({
+				noteParticleGraphics:NOTE_PARTICLE_GRAPHICS_CELEBRATION,
+				noteParticleCelebrationGlyphs:Object.freeze(['🎆', '🎇', '🥂', '🎉', '✨', '🕛'])
+			}),
+			// gold, midnight, magenta and teal
+			hues:Object.freeze([45, 225, 305, 170])
+		}),
+
+		ambience:Object.freeze({
+			label:'Confetti',
+			glyphs:Object.freeze(['✦', '✧', '●', '▲', '■']),
+			quantity:48
+		}),
+
+		keyboardSamples:Object.freeze([
+			sample('newyear-horn', 'Party Horn', 'HORN', `${MEME}dragon-studio-air-horn-sound-effect-372453.mp3`),
+			sample('newyear-cork', 'Champagne Cork', 'CORK', `${MEME}pop_7e9Is8L.mp3`, { playbackRate:0.7 }),
+			sample('newyear-rocket', 'Rocket', 'ROCKET', `${SPELLS}whoosh-fire-cast-243100.mp3`),
+			sample('newyear-fizz', 'Fizz', 'FIZZ', `${SPELLS}particles-143023.mp3`),
+			sample('newyear-sparkler', 'Sparkler', 'SPARKLE', `${SPELLS}magic-sparkle-190030.mp3`),
+			sample('newyear-applause', 'Cheers', 'CLAP', `${MEME}applause-4.mp3`),
+			sample('newyear-rimshot', 'Ba Dum Tss', 'TSS', `${MEME}ba-dum-tss_87uziQL.mp3`),
+			sample('newyear-wow', 'Wow', 'WOW', `${MEME}anime-wow-sound-effect.mp3`),
+			// the bells at midnight
+			...tunedPads('newyear-bell', 'Midnight Bells', 'PEAL', `${XMAS_SAMPLES}church-bells-peal.wav`),
+			...tunedPads('newyear-chime', 'Clock Chime', 'CHIME', `${XMAS_SAMPLES}tubular-bell.wav`, 0.5)
 		])
 	})
 })

@@ -1,0 +1,28 @@
+extends index.pug
+
+//- Halloween edition: pumpkin and witch purple theme, a haunted house organ and a skeleton shuffle, spooky spell and tolling bell samples, pumpkins and ghosts sung out of every mouth and falling leaves and bats. Up to four people can play together.
+//- Everything festive comes from the "halloween" entry in settings/celebrations.js,
+//- including when the edition is open (settings/celebration-calendar.js).
+block options
+	script.
+		globalThis._synth = {
+			celebration:'halloween',
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			automationMode:false,
+			referer:'halloween'
+		}
+
+block headline
+	| PhotoSYNTH
+	span.sr-only  Halloween edition
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Pull your scariest face and play the haunted house organ, or rattle some bones in the skeleton shuffle, with up to four friends.
+
+block tagline
+	strong Happy Halloween!
+	|  Sing-along Synthesizer

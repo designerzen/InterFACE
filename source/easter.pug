@@ -1,0 +1,28 @@
+extends index.pug
+
+//- Easter edition: lilac and primrose theme, a Hallelujah chorus and an egg hunt calypso, egg crack and chime samples, chicks and flowers sung out of every mouth and drifting blossom. Up to four people can play together.
+//- Everything festive comes from the "easter" entry in settings/celebrations.js,
+//- including when the edition is open (settings/celebration-calendar.js).
+block options
+	script.
+		globalThis._synth = {
+			celebration:'easter',
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			automationMode:false,
+			referer:'easter'
+		}
+
+block headline
+	| PhotoSYNTH
+	span.sr-only  Easter edition
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Gather up to four friends and sing a spring Hallelujah with choir, trumpets and church bells, or hop through an egg hunt calypso, all with your face.
+
+block tagline
+	strong Happy Easter!
+	|  Sing-along Synthesizer

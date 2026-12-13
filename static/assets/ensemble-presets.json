@@ -3665,6 +3665,398 @@
 					"string_ensemble_1"
 				]
 			}
+		},
+		{
+			"id": "valentines-slow-dance",
+			"title": "Slow Dance",
+			"celebration": "valentines",
+			"icon": "💃",
+			"description": "A candlelit bossa nova for two: nylon guitar and alto sax, with vibraphone and fretless bass for friends who join in.",
+			"tempo": {
+				"bpm": 92,
+				"swing": 0.06
+			},
+			"harmony": {
+				"key": "F",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "bossa-nova",
+				"sound": "bossa-nova",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "salon",
+				"mix": 0.22
+			},
+			"voicings": {
+				"1": [
+					"acoustic_guitar_nylon"
+				],
+				"2": [
+					"acoustic_guitar_nylon",
+					"alto_sax"
+				],
+				"3": [
+					"acoustic_guitar_nylon",
+					"alto_sax",
+					"vibraphone"
+				],
+				"4": [
+					"acoustic_guitar_nylon",
+					"alto_sax",
+					"vibraphone",
+					"fretless_bass"
+				]
+			}
+		},
+		{
+			"id": "valentines-serenade",
+			"title": "Serenade",
+			"celebration": "valentines",
+			"icon": "🌹",
+			"description": "A romantic waltz of piano and violin, swelling into strings and soft voices in the concert hall.",
+			"tempo": {
+				"bpm": 72,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "Eb",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "romantic-piano",
+				"sound": "romantic-piano",
+				"phraseBars": 4,
+				"meter": [
+					3,
+					4
+				]
+			},
+			"reverb": {
+				"space": "hall",
+				"mix": 0.3
+			},
+			"voicings": {
+				"1": [
+					"acoustic_grand_piano"
+				],
+				"2": [
+					"acoustic_grand_piano",
+					"violin"
+				],
+				"3": [
+					"acoustic_grand_piano",
+					"violin",
+					"string_ensemble_1"
+				],
+				"4": [
+					"acoustic_grand_piano",
+					"violin",
+					"string_ensemble_1",
+					"voice_oohs"
+				]
+			}
+		},
+		{
+			"id": "easter-hallelujah",
+			"title": "Hallelujah",
+			"celebration": "easter",
+			"icon": "🌷",
+			"description": "A spring morning chorus of choir and trumpet, with church organ and timpani ringing out under the rafters.",
+			"tempo": {
+				"bpm": 92,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "D",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "baroque-counterpoint",
+				"sound": "brushes-and-dust",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "church",
+				"mix": 0.3
+			},
+			"voicings": {
+				"1": [
+					"choir_aahs"
+				],
+				"2": [
+					"choir_aahs",
+					"trumpet"
+				],
+				"3": [
+					"choir_aahs",
+					"trumpet",
+					"church_organ"
+				],
+				"4": [
+					"choir_aahs",
+					"trumpet",
+					"church_organ",
+					"timpani"
+				]
+			}
+		},
+		{
+			"id": "easter-egg-hunt",
+			"title": "Egg Hunt",
+			"celebration": "easter",
+			"icon": "🥚",
+			"description": "A hopping calypso of flute and marimba, with kalimba and plucked strings, that keeps every note in the pentatonic basket.",
+			"tempo": {
+				"bpm": 108,
+				"swing": 0.04
+			},
+			"harmony": {
+				"key": "C",
+				"scale": "PENTATONIC_MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "calypso",
+				"sound": "727-latin-box",
+				"phraseBars": 4,
+				"meter": [
+					2,
+					4
+				]
+			},
+			"reverb": {
+				"space": "small-room",
+				"mix": 0.16
+			},
+			"voicings": {
+				"1": [
+					"flute"
+				],
+				"2": [
+					"flute",
+					"marimba"
+				],
+				"3": [
+					"flute",
+					"marimba",
+					"kalimba"
+				],
+				"4": [
+					"flute",
+					"marimba",
+					"kalimba",
+					"pizzicato_strings"
+				]
+			}
+		},
+		{
+			"id": "halloween-haunted-house",
+			"title": "Haunted House",
+			"celebration": "halloween",
+			"icon": "🎃",
+			"description": "A creaking church organ and ghostly synth choir over a horror film synth beat, with goblins and a double bass lurking in the cave.",
+			"tempo": {
+				"bpm": 104,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "D",
+				"scale": "HARMONIC_MINOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "synthwave",
+				"sound": "simmons-sds-v",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "cave",
+				"mix": 0.34
+			},
+			"voicings": {
+				"1": [
+					"church_organ"
+				],
+				"2": [
+					"church_organ",
+					"synth_choir"
+				],
+				"3": [
+					"church_organ",
+					"synth_choir",
+					"fx_6_goblins"
+				],
+				"4": [
+					"church_organ",
+					"synth_choir",
+					"fx_6_goblins",
+					"contrabass"
+				]
+			}
+		},
+		{
+			"id": "halloween-skeleton-shuffle",
+			"title": "Skeleton Shuffle",
+			"celebration": "halloween",
+			"icon": "💀",
+			"description": "Rattling xylophone bones and an oompah tuba in a bluesy shuffle, with muted trumpet and plucked strings in the garage.",
+			"tempo": {
+				"bpm": 112,
+				"swing": 0.12
+			},
+			"harmony": {
+				"key": "E",
+				"scale": "BLUES_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "blues",
+				"sound": "brushes-and-dust",
+				"phraseBars": 4,
+				"meter": [
+					12,
+					8
+				]
+			},
+			"reverb": {
+				"space": "garage",
+				"mix": 0.2
+			},
+			"voicings": {
+				"1": [
+					"xylophone"
+				],
+				"2": [
+					"xylophone",
+					"tuba"
+				],
+				"3": [
+					"xylophone",
+					"tuba",
+					"muted_trumpet"
+				],
+				"4": [
+					"xylophone",
+					"tuba",
+					"muted_trumpet",
+					"pizzicato_strings"
+				]
+			}
+		},
+		{
+			"id": "newyear-countdown",
+			"title": "Countdown",
+			"celebration": "newyear",
+			"icon": "🎆",
+			"description": "A big room disco for the countdown to midnight: synth brass and a sawtooth lead over a pumping bass and shimmering pads.",
+			"tempo": {
+				"bpm": 124,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "A",
+				"scale": "NATURAL_MINOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "disco-house",
+				"sound": "roland-tr-909",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "plate-bright",
+				"mix": 0.2
+			},
+			"voicings": {
+				"1": [
+					"synth_brass_1"
+				],
+				"2": [
+					"synth_brass_1",
+					"lead_2_sawtooth"
+				],
+				"3": [
+					"synth_brass_1",
+					"lead_2_sawtooth",
+					"synth_bass_1"
+				],
+				"4": [
+					"synth_brass_1",
+					"lead_2_sawtooth",
+					"synth_bass_1",
+					"pad_3_polysynth"
+				]
+			}
+		},
+		{
+			"id": "newyear-auld-lang-syne",
+			"title": "Auld Lang Syne",
+			"celebration": "newyear",
+			"icon": "🥂",
+			"description": "Link arms for a pentatonic singalong of bagpipes and fiddle, with accordion and steel strung guitar in a crowded hall.",
+			"tempo": {
+				"bpm": 80,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "F",
+				"scale": "PENTATONIC_MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "classical-piano",
+				"sound": "brushes-and-dust",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "large-hall",
+				"mix": 0.28
+			},
+			"voicings": {
+				"1": [
+					"bagpipe"
+				],
+				"2": [
+					"bagpipe",
+					"fiddle"
+				],
+				"3": [
+					"bagpipe",
+					"fiddle",
+					"accordion"
+				],
+				"4": [
+					"bagpipe",
+					"fiddle",
+					"accordion",
+					"acoustic_guitar_steel"
+				]
+			}
 		}
 	]
 }

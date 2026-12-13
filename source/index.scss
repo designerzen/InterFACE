@@ -112,6 +112,10 @@
 @use "./assets/styles/themes/theme-time.scss";
 @use "./assets/styles/themes/theme-wac.scss";
 @use "./assets/styles/themes/theme-xmas.scss";
+@use "./assets/styles/themes/theme-valentines.scss";
+@use "./assets/styles/themes/theme-easter.scss";
+@use "./assets/styles/themes/theme-halloween.scss";
+@use "./assets/styles/themes/theme-newyear.scss";
 
 
 // global utils (at end to overwrite any other rules)

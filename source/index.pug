@@ -32,6 +32,9 @@ block header
 
 		//- In Javascript we show this if the user already has this installed
 		p(data-summary hidden).returning-client= t('intro.returning')
+
+		//- when the celebration editions can be played (dom/ui.celebration-calendar.js)
+		p#celebration-calendar.celebration-calendar(hidden)
 	
 		p
 			= t('intro.tagline') + ' '

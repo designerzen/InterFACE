@@ -1,0 +1,33 @@
+// Easter: lilac buttons that turn primrose yellow when chosen and spring
+// green while active, under drifting blossom. See settings/celebrations.js
+.theme-easter{
+	--hue-brand: 275;
+	--hue-accent: 50;
+	--curve:28px;
+
+	// colour of the blossom (sections/celebration-ambience.scss)
+	--celebration-ambience: hsl(330, 80%, 88%);
+
+	:is(
+		button,
+		.button,
+		input[type=list],
+		.controls > *:not(div),
+		.controls .folder-link
+	){
+		--range:8%;
+		--button-border-size:3px;
+
+		--hue: 275;
+		--hue-selected: 50;
+		--hue-active: 120;
+
+		--s:40%;
+		--s-selected:85%;
+		--s-active:35%;
+
+		--l:48%;
+		--l-selected:72%;
+		--l-active:36%;
+	}
+}

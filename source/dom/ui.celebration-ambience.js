@@ -8,7 +8,7 @@ export const AMBIENCE_CLASS = "celebration-ambience"
  * gets its own place, size, speed and sway here. Hidden from assistive
  * technology, and still when motion is reduced.
  *
- * @param {Object} ambience { glyphs:[String], quantity:Number, label:String }
+ * @param {Object} ambience { glyphs:[String], quantity:Number, label:String, direction:"fall"|"rise" }
  * @param {HTMLElement} parent element to draw over, normally #stage
  * @param {Function} random source of randomness, replaceable in tests
  * @returns {{element:HTMLElement, setVisible:Function, destroy:Function}|null}
@@ -22,6 +22,7 @@ export const createCelebrationAmbience = (ambience, parent, random=Math.random) 
 
 	const element = parent.ownerDocument.createElement("div")
 	element.className = AMBIENCE_CLASS
+	element.classList.toggle("is-rising", ambience.direction === "rise")
 	element.setAttribute("aria-hidden", "true")
 
 	const quantity = Math.max(0, Math.round(ambience.quantity ?? 32))

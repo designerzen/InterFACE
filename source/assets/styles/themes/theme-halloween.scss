@@ -1,0 +1,36 @@
+@use "../_palette.scss";
+
+// Halloween: pumpkin orange buttons that turn witch purple when chosen and
+// nearly black while active, under falling leaves and bats.
+// See settings/celebrations.js
+.theme-halloween{
+	--hue-brand: #{palette.$hue-orange};
+	--hue-accent: 275;
+	--curve:6px;
+
+	// colour of the leaves (sections/celebration-ambience.scss)
+	--celebration-ambience: hsl(28, 90%, 55%);
+
+	:is(
+		button,
+		.button,
+		input[type=list],
+		.controls > *:not(div),
+		.controls .folder-link
+	){
+		--range:8%;
+		--button-border-size:3px;
+
+		--hue: #{palette.$hue-orange};
+		--hue-selected: 275;
+		--hue-active: 275;
+
+		--s:85%;
+		--s-selected:40%;
+		--s-active:25%;
+
+		--l:42%;
+		--l-selected:30%;
+		--l-active:12%;
+	}
+}

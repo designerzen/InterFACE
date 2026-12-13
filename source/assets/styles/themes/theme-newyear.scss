@@ -1,0 +1,33 @@
+// New Year: midnight blue buttons that turn gold when chosen and deep navy
+// while active, under falling confetti. See settings/celebrations.js
+.theme-newyear{
+	--hue-brand: 225;
+	--hue-accent: 45;
+	--curve:12px;
+
+	// colour of the confetti (sections/celebration-ambience.scss)
+	--celebration-ambience: hsl(45, 90%, 62%);
+
+	:is(
+		button,
+		.button,
+		input[type=list],
+		.controls > *:not(div),
+		.controls .folder-link
+	){
+		--range:8%;
+		--button-border-size:3px;
+
+		--hue: 225;
+		--hue-selected: 45;
+		--hue-active: 225;
+
+		--s:55%;
+		--s-selected:80%;
+		--s-active:60%;
+
+		--l:32%;
+		--l-selected:55%;
+		--l-active:18%;
+	}
+}

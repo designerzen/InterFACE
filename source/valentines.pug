@@ -1,0 +1,28 @@
+extends index.pug
+
+//- Valentine's Day edition: rose and blush theme, bossa nova slow dance and string serenade ensembles, music box keyboard samples, hearts sung out of every mouth and floating up the screen. Made for two, with room for four.
+//- Everything festive comes from the "valentines" entry in settings/celebrations.js,
+//- including when the edition is open (settings/celebration-calendar.js).
+block options
+	script.
+		globalThis._synth = {
+			celebration:'valentines',
+			advancedMode:false,
+			text:true,
+			autoHide:true,
+			automationMode:false,
+			referer:'valentines'
+		}
+
+block headline
+	| PhotoSYNTH
+	span.sr-only  Valentine's Day edition
+
+block summary
+	| It can be hard work playing a musical instrument...
+	| So, how about letting the musical instrument play you instead!
+	| Play a love song together with your face: a slow dance for two with guitar, sax and vibraphone, a string serenade, and a music box on the keys.
+
+block tagline
+	strong Happy Valentine's Day!
+	|  Sing-along Synthesizer

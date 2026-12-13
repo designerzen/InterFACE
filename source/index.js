@@ -22,6 +22,8 @@ import { APPLICATION_EVENTS, createInterface } from './interface.js'
 import { startBackground } from './dom/start-background.js'
 import { observeVideoStarted } from './hardware/video-started.js'
 import { isReturningUser, updateSummaryText } from './dom/session-summary.js'
+import { showCelebrationCalendar } from './dom/ui.celebration-calendar.js'
+import { getCelebrationNow } from './settings/celebration-calendar.js'
 import { prepareLookingGlassIntegration } from './dom/looking-glass-integration.js'
 
 import WebMIDIClass from './audio/midi/midi-connection-webmidi.js'
@@ -514,6 +516,8 @@ document.addEventListener("DOMContentLoaded", async (e) => {
 	// allow the version button to link to secret places
 	createVersionButton()
 	updateSummaryText(isReturningUser())
+	// say when this page's celebration, or the next one, can be played
+	showCelebrationCalendar(globalThis._synth?.celebration ?? '', { now:getCelebrationNow(location.search) })
 	addToolTips(document.querySelector("main"))
 
 	const table = document.getElementById("compatibility")
