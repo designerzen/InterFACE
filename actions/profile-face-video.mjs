@@ -11,6 +11,8 @@ import { chromium } from 'playwright'
 const root = resolve(process.env.PHOTOSYNTH_BUILD_DIR || 'releases/web')
 const args = process.argv.slice(2)
 const models = args.filter(arg => !arg.startsWith('--'))
+// --stall holds animation callbacks for a second at a time while the video plays.
+const stall = args.includes('--stall')
 const measureLabels = args.includes('--labels')
 const faces = Number(args.find(arg => arg.startsWith('--faces='))?.split('=')[1] ?? 1)
 if (![1,2,4].includes(faces)) throw new Error('Expected --faces=1, 2 or 4')
@@ -71,7 +73,17 @@ const profile = async (browser, model) => {
 		await page.waitForFunction(() => document.documentElement.classList.contains('loaded'), null, { timeout:90000 })
 		await page.waitForFunction(() => window.photosynthProfiler?.getSummary().metadata.activePlayers > 0)
 		await page.waitForTimeout(4000)
-		const report = await page.evaluate(async () => {
+		const report = await page.evaluate(async stall => {
+			const raf = window.requestAnimationFrame
+			const requestVideoFrame = HTMLVideoElement.prototype.requestVideoFrameCallback
+			const start = performance.now()
+			if (stall) {
+				// Test only. Starve display and video callbacks together, leaving timers live.
+				window.requestAnimationFrame = callback => setTimeout(() => raf.call(window, callback), 1000)
+				if (requestVideoFrame) HTMLVideoElement.prototype.requestVideoFrameCallback = function(callback) {
+					return setTimeout(() => requestVideoFrame.call(this, callback), 1000)
+				}
+			}
 			const profiler = window.photosynthProfiler
 			const before = profiler.getSummary().metadata.audioUnderruns
 			profiler.reset()
@@ -89,12 +101,19 @@ const profile = async (browser, model) => {
 			const { capture, summary } = await profiler.startCapture(12000)
 			clearTimeout(timeout)
 			profiler.updateMetadata = update
+			if (stall) {
+				window.requestAnimationFrame = raf
+				if (requestVideoFrame) HTMLVideoElement.prototype.requestVideoFrameCallback = requestVideoFrame
+			}
 			const { samples, durationMs } = capture
 			tracking.sort((a, b) => a - b)
 			trips.sort((a, b) => a - b)
 			const sorted = samples.map(frame => frame.dt).sort((a, b) => a - b)
 			const average = key => +(samples.reduce((sum, frame) => sum + frame[key], 0) / samples.length).toFixed(2)
 			return {
+				recovery:stall ? window.photosynthFrameStalls.stalls.filter(sample => sample.at > start).map(
+					({gapMs,controlTicks,maxTimerLagMs}) => [Math.round(gapMs),controlTicks,Math.round(maxTimerLagMs)]
+				) : undefined,
 				labels:labels?.length ? {
 					count:labels.length,
 					meanMs:labels.reduce((sum, ms) => sum + ms, 0) / labels.length,
@@ -110,8 +129,11 @@ const profile = async (browser, model) => {
 				audioUnderrunsDuringCapture:before == null ? null : summary.metadata.audioUnderruns - before,
 				longTasks:summary.longTasks, metadata:summary.metadata
 			}
-		})
+		}, stall)
 		console.log(JSON.stringify({ model, faces, ...report }))
+		if (stall && (report.fps > 2 || !report.recovery.some(row => row[1] > 0) || report.predictionsPerSecond <= 2)) {
+			throw new Error('Expected tracking to continue independently during simulated display stalls')
+		}
 		if (errors.length) throw new Error(errors[0])
 		if (measureLabels && !report.labels) throw new Error('No instrument draws recorded. Check subtitles and the benchmark instrumentation.')
 		if (!report.frames || report.metadata.activePlayers < faces) throw new Error('Missing face at capture end')

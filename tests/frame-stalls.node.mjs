@@ -22,7 +22,7 @@ test('captures phase durations and heap changes around a stall', () => {
 	time = 2400
 	heapBytes = 30_000_000
 	monitor.beginFrame(3.4)
-	assert.deepEqual(warnings[0], {at:2400, gapMs:2400, inferenceMs:2300, renderMs:12,
+	assert.deepEqual(warnings[0], {at:2400, gapMs:2400, controlTicks:0, maxTimerLagMs:0, inferenceMs:2300, renderMs:12,
 		cameraAdvanced:true, heapBeforeBytes:100_000_000, heapAfterBytes:30_000_000})
 	monitor.stalls[0].gapMs = 0
 	assert.equal(monitor.stalls[0].gapMs, 2400)
@@ -110,13 +110,13 @@ test('detection uses milliseconds after extended playback and increments equal c
 
 test('a rejected prediction releases the busy flag and allows the next frame to recover', async () => {
 	const source = read('interface.js')
-	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed())'))
+	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed(controlsOnly))'))
 		.split('\n\t\t}else{')[0] + '\n}'
 	const handlers = source.slice(source.indexOf('\tconst onPredictionResolved'), source.indexOf('\tconst runPredictionFrame'))
 	let calls = 0, errors = 0
 	const loop = new Function('fetchPredictionFromEngine', 'console', `
 		let isPredictionEngineBusy = false, peoplePredictions;
-		const shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		const controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
 		${handlers}
 		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
 	`)(() => ++calls === 1 ? Promise.reject(new Error('transient GPU failure')) : Promise.resolve(['recovered']),
@@ -133,13 +133,13 @@ test('a rejected prediction releases the busy flag and allows the next frame to 
 
 test('an engine that throws synchronously still releases the busy flag', async () => {
 	const source = read('interface.js')
-	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed())'))
+	const block = source.slice(source.indexOf('\t\tif (!isPredictionEngineBusy && shouldLoopBeAllowed(controlsOnly))'))
 		.split('\n\t\t}else{')[0] + '\n}'
 	const handlers = source.slice(source.indexOf('\tconst onPredictionResolved'), source.indexOf('\tconst runPredictionFrame'))
 	let calls = 0, errors = 0
 	const loop = new Function('fetchPredictionFromEngine', 'console', `
 		let isPredictionEngineBusy = false, peoplePredictions;
-		const shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		const controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
 		${handlers}
 		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
 	`)(() => { if (++calls === 1) throw new Error('model not ready'); return Promise.resolve(['recovered']) },
@@ -150,4 +150,58 @@ test('an engine that throws synchronously still releases the busy flag', async (
 	loop.tick()
 	await new Promise(resolve => setImmediate(resolve))
 	assert.deepEqual(loop.predictions, ['recovered'])
+})
+
+test('a visible stalled display keeps controls ticking without counting extra paints', t => {
+	t.mock.timers.enable({apis:['setTimeout','Date'], now:0})
+	let ticks = 0, active = true, visible = true
+	const warnings = []
+	const monitor = createFrameStallMonitor({
+		now:Date.now, visible:() => visible, heap:() => null,
+		onStall:sample => warnings.push(sample),
+		onGap:() => active ? ++ticks : false
+	})
+	const advance = ms => {
+		for (let i = 0; i < ms; i++) t.mock.timers.tick(1)
+	}
+	for (let i = 0; i < 100; i++) {
+		monitor.beginFrame(i)
+		advance(16)
+	}
+	assert.equal(ticks,0)
+	for (let i = 0; i < 4; i++) {
+		advance(1000)
+		monitor.beginFrame(101+i)
+	}
+	assert.equal(monitor.stalls.length,4)
+	assert.equal(warnings.length,1)
+	assert.ok(monitor.stalls.every(s => s.controlTicks >= 24 && s.controlTicks <= 27 && s.maxTimerLagMs < 2))
+	const stopped = ticks
+	visible = false
+	advance(1000)
+	assert.equal(ticks,stopped)
+	monitor.reset()
+	visible = true
+	monitor.beginFrame(110)
+	active = false
+	advance(1000)
+	assert.equal(ticks,stopped)
+	active = true
+	advance(1000)
+	assert.equal(ticks,stopped)
+	monitor.beginFrame(111)
+	monitor.reset()
+	advance(1000)
+	assert.equal(ticks,stopped)
+})
+
+test('late timers are distinguishable from missing animation callbacks', t => {
+	t.mock.timers.enable({apis:['setTimeout','Date'], now:0})
+	const monitor = createFrameStallMonitor({now:Date.now,visible:()=>true,heap:()=>null,onStall:()=>{},onGap:()=>true})
+	monitor.beginFrame(0)
+	t.mock.timers.setTime(1016)
+	monitor.beginFrame(1)
+	assert.equal(monitor.stalls[0].controlTicks,0)
+	assert.equal(monitor.stalls[0].maxTimerLagMs,866)
+	monitor.reset()
 })

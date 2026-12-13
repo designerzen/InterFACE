@@ -911,12 +911,18 @@ export const createInterface = (
 	let isPredictionEngineBusy = false
 	let fetchPredictionFromEngine
 	let peoplePredictions
-	const frameStallMonitor = createFrameStallMonitor()
+	const frameStallMonitor = createFrameStallMonitor({
+		onGap: () => {
+			if (!display?.animationLoopRunning) return false
+			predictionLoop(true)
+		}
+	})
 	const performanceProfiler = createPerformanceProfiler({ frameStallMonitor })
 	// Available after a long session without keeping a profiler recording open.
 	globalThis.photosynthFrameStalls = frameStallMonitor
 	globalThis.photosynthProfiler = performanceProfiler
 	document.addEventListener('visibilitychange', () => frameStallMonitor.reset())
+	window.addEventListener('pagehide', () => frameStallMonitor.reset())
 
 	let performanceHud = null
 	let setStatsEnabled = enabled => {
@@ -3121,7 +3127,14 @@ export const createInterface = (
 	// return if camera is still connecting...
 	// otherwise tensorflow will try and calculate blankness
 	let cameraReady = () => true
-	const shouldLoopBeAllowed = () => !isCameraLoading && !isLoading && cameraReady()
+	// Video frame callbacks can be paused alongside requestAnimationFrame.
+	let lastSubmittedTime = -1
+	const shouldLoopBeAllowed = controlsOnly => {
+		if (isCameraLoading || isLoading) return false
+		if (controlsOnly ? inputElement.currentTime === lastSubmittedTime : !cameraReady()) return false
+		lastSubmittedTime = inputElement.currentTime
+		return true
+	}
 	const getParticleTarget = () => display?.getParticleContext?.() ?? display?.canvas2DContext ?? null
 
 	/**
@@ -3137,8 +3150,7 @@ export const createInterface = (
 	const visualMesh = createVisualMesh()
 	const frameBudget = createFrameBudget()
 	let qualityLevel = 0
-	const usePredictions = predictions =>{
-
+	const prepareDisplayFrame = (discoMode, showOverlayCanvas) => {
 		// console.error("where does this loop start?")
 		// NB. always update the counter
 		counter++
@@ -3151,11 +3163,9 @@ export const createInterface = (
 			automator.tock(clock.timeElapsed, clock )
 		}
 	
-		const discoMode = stateMachine.get("disco")
 		const visualiserMode = stateMachine.get("spectrogram") ? getVisualiserMode(stateMachine.get("visualiser")) : null
 		const mtvMode = getMTVMode(discoMode, stateMachine.get('mtvEffect'))
 		const blendVideo = !!mtvMode
-		const showOverlayCanvas = stateMachine.get("showOverlay") !== false && !display?.suppressMainOverlay
 		overlayDisplay?.setSuspended(!showOverlayCanvas)
 		overlayDisplay?.setSkipEmoticons(display?.drawsSceneEmoticon)
 
@@ -3244,7 +3254,14 @@ export const createInterface = (
 			//drawQuantise( canvasContext, beatJustPlayed, clock.bar, clock.totalBars, barColour)
 			quanitiser.draw( hasBeatJustPlayed, clock.bar, clock.totalBars, barColour )
 		}
-		
+	}
+
+	const usePredictions = (predictions, controlsOnly) =>{
+
+		const discoMode = stateMachine.get("disco")
+		const showOverlayCanvas = !controlsOnly && stateMachine.get("showOverlay") !== false && !display?.suppressMainOverlay
+		if (!controlsOnly) prepareDisplayFrame(discoMode, showOverlayCanvas)
+
 		let haveFacesBeenDetected = false	
 		const hasPredictions = predictions && predictions.length > 0
 		
@@ -3265,7 +3282,7 @@ export const createInterface = (
 			const activePeople = personManager.people
 			const personPredictionMatches = matchFaces(predictions)
 			const frameTime = performance.now()
-			qualityLevel = frameBudget(frameTime, audioGlitches?.underruns)
+			if (!controlsOnly) qualityLevel = frameBudget(frameTime, audioGlitches?.underruns)
 			if (overlayDisplay) overlayDisplay.qualityLevel = qualityLevel
 			if (display) display.qualityLevel = qualityLevel
 			const interpolate = qualityLevel === 0 && !isPhotosensitiveSafe()
@@ -3327,7 +3344,7 @@ export const createInterface = (
 					person.visualData = null
 						
 					// add face overlay
-					if (display && (discoMode || stateMachine.get("overlays")))
+					if (!controlsOnly && display && (discoMode || stateMachine.get("overlays")))
 					{
 						// FIXME:
 						// TODO:
@@ -3402,7 +3419,7 @@ export const createInterface = (
 
 					person.update(cachedPrediction, timeNow)
 
-					if (display && (discoMode || stateMachine.get("overlays")))
+					if (!controlsOnly && display && (discoMode || stateMachine.get("overlays")))
 					{
 						const colours = person.setColours(cachedPrediction, false, hasBeatJustPlayed)
 						display.drawPerson( person, hasBeatJustPlayed, colours )
@@ -3414,8 +3431,10 @@ export const createInterface = (
 					//console.info(index, "KILLING for time" + person.name, person.deadForDuration * 0.001 )
 				}
 			})
-			performanceProfiler.recordPhase('personUpdate', performance.now() - personPhaseStart)
+			if (!controlsOnly) performanceProfiler.recordPhase('personUpdate', performance.now() - personPhaseStart)
 		// }
+
+		if (controlsOnly) return
 
 		// No predictions to drive the engine...
 		if (!noFacesFound && !hasPredictions)
@@ -3589,13 +3608,15 @@ export const createInterface = (
 		lastPredictionErrorAt = now
 		predictionErrorsSinceReport = 0
 	}
-	const runPredictionFrame = ()=>{
-		frameStallMonitor.beginFrame(inputElement.currentTime)
-		performanceProfiler.beginFrame(inputElement.currentTime)
+	const runPredictionFrame = controlsOnly =>{
+		if (!controlsOnly) {
+			frameStallMonitor.beginFrame(inputElement.currentTime)
+			performanceProfiler.beginFrame(inputElement.currentTime)
+		}
 
 		const quantityOfActivePlayersPreviously = quantityOfActivePlayers
 
-		if (!isPredictionEngineBusy && shouldLoopBeAllowed())
+		if (!isPredictionEngineBusy && shouldLoopBeAllowed(controlsOnly))
 		{
 			isPredictionEngineBusy = true
 			const inferenceStartedAt = performance.now()
@@ -3605,8 +3626,8 @@ export const createInterface = (
 				onPredictionRejected(error)
 			}
 			const totalInferenceElapsed = performance.now() - inferenceStartedAt
-			frameStallMonitor.phase('inference', totalInferenceElapsed)
-			if (typeof performanceProfiler !== 'undefined') {
+			if (!controlsOnly) frameStallMonitor.phase('inference', totalInferenceElapsed)
+			if (!controlsOnly && typeof performanceProfiler !== 'undefined') {
 				const lastMetrics = fetchPredictionFromEngine?.lastMetrics
 				if (lastMetrics?.didRun) {
 					performanceProfiler.recordPhase('inference', lastMetrics.inferenceMs)
@@ -3620,6 +3641,11 @@ export const createInterface = (
 			// is lagging behind the animation loop
 		}
 		
+		if (controlsOnly) {
+			// Keep musical input responsive without feeding a stalled compositor.
+			if (peoplePredictions) usePredictions(peoplePredictions, true)
+			return peoplePredictions
+		}
 		if (peoplePredictions)
 		{
 			const renderStartedAt = performance.now()
@@ -3740,9 +3766,10 @@ export const createInterface = (
 	// logged (rate limited) and skipped so the animation loop keeps running.
 	let lastFrameErrorMessage = null
 	let repeatedFrameErrors = 0
-	const predictionLoop = ()=>{
+	const predictionLoop = timestampOrRecovery =>{
 		try {
-			return runPredictionFrame()
+			// Three.js passes a timestamp for real animation frames.
+			return runPredictionFrame(timestampOrRecovery === true)
 		} catch (error) {
 			const message = error?.message ?? String(error)
 			if (message !== lastFrameErrorMessage || ++repeatedFrameErrors % 300 === 0)
