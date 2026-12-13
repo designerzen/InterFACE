@@ -1,8 +1,10 @@
 /**
- * <device-tester data-driver="gamepad">
- * One device's connection test: a status light, a Connect / Disconnect button,
- * optional gadgets and a feedback panel. The markup comes from
- * partials/integrations/device-tester.pug; a driver from device-drivers.js
+ * <device-connection data-driver="gamepad">
+ * Connects one device: a status light, a Connect / Disconnect button and a
+ * feedback panel. Its test controls only appear once the device is connected,
+ * and a listening area appears while connecting for devices that connect by
+ * being used, such as a keyboard. The markup comes from
+ * partials/integrations/device-connection.pug; a driver from device-drivers.js
  * does the device work and reports back through this element.
  *
  * Statuses: disconnected · connecting · connected · disconnecting
@@ -20,7 +22,7 @@ const STATUS_TEXT = Object.freeze({
 	disconnecting: 'Disconnecting…',
 })
 
-export class DeviceTester extends HTMLElement {
+export class DeviceConnection extends HTMLElement {
 
 	#driver = null
 	#status = 'disconnected'
@@ -33,8 +35,14 @@ export class DeviceTester extends HTMLElement {
 		return this.#driver
 	}
 
+	/** Test controls, shown only while connected */
 	get gadgets() {
 		return this.querySelector('[data-gadgets]')
+	}
+
+	/** Shown while connecting and connected, for devices heard through the page (key presses) */
+	get listenArea() {
+		return this.querySelector('[data-listen]')
 	}
 
 	connectedCallback() {
@@ -48,7 +56,7 @@ export class DeviceTester extends HTMLElement {
 		// Look for devices the browser already allows, without asking for anything
 		Promise.resolve()
 			.then(() => this.#driver.detect?.())
-			.catch(error => console.warn(`[device-tester] ${this.dataset.driver} detection failed`, error))
+			.catch(error => console.warn(`[device-connection] ${this.dataset.driver} detection failed`, error))
 			.finally(() => {
 				if (this.#status === 'disconnected' && this.output === 'Checking for your device…') {
 					this.report(this.#driver.idleMessage ?? 'Press Connect to test.')
@@ -79,6 +87,7 @@ export class DeviceTester extends HTMLElement {
 		const statusText = this.querySelector('[data-status-text]')
 		if (statusText) statusText.textContent = label
 		this.#updateButton()
+		this.#updateAreas()
 		if (message) this.report(message)
 
 		// Mirror the status on the card so it can be seen while closed
@@ -94,6 +103,14 @@ export class DeviceTester extends HTMLElement {
 		if (changed) {
 			this.dispatchEvent(new CustomEvent('device-status', { bubbles: true, detail: { status, title: this.dataset.title } }))
 		}
+	}
+
+	#updateAreas() {
+		const connected = this.#status === 'connected'
+		const test = this.querySelector('[data-test]')
+		if (test) test.hidden = !connected || !this.gadgets?.children.length
+		const listen = this.listenArea
+		if (listen) listen.hidden = !listen.children.length || !(connected || this.#status === 'connecting')
 	}
 
 	#updateButton() {
@@ -126,19 +143,19 @@ export class DeviceTester extends HTMLElement {
 				// A driver that is still waiting (for a button press, say) leaves the status as connecting
 			}
 		} catch (error) {
-			console.warn(`[device-tester] ${this.dataset.driver}`, error)
+			console.warn(`[device-connection] ${this.dataset.driver}`, error)
 			this.setStatus('disconnected', driver.describeError?.(error) ?? `Could not connect: ${error?.message ?? error}`)
 		}
 	}
 }
 
-/** Keep a short "Connected now" line up to date for every tester inside root */
+/** Keep a short "Connected now" line up to date for every connection inside root */
 export const summariseConnectedDevices = (root = document) => {
 	const update = () => {
 		const summary = root.querySelector('[data-connected-summary]')
 		if (!summary) return
-		const connected = [...root.querySelectorAll('device-tester[data-status="connected"]')]
-			.map(tester => tester.dataset.title)
+		const connected = [...root.querySelectorAll('device-connection[data-status="connected"]')]
+			.map(connection => connection.dataset.title)
 		summary.textContent = connected.length
 			? `Connected now: ${connected.join(', ')}.`
 			: 'No devices connected yet. Plug one in, or open a card below and press Connect.'
@@ -149,8 +166,8 @@ export const summariseConnectedDevices = (root = document) => {
 	return update
 }
 
-if (globalThis.customElements && !customElements.get('device-tester')) {
-	customElements.define('device-tester', DeviceTester)
+if (globalThis.customElements && !customElements.get('device-connection')) {
+	customElements.define('device-connection', DeviceConnection)
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', () => summariseConnectedDevices(), { once: true })
 	} else {

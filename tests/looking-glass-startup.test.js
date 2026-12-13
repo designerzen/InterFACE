@@ -10,7 +10,7 @@ const renderCard = () => render([
   'include /partials/integrations/catalogue.pug',
   "- var guide = integrationGuides.find(item => item.id === 'looking-glass-portrait')",
   '+integrationCard(guide)',
-  '  +deviceTesterFor(guide)',
+  '  +deviceConnectionFor(guide)',
 ].join('\n'), { basedir: 'source', filename: 'source/looking-glass-card.pug' })
 
 beforeEach(() => {

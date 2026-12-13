@@ -1,5 +1,5 @@
 import { render } from 'pug'
-import { DEVICE_STATUSES } from '../source/dom/device-tester.js'
+import { DEVICE_STATUSES } from '../source/dom/device-connection.js'
 import { describeMIDIMessage, describeKeys, noteName } from '../source/dom/device-drivers.js'
 
 // Render the real card for a catalogue entry, inside the section that holds the "Connected now" line
@@ -11,12 +11,12 @@ const renderCards = (...ids) => {
 		'  p(data-connected-summary role="status")',
 		`  each guide in integrationGuides.filter(item => ${JSON.stringify(ids)}.includes(item.id))`,
 		'    +integrationCard(guide)',
-		'      +deviceTesterFor(guide)',
+		'      +deviceConnectionFor(guide)',
 	].join('\n'), { basedir: 'source', filename: 'source/device-card.pug' })
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
-const testerOf = id => document.querySelector(`#${id} device-tester`)
-const outputOf = id => testerOf(id).querySelector('[data-output-text]').textContent
+const connectionOf = id => document.querySelector(`#${id} device-connection`)
+const outputOf = id => connectionOf(id).querySelector('[data-output-text]').textContent
 const press = (target, init) => {
 	target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
 }
@@ -31,21 +31,24 @@ test('statuses are the four connection states', () => {
 	expect(DEVICE_STATUSES).toEqual(['disconnected', 'connecting', 'connected', 'disconnecting'])
 })
 
-test('a keyboard connects on its first key press, mirrors that on its card and cannot be disconnected here', async () => {
+test('a keyboard listens once Connect is pressed, connects on its first key press, mirrors that on its card and cannot be disconnected here', async () => {
 	renderCards('qwerty-keyboards')
 	await settle()
-	const tester = testerOf('qwerty-keyboards')
-	const button = tester.querySelector('[data-connect]')
-	expect(tester.status).toBe('disconnected')
+	const connection = connectionOf('qwerty-keyboards')
+	const button = connection.querySelector('[data-connect]')
+	expect(connection.status).toBe('disconnected')
 	expect(button.disabled).toBe(false)
+	const listen = connection.querySelector('[data-listen]')
+	expect(listen.hidden).toBe(true)
 
 	button.click()
-	expect(tester.status).toBe('connecting')
-	const pad = tester.querySelector('.device-tester-pad')
+	expect(connection.status).toBe('connecting')
+	expect(listen.hidden).toBe(false)
+	const pad = connection.querySelector('.device-connection-pad')
 	expect(document.activeElement).toBe(pad)
 
 	press(pad, { key: 'a', code: 'KeyA', shiftKey: true })
-	expect(tester.status).toBe('connected')
+	expect(connection.status).toBe('connected')
 	expect(outputOf('qwerty-keyboards')).toBe('You pressed Shift + A')
 	expect(button.textContent).toBe('Disconnect')
 	expect(button.disabled).toBe(true)
@@ -57,25 +60,28 @@ test('a keyboard connects on its first key press, mirrors that on its card and c
 test('Tab still leaves the key test area', async () => {
 	renderCards('qwerty-keyboards')
 	await settle()
-	const pad = testerOf('qwerty-keyboards').querySelector('.device-tester-pad')
+	const pad = connectionOf('qwerty-keyboards').querySelector('.device-connection-pad')
 	const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
 	pad.dispatchEvent(tab)
 	expect(tab.defaultPrevented).toBe(false)
-	expect(testerOf('qwerty-keyboards').status).toBe('disconnected')
+	expect(connectionOf('qwerty-keyboards').status).toBe('disconnected')
 })
 
 test('Cosmo Dots light the matching dot and name its note; other keys explain what Dots send', async () => {
 	renderCards('cosmo-dots')
 	await settle()
-	const tester = testerOf('cosmo-dots')
-	const pad = tester.querySelector('.device-tester-pad')
+	const connection = connectionOf('cosmo-dots')
+	const pad = connection.querySelector('.device-connection-pad')
 	press(pad, { key: 'x', code: 'KeyX' })
-	expect(tester.status).toBe('disconnected')
+	expect(connection.status).toBe('disconnected')
 	expect(outputOf('cosmo-dots')).toMatch(/send the numbers 1 to 9/)
+	// The dots are for testing, so they only appear once a Dot has connected
+	expect(connection.querySelector('[data-test]').hidden).toBe(true)
 	press(pad, { key: '3', code: 'Digit3' })
-	expect(tester.status).toBe('connected')
+	expect(connection.status).toBe('connected')
+	expect(connection.querySelector('[data-test]').hidden).toBe(false)
 	expect(outputOf('cosmo-dots')).toBe('Dot 3 plays E in Notes mode')
-	expect(tester.querySelector('[data-key="Digit3"]').hasAttribute('data-active')).toBe(true)
+	expect(connection.querySelector('[data-key="Digit3"]').hasAttribute('data-active')).toBe(true)
 })
 
 test('a gamepad is found when the browser reveals it, then reports its buttons', async () => {
@@ -85,25 +91,28 @@ test('a gamepad is found when the browser reveals it, then reports its buttons',
 	navigator.getGamepads = () => pads
 	renderCards('gamepads')
 	await settle()
-	const tester = testerOf('gamepads')
-	expect(tester.status).toBe('disconnected')
+	const connection = connectionOf('gamepads')
+	expect(connection.status).toBe('disconnected')
 
+	expect(connection.querySelector('[data-test]').hidden).toBe(true)
 	pads = [pad]
 	dispatchEvent(new Event('gamepadconnected'))
-	expect(tester.status).toBe('connected')
+	expect(connection.status).toBe('connected')
+	expect(connection.querySelector('[data-test]').hidden).toBe(false)
 	expect(outputOf('gamepads')).toMatch(/^Xbox Wireless Controller connected/)
-	expect(tester.querySelector('[data-connect]').disabled).toBe(true)
+	expect(connection.querySelector('[data-connect]').disabled).toBe(true)
 
 	document.querySelector('#gamepads').open = true
 	buttons[0] = { pressed: true, value: 1 }
 	await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 	expect(outputOf('gamepads')).toBe('A / Cross (button 0) on Xbox Wireless Controller')
-	expect(tester.querySelector('.device-tester-buttons li').hasAttribute('data-active')).toBe(true)
+	expect(connection.querySelector('.device-connection-buttons li').hasAttribute('data-active')).toBe(true)
 
 	pads = []
 	dispatchEvent(new Event('gamepaddisconnected'))
-	expect(tester.status).toBe('disconnected')
-	tester.remove()
+	expect(connection.status).toBe('disconnected')
+	expect(connection.querySelector('[data-test]').hidden).toBe(true)
+	connection.remove()
 })
 
 // The page shares one MIDI access, so the refused request runs before the granted one
@@ -113,9 +122,9 @@ test('a blocked MIDI request returns to disconnected with advice', async () => {
 	try {
 		renderCards('arcana-strum')
 		await settle()
-		testerOf('arcana-strum').querySelector('[data-connect]').click()
+		connectionOf('arcana-strum').querySelector('[data-connect]').click()
 		await settle()
-		expect(testerOf('arcana-strum').status).toBe('disconnected')
+		expect(connectionOf('arcana-strum').status).toBe('disconnected')
 		expect(outputOf('arcana-strum')).toMatch(/MIDI access was blocked/)
 	} finally { warn.mockRestore() }
 })
@@ -127,31 +136,31 @@ test('MIDI connects on request, lists inputs and describes incoming notes, and c
 	navigator.requestMIDIAccess = jest.fn(async () => access)
 	renderCards('midi-instruments')
 	await settle()
-	const tester = testerOf('midi-instruments')
+	const connection = connectionOf('midi-instruments')
 	// Nothing was granted before, so loading the page never asks
 	expect(navigator.requestMIDIAccess).not.toHaveBeenCalled()
 
-	tester.querySelector('[data-connect]').click()
+	connection.querySelector('[data-connect]').click()
 	await settle()
 	expect(navigator.requestMIDIAccess).toHaveBeenCalledWith({ sysex: false })
-	expect(tester.status).toBe('connected')
-	expect(tester.querySelector('.device-tester-ports').textContent).toContain('Keystation 49')
+	expect(connection.status).toBe('connected')
+	expect(connection.querySelector('.device-connection-ports').textContent).toContain('Keystation 49')
 
 	const message = new Event('midimessage')
 	message.data = new Uint8Array([0x90, 60, 100])
 	input.dispatchEvent(message)
 	expect(outputOf('midi-instruments')).toBe('Keystation 49: Note on C4, velocity 100, channel 1')
 
-	tester.querySelector('[data-connect]').click()
+	connection.querySelector('[data-connect]').click()
 	await settle()
-	expect(tester.status).toBe('disconnected')
-	expect(tester.querySelector('[data-connect]').textContent).toBe('Connect')
+	expect(connection.status).toBe('disconnected')
+	expect(connection.querySelector('[data-connect]').textContent).toBe('Connect')
 })
 
 test('a browser without MIDI disables Connect and says why', async () => {
 	renderCards('midi-instruments')
 	await settle()
-	expect(testerOf('midi-instruments').querySelector('[data-connect]').disabled).toBe(true)
+	expect(connectionOf('midi-instruments').querySelector('[data-connect]').disabled).toBe(true)
 	expect(outputOf('midi-instruments')).toMatch(/cannot use MIDI/)
 })
 

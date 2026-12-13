@@ -156,7 +156,7 @@
 		flex-wrap: wrap;
 		gap: .75rem;
 		margin-top: 1rem;
-		a.button{ display: inline-flex; max-width: 100%; box-sizing: border-box; white-space: normal; margin: 0; }
+		.button{ display: inline-flex; max-width: 100%; box-sizing: border-box; white-space: normal; margin: 0; }
 	}
 
 	// Closed guides sit side by side as cards; an open guide spans the full row to give its instructions room.
@@ -413,21 +413,6 @@
 	figcaption{
 		max-width: 70ch;
 		margin-top: var(--pad, 1rem);
-	}
-}
-
-#picade-plasma-lights{
-	.picade-plasma-config-link{
-		display: inline-flex;
-		gap: 0.5rem;
-		align-items: center;
-		align-self: center;
-		font-weight: 700;
-
-		img{
-			width: 1.4em;
-			height: 1.4em;
-		}
 	}
 }
 

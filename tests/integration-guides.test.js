@@ -38,7 +38,7 @@ test('the index lists every device open, with closed cards that show steps, a te
 		expect(summary.querySelector('a, button, input')).toBeNull()
 		expect(card.querySelectorAll('.integration-steps > li').length).toBeGreaterThan(1)
 		expect(card.querySelector(`.integration-guide-link a[href="./integration-${card.id}.pug"]`).textContent).toMatch(/^See the full/)
-		const tester = card.querySelector('device-tester')
+		const tester = card.querySelector('device-connection')
 		if (tester) {
 			expect(summary.querySelector('[data-device-status]')).not.toBeNull()
 			expect(tester.querySelector('[data-connect]').type).toBe('button')
@@ -58,7 +58,7 @@ test('the index lists every device open, with closed cards that show steps, a te
 
 test('devices that connect by themselves or need permission can be tested; OpenDAW has nothing to connect', () => {
 	renderPage('index.pug')
-	const driverOf = id => document.querySelector(`#${id} device-tester`)?.dataset.driver
+	const driverOf = id => document.querySelector(`#${id} device-connection`)?.dataset.driver
 	expect(driverOf('gamepads')).toBe('gamepad')
 	expect(driverOf('cameras')).toBe('camera')
 	expect(driverOf('midi-instruments')).toBe('midi-in')
@@ -82,7 +82,7 @@ test.each(['integrations.pug', ...guidePages])('%s renders with existing styles,
 	expect(document.querySelector('link[rel="stylesheet"]').getAttribute('href')).toBe('index.scss')
 	expect(document.querySelector('style')).toBeNull()
 	// Only the connection tester has controls; the guide itself is reading material
-	for (const button of main.querySelectorAll('button')) expect(button.closest('device-tester')).not.toBeNull()
+	for (const button of main.querySelectorAll('button')) expect(button.closest('device-connection')).not.toBeNull()
 	for (const link of main.querySelectorAll('a[href^="."]')) {
 		const file = link.getAttribute('href').split('#')[0]
 		expect(existsSync(resolve(sourceRoot, file))).toBe(true)

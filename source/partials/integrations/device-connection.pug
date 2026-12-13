@@ -1,26 +1,31 @@
-//- A connection tester for one device: status, connect / disconnect, gadgets and a feedback panel.
-//- source/dom/device-tester.js brings it to life; without JavaScript it explains that testing needs it.
-mixin deviceTester(guide, idPrefix="")
-	- var base = `${idPrefix}${guide.id}-tester`
-	device-tester.device-tester(data-driver=guide.tester data-status="disconnected" data-title=guide.title aria-labelledby=`${base}-title`)
-		.device-tester-bar
-			h5.device-tester-title(id=`${base}-title`) Test #{guide.title}
-			p.device-tester-status(id=`${base}-status` role="status")
-				span.device-tester-light(aria-hidden="true")
+//- Connects one device: a status, a Connect / Disconnect button and a feedback panel.
+//- Its test controls stay hidden until the device is connected.
+//- source/dom/device-connection.js brings it to life; without JavaScript it explains that connecting needs it.
+mixin deviceConnection(guide, idPrefix="")
+	- var base = `${idPrefix}${guide.id}-connection`
+	device-connection.device-connection(data-driver=guide.driver data-status="disconnected" data-title=guide.title aria-labelledby=`${base}-title`)
+		.device-connection-bar
+			h5.device-connection-title(id=`${base}-title`) Connect #{guide.title}
+			p.device-connection-status(id=`${base}-status` role="status")
+				span.device-connection-light(aria-hidden="true")
 				span(data-status-text) Not connected
-			button.device-tester-connect.device-tester-button(type="button" data-connect disabled aria-describedby=`${base}-status`) Connect
-		.device-tester-gadgets(data-gadgets)
-			if block
-				block
-		output.device-tester-output(data-output aria-live="polite")
-			noscript Testing needs JavaScript.
+			button.button.button-push.text-always.device-connection-toggle(type="button" data-connect data-action="connect" disabled aria-describedby=`${base}-status`) Connect
+		//- Shown while connecting, for devices that connect by being used (a key press, say)
+		.device-connection-listen(data-listen hidden)
+		section.device-connection-test(data-test hidden aria-labelledby=`${base}-test`)
+			h6.device-connection-title(id=`${base}-test`) Test #{guide.title}
+			.device-connection-gadgets(data-gadgets)
+				if block
+					block
+		output.device-connection-output(data-output aria-live="polite")
+			noscript Connecting needs JavaScript.
 			span(data-output-text) Checking for your device…
 
-//- The tester for a catalogue entry, with the extra gadgets that device needs
-mixin deviceTesterFor(guide)
-	+deviceTester(guide)
+//- The connection for a catalogue entry, with the test controls that device needs
+mixin deviceConnectionFor(guide)
+	+deviceConnection(guide)
 		if guide.id === 'cosmo-dots'
-			ol.device-tester-keys.cosmo-note-dots(aria-label="Dots 1 to 9 and the notes they play in Notes mode")
+			ol.device-connection-keys.cosmo-note-dots(aria-label="Dots 1 to 9 and the notes they play in Notes mode")
 				each number, index in [1, 2, 3, 4, 5, 6, 7, 8, 9]
 					li.cosmo-note-dot(data-key=`Digit${number}` style=`--note-hue: ${[353, 20, 54, 69, 177, 256, 325, 353, 20][index]}; --note-saturation: 70%; --note-lightness: 55%`)
 						span.cosmo-note-number= number
@@ -28,4 +33,4 @@ mixin deviceTesterFor(guide)
 		if guide.id === 'picade-plasma-lights'
 			include picade-controls.pug
 		if guide.id === 'looking-glass-portrait'
-			p#looking-glass-preparation.device-tester-note(role="status" aria-live="polite") Connect your Portrait before starting PhotoSYNTH so it can be detected.
+			p#looking-glass-preparation.device-connection-note(role="status" aria-live="polite") Connect your Portrait before starting PhotoSYNTH so it can be detected.

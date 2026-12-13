@@ -1,4 +1,4 @@
-include device-tester.pug
+include device-connection.pug
 
 //- One integration as a closed card: the summary shows enough to recognise the device and its state,
 //- the body holds short steps, a connection tester and a link to the full guide.
@@ -12,7 +12,7 @@ mixin integrationCard(guide)
 				small(id=`${guide.id}-tagline`)= guide.tagline
 				span.integration-badges
 					span.integration-setup-badge(data-setup=guide.setup)= setupLabel
-					if guide.tester
+					if guide.driver
 						span.integration-status-badge(data-device-status="disconnected") Not connected
 		.details
 			p.integration-hint= guide.hint
@@ -29,5 +29,5 @@ mixin integrationList(group)
 			+integrationCard(guide)
 				if guide.id === 'stream-deck'
 					include streamdeck-downloads.pug
-				if guide.tester
-					+deviceTesterFor(guide)
+				if guide.driver
+					+deviceConnectionFor(guide)

@@ -1,19 +1,21 @@
-// Integration cards and the <device-tester> inside them (partials/integrations/*.pug)
+// Integration cards and the <device-connection> inside them (partials/integrations/*.pug)
+// Buttons are the shared .button-push buttons; only their icons are chosen here.
 
 #integration {
 	// Colours are chosen once here so app themes still apply
-	--tester-ink: var(--shade-dark);
-	--tester-surface: var(--shade-white);
-	--tester-sunken: color-mix(in srgb, var(--shade-dark) 6%, var(--shade-white));
-	--tester-rule: color-mix(in srgb, var(--shade-dark) 25%, transparent);
-	--tester-connected: var(--shade-green);
-	--tester-connecting: var(--shade-yellow);
-	--tester-idle: var(--shade-grey);
-	--tester-accent: var(--shade-brand);
-	--tester-ready: var(--shade-green);
-	--tester-permission: var(--shade-blue);
-	--tester-setup: var(--shade-orange);
-	--tester-small: calc(1rem / var(--s1));
+	--connection-ink: var(--shade-dark);
+	--connection-surface: var(--shade-white);
+	--connection-sunken: color-mix(in srgb, var(--shade-dark) 6%, var(--shade-white));
+	--connection-rule: color-mix(in srgb, var(--shade-dark) 25%, transparent);
+	--connection-connected: var(--shade-green);
+	--connection-connecting: var(--shade-yellow);
+	--connection-idle: var(--shade-grey);
+	--connection-accent: var(--shade-brand);
+	--connection-ready: var(--shade-green);
+	--connection-permission: var(--shade-blue);
+	--connection-setup: var(--shade-orange);
+	--connection-small: calc(1rem / var(--s1));
+	--connection-light: calc(var(--pad) * 0.75);
 }
 
 // "Connected now: …" above the cards
@@ -24,19 +26,19 @@
 	margin: var(--pad) 0 0;
 	padding: calc(var(--pad) / 2) var(--pad);
 	border-radius: var(--curve);
-	background: var(--tester-surface);
-	color: var(--tester-ink);
+	background: var(--connection-surface);
+	color: var(--connection-ink);
 	font-weight: 600;
 
 	&::before {
 		content: '';
 		flex: none;
-		width: .75em;
-		height: .75em;
+		width: var(--connection-light);
+		height: var(--connection-light);
 		border-radius: 50%;
-		background: var(--tester-idle);
+		background: var(--connection-idle);
 	}
-	&:not([data-count="0"])[data-count]::before { background: var(--tester-connected); }
+	&:not([data-count="0"])[data-count]::before { background: var(--connection-connected); }
 }
 
 // ------------------------------------------------------------------ the card
@@ -44,8 +46,8 @@
 #integration details.integration-card {
 	// Cards that can be reached right now stand out while closed
 	&[data-status="connected"] {
-		border-color: var(--tester-connected);
-		box-shadow: 0 0 0 calc(var(--stroke) * 2) var(--tester-connected);
+		border-color: var(--connection-connected);
+		box-shadow: 0 0 0 calc(var(--stroke) * 2) var(--connection-connected);
 	}
 
 	.integration-badges {
@@ -59,46 +61,46 @@
 	.integration-status-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: .4em;
-		padding: .1em .6em;
-		border: var(--stroke) solid var(--badge, var(--tester-rule));
+		gap: calc(var(--pad) / 3);
+		padding: 0 calc(var(--pad) / 2);
+		border: var(--stroke) solid var(--badge, var(--connection-rule));
 		border-radius: var(--curve);
-		font-size: var(--tester-small);
+		font-size: var(--connection-small);
 		font-weight: 700;
 		line-height: 1.5;
-		opacity: 1;
 	}
 
 	.integration-setup-badge {
-		&[data-setup="ready"] { --badge: var(--tester-ready); }
-		&[data-setup="permission"] { --badge: var(--tester-permission); }
-		&[data-setup="setup"] { --badge: var(--tester-setup); }
-		background: color-mix(in srgb, var(--badge) 12%, var(--tester-surface));
+		&[data-setup="ready"] { --badge: var(--connection-ready); }
+		&[data-setup="permission"] { --badge: var(--connection-permission); }
+		&[data-setup="setup"] { --badge: var(--connection-setup); }
+		background: color-mix(in srgb, var(--badge) 12%, var(--connection-surface));
 	}
 
 	.integration-status-badge {
 		&::before {
 			content: '';
-			width: .6em;
-			height: .6em;
+			width: calc(var(--connection-light) * 0.75);
+			height: calc(var(--connection-light) * 0.75);
 			border-radius: 50%;
-			background: var(--badge, var(--tester-idle));
+			background: var(--badge, var(--connection-idle));
 		}
 		&[data-device-status="connected"] {
-			--badge: var(--tester-connected);
-			background: var(--tester-connected);
-			color: var(--tester-surface);
-			&::before { background: var(--tester-surface); }
+			--badge: var(--connection-connected);
+			background: var(--connection-connected);
+			color: var(--connection-surface);
+			&::before { background: var(--connection-surface); }
 		}
-		&:is([data-device-status="connecting"], [data-device-status="disconnecting"]) { --badge: var(--tester-connecting); }
+		&:is([data-device-status="connecting"], [data-device-status="disconnecting"]) { --badge: var(--connection-connecting); }
 	}
 
 	// One readable size for everything inside a card
-	> .details :is(p, li, output, label, select, h5) { font-size: calc(var(--s0) * 1rem); line-height: 1.5; }
+	> .details :is(p, li, output, label, select, h5, h6) { font-size: calc(var(--s0) * 1rem); line-height: 1.5; }
 	.integration-hint { margin-top: 0; font-weight: 600; }
 
 	// Numbered steps with large counters
 	ol.integration-steps {
+		--step: calc(var(--pad) * 1.75);
 		counter-reset: step;
 		display: grid;
 		gap: calc(var(--pad) / 2);
@@ -109,7 +111,7 @@
 		> li {
 			counter-increment: step;
 			display: grid;
-			grid-template-columns: 1.75rem minmax(0, 1fr);
+			grid-template-columns: var(--step) minmax(0, 1fr);
 			gap: calc(var(--pad) / 2);
 			align-items: start;
 			margin: 0;
@@ -118,11 +120,11 @@
 				content: counter(step);
 				display: grid;
 				place-items: center;
-				width: 1.75rem;
-				height: 1.75rem;
+				width: var(--step);
+				height: var(--step);
 				border-radius: 50%;
-				background: var(--tester-accent);
-				color: var(--tester-surface);
+				background: var(--connection-accent);
+				color: var(--connection-surface);
 				font-weight: 700;
 				line-height: 1;
 			}
@@ -132,119 +134,114 @@
 	.integration-guide-link { margin-bottom: 0; font-weight: 700; }
 }
 
-// ------------------------------------------------------------------ the tester
+// ------------------------------------------------------------------ the connection
 // Scoped to #integration so the section's prose styles do not reach inside
 #integration {
 
-	device-tester {
+	device-connection {
+		// Buttons redefine --pad, so keep the section's spacing for the parts that are buttons
+		--connection-space: var(--pad);
 		display: grid;
 		gap: var(--pad);
 		margin: var(--pad) 0;
 		padding: var(--pad);
-		border: var(--stroke) solid var(--tester-rule);
+		border: var(--stroke) solid var(--connection-rule);
 		border-radius: var(--curve);
-		background: var(--tester-sunken);
-		color: var(--tester-ink);
+		background: var(--connection-sunken);
+		color: var(--connection-ink);
 		min-width: 0;
 
-		&[data-status="connected"] { border-color: var(--tester-connected); }
+		&[data-status="connected"] { border-color: var(--connection-connected); }
 
-		// Gadgets hide parts until they apply, whatever display they use
+		// Areas and gadgets hide until they apply, whatever display they use
 		[hidden] { display: none !important; }
 		// Lists inside take no spacing from the guide's prose lists
 		li + li { margin-top: 0; }
 		select { max-width: 100%; }
+		.integration-actions { margin: 0; }
 	}
 
-	.device-tester-bar {
+	.device-connection-bar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: calc(var(--pad) / 2) var(--pad);
 	}
 
-	.device-tester-title {
-		flex: 1 1 12rem;
+	.device-connection-title {
+		flex: 1 1 auto;
 		margin: 0;
-		font-size: 1em;
 	}
 
-	.device-tester-status {
+	.device-connection-status {
 		display: inline-flex;
 		align-items: center;
-		gap: .5em;
+		gap: calc(var(--pad) / 2);
 		margin: 0;
 		font-weight: 700;
 	}
 
-	.device-tester-light {
-		width: .85em;
-		height: .85em;
+	.device-connection-light {
+		width: var(--connection-light);
+		height: var(--connection-light);
 		border-radius: 50%;
-		background: var(--tester-idle);
-		box-shadow: 0 0 0 calc(var(--stroke) * 2) color-mix(in srgb, var(--tester-idle) 30%, transparent);
-
+		background: var(--connection-idle);
+		box-shadow: 0 0 0 calc(var(--stroke) * 2) color-mix(in srgb, var(--connection-idle) 30%, transparent);
 	}
 
-	device-tester[data-status="connected"] .device-tester-light {
-		background: var(--tester-connected);
-		box-shadow: 0 0 0 calc(var(--stroke) * 3) color-mix(in srgb, var(--tester-connected) 35%, transparent);
+	device-connection[data-status="connected"] .device-connection-light {
+		background: var(--connection-connected);
+		box-shadow: 0 0 0 calc(var(--stroke) * 3) color-mix(in srgb, var(--connection-connected) 35%, transparent);
 	}
 
-	device-tester:is([data-status="connecting"], [data-status="disconnecting"]) .device-tester-light {
-		background: var(--tester-connecting);
+	device-connection:is([data-status="connecting"], [data-status="disconnecting"]) .device-connection-light {
+		background: var(--connection-connecting);
 		animation: Pulse calc(var(--ease-s) * 5) infinite both;
 	}
 
-	// Compact buttons that sit inside a card, unlike the large front page buttons
-	.device-tester-button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 2.75rem;
+	// Icons for the shared push buttons
+	.device-connection-toggle {
+		--bg: url(/source/assets/icons/usb.svg);
+		flex: none;
 		margin: 0;
-		// Buttons redefine --pad and add icon slots, so size these from the text instead
-		padding: 0 1.25em;
-		border: var(--stroke) solid var(--tester-accent);
-		border-radius: var(--curve);
-		background: var(--tester-surface);
-		color: var(--tester-accent);
-		font: inherit;
-		font-size: calc(var(--s0) * 1rem);
-		font-weight: 700;
-		letter-spacing: normal;
-		cursor: pointer;
-		transition: background-color var(--ease-s) ease-out, color var(--ease-s) ease-out;
+		&[data-action="disconnect"] { --bg: url(/source/assets/icons/usb_off.svg); }
+	}
+	device-connection[data-driver="camera"] .device-connection-toggle {
+		--bg: url(/source/assets/icons/videocam.svg);
+		&[data-action="disconnect"] { --bg: url(/source/assets/icons/videocam_off.svg); }
+	}
+	device-connection[data-driver="looking-glass"] .device-connection-toggle[data-action="connect"] { --bg: url(/source/assets/icons/replay.svg); }
+	.device-connection-send { --bg: url(/source/assets/icons/music_note.svg); }
+	.device-connection-preview-toggle {
+		--bg: url(/source/assets/icons/visibility-24px.svg);
+		&[data-action="hide"] { --bg: url(/source/assets/icons/visibility_off-24px.svg); }
+	}
+	.device-connection-flash { --bg: url(/source/assets/icons/flash_on-24px.svg); }
+	.device-connection-configure { --bg: url(/source/assets/icons/build.svg); }
 
-		&::before, &::after { content: none; display: none; }
-		&:hover:not(:disabled) { background: color-mix(in srgb, var(--tester-accent) 12%, var(--tester-surface)); }
-		&:focus-visible { outline: calc(var(--stroke) * 3) solid var(--tester-accent); outline-offset: calc(var(--stroke) * 2); }
-		&:disabled { cursor: not-allowed; opacity: .55; }
+	// Test controls, shown once connected
+	.device-connection-test {
+		display: grid;
+		gap: calc(var(--pad) / 2);
+		padding-top: var(--pad);
+		border-top: var(--stroke) solid var(--connection-rule);
+		min-width: 0;
 	}
 
-	// Connect is the main action, so it is filled
-	.device-tester-connect[data-action="connect"]:not(:disabled) {
-		background: var(--tester-accent);
-		color: var(--tester-surface);
-		&:hover { background: color-mix(in srgb, var(--tester-accent) 80%, var(--tester-ink)); }
-	}
-
-	.device-tester-gadgets {
+	.device-connection-gadgets {
 		display: grid;
 		gap: calc(var(--pad) / 2);
 		min-width: 0;
-		&:empty { display: none; }
 	}
 
-	.device-tester-label {
+	.device-connection-label {
 		margin: 0;
-		font-size: var(--tester-small);
+		font-size: var(--connection-small);
 		font-weight: 700;
 		text-transform: uppercase;
-		letter-spacing: .06em;
 	}
 
-	.device-tester-ports {
+	.device-connection-ports {
 		display: flex;
 		flex-wrap: wrap;
 		gap: calc(var(--pad) / 3);
@@ -253,16 +250,15 @@
 		list-style: none;
 
 		li {
-			padding: .1em .6em;
-			border: var(--stroke) solid var(--tester-rule);
+			padding: 0 calc(var(--pad) / 2);
+			border: var(--stroke) solid var(--connection-rule);
 			border-radius: var(--curve);
-			background: var(--tester-surface);
-			font-size: var(--tester-small);
+			background: var(--connection-surface);
+			font-size: var(--connection-small);
 		}
 	}
 
-	.device-tester-field,
-	.device-tester-actions {
+	.device-connection-field {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -272,41 +268,42 @@
 	}
 
 	// Focus here so key presses from keyboards, Stream Decks and Cosmo Dots can be heard
-	.device-tester-pad {
+	.device-connection-pad {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
 		width: 100%;
 		max-width: none;
-		min-height: 4.5rem;
+		min-height: calc(var(--connection-space) * 4);
 		margin: 0;
-		padding: var(--pad);
-		border: calc(var(--stroke) * 2) dashed var(--tester-rule);
+		padding: var(--connection-space);
+		border: calc(var(--stroke) * 2) dashed var(--connection-rule);
 		border-radius: var(--curve);
-		background: var(--tester-surface);
+		background: var(--connection-surface);
 		color: inherit;
 		font: inherit;
 		font-size: calc(var(--s0) * 1rem);
 		font-weight: 700;
-		letter-spacing: normal;
 		text-align: center;
+		text-shadow: none;
 		cursor: text;
 
+		// A text area, not an icon button
 		&::before, &::after { content: none; display: none; }
 		&:focus-visible,
 		&:focus {
 			border-style: solid;
-			border-color: var(--tester-accent);
-			outline: calc(var(--stroke) * 3) solid color-mix(in srgb, var(--tester-accent) 35%, transparent);
+			border-color: var(--connection-accent);
+			outline: calc(var(--stroke) * 3) solid color-mix(in srgb, var(--connection-accent) 35%, transparent);
 			outline-offset: calc(var(--stroke) * 2);
 		}
 	}
 
 	// Buttons of a controller, numbered as the Gamepad API reports them
-	.device-tester-buttons {
+	.device-connection-buttons {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(calc(var(--pad) * 2.5), 1fr));
 		gap: calc(var(--pad) / 3);
 		margin: 0;
 		padding: 0;
@@ -316,59 +313,57 @@
 			display: grid;
 			place-items: center;
 			aspect-ratio: 1;
-			border: var(--stroke) solid var(--tester-rule);
+			border: var(--stroke) solid var(--connection-rule);
 			border-radius: 50%;
-			background: var(--tester-surface);
-			font-size: var(--tester-small);
+			background: var(--connection-surface);
+			font-size: var(--connection-small);
 			font-weight: 700;
 			transition: background-color var(--ease-s) ease-out, transform var(--ease-s) ease-out;
 
 			&[data-active] {
-				background: var(--tester-accent);
-				color: var(--tester-surface);
-				transform: scale(1.12);
+				background: var(--connection-accent);
+				color: var(--connection-surface);
+				transform: scale(1.1);
 			}
 		}
 	}
 
 	// Cosmo Dots light up as they are pressed
-	device-tester .cosmo-note-dots {
-		grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+	device-connection .cosmo-note-dots {
+		grid-template-columns: repeat(auto-fill, minmax(calc(var(--pad) * 3.25), 1fr));
 		gap: calc(var(--pad) / 2);
 
 		.cosmo-note-dot {
-			opacity: .55;
+			opacity: 0.55;
 			transition: opacity var(--ease-s) ease-out, transform var(--ease-s) ease-out;
 
 			&[data-active] {
 				opacity: 1;
-				transform: scale(1.12);
-				outline: calc(var(--stroke) * 3) solid var(--tester-accent);
+				transform: scale(1.1);
+				outline: calc(var(--stroke) * 3) solid var(--connection-accent);
 			}
 		}
 		.cosmo-note-number { font-size: calc(var(--s3) * 1rem); }
 	}
 
-	.device-tester-preview {
+	.device-connection-preview {
 		display: block;
-		width: min(100%, 24rem);
+		width: min(100%, calc(var(--pad) * 24));
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
 		border-radius: var(--curve);
-		background: var(--tester-ink);
+		background: var(--connection-ink);
 		transform: scaleX(-1); // a mirror is easier to line up with
-		&[hidden] { display: none; }
 	}
 
-	.device-tester-note { margin: 0; }
+	.device-connection-note { margin: 0; }
 
-	.device-tester-output {
+	.device-connection-output {
 		display: block;
-		min-height: 1.6em;
 		padding: calc(var(--pad) / 2) var(--pad);
-		border-left: calc(var(--stroke) * 4) solid var(--tester-accent);
+		border-left: calc(var(--stroke) * 4) solid var(--connection-accent);
 		border-radius: calc(var(--curve) / 2);
-		background: var(--tester-surface);
+		background: var(--connection-surface);
 		overflow-wrap: anywhere;
 	}
 }

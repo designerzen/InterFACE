@@ -1,6 +1,6 @@
 extends _page.pug
 
-include partials/integrations/device-tester.pug
+include partials/integrations/device-connection.pug
 
 mixin integrationGuide(id)
 	include partials/integrations/catalogue.pug
@@ -11,8 +11,8 @@ mixin integrationGuide(id)
 		figure.integration-diagram
 			img(src=guide.image alt=guide.title decoding="async")
 	section(id=guide.id aria-label="Setup instructions")
-		if guide.tester
-			+deviceTesterFor(guide)
+		if guide.driver
+			+deviceConnectionFor(guide)
 		block
 
 block top
@@ -29,4 +29,4 @@ block main
 
 block scripts
 	script(type="module" src="accessibility/start-accessibility.js")
-	script(type="module" src="dom/device-tester.js")
+	script(type="module" src="dom/device-connection.js")
