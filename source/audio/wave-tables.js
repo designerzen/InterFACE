@@ -318,47 +318,70 @@ export const loadWaveTableFromManifest = (manifest, folder="/wave-tables/gm_peri
 // })
 // // attemptToConvertWaveTableIntoImage(ALL_WAVE_FORM_NAMES[0] )
 
-export const loadWaveTableFromArchive = (waveTableArchiveURI, onProgress) => new Promise( async (resolve, reject) => {
-    const fileBuffer = await fetch(waveTableArchiveURI)
-    const arrayBuffer = await fileBuffer.arrayBuffer()
-    const arrayBufferAsUint8Array = new Uint8Array(arrayBuffer)
-    unzip(arrayBufferAsUint8Array, (err, unzipped) => {
-        
-        if (err)
-        {
-            reject(err)
-            return
-        }
-        
-        const fileNames = Object.keys(unzipped)
-        const waveTables = [] 
-        
-        // TODO: multiple streams?
-        fileNames.forEach( (fileName, index) => {
-            if (fileName !== "manifest.json")
-            {
-                // Conversion to string and then JSON
-                const progress = index / fileNames.length
-                const file = unzipped[fileName]
+const waveTableArchiveCache = new Map()
 
-                try{
-                    const waveTable = JSON.parse( strFromU8( file ) )
-                    const waveTableData = loadWaveTableFromJSON(fileName, waveTable)
+export const loadWaveTableFromArchive = (waveTableArchiveURI, onProgress) => {
+    const cached = waveTableArchiveCache.get(waveTableArchiveURI)
+    if (cached)
+    {
+        return cached
+    }
+
+    const loadPromise = new Promise( async (resolve, reject) => {
+        try{
+            const fileBuffer = await fetch(waveTableArchiveURI)
+            const arrayBuffer = await fileBuffer.arrayBuffer()
+            const arrayBufferAsUint8Array = new Uint8Array(arrayBuffer)
+            unzip(arrayBufferAsUint8Array, (err, unzipped) => {
                 
-                    onProgress && onProgress(progress, fileName, waveTable )
-                    waveTables.push(waveTableData )
-
-                }catch(error){
-
-                    // likely a JSON parsing error
-                    console.error("Error loading wave table", fileName, error)
+                if (err)
+                {
+                    reject(err)
+                    return
                 }
-            }
-        })
+                
+                const fileNames = Object.keys(unzipped)
+                const waveTables = [] 
+                
+                // TODO: multiple streams?
+                fileNames.forEach( (fileName, index) => {
+                    if (fileName !== "manifest.json")
+                    {
+                        // Conversion to string and then JSON
+                        const progress = index / fileNames.length
+                        const file = unzipped[fileName]
 
-        resolve( waveTables )
+                        try{
+                            const waveTable = JSON.parse( strFromU8( file ) )
+                            const waveTableData = loadWaveTableFromJSON(fileName, waveTable)
+                        
+                            onProgress && onProgress(progress, fileName, waveTable )
+                            waveTables.push(waveTableData )
+
+                        }catch(error){
+
+                            // likely a JSON parsing error
+                            console.error("Error loading wave table", fileName, error)
+                        }
+                    }
+                })
+
+                resolve( waveTables )
+            })
+        }catch(error){
+            reject(error)
+        }
     })
-})
+
+    waveTableArchiveCache.set(waveTableArchiveURI, loadPromise)
+    loadPromise.catch(() => {
+        if (waveTableArchiveCache.get(waveTableArchiveURI) === loadPromise)
+        {
+            waveTableArchiveCache.delete(waveTableArchiveURI)
+        }
+    })
+    return loadPromise
+}
 
 export const addNoises = () => {
     waveTables.set( "White Noise",  generateNoiseWave() )

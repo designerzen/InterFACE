@@ -263,6 +263,71 @@ export const lazilyLoadInstrument = async (type) => {
 }
 
 /**
+ * Preload the instrument modules and wavetable archive needed for startup
+ * without requiring an AudioContext or user gesture.
+ * @param {String} voiceEngine
+ */
+export const preloadInstrumentClasses = async (voiceEngine='native') => {
+	const types = [INSTRUMENT_TYPE_CHORD]
+	if (voiceEngine === 'fm')
+	{
+		types.push(INSTRUMENT_TYPE_FM)
+	}
+	else if (!voiceEngine || voiceEngine === 'native')
+	{
+		types.push(
+			INSTRUMENT_TYPE_COMPOSITE,
+			INSTRUMENT_TYPE_SOUNDFONT,
+			INSTRUMENT_TYPE_OSCILLATOR,
+			INSTRUMENT_TYPE_DUAL_OSCILLATOR,
+			INSTRUMENT_TYPE_TRIPLE_OSCILLATOR,
+			INSTRUMENT_TYPE_SYTHESIZER
+		)
+	}
+	return Promise.all(types.map(type => lazilyLoadInstrument(type)))
+}
+
+/**
+ * Background-preload a SoundFont preset and its pack descriptor without
+ * requiring a user gesture. Decoded buffers are stored in SoundFont's cache
+ * and concurrent callers share the in-flight load.
+ * @param {Number|String} preset
+ * @param {String} instrumentPack
+ */
+export const preloadSoundFontPreset = async (preset, instrumentPack) => {
+	if (preset === undefined || preset === null || !instrumentPack)
+	{
+		return null
+	}
+	const [
+		{ getGeneralMIDIInstrumentData },
+		{ getGeneralMIDISynthPreset },
+		{ default: SoundFont },
+		{ INSTRUMENT_PACKS, INSTRUMENT_DATA_PACKS, loadInstrumentDataPack }
+	] = await Promise.all([
+		import("./general-midi-instruments.data.js"),
+		import("./instruments/presets/presets-general-midi-synth.js"),
+		import("./sound-font.js"),
+		import("./sound-font-instruments.js")
+	])
+	const instrumentData = getGeneralMIDIInstrumentData(preset)
+	if (!instrumentData)
+	{
+		return null
+	}
+	const packIndex = INSTRUMENT_PACKS.indexOf(instrumentPack)
+	if (packIndex > -1)
+	{
+		loadInstrumentDataPack(INSTRUMENT_DATA_PACKS[packIndex].filename).catch(() => {})
+	}
+	if (getGeneralMIDISynthPreset(instrumentData.program))
+	{
+		return null
+	}
+	return SoundFont.preloadPreset(instrumentData.location ?? instrumentData.program, instrumentPack)
+}
+
+/**
  * Load an instrument from a data model.
  * This is responsible for :
  * 1. Loading the JS file

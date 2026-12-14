@@ -35,6 +35,31 @@ const DEFAULT_SOUNDFONT_OPTIONS = {
 export default class SoundFont{
 
 	static audioBuffers = new Map()
+	static pendingLoads = new Map()
+	static preloaderFont = null
+
+	static preloadPreset(preset, instrumentPack=INSTRUMENT_PACKS[0], options={}){
+		if (preset === undefined || preset === null || !instrumentPack)
+		{
+			return Promise.resolve(null)
+		}
+		const OfflineContext = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext
+		if (!OfflineContext)
+		{
+			return Promise.resolve(null)
+		}
+		if (!SoundFont.preloaderFont)
+		{
+			const offlineContext = new OfflineContext(1, 1, 44100)
+			SoundFont.preloaderFont = new SoundFont(offlineContext, offlineContext)
+		}
+		return SoundFont.preloaderFont.loadPreset(preset, {
+			soundfont: instrumentPack,
+			usingWorker: true,
+			loadAsOne: false,
+			...options
+		})
+	}
 
 	// 4 FULL instruments in memory at one time
 	static maxInactivePresets = 4
@@ -431,7 +456,7 @@ export default class SoundFont{
 	 */
 	async loadPresetGradually( audioBuffers, preset, options={ }, onProgressCallback=null){
 				
-		return this.loadPreset(preset, options, async (event) => {
+		const loaded = await this.loadPreset(preset, options, async (event) => {
 			const {progress, part, index, audioBuffer } = event
 			if (!part)
 			{
@@ -446,6 +471,11 @@ export default class SoundFont{
 			// console.info(percent + "%", note, "audioBuffers", {buffer, audioBuffers})
 			onProgressCallback && onProgressCallback( event )
 		})
+		if (loaded && typeof loaded === 'object')
+		{
+			Object.assign(audioBuffers, loaded)
+		}
+		return loaded
 	}
 	
 	/**
@@ -521,13 +551,88 @@ export default class SoundFont{
 			// and we can load the middle most fequently used samples first as a priority
 			// this results in far more requests but lower CPU usage and smoother transition
 			
-			let audioBufferData 
-			
+			const pendingKey = `${location}::${data.name}`
+			const callerSignal = options.abortController?.signal
+			if (callerSignal?.aborted)
+			{
+				this.loading = false
+				throw new DOMException('Aborted', 'AbortError')
+			}
+
+			let entry = SoundFont.pendingLoads.get(pendingKey)
+			if (!entry)
+			{
+				const internalAbortController = new AbortController()
+				entry = {
+					listeners: new Set(),
+					callers: new Set(),
+					internalAbortController,
+					promise: null
+				}
+				const sharedOptions = { ...options, abortController: internalAbortController }
+				const broadcastProgress = event => {
+					for (const listener of entry.listeners)
+					{
+						listener(event)
+					}
+				}
+				entry.promise = Promise.resolve()
+					.then(() => loadInstrumentFromSoundFont(this.audioContext, data.location, location, sharedOptions, broadcastProgress))
+					.then(audioBufferData => {
+						// only set it if we have a valid complete audio buffer
+						SoundFont.storePreset(data.name, audioBufferData)
+						return audioBufferData
+					})
+					.finally(() => {
+						if (SoundFont.pendingLoads.get(pendingKey) === entry)
+						{
+							SoundFont.pendingLoads.delete(pendingKey)
+						}
+					})
+				SoundFont.pendingLoads.set(pendingKey, entry)
+			}
+
+			const callerToken = {}
+			entry.callers.add(callerToken)
+			if (onProgressCallback)
+			{
+				entry.listeners.add(onProgressCallback)
+			}
+
+			let onCallerAbort
+			let audioBufferData
 			try{
-				audioBufferData = await loadInstrumentFromSoundFont( this.audioContext, data.location, location, options, onProgressCallback )
-				// only set it if we have a valid complete audio buffer
-				SoundFont.storePreset( data.name, audioBufferData )
+				if (callerSignal)
+				{
+					audioBufferData = await new Promise((resolve, reject) => {
+						onCallerAbort = () => {
+							entry.callers.delete(callerToken)
+							if (onProgressCallback)
+							{
+								entry.listeners.delete(onProgressCallback)
+							}
+							if (entry.callers.size === 0)
+							{
+								entry.internalAbortController.abort()
+							}
+							reject(new DOMException('Aborted', 'AbortError'))
+						}
+						callerSignal.addEventListener('abort', onCallerAbort, { once: true })
+						entry.promise.then(resolve, reject)
+					})
+				}else{
+					audioBufferData = await entry.promise
+				}
 			} finally {
+				if (callerSignal && onCallerAbort)
+				{
+					callerSignal.removeEventListener('abort', onCallerAbort)
+				}
+				entry.callers.delete(callerToken)
+				if (onProgressCallback)
+				{
+					entry.listeners.delete(onProgressCallback)
+				}
 				this.loading = false
 			}
 

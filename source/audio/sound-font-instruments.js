@@ -289,28 +289,46 @@ const createPack = (packs, format="mp3") => {
  * @param {String} packName 
  * @returns {Array}
  */
+const instrumentDataPackCache = new Map()
+
 export const loadInstrumentDataPack = async ( packName='musyng.json', format="mp3", resourcePath="./assets/audio/" ) => {
 	const url = `${resourcePath}${packName}`
-	try{
-		const request = await fetch( url )
-		const contentType = request.headers.get('content-type')
-        const isJson = contentType ? contentType.includes('application/json') : false
-		// if (!isJson)
-		// {
-		// 	throw Error(`File loaded was not full of json as expected, perhaps the asset ${url} was moved or never copied?`)
-		// }
-		
-		const packs = await request.json()
-		return createPack( packs, format )
-	}catch(error){
-		if (error instanceof SyntaxError) 
-		{
-			console.error(`loadInstrumentDataPack: File loaded was not full of json as expected, perhaps the asset ${url} was moved or never copied?`)
-		}else{
-			console.error("loadInstrumentDataPack", {url, packName, error})
+	const cacheKey = `${url}::${format}`
+	const cached = instrumentDataPackCache.get(cacheKey)
+	if (cached)
+	{
+		return cached
+	}
+
+	const loadPromise = (async () => {
+		try{
+			const request = await fetch( url )
+			const contentType = request.headers.get('content-type')
+	        const isJson = contentType ? contentType.includes('application/json') : false
+			// if (!isJson)
+			// {
+			// 	throw Error(`File loaded was not full of json as expected, perhaps the asset ${url} was moved or never copied?`)
+			// }
+			
+			const packs = await request.json()
+			return createPack( packs, format )
+		}catch(error){
+			if (instrumentDataPackCache.get(cacheKey) === loadPromise)
+			{
+				instrumentDataPackCache.delete(cacheKey)
+			}
+			if (error instanceof SyntaxError) 
+			{
+				console.error(`loadInstrumentDataPack: File loaded was not full of json as expected, perhaps the asset ${url} was moved or never copied?`)
+			}else{
+				console.error("loadInstrumentDataPack", {url, packName, error})
+			}
+			return []
 		}
-		return []
-	}	
+	})()
+
+	instrumentDataPackCache.set(cacheKey, loadPromise)
+	return loadPromise
 }
 
 // FIXME: Remove this!

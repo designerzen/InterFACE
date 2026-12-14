@@ -153,7 +153,7 @@ import {
 	getPercussionStereoPositions,
 	getPerformanceDrumStereoPan,
 } from './audio/performance-drum-stereo.js'
-import InstrumentFactory, { createInstrumentFromData } from './audio/instrument-factory.js'
+import InstrumentFactory, { createInstrumentFromData, preloadInstrumentClasses, preloadSoundFontPreset } from './audio/instrument-factory.js'
 import { VOICE_ENGINE_AUDIO_LOCKED } from './audio/voice-engine-options.js'
 import InstrumentManager from './audio/instrument-manager.js'
 
@@ -2145,7 +2145,7 @@ export const createInterface = (
 			// We assign certain random instruments from groups to each user
 			// we want this to happen in the background
 			// see if there is a stored name for the instrument...
-			preset = getRandomPresetForPerson(person.personIndex)
+			preset = preselectedPresets.get(person.personIndex) ?? getRandomPresetForPerson(person.personIndex)
 		}
 					
 		console.info("Person "+index+" preference", { personMeta}, {person, index} )
@@ -4333,7 +4333,7 @@ export const createInterface = (
 	*/
 	const setup = async (fetchPredictions, settings, progressCallback) => {
 
-		const loadTotal = 7
+		const loadTotal = 8
 		let loadIndex = 0
 		const advanceProgress = message => {
 			loadIndex = Math.min(loadTotal, loadIndex + 1)
@@ -4785,6 +4785,20 @@ export const createInterface = (
 		{
 			return
 		}
+
+		// Create players and finish loading their initial instruments while the main
+		// loader is still visible (instrument classes & Player 1 preset were preloaded in Part 1).
+		stateMachine.preventAutoScrolling()
+		const quantityOfPlayers = stateMachine.get("players")
+		const peopleLoading = []
+		for (let i = 0; i < quantityOfPlayers; ++i)
+		{
+			const person = personManager.people[i] ?? createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
+			peopleLoading.push(person.ready)
+		}
+		progressCallback(loadIndex / loadTotal, "Loading instruments...")
+		await Promise.allSettled(peopleLoading)
+		advanceProgress("Instruments ready")
 
 		// Both display and video dimensions are now accurate
 		syncDisplayToMedia( video )
@@ -5576,6 +5590,34 @@ export const createInterface = (
 	}
 
 	let preloadedInstrumentListPromise = null
+	const preselectedPresets = new Map()
+
+	const isValidPresetValue = value => (Number.isInteger(value) && value >= 0 && value < 128) || (typeof value === 'string' && value.trim() !== '')
+
+	const resolveInitialPresetForPlayer = (index) => {
+		const storageKey = `p-${index + 1}`
+		const queryPersonOptions = Person.getQueryOptions(
+			stateMachine.asObject,
+			Person.getQueryPrefixes(index)
+		)
+		const savedOptions = store.has(storageKey) ? store.getItem(storageKey) : {}
+		const personMeta = stateMachine.get(storageKey)
+		const parsedMeta = personMeta ? Person.parseDataExport(personMeta) : null
+		const metaPreset = parsedMeta && Number.isInteger(parsedMeta.preset) && parsedMeta.preset >= 0 && parsedMeta.preset < 128
+			? parsedMeta.preset
+			: undefined
+		const specifiedPreset = [queryPersonOptions.defaultPreset, metaPreset, savedOptions?.defaultPreset]
+			.find(isValidPresetValue)
+		if (specifiedPreset !== undefined)
+		{
+			return specifiedPreset
+		}
+		if (!preselectedPresets.has(index))
+		{
+			preselectedPresets.set(index, getRandomPresetForPerson(index))
+		}
+		return preselectedPresets.get(index)
+	}
 
 	const preloadInstrumentList = listURIorJSON => {
 		if (typeof listURIorJSON === "string")
@@ -5615,9 +5657,9 @@ export const createInterface = (
 		}
 
 		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
-		// instrument list prefetch, display module/WebGPU pre-warm, and UI assembly.
+		// instrument list prefetch, instrument classes/wavetables, display module/WebGPU pre-warm, and UI assembly.
 		let completedSteps = 0
-		const totalSteps = 5 + modelTypes.length
+		const totalSteps = 6 + modelTypes.length
 		const advanceProgress = message => {
 			completedSteps = Math.min(totalSteps, completedSteps + 1)
 			progressCallback(completedSteps / totalSteps, message)
@@ -5657,6 +5699,35 @@ export const createInterface = (
 
 		const requestedDisplayType = stateMachine.get('display') ?? DISPLAY_TYPES.DISPLAY_CANVAS_2D
 		const displayPreloadPromise = loadDisplayClass(requestedDisplayType).catch(() => null)
+
+		const voiceEngine = stateMachine.get('voiceEngine')
+		const instrumentClassesPreloadPromise = preloadInstrumentClasses(voiceEngine)
+			.catch(error => {
+				console.warn("Instrument class preload failed", error)
+				return null
+			})
+			.then(result => {
+				advanceProgress("Instruments Available")
+				return result
+			})
+
+		// Background-load the initial player's SoundFont preset during Part 1 and
+		// while the user picks players, without delaying the player picker.
+		if ((!voiceEngine || voiceEngine === 'native') && !stateMachine.get("loadMIDIPerformance"))
+		{
+			const instrumentPack = stateMachine.get('instrumentPack')
+			if (instrumentPack)
+			{
+				const initialPlayers = Math.max(1, Number.parseInt(stateMachine.get('players'), 10) || 1)
+				for (let i = 0; i < initialPlayers; ++i)
+				{
+					const preset = resolveInitialPresetForPlayer(i)
+					preloadSoundFontPreset(preset, instrumentPack).catch(error => {
+						console.warn("Background instrument preload failed", error)
+					})
+				}
+			}
+		}
 
 		// Synchronous UI & state assembly runs while async fetches/WASM compile in parallel.
 		setupInterface( stateMachine )
@@ -5698,6 +5769,7 @@ export const createInterface = (
 			instructionsPromise,
 			directionsPromise,
 			preloadedInstrumentListPromise,
+			instrumentClassesPreloadPromise,
 			displayPreloadPromise,
 		])
 
@@ -5795,23 +5867,21 @@ export const createInterface = (
 		// prevent state changes from scrolling the page
 		stateMachine.preventAutoScrolling()
 
-		// now create all the people we will need!
+		// Ensure every player and their instrument is ready before revealing the app.
+		// One Person's failure is already reported and must not stop the others.
 		const peopleLoading = []
 		for (let i=0; i<quantityOfPlayers; ++i)
 		{
-			const person = createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
+			const person = personManager?.people?.[i] ?? createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
 			peopleLoading.push(person.ready)
 			// console.assert( !debug, i, "Person created", person)
 		}
+		await Promise.allSettled(peopleLoading)
+
 		body.classList.toggle("loading", false)
 		body.classList.toggle("loaded", true)
 		main.setAttribute("aria-busy", false)
 		loadProgressMediator(1, "Ready!", true)
-
-		// Show the video while each player's instrument loads. Presets still
-		// need the instruments to be ready before they can be applied.
-		// One Person's failure is already reported and must not stop the others.
-		await Promise.allSettled(peopleLoading)
 
 		// Live camera capture lets audio start without a click. Failing that,
 		// the first gesture does it: face-only players may never press anything.

@@ -7,30 +7,50 @@ beforeEach(() => {
 	document.body.innerHTML = '<main aria-busy="true"></main><div><progress></progress><label for="progress-bar"></label></div>'
 })
 
-test('reveals the app while player instruments are still loading', () => {
-	const ready = new Promise(() => {})
+test('waits for player instruments before revealing the app', async () => {
+	let finishInstruments
+	const ready = new Promise(resolve => { finishInstruments = resolve })
 	const createPerson = jest.fn(() => ({ ready }))
 	const loadProgressMediator = jest.fn()
-	const setupEnsemblePresetPanel = jest.fn()
+	const setupEnsemblePresetPanel = jest.fn(() => new Promise(() => {}))
+	const resumeAudio = jest.fn()
 	const dependencies = {
 		stateMachine: { get: () => 2, preventAutoScrolling: jest.fn() },
+		personManager: { people: [] },
 		createPerson,
 		EYE_COLOURS: ['blue', 'green'],
 		body: document.documentElement,
 		main: document.querySelector('main'),
 		loadProgressMediator,
+		resumeAudio,
+		audioContext: { state: 'running' },
 		setupEnsemblePresetPanel
 	}
 	// Run the actual startup handler with unresolved instrument promises.
 	const handler = source.match(/const onLoaded = (async \(\) => \{[\s\S]*?\n\t\})/)[1]
 	const onLoaded = new Function(...Object.keys(dependencies), `return (${handler})`)(...Object.values(dependencies))
 	void onLoaded()
+	await Promise.resolve()
 	expect(createPerson).toHaveBeenCalledTimes(2)
+	expect(document.documentElement.classList.contains('loading')).toBe(true)
+	expect(document.documentElement.classList.contains('loaded')).toBe(false)
+	expect(document.querySelector('main').getAttribute('aria-busy')).toBe('true')
+	expect(loadProgressMediator).not.toHaveBeenCalledWith(1, 'Ready!', true)
+	expect(setupEnsemblePresetPanel).not.toHaveBeenCalled()
+
+	finishInstruments()
+	await new Promise(resolve => setTimeout(resolve, 0))
 	expect(document.documentElement.classList.contains('loading')).toBe(false)
 	expect(document.documentElement.classList.contains('loaded')).toBe(true)
 	expect(document.querySelector('main').getAttribute('aria-busy')).toBe('false')
 	expect(loadProgressMediator).toHaveBeenCalledWith(1, 'Ready!', true)
-	expect(setupEnsemblePresetPanel).not.toHaveBeenCalled()
+	expect(resumeAudio).toHaveBeenCalledTimes(1)
+})
+
+test('preloads instrument classes and initial soundfont preset during Part 1 loading', () => {
+	const part1 = source.match(/const loadApplication = async \(settings, progressCallback\) => \{[\s\S]*?\n\t\}/)[0]
+	expect(part1).toContain('preloadInstrumentClasses(')
+	expect(part1).toContain('preloadSoundFontPreset(')
 })
 
 test('completion cancels pending progress updates and preserves completion details', () => {

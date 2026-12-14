@@ -94,6 +94,28 @@ test('failed preset loads propagate the error and reset loading state',async()=>
  assert.equal(font.loading,false)
 })
 
+test('concurrent preset loads for the same instrument share one in-flight fetch',async()=>{
+ SoundFont.audioBuffers.clear()
+ SoundFont.pendingLoads.clear()
+ let finish
+ const callsBefore=loadInstrumentFromSoundFont.mock.callCount()
+ loadInstrumentFromSoundFont.mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ const fonts=Array.from({length:5},()=>{
+  const font=Object.create(SoundFont.prototype)
+  font.audioBuffers=new Map()
+  font.getInstrumentData=name=>({name,location:name})
+  return font
+ })
+ const loads=fonts.map(font=>font.loadPreset('shared-piano',{soundfont:'OpenGM24'}))
+ await Promise.resolve()
+ const buffers={C4:{length:4,numberOfChannels:1}}
+ finish(buffers)
+ const results=await Promise.all(loads)
+ assert.equal(loadInstrumentFromSoundFont.mock.callCount()-callsBefore,1)
+ for (const result of results) assert.equal(result,buffers)
+ assert.equal(SoundFont.pendingLoads.size,0)
+})
+
 const workerSource=readFileSync('source/audio/fetch.audio.worker.js','utf8').replace(/import[\s\S]*?from\s*["'][^"']+["']/g,'').replace('export const','const')
 const workerSetup=decode=>{
  const self={},messages=[]
