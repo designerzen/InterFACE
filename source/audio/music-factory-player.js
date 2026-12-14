@@ -1,10 +1,19 @@
-// Synthesis is scheduled on the audio clock; timers only publish the performed trace.
+// The automatic instruments share a small bank of harmonic spectra. Each voice
+// has its own envelope and each part has a separate pan and filter.
+const spectra = {
+	round:[0, 1, 0.55, 0.19, 0.08],
+	soft:[0, 1, 0.19, 0.11, 0.05, 0.03],
+	keys:[0, 1, 0.36, 0.08, 0.2, 0.03, 0.04, 0.01, 0.06],
+	pluck:[0, 1, 0.55, 0.33, 0.08, 0.17, 0.11, 0.04, 0.025]
+}
+
 export const createMusicFactoryPlayer = (context, destination, record, options={}) => {
 	const {getPerson, onPersonNote, isAudioEnabled} = options
 	const output = context.createGain()
 	output.gain.value = 0.48
 	output.connect(destination)
 	const voices = new Set(), personVoices = new Set(), addresses = new Map(), personAddresses = new Map(), strips = new Map()
+	const waves = new Map()
 	let generation = 0, destroyed = false
 
 	const stripFor = key => {
@@ -90,7 +99,6 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 	}
 
 	const playOnPersonInstrument = (person, event, at, duration, source) => {
-		if (person.options?.muted) return true
 		const instruments = getPlayableInstruments(person)
 		if (!instruments.length) return false
 
@@ -106,8 +114,8 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 			personAddresses.set(source, voice)
 			voice.started = true
 			// Direct mode normally opens this fader in Person.sing(). It starts at zero.
-			const level = (person.options?.maximumAmplitude ?? 1) * event.velocity
-			person.gainNode?.gain.setTargetAtTime(level, at, 0.003)
+			voice.level = (person.options?.maximumAmplitude ?? 1) * event.velocity
+			person.gainNode?.gain.setTargetAtTime(voice.level, at, 0.003)
 			for (const instrument of voice.instruments) {
 				try {
 					instrument.scheduleAt?.(at)
@@ -166,6 +174,16 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 	return {
 		express(members) {
 			if (destroyed) return
+			if (getPerson) {
+				for (const voice of personAddresses.values()) {
+					const member = members.find(item => item.id === voice.event.person)
+					if (!member?.active || !voice.person.gainNode) continue
+					const drive = Math.max(member.mouth, member.movement, member.energy)
+					const level = (voice.person.options?.maximumAmplitude ?? 1) * (0.24 + drive * 0.62)
+					steer(voice, 'level', voice.person.gainNode.gain, level, 0.035)
+				}
+				return
+			}
 			for (const [key, strip] of strips) {
 				if (typeof key === 'number' && !isMember(members, key)) steer(strip, 'level', strip.gain.gain, 0, 0.12)
 			}
@@ -195,13 +213,21 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 			const osc = context.createOscillator(), gain = context.createGain()
 			const voice = {event, source, osc, gain, end:at + duration, started:false}
 			const tone = event.tone ?? 'soft'
-			osc.type = tone === 'pulse' ? 'square' : tone === 'bright' || tone === 'reed' ? 'sawtooth' : tone === 'keys' || tone === 'pluck' ? 'triangle' : 'sine'
+			if (spectra[tone] && context.createPeriodicWave) {
+				if (!waves.has(tone)) {
+					const amplitudes = Float32Array.from(spectra[tone])
+					waves.set(tone, context.createPeriodicWave(new Float32Array(amplitudes.length), amplitudes))
+				}
+				osc.setPeriodicWave(waves.get(tone))
+			} else {
+				osc.type = tone === 'pulse' ? 'square' : tone === 'bright' || tone === 'reed' ? 'sawtooth' : tone === 'keys' || tone === 'pluck' ? 'triangle' : 'sine'
+			}
 			osc.frequency.setValueAtTime(440 * 2 ** ((event.pitch - 69) / 12), at)
 			const attack = tone === 'soft' ? Math.min(0.22, duration * 0.3) : 0.008
 			const level = event.velocity * (event.role === 'bass' ? 0.2 : event.role === 'harmony' ? 0.13 : 0.16)
 			gain.gain.setValueAtTime(0, at)
 			gain.gain.linearRampToValueAtTime(level, at + attack)
-			if (tone === 'keys' || tone === 'pluck') gain.gain.setTargetAtTime(level * 0.15, at + attack, Math.max(0.04, duration * 0.25))
+			if (tone === 'keys' || tone === 'pluck') gain.gain.setTargetAtTime(level * 0.15, at + attack, Math.max(0.04, duration * (tone === 'pluck' ? 0.2 : 0.42)))
 			gain.gain.setTargetAtTime(0, voice.end, tone === 'soft' ? 0.12 : 0.025)
 			osc.connect(gain); gain.connect(stripFor(event.person ?? event.role).gain)
 			voices.add(voice); addresses.set(address, voice)

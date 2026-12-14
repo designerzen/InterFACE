@@ -37,7 +37,18 @@ const createFactoryDrummer = (profile, seed, settings, music) => {
 			if (accent) parts.crossStick = 115
 		} else {
 			if (accent) parts.kick = Math.max(parts.kick ?? 0, Math.round(110 + accent.velocity * 105))
-			if (section === 'develop' && step % 2 === 1) parts.hat = Math.max(parts.hat ?? 0, 90 + position * 5)
+			if (section === 'develop') {
+				// Echo the last accent on the next subdivision and trade the
+				// backbeat between snare and clap, including on a held solo note.
+				const last = music.motif?.at(-1)
+				const reply = last && (Math.round(last.step * grid / profile.steps) + 1 + 2 * position) % grid
+				if (step === reply) parts.kick = Math.max(parts.kick ?? 0, 145)
+				if (step % 2 === 1) parts.hat = Math.max(parts.hat ?? 0, 90 + position * 5)
+				if (position % 2 && parts.snare > 0) {
+					parts.clap = Math.max(parts.clap ?? 0, parts.snare)
+					parts.snare = 0
+				}
+			}
 			if (section === 'return' && position === 0 && downbeat) parts.crash = 215
 			// Protected genre patterns keep their original hits during fills. Give
 			// the transition its own two strokes even on those kits.

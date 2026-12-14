@@ -3,7 +3,7 @@
 @use "sass:math";
 @use "../gadgets/close-bar";
 
-#control-panel > :is(.controls-list-header, .controls-list-section, .controls-list-footer)[hidden] { display: none; }
+#control-panel > :is(.controls-list-header, .controls-list-close, .controls-list-section, .controls-list-footer)[hidden] { display: none; }
 
 // Keep the dialog heading available to screen readers without taking up space.
 #control-panel.controls-list-open > .controls-list-header {
@@ -28,26 +28,31 @@ html.controls-list-open { overflow: hidden; }
 	height: 100dvh;
 	max-height: 100%;
 	margin: 0;
-	padding: 0 max(1rem, env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+	padding: 0 max(var(--pad), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
 	overflow: auto;
 	overscroll-behavior: contain;
 	scrollbar-gutter: stable;
 	pointer-events: auto;
-	background: var(--shade-dark, #181818);
-	color: var(--shade-white, white);
+	background: var(--shade-dark);
+	color: var(--shade-white);
 	display: grid;
 	grid-template-areas: none;
-	grid-template-columns: minmax(0, 52rem);
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: none;
 	grid-auto-rows: min-content;
-	justify-content: center;
+	justify-content: stretch;
 	align-content: start;
-	gap: .5rem;
+	gap: calc(var(--pad) * .5);
 	grid-auto-flow: row;
 	scroll-padding-block: 4.5rem 5.5rem;
 	transition: none;
 
-	> :not(#shared-controls, #settings, #percussion-settings, #transport, .controls-list-header, .controls-list-section, .controls-list-footer) { display: none; }
+	> :not(#shared-controls, #settings, #percussion-settings, #transport, .controls-list-header, .controls-list-close, .controls-list-section, .controls-list-footer) { display: none; }
+	> .controls-list-close {
+		position: fixed;
+		inset: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) auto auto;
+		z-index: 1010;
+	}
 	> #shared-controls, > #settings, > #percussion-settings, > #transport {
 		display: contents;
 		visibility: visible;
@@ -75,12 +80,13 @@ html.controls-list-open { overflow: hidden; }
 			align-self: start;
 			z-index: 1000;
 			visibility: visible;
-			margin: 1.5rem 0 .25rem;
-			padding-block: max(.5rem, env(safe-area-inset-top)) .5rem;
-			background: var(--shade-dark, #181818);
-			font-size: 1.2rem;
-			text-align: left;
-			border-block-end: 1px solid currentColor;
+			margin: var(--pad) 0 calc(var(--pad) * .25);
+			padding-block: max(var(--pad), env(safe-area-inset-top)) calc(var(--pad) * .5);
+			padding-inline-end: calc(44px + var(--pad) * 2);
+			background: var(--shade-dark);
+			font-size: calc(var(--s1) * 1rem);
+			text-align: start;
+			border-block-end: var(--stroke) solid color-mix(in srgb, var(--shade-white) 25%, transparent);
 		}
 	}
 	#controls-list-music > h2 { margin-block-start: .5rem; }
@@ -179,10 +185,10 @@ html.controls-list-open { overflow: hidden; }
 			width: 3rem;
 			height: 1.75rem;
 			padding: .125rem;
-			border: 2px solid var(--shade-white, white);
+			border: calc(var(--stroke) * 2) solid var(--shade-white);
 			border-radius: 2rem;
-			background-color: #454545;
-			background-image: radial-gradient(circle closest-side, #fff 95%, transparent 100%);
+			background-color: color-mix(in srgb, var(--shade-white) 22%, var(--shade-dark));
+			background-image: radial-gradient(circle closest-side, var(--shade-white) 95%, transparent 100%);
 			background-size: 1.25rem 1.25rem;
 			background-repeat: no-repeat;
 			background-origin: content-box;
@@ -193,14 +199,14 @@ html.controls-list-open { overflow: hidden; }
 			transition: background-color 120ms var(--ease-out);
 		}
 		&:has(> input:checked)::before {
-			background-color: var(--col-select, #247a52);
+			background-color: var(--col-select, var(--shade-green));
 			background-position: right center;
 			opacity: 1;
 			transform: translateY(-50%);
 		}
 		&:has(> input:disabled)::before { opacity: .45; }
 		&:has(> input:focus-visible)::before {
-			outline: 2px solid var(--shade-white, white);
+			outline: calc(var(--stroke) * 2) solid var(--shade-white);
 			outline-offset: 3px;
 		}
 		@media (prefers-reduced-motion: reduce) {
@@ -257,10 +263,9 @@ html.controls-list-open { overflow: hidden; }
 		block-size: 100dvh;
 		max-block-size: 100dvh;
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: none;
-		grid-auto-rows: max-content;
-		align-content: start;
-		padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+		grid-template-rows: minmax(0, 1fr);
+		align-content: stretch;
+		padding: 0 0 calc(62px + env(safe-area-inset-bottom));
 		margin: 0;
 		box-sizing: border-box;
 		visibility: visible;
@@ -268,48 +273,36 @@ html.controls-list-open { overflow: hidden; }
 		transform: none;
 		animation: none;
 		pointer-events: auto;
-		overflow: auto;
+		overflow: hidden;
 		overscroll-behavior: contain;
 		> * { visibility: visible; }
 		&::after { display: none; }
-		> a[href="#control-panel"] { display: none; }
 		> a.folder-return {
 			@include close-bar.bar;
 			position: fixed;
 			inset: auto 0 0;
 			z-index: 1100;
 		}
+		> a.button-close {
+			position: fixed;
+			inset: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) auto auto;
+			z-index: 1100;
+		}
 	}
 	&.controls-list-panel-has-return .controls-list-folder-open > .folder-content {
-		padding-bottom: calc(78px + env(safe-area-inset-bottom));
+		padding-bottom: calc(62px + env(safe-area-inset-bottom));
+	}
+	.controls-list-folder-open > #folder-volume {
+		grid-template-rows: minmax(0, 1fr) auto;
+		border: 0;
+		border-radius: 0;
 	}
 	.controls-list-folder-open > .settings-folder {
 		grid-template-rows: minmax(0, 1fr);
 		overflow: hidden;
 		> .control-settings { max-block-size: 100%; height: 100%; }
 	}
-	#tempo-tabs, #midi-tabs, #midi-panel { max-block-size: none; max-width: 100%; min-width: 0; width: 100%; }
-	#tempo-regular-panel {
-		grid-template-areas: none;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		min-height: 0;
-		gap: .5rem;
-		> :not(legend, datalist) { grid-area: auto; grid-column: 1 / -1; }
-		> label {
-			position: static;
-			inset: auto;
-			padding: 0;
-			width: auto;
-			height: auto;
-			color: inherit;
-			font-size: 1rem;
-			&::before, &::after { display: none; }
-		}
-		#tempo-input-text { box-sizing: border-box; width: 100%; min-height: 44px; height: auto; padding: .5rem; font-size: 2rem; }
-		#tempo-increase-button, #tempo-decrease-button { grid-column: auto; }
-		#tempo-tap-button { margin-top: .5rem; }
-	}
-	#mixer-panel { block-size: 22rem; max-block-size: none; }
+	#tempo-tabs, #midi-tabs, #midi-panel { max-block-size: 100%; max-width: 100%; min-width: 0; width: 100%; height: 100%; }
 
 	// The shared chevron bar closes the list; the view, share and fullscreen buttons sit on it.
 	.controls-list-footer {

@@ -1,322 +1,388 @@
-#folder-tempo {
-	box-sizing: border-box;
-	max-block-size: calc(100dvh - 1rem);
-}
+@use "../gadgets/panel-primitives" as panel;
 
-#folder-tempo .tabs-panel[hidden] { display: none; }
-
-#control-panel-tempo.tempo-dismissed:not(.controls-list-folder-open) #folder-tempo {
-	visibility: hidden;
-	opacity: 0;
-	pointer-events: none;
-	animation: none;
-	* { visibility: hidden; pointer-events: none; }
+#control-panel #folder-tempo.settings-folder {
+	> #tempo-tabs {
+		inline-size: 100%;
+		block-size: 100%;
+		min-inline-size: 0;
+		min-block-size: 0;
+	}
 }
 
 #tempo-tabs {
-	max-block-size: calc(100dvh - var(--height, 88px) - 2rem);
-	> .tabs-panel { min-height: 0; }
-}
+	@include panel.panel-tokens;
+	--tabs-border: var(--panel-rule);
+	--tabs-accent: var(--panel-accent);
+	--tabs-hover-background: var(--panel-hover);
+	--tabs-active-background: var(--panel-surface);
+	--tabs-radius: calc(var(--curve) * .65);
 
-.form-network-timing {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	min-width: 0;
-	input, textarea { width: 100%; box-sizing: border-box; }
-	textarea { resize: vertical; min-height: 5rem; font: inherit; }
-	#timing-room-video { display: block; width: 100%; max-height: 240px; object-fit: contain; }
-	.timing-room-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-	button { min-height: 44px; }
-	#timing-room-share:not([hidden]) { display: grid; justify-items: start; gap: 0.75rem; }
-	#timing-room-link { overflow-wrap: anywhere; }
-	#timing-room-qr { background: white; max-width: 100%; padding: 8px; }
-	#timing-room-qr svg { display: block; width: 320px; max-width: 100%; height: auto; }
-}
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	inline-size: 100%;
+	block-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 0;
+	overflow: hidden;
+	background: var(--panel-bg);
+	color: var(--panel-ink);
 
-// #control-panel-tempo{
-// 	flex:0 1 auto;
-// 	width:max-content;
-// }
+	> .tabs-list {
+		padding: max(var(--pad), env(safe-area-inset-top)) calc(var(--panel-target) + var(--pad) * 2) calc(var(--pad) * .5) var(--pad);
+		border-block-end: var(--stroke) solid var(--panel-rule);
+		background: var(--panel-bg);
+	}
+
+	> .tabs-panel {
+		min-inline-size: 0;
+		min-block-size: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	> .tabs-panel[hidden] { display: none; }
+
+	// Stop .controls tile label styles (panel-controls.scss) from leaking into tempo panels.
+	label {
+		position: static;
+		inset: auto;
+		inline-size: auto;
+		max-inline-size: none;
+		block-size: auto;
+		min-block-size: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--panel-ink);
+		font-weight: 700;
+		text-align: start;
+		text-shadow: none;
+		&::before, &::after { content: none; display: none; }
+	}
+	input, textarea, select {
+		position: static;
+		inset: auto;
+		opacity: 1;
+		order: 0;
+	}
+	button:not(.tab, .button-close) {
+		@include panel.panel-button;
+	}
+}
 
 // Set Tempo ----------------------------------------------
-// Every control fills its grid cell; labels sit in the flow above
-// their sliders and BPM sits beneath the right edge of the number.
-.form-tempo{
-	--tempo-gap:clamp(1rem, 2.5vw, 2rem);
-	box-sizing:border-box;
-	display:grid;
-	position:relative;
-	max-width:100%;
-	min-height:100%;
-	margin:0;
-	padding:var(--tempo-gap);
-	width:100%;
-	gap:var(--tempo-gap);
-	align-content:start;
-	grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+// Every control fills its grid cell with root-token spacing;
+// labels sit in normal flow above their sliders and BPM sits beneath the readout.
+.form-tempo {
+	box-sizing: border-box;
+	display: grid;
+	position: relative;
+	inline-size: 100%;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	min-block-size: 100%;
+	margin: 0;
+	padding: var(--pad);
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	gap: var(--pad);
+	align-content: start;
+	overflow-x: hidden;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	grid-template-areas:
 		"input input"
 		"unit unit"
 		"up down"
-		"range-label swing-label"
-		"range swing"
 		"tap tap"
-		"feedback feedback"
-	;
+		"range-label range-label"
+		"range range"
+		"swing-label swing-label"
+		"swing swing"
+		"feedback feedback";
 
 	// the tab already names this panel
-	> legend{
-		position:absolute;
-		width:1px;
-		height:1px;
-		overflow:hidden;
-		clip-path:inset(50%);
-		white-space:nowrap;
+	> legend {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
-	> label{
-		position:static;
-		inset:auto;
-		margin:0;
-		padding:0;
-		width:auto;
-		height:auto;
-		background:none;
-	}
+	> button {
+		justify-self: stretch;
+		align-self: stretch;
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: calc(var(--panel-target) * 1.25);
+		gap: calc(var(--pad) * .5);
+		padding: calc(var(--pad) * .5) calc(var(--pad) * .75);
+		flex-wrap: wrap;
+		font-size: 1rem;
 
-	> button{
-		--max-width-override:none;
-		justify-self:stretch;
-		align-self:stretch;
-		width:100%;
-		min-width:0;
-		max-height:none;
-		margin:0;
-	}
-}
-
-#tempo-input-text{
-	grid-area:input;
-	box-sizing:border-box;
-	width:100%;
-	min-width:0;
-	font-size:clamp(5rem, 18vw, 12rem);
-	line-height:1;
-	text-align:right;
-
-	&::-webkit-inner-spin-button, 
-	&::-webkit-outer-spin-button { 
-		-webkit-appearance: none; 
-		margin: 0; 
+		> kbd.keyboard-shortcut {
+			position: static;
+			inset: auto;
+			margin-inline-start: auto;
+			padding: .15em .45em;
+			border: var(--stroke) solid var(--panel-border);
+			border-radius: calc(var(--curve) / 3);
+			font-size: var(--panel-text-tiny);
+			color: var(--panel-muted);
+			background: var(--panel-field);
+		}
 	}
 }
 
-// visually "BPM" right aligned under the number, still the accessible label
-.form-tempo > label[for="tempo-input-text"]{
-	grid-area:unit;
-	justify-self:end;
-	margin-top:calc(-1 * var(--tempo-gap) / 2);
-	font-size:0;
-	color:transparent;
-	
-	&::after{
-		content:"BPM";
-		font-size:2rem;
-		letter-spacing:.2em;
-		color:var(--shade-white);
+#tempo-input-text {
+	@include panel.panel-text-input;
+	grid-area: input;
+	width: 100%;
+	inline-size: 100%;
+	min-width: 0;
+	min-inline-size: 0;
+	max-width: 100%;
+	padding: calc(var(--pad) * .75) var(--pad);
+	font-size: clamp(3.5rem, 12vw, 9rem);
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	text-align: end;
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
 	}
 }
 
-#tempo-increase-button{
-	--bg:url(/source/assets/icons/up_arrow_black_24dp.svg);
-	grid-area:up;
+// Visually "BPM" right-aligned under the number while preserving the accessible label
+#tempo-tabs .form-tempo > label[for="tempo-input-text"] {
+	grid-area: unit;
+	justify-self: end;
+	max-inline-size: none;
+	margin-block-start: calc(var(--pad) * -.4);
+	font-size: 0;
+	color: transparent;
+
+	&::after {
+		content: "BPM";
+		display: inline-block;
+		font-size: calc(var(--s2) * 1rem);
+		font-weight: 800;
+		letter-spacing: .16em;
+		color: var(--panel-muted);
+	}
 }
 
-#tempo-decrease-button{
-	--bg:url(/source/assets/icons/down_arrow_black_24dp.svg);
-	grid-area:down;
+#tempo-increase-button,
+#tempo-decrease-button,
+#tempo-tap-button {
+	&::before {
+		content: "";
+		display: block;
+		flex: 0 0 1.4rem;
+		inline-size: 1.4rem;
+		block-size: 1.4rem;
+		background-color: currentColor;
+		mask-position: center;
+		mask-repeat: no-repeat;
+		mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
+		-webkit-mask-size: contain;
+	}
 }
 
-#timing-feedback{
-	grid-area:feedback;
-	text-align:center;
-	&:empty{ display:none; }
+#tempo-increase-button {
+	grid-area: up;
+	&::before {
+		mask-image: url(/source/assets/icons/up_arrow_black_24dp.svg);
+		-webkit-mask-image: url(/source/assets/icons/up_arrow_black_24dp.svg);
+	}
 }
 
-#tempo-tap-button{
-	--icon-size: 44px;
-	--bg:url(/source/assets/icons/fingerprint-24px.svg);
-	grid-area:tap;
+#tempo-decrease-button {
+	grid-area: down;
+	&::before {
+		mask-image: url(/source/assets/icons/down_arrow_black_24dp.svg);
+		-webkit-mask-image: url(/source/assets/icons/down_arrow_black_24dp.svg);
+	}
 }
 
-#tempo-input-range{
-	grid-area:range;
-	width:100%;
+#tempo-tap-button {
+	grid-area: tap;
+	&::before {
+		mask-image: url(/source/assets/icons/fingerprint-24px.svg);
+		-webkit-mask-image: url(/source/assets/icons/fingerprint-24px.svg);
+	}
 }
 
-#tempo-swing-range{
-	grid-area:swing;
-	width:100%;
+#timing-feedback {
+	grid-area: feedback;
+	align-self: center;
+	text-align: center;
+	color: var(--panel-muted);
+	font-size: var(--panel-text-small);
+	&:empty { display: none; }
 }
 
-.form-tempo > label[for="tempo-input-range"]{
-	grid-area:range-label;
+#tempo-input-range {
+	grid-area: range;
+	inline-size: 100%;
 }
 
-.form-tempo > label[for="tempo-swing-range"]{
-	grid-area:swing-label;
+#tempo-swing-range {
+	grid-area: swing;
+	inline-size: 100%;
 }
 
-// shares the swing label row, pinned to its far end
-#tempo-swing-output{
-	grid-area:swing-label;
-	justify-self:end;
-	align-self:center;
+.form-tempo > label[for="tempo-input-range"] {
+	grid-area: range-label;
+	align-self: end;
 }
 
-@media screen and (min-width:720px) {
-	.form-tempo{
-		grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(12rem, 20rem);
-		grid-template-areas: 
+.form-tempo > label[for="tempo-swing-range"] {
+	grid-area: swing-label;
+	align-self: end;
+}
+
+// Shares the swing label row, pinned to its far end
+#tempo-swing-output {
+	grid-area: swing-label;
+	justify-self: end;
+	align-self: end;
+	color: var(--panel-muted);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+@media screen and (min-width: 720px) {
+	.form-tempo {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(14rem, 22rem);
+		grid-template-areas:
 			"input input up"
 			"input input down"
 			"unit unit tap"
 			"range-label swing-label feedback"
-			"range swing feedback"
-		;
-	}
-
-	// gap above the sliders so they don't crowd the number
-	.form-tempo > label:is([for="tempo-input-range"], [for="tempo-swing-range"]),
-	#tempo-swing-output{
-		margin-top:var(--tempo-gap);
+			"range swing feedback";
 	}
 }
 
-.toggle-play-pause{
+// Network timing / Play together tab ---------------------
+.form-network-timing {
+	box-sizing: border-box;
+	display: grid;
+	align-content: start;
+	gap: var(--pad);
+	inline-size: 100%;
+	min-inline-size: 0;
+	margin: 0;
+	padding: var(--pad);
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	text-align: start;
 
-	&::before{
-		--size:44px;
-		content:'';
+	> legend {
+		float: none;
+		margin: 0;
+		padding: 0;
+		font-size: calc(var(--s2) * 1rem);
+		font-weight: 700;
+		text-align: start;
+		text-shadow: none;
+	}
+	p {
+		margin: 0;
+		max-inline-size: 72ch;
+		color: var(--panel-muted);
+		font-size: var(--panel-text-small);
+		line-height: 1.5;
+		text-shadow: none;
+	}
+	input[type="text"],
+	textarea {
+		@include panel.panel-text-input;
+	}
+	textarea {
+		resize: vertical;
+		min-block-size: 5rem;
+	}
+	input[type="file"] {
+		color: var(--panel-ink);
+		font: inherit;
+	}
+	#timing-room-video {
+		display: block;
+		inline-size: 100%;
+		max-block-size: 240px;
+		object-fit: contain;
+		border: var(--stroke) solid var(--panel-rule);
+		border-radius: var(--curve);
+	}
+	.timing-room-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--pad);
+	}
+	#timing-room-status {
+		font-weight: 700;
+		color: var(--panel-ink);
+	}
+	#timing-room-error {
+		color: var(--panel-note);
+		font-weight: 700;
+	}
+	#timing-room-peers {
+		margin: 0;
+		padding-inline-start: calc(var(--pad) * 1.5);
+	}
+	#timing-room-share:not([hidden]) {
+		display: grid;
+		justify-items: start;
+		gap: var(--pad);
+		padding: var(--pad);
+		border: var(--stroke) solid var(--panel-rule);
+		border-radius: var(--curve);
+		background: var(--panel-surface);
+	}
+	#timing-room-link {
+		overflow-wrap: anywhere;
+		color: var(--panel-accent);
+	}
+	#timing-room-qr {
+		background: var(--shade-white);
+		max-inline-size: 100%;
+		padding: calc(var(--pad) * .5);
+		border-radius: calc(var(--curve) * .5);
+	}
+	#timing-room-qr svg {
+		display: block;
+		inline-size: 320px;
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+}
+
+.toggle-play-pause {
+	&::before {
+		--size: 44px;
+		content: '';
 		clip-path: polygon(100% 0%, 0 0%, 50% 100%);
-		display:block;
-		width:var(--size);
-		height:var(--size);
-		color:var(--col-white);
+		display: block;
+		width: var(--size);
+		height: var(--size);
+		color: var(--shade-white);
 	}
 }
 
-.set-tempo{
+.set-tempo {
 	box-sizing: border-box;
 	width: 100%;
 	display: flex;
 	flex-direction: column;
 }
-
-/*
-// ----------------------------------------
-
-.set-tempo{
-
-}
-.form-tempo{
-	display:grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap:var(--pad, 10px);
-}
-
-.toggle-play-pause{
-
-	&::before{
-		--size:44px;
-		content:'';
-		clip-path: polygon(100% 0%, 0 0%, 50% 100%);
-		display:block;
-		width:var(--size);
-		height:var(--size);
-		color:var(--col-white);
-	}
-}
-
-#timing-step,
-#tempo-input-text,
-#tempo-tap-button{
-	grid-column: 1 / -1;
-}
-
-label[for="tempo-input-text"]{
-	grid-area:input;
-	color:transparent;
-	position:absolute;
-	top:50%;
-	right:calc( 20px + var(--pad) );
-	padding-bottom:0;
-	
-	&::after{
-		content:"BPM";
-		font-size:2rem;
-		display:inline-block;
-		color:var(--shade-white);
-	}
-}
-
-#tempo-input-text{
-	font-size:1000%;
-	grid-area:input;
-
-	&::-webkit-inner-spin-button, 
-	&::-webkit-outer-spin-button { 
-		-webkit-appearance: none; 
-		margin: 0; 
-	}
-}
-
-#tempo-increase-button{
-	--bg:url(/source/assets/icons/up_arrow_black_24dp.svg);
-	grid-area:up;
-
-}
-
-#tempo-decrease-button{
-	--bg:url(/source/assets/icons/down_arrow_black_24dp.svg);
-	grid-area:down;
-
-}
-
-#timing-feedback{
-	grid-area:feedback;
-}
-
-#tempo-tap-button{
-	--bg:url(/source/assets/icons/replay_black_24dp.svg);
-	grid-area:tap;
-}
-
-#tempo-input-range{
-	grid-area:range;
-	width:100%;
-}
-label[for="tempo-input-range"]{
-	grid-area:range;
-	padding-bottom: 0;
-	background: inherit;
-	z-index: 1;
-	height: fit-content;
-	width: fit-content;
-}
-
-@media screen and (min-width:720px) {
-	.form-tempo{
-		grid-template-columns: repeat(4, 1fr);
-		gap:1rem;
-		grid-template-areas: 
-			"input input input up"
-			"input input input down"
-			"input input input feedback"
-			"input input input tap"
-			"range range range range "
-		;
-	}
-}
-*/

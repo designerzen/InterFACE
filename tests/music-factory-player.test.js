@@ -147,3 +147,36 @@ test('player notes route through the person own instrument instead of raw oscill
 	expect(oscillators).toHaveLength(0)
 	player.destroy()
 })
+
+test('the face fader opens from silence and stays open until the gesture or pitch changes',()=>{
+	const {context}=audio(), gain=parameter()
+	const instrument={noteOn:jest.fn(),noteOff:jest.fn()}
+	const person={hasInstrument:true, instruments:[instrument], options:{maximumAmplitude:0.6}, gainNode:{gain}}
+	const player=createMusicFactoryPlayer(context,{},jest.fn(),{getPerson:()=>person})
+	player.play({...event,held:true},1,0.2)
+	expect(gain.setTargetAtTime).toHaveBeenCalledWith(0.3,1,0.003)
+	jest.advanceTimersByTime(1000)
+	context.currentTime=2
+	player.play({...event,held:true,pitch:67},2.05,0.2)
+	expect(instrument.noteOff).not.toHaveBeenCalled()
+	context.currentTime=2.05
+	jest.advanceTimersByTime(50)
+	expect(instrument.noteOff).toHaveBeenCalledWith(60,0)
+	expect(instrument.noteOn).toHaveBeenLastCalledWith(67,0.5)
+	player.releasePerson(0)
+	expect(instrument.noteOff).toHaveBeenLastCalledWith(67,0)
+	expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0,2.05,0.012)
+	player.destroy()
+})
+
+test('a missing or loading player instrument never gets a substitute synth voice',()=>{
+	const {context,oscillators}=audio()
+	const person={hasInstrument:true,instrumentLoading:true,instruments:[]}
+	const player=createMusicFactoryPlayer(context,{},jest.fn(),{getPerson:id=>id===0?person:null})
+	player.play(event,1,0.2)
+	player.play({...event,person:1},1,0.2)
+	person.instrumentLoading=false
+	player.play(event,1,0.2)
+	expect(oscillators).toHaveLength(0)
+	player.destroy()
+})

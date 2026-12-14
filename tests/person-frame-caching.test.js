@@ -3,6 +3,7 @@ jest.mock('../source/audio/sound-font-instruments.js', () => ({}))
 jest.mock('../source/dom/person-report-dialog.js', () => ({ openPersonReportDialog:jest.fn() }))
 
 import Person from '../source/people/person.js'
+import { createMusicFactory } from '../source/audio/music-factory.js'
 import { addInteractivityToInstrumentPanel, populateInstrumentPanel } from '../source/dom/ui.panel-instruments.js'
 import { exportPersonQueryOptions } from '../source/people/person.query.js'
 import { PersonManager } from '../source/people/person-manager.js'
@@ -133,6 +134,25 @@ test('sing stays silent until the audio graph exists', () => {
 	const person = createPerson()
 	person.data = prediction()
 	expect(() => person.sing()).not.toThrow()
+})
+
+test('Music Factory reads the configured face keys before any direct-mode singing', () => {
+	const person = createPerson({octaveLow:4, octaveHigh:4})
+	person.audioReady = true
+	person.activeInstrument = {isLoading:false}
+	person.leftFacingKeys = ['Eb']
+	person.rightFacingKeys = ['Eb']
+	const player = {play:jest.fn(), stop:jest.fn(), express:jest.fn()}
+	const factory = createMusicFactory({player})
+	factory.configure({musicFactory:true, players:1, key:'C'})
+	const face = prediction({mouthRatio:0.8, time:1})
+	factory.observe(0, face, 0, person)
+	factory.tick({at:0, audioNow:0, bpm:112})
+	const events = player.play.mock.calls.map(([event]) => event)
+	expect(events.find(event => event.person === 0)?.pitch).toBe(63)
+	const chord = events.filter(event => event.role === 'harmony').map(event => event.pitch % 12)
+	expect(chord).toContain(3)
+	expect(chord).not.toContain(4)
 })
 
 describe('chord labels', () => {

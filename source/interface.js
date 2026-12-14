@@ -3950,8 +3950,10 @@ export const createInterface = (
 		const isHalfNote = clock.isHalfNote
 		const isBar = clock.isAtStart
 		const isMuted = stateMachine.get("muted")
-		const factoryLookahead = networkTiming?.room.active ? 0.03 :
+		const beatLookahead = networkTiming?.room.active ? 0.03 :
 			Math.max(0, getBeatTriggerTime(audioContext, clock, scheduledContextTimeSeconds) - scheduledContextTimeSeconds)
+		// Keep both Factory clocks together, close enough to follow short gestures.
+		const factoryLookahead = Math.min(0.06, beatLookahead)
 		musicFactory?.tick({at:scheduledContextTimeSeconds, bpm:clock.BPM, audioNow:audioContext.currentTime, lookahead:factoryLookahead})
 		backingMelody?.tick({isBar,at:scheduledContextTimeSeconds,bpm:clock.BPM})
 
@@ -4146,7 +4148,7 @@ export const createInterface = (
 				drumStepScheduler.reset()
 				backingClockStart = clock.startTime
 			}
-			const lookahead = musicFactory?.enabled ? Math.max(0, Math.min(0.15, factoryLookahead)) : factoryLookahead
+			const lookahead = musicFactory?.enabled ? factoryLookahead : beatLookahead
 			const drumTimes = drumStepScheduler.advance({arranger:activeDrumArranger, tickAt:scheduledContextTimeSeconds,
 				bpm:clock.BPM, now:audioContext.currentTime, lookahead})
 			for (const triggerAt of drumTimes)

@@ -1,283 +1,346 @@
-// #control-panel-volume{
-// 	flex:0 1 auto;
-// 	width:max-content;
-// }
+@use "../gadgets/close-bar";
+@use "../gadgets/panel-primitives" as panel;
 
-html:not(.beginner) #folder-volume{
-	// border-top-left-radius: 99px;
-	// border-top-right-radius: 99px;
-	position:fixed;
-	left:0;
-	right:0;
-	top:auto;
-	bottom:0;
-	width:auto;
-	min-width:44px;
-
-	// Keep the complete overlay inside the visible viewport. The mixer
-	// consumes the remaining space while mute and the return rail stay visible.
-	box-sizing:border-box;
-	block-size:100vh;
-	block-size:100dvh;
-	max-block-size:100%;
-	padding-block-end:calc(var(--height, 88px) + env(safe-area-inset-bottom));
-	display:grid;
-	grid-template-rows:minmax(0, 1fr) auto;
-	overflow:hidden;
+// Release ancestor transforms while the full-screen mixer drawer is open.
+html:not(.beginner):has(
+	#control-panel-volume:not(.volume-dismissed):is(.open, .controls-list-folder-open, :focus-within),
+	#control-panel-volume:not(.volume-dismissed) #folder-volume:target
+) {
+	#feedback { visibility: hidden; }
+	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1300; }
+	#control-panel { z-index: 1300; }
 }
 
-.beginner #folder-volume{
-	left:0;
-	right:0;
-	width:auto;
-	min-width:44px;
-	box-sizing:border-box;
-	block-size:calc(100vh - var(--height, 88px));
-	block-size:calc(100dvh - var(--height, 88px));
-	padding:var(--pad, 1rem);
-	padding-block-end:var(--pad, 1rem);
-	display:grid;
-	grid-template-rows:minmax(0, 1fr) auto;
-	overflow:hidden;
-}
+#folder-volume {
+	@include panel.panel-tokens;
+	background: var(--panel-bg);
+	background-image: none;
+	color: var(--panel-ink);
+	box-sizing: border-box;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	overflow: hidden;
+	text-shadow: none;
 
+	&::after { display: none; }
 
-@supports (position-anchor:--folder-volume){
-	.beginner #folder-volume{
-		position:fixed;
-		position-anchor:--folder-volume;
-		inset-block-start:0;
-		inset-block-end:anchor(top);
-		inset-inline-start:anchor(left);
-		inset-inline-end:auto;
-		inline-size:max(10rem, anchor-size(width));
-		min-inline-size:0;
-		max-inline-size:max(10rem, anchor-size(width));
-		block-size:auto;
-		padding-block-end:var(--pad, 1rem);
+	// Shared non-animating bottom chevron close bar.
+	> a.folder-return {
+		@include close-bar.bar;
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 6;
 	}
 }
 
-.mixer-control-name{
-	display:inline;
+html:not(.beginner) #folder-volume {
+	animation: none;
+	transform: none;
+	position: fixed;
+	inset: 0;
+	inline-size: 100%;
+	max-inline-size: 100%;
+	block-size: 100dvh;
+	max-block-size: 100dvh;
+	margin: 0;
+	padding: 0 0 calc(62px + env(safe-area-inset-bottom));
 }
 
+.beginner #folder-volume {
+	left: 0;
+	right: 0;
+	width: auto;
+	min-width: 10rem;
+	block-size: calc(100dvh - var(--height, 88px));
+	padding: calc(var(--panel-target) + var(--pad)) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
+	border: var(--stroke) solid var(--panel-border);
+	border-radius: var(--curve) var(--curve) 0 0;
+}
+
+@supports (position-anchor: --folder-volume) {
+	.beginner #folder-volume {
+		position: fixed;
+		position-anchor: --folder-volume;
+		inset-block-start: 0;
+		inset-block-end: anchor(top);
+		inset-inline-start: anchor(left);
+		inset-inline-end: auto;
+		inline-size: max(12rem, anchor-size(width));
+		min-inline-size: 0;
+		max-inline-size: max(12rem, anchor-size(width));
+		block-size: auto;
+	}
+}
+
+.mixer-control-name { display: inline; }
 .volume-control-name,
-.beginner .mixer-control-name{
-	display:none;
-}
+.beginner .mixer-control-name { display: none; }
+.beginner .volume-control-name { display: inline; }
 
-.beginner .volume-control-name{
-	display:inline;
-}
-
-
-#mixer-panel{
-	appearance:none;
-	border:0;
-	margin:0;
-	position:relative;
-	padding:var(--pad, 1rem);
-	display:grid;
-	grid-template-columns:repeat(5, minmax(0, 1fr));
-	gap:var(--pad, 1rem);
-	box-sizing:border-box;
-	block-size:100%;
-	min-height:0;
-	overflow:auto;
+#mixer-panel {
+	appearance: none;
+	border: 0;
 	border-radius: 0;
-	align-content:stretch;
-	align-items:stretch;
+	box-shadow: none;
+	margin: 0;
+	position: relative;
+	padding: var(--pad);
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: var(--pad);
+	box-sizing: border-box;
+	inline-size: 100%;
+	block-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	align-content: stretch;
+	align-items: stretch;
+
+	// Panel heading sits above the channel columns and clears the top-right close button.
+	> legend {
+		box-sizing: border-box;
+		inline-size: 100%;
+		margin: 0;
+		padding: max(var(--pad), env(safe-area-inset-top)) calc(var(--panel-target) + var(--pad) * 2) 0 var(--pad);
+		font-size: calc(var(--s3) * 1rem);
+		font-weight: 700;
+		line-height: var(--panel-target);
+		text-align: start;
+		text-shadow: none;
+		color: var(--panel-ink);
+	}
 }
 
-.beginner #mixer-panel{
-	padding:0;
-	grid-template-columns:minmax(0, 1fr);
-	gap:0;
-	overflow:hidden;
+.beginner #mixer-panel {
+	padding: 0;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0;
+	overflow: hidden;
+
+	> legend { display: none; }
 }
 
-.beginner #mixer-panel > .mixer-channel:not(.mixer-channel-master){
-	display:none;
+.beginner #mixer-panel > .mixer-channel:not(.mixer-channel-master) {
+	display: none;
 }
 
-.beginner #mixer-panel > .mixer-channel-master{
-	padding:0;
-	block-size:100%;
+.beginner #mixer-panel > .mixer-channel-master {
+	padding: var(--pad);
+	block-size: 100%;
 	grid-template-areas:
 		"output"
 		"fader"
 		"controls";
-	grid-template-rows:auto minmax(8rem, 1fr) auto;
-	gap:var(--pad, 1rem);
+	grid-template-rows: auto minmax(8rem, 1fr) auto;
+	gap: calc(var(--pad) * .75);
+}
+
+.beginner #control-panel.controls-list-open .controls-list-folder-open > #folder-volume {
+	padding: calc(var(--panel-target) + var(--pad)) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
 }
 
 .beginner #mixer-panel > .mixer-channel-master > legend,
-.beginner #mixer-panel > .mixer-channel-master > label{
-	display:none;
+.beginner #mixer-panel > .mixer-channel-master > label {
+	display: none;
 }
 
-.beginner #mixer-master-volume{
-	block-size:auto;
-	height:100%;
-	min-height:8rem;
-	max-height:100%;
+.beginner #mixer-master-volume {
+	block-size: auto;
+	height: 100%;
+	min-height: 8rem;
+	max-height: 100%;
 }
 
-.beginner #mixer-master-output{
-	padding-top:var(--pad, 1rem);
-	text-align:center;
+.beginner #mixer-master-output {
+	padding-block-start: 0;
+	text-align: center;
 }
 
-#folder-volume .volume-mixer-mode-button{
-	--icon-visible:0;
-	--min-size:44px;
-	position:relative;
-	flex:0 0 44px;
-	margin:0;
-	inline-size:44px;
-	block-size:44px;
-	min-inline-size:44px;
-	min-block-size:44px;
-	max-inline-size:44px;
-	max-block-size:44px;
-	padding:0;
-	display:grid;
-	place-items:center;
-	font-size:1.25rem;
-	line-height:1;
-	text-indent:0;
-	overflow:visible;
-
-	&::before,
-	&::after{
-		display:none;
-	}
-
-	span::before{
-		content:"↗";
-	}
-}
-
-html:not(.beginner) .volume-mixer-mode-button span::before{
-	content:"↙";
-}
-
-.mixer-channel{
-	appearance:none;
-	box-sizing:border-box;
-	inline-size:100%;
-	min-inline-size:0;
-	min-block-size:0;
-	margin:0;
-	padding:calc(var(--pad, 1rem) / 2);
-	display:grid;
+// Shared vertical fader channel strip (also reused by Head & Camera panels).
+.mixer-channel {
+	appearance: none;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 0;
+	margin: 0;
+	padding: var(--pad) calc(var(--pad) * .75);
+	border: var(--stroke) solid var(--panel-rule);
+	border-radius: var(--curve);
+	background: var(--panel-surface);
+	box-shadow: none;
+	display: grid;
 	grid-template-areas:
 		"legend"
 		"fader"
 		"controls"
 		"label"
-		"output"
-	;
-	grid-template-columns:minmax(0, 1fr);
-	grid-template-rows
-		:auto
-		minmax(120px, 1fr)
-		auto
-		auto
-		auto
-	;
-	align-self:stretch;
-	align-content:stretch;
-	justify-items:center;
-	gap:calc(var(--pad, 1rem) / 2);
+		"output";
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(120px, 1fr) auto auto auto;
+	align-self: stretch;
+	align-content: stretch;
+	justify-items: center;
+	gap: calc(var(--pad) * .6);
 
-	label{
-		grid-area:label;
-		margin:0;
-		padding:0;
-		text-align:center;
-		font-weight:700;
+	> legend {
+		grid-area: legend;
+		float: none;
+		inline-size: auto;
+		margin: 0;
+		padding: 0;
+		font-size: calc(var(--s1) * 1rem);
+		font-weight: 700;
+		text-align: center;
+		text-shadow: none;
+		color: var(--panel-ink);
 	}
 
-	input{
-		grid-area:fader;
-		block-size:100%;
-		min-block-size:120px;
+	> label {
+		grid-area: label;
+		position: static;
+		inset: auto;
+		inline-size: auto;
+		block-size: auto;
+		min-block-size: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--panel-muted);
+		font-size: var(--panel-text-small);
+		font-weight: 600;
+		text-align: center;
+		text-shadow: none;
+		&::before, &::after { content: none; display: none; }
 	}
 
-	output{
-		grid-area:output;
-		min-inline-size:0;
-		font-weight:900;
+	> input[type="range"].vertical {
+		grid-area: fader;
+		justify-self: center;
+		width: 100%;
+		max-width: 5rem;
+		height: 100%;
+		min-height: 120px;
+		margin: 0;
 	}
-}
 
-.volume-step-controls{
-	grid-area:controls;
-	display:grid;
-	grid-template-columns:repeat(2, minmax(44px, 1fr));
-	gap:calc(var(--pad, 1rem) / 2);
-	inline-size:min(100%, 7rem);
-	justify-self:center;
-}
-
-
-.volume-step-button{
-	--icon-visible:0;
-	--min-size:44px;
-	inline-size:100%;
-	min-inline-size:44px;
-	block-size:44px;
-	min-block-size:44px;
-	max-width:none;
-	max-height:none;
-	padding:0;
-	font-size:24px;
-	line-height:1;
-	text-indent:0;
-	overflow:visible;
-	grid-template-areas:"text";
-	grid-template-columns:1fr;
-	grid-template-rows:1fr;
-	place-items:center;
-	justify-content:center;
-
-	&::before,
-	&::after{
-		display:none;
+	> output {
+		grid-area: output;
+		min-inline-size: 0;
+		color: var(--panel-ink);
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
 	}
 }
 
-.volume-panel-actions{
-	display:flex;
-	align-items:center;
-	justify-content:center;
-	gap:calc(var(--pad, 1rem) / 2);
-	min-inline-size:0;
-	margin:var(--pad, 1rem) var(--pad, 1rem) 0;
+.volume-step-controls {
+	grid-area: controls;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(44px, 1fr));
+	gap: calc(var(--pad) * .5);
+	inline-size: min(100%, 7.5rem);
+	justify-self: center;
 }
 
-.beginner .volume-panel-actions{
-	margin-inline:0;
+.volume-step-button {
+	@include panel.panel-step-button;
 }
 
-#folder-volume .volume-mute-control{
-	box-sizing:border-box;
-	flex:0 1 5rem;
-	inline-size:5rem;
-	min-inline-size:44px;
-	max-inline-size:5rem;
-	margin:0;
-	padding:0;
-	display:flex;
-	flex-direction:column;
+.volume-panel-actions {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--pad);
+	min-inline-size: 0;
+	margin: 0;
+	padding: var(--pad);
+	border-block-start: var(--stroke) solid var(--panel-rule);
+	background: var(--panel-bg);
 }
 
-@media screen and (max-width:420px){
-	html:not(.beginner) #mixer-panel{
-		grid-template-columns:repeat(2, minmax(5rem, 1fr));
+.beginner .volume-panel-actions {
+	padding: var(--pad) 0 0;
+	border-block-start: 0;
+}
+
+// Mute toggle button: clean panel button with icon, checkbox stays interactive without obscuring text.
+#folder-volume .volume-mute-control {
+	@include panel.panel-button;
+	position: relative;
+	flex: 0 1 auto;
+	min-inline-size: 6rem;
+	gap: calc(var(--pad) * .5);
+
+	&::before {
+		content: "";
+		display: block;
+		position: static;
+		inset: auto;
+		transform: none;
+		opacity: 1;
+		flex: 0 0 1.25rem;
+		inline-size: 1.25rem;
+		block-size: 1.25rem;
+		background-color: currentColor;
+		mask-image: url(/source/assets/icons/volume_mute-24px.svg);
+		-webkit-mask-image: url(/source/assets/icons/volume_mute-24px.svg);
+		mask-position: center;
+		mask-repeat: no-repeat;
+		mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
+		-webkit-mask-size: contain;
+	}
+	&::after { content: none; display: none; }
+
+	> #button-mute {
+		all: unset;
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		opacity: 0;
+		cursor: pointer;
+		&::before, &::after { content: none; display: none; }
+	}
+
+	&:has(#button-mute:checked),
+	&.checked {
+		border-color: var(--panel-accent);
+		background-color: var(--panel-active-bg);
+		&::before {
+			mask-image: url(/source/assets/icons/volume_off-24px.svg);
+			-webkit-mask-image: url(/source/assets/icons/volume_off-24px.svg);
+		}
+	}
+	&:has(#button-mute:focus-visible) {
+		outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+		outline-offset: calc(var(--stroke) * 2);
 	}
 }
 
+#folder-volume .volume-mixer-mode-button {
+	@include panel.panel-step-button;
+	flex: 0 0 var(--panel-target);
+	inline-size: var(--panel-target);
+	min-inline-size: var(--panel-target);
+	max-inline-size: var(--panel-target);
+	font-size: calc(var(--s1) * 1rem);
 
+	span::before { content: "↗"; }
+}
+
+html:not(.beginner) #folder-volume .volume-mixer-mode-button span::before {
+	content: "↙";
+}
+
+@media screen and (max-width: 40rem) {
+	html:not(.beginner) #mixer-panel {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

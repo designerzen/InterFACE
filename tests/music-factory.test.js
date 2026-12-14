@@ -3,6 +3,7 @@ import {createFactoryIdentity, combineFactoryPlayers, composeFactoryBar} from '.
 import {createMusicFactory} from '../source/audio/music-factory.js'
 import {DRUM_GROOVES} from '../source/timing/drum-patterns.js'
 import {getPercussionPreset} from '../source/audio/synthesizers/percussion-presets.js'
+import {createDrumStepScheduler} from '../source/timing/drum-feel.js'
 
 const members = count => Array.from({length:count}, (_, id) => ({id, energy:0.5, tension:0.3, brightness:0.6, contour:0.5}))
 const score = (profile, count=1, bar=0, extra={}) => {
@@ -237,4 +238,91 @@ test('head movement triggers notes even with mouth closed and head pitch steers 
 	const highNotes = h.player.play.mock.calls.filter(([ev]) => ev.person === 0).map(([ev]) => ev.pitch)
 	expect(highNotes.length).toBeGreaterThan(0)
 	expect(Math.max(...highNotes)).toBeGreaterThan(Math.min(...lowNotes))
+})
+
+// Drive the two production clocks with one face. The camera stays in frame
+// during rests, and the test controls pitch independently of mouth velocity.
+const solo = (notes, bars=2, genre='synth-pop') => {
+	const h = harness({players:1, musicFactoryGenre:genre})
+	const profile = h.controller.profile
+	const scheduler = createDrumStepScheduler()
+	const drums = [], events = [], sections = []
+	const pulsesPerStep = 24 * profile.beats / profile.steps
+	const person = {getFaceNote:prediction => ({noteNumberForMIDI:prediction.midi})}
+	let midi = null
+	for (let pulse=0; pulse<bars*profile.steps*pulsesPerStep; pulse++) {
+		const i = Math.floor(pulse / pulsesPerStep)
+		const at = pulse * 60 / profile.bpm / 24
+		if (i in notes) midi = notes[i]
+		h.time(at * 1000)
+		h.controller.observe(0, {time:pulse, midi, mouthRatio:midi == null ? 0 : 0.6}, at, person)
+		h.controller.tick({at, audioNow:at, bpm:profile.bpm, lookahead:0.06})
+		if (pulse % (profile.steps * pulsesPerStep) === 0) sections.push(h.controller.getState().section)
+		for (const [event] of h.player.play.mock.calls) events.push({...event, tick:i})
+		h.player.play.mockClear()
+		if (!h.controller.percussion) continue
+		const arranger = h.controller.drumArranger
+		for (const triggerAt of scheduler.advance({arranger, tickAt:at, bpm:profile.bpm, now:at, lookahead:0.06})) {
+			arranger.updatePerson(h.controller.ensemble, triggerAt)
+			drums.push(arranger.next({triggerAt, bpm:profile.bpm}))
+		}
+	}
+	const part = role => events.filter(event => event.role === role)
+	return {h, drums, events, sections, part}
+}
+
+test('a held face pitch is one sustained attack, even across a chord or section change', () => {
+	const {part, h, drums} = solo({0:61, 83:73, 85:null, 88:73}, 6)
+	expect(part('lead').map(({tick, pitch}) => [tick, pitch])).toEqual([[0,61],[83,73],[88,73]])
+	expect(part('lead').every(event => event.held && event.person === 0)).toBe(true)
+	expect(h.player.releasePerson).toHaveBeenCalledWith(0)
+	const kicks = bar => drums.slice(bar*8, bar*8+8).map(beat => beat.kick > 0)
+	expect(kicks(4)).not.toEqual(kicks(5))
+})
+
+test('changing the solo with identical timing changes the band, including after release', () => {
+	const first = solo({0:60, 4:64, 10:67, 12:null})
+	const second = solo({0:62, 4:65, 10:69, 12:null})
+	for (const role of ['bass','harmony','answer']) {
+		const pitches = track => track.part(role).map(event => event.pitch)
+		expect(pitches(first).length).toBeGreaterThan(0)
+		expect(pitches(first)).not.toEqual(pitches(second))
+		expect(first.part(role).every(event => event.person === null)).toBe(true)
+	}
+	expect(first.part('lead').map(event => event.pitch)).toEqual([60,64,67])
+	expect(first.part('answer').every(event => event.tick >= 16)).toBe(true)
+})
+
+test('moving a face attack moves the answer, bass pickup and kick on their respective grids', () => {
+	const early = solo({0:60, 4:64, 8:null})
+	const late = solo({0:60, 6:64, 8:null})
+	for (const role of ['answer','bass']) {
+		expect(early.part(role).map(event => event.tick)).not.toEqual(late.part(role).map(event => event.tick))
+	}
+	expect(early.drums[10].kick).toBeGreaterThan(late.drums[10].kick)
+	expect(late.drums[11].kick).toBeGreaterThan(early.drums[11].kick)
+})
+
+test('one solo shapes a full form with a break, drum transitions, opening phrase recall and a finite ending', () => {
+	const {h, sections, drums, part} = solo({0:60, 4:64, 10:67, 12:null, 16:69, 22:65, 23:null}, 18)
+	expect(sections.filter((_, i) => i % 4 === 0)).toEqual(['statement','develop','contrast','return','ending'])
+	expect(drums).toHaveLength(16 * 8)
+	expect(drums.slice(0,8).every(beat => !beat.snare && !beat.hat)).toBe(true)
+	expect(drums[31].tomFloorLow).toBeGreaterThan(0)
+	expect(drums.slice(64,72).some(beat => beat.crossStick)).toBe(true)
+	expect(drums[96].crash).toBeGreaterThan(0)
+	const phrase = bar => part('answer').filter(e => Math.floor(e.tick / 16) === bar).map(e => e.step)
+	expect(phrase(12)).toEqual([0,4,10])
+	expect(phrase(13)).toEqual([0,6])
+	expect(part('lead')).toHaveLength(5)
+	expect(part('bass').at(-1).pitch).toBe(36)
+	expect(h.controller.getState().finished).toBe(true)
+})
+
+test.each(MUSIC_FACTORY_PROFILES)('$title develops a solo across its own metre and keeps drumless styles quiet', profile => {
+	const bars = profile.phraseBars * 4
+	const {drums, part, events} = solo({0:60, 3:62, 6:65, 8:null}, bars, profile.id)
+	expect(drums).toHaveLength(profile.drums ? bars * DRUM_GROOVES[profile.groove].stepsPerBar : 0)
+	expect(part('answer').length).toBeGreaterThan(0)
+	expect(events.every(e => Number.isFinite(e.pitch + e.length + e.velocity) && e.pitch >= 0 && e.pitch <= 127)).toBe(true)
 })

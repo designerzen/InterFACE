@@ -128,12 +128,15 @@ const harmonise = (music, profile, root, live, step, ending) => {
 		if (score > best) { degree = d; best = score }
 	}
 	const chord = chordFor(degree, profile, root)
-	// Borrow a colour tone for an accidental from the player's alternate key layout.
+	// Alter the nearest voice for an accidental from the player's alternate
+	// key layout. Leaving the natural alongside it creates a semitone clash.
 	if (!ending && live.length) {
-		const foreign = live.find(pitch => !profile.scale.includes(mod(pitch - root, 12)))
-		if (foreign != null && !chord.some(note => mod(note - foreign, 12) === 0)) {
-			const index = Math.abs(mod(foreign - chord[0], 12) - 4) < 2 ? 1 : 2
-			chord[index] = chord[0] + mod(foreign - chord[0], 12)
+		for (const pitch of live) {
+			if (profile.scale.includes(mod(pitch - root, 12))) continue
+			const offsets = chord.map(note => mod(pitch - note + 6, 12) - 6)
+			if (offsets.includes(0)) continue
+			const index = offsets.indexOf(nearestPitch(offsets, 0))
+			if (!live.some(note => mod(note - chord[index], 12) === 0)) chord[index] += offsets[index]
 		}
 	}
 	music.degree = degree
@@ -178,7 +181,7 @@ export const composeFactoryStep = ({profile, bar, step, root=0, ensemble, identi
 	const build = section === 'develop'
 	const breakdown = section === 'contrast'
 	const reprise = section === 'return'
-	const split = !ending && (opening || build || reprise || motif.length > 1)
+	const split = !ending && profile.id !== 'ambient' && (opening || build || reprise || motif.length > 1)
 	const change = step === 0 || !music.chord.length || (step === half && split)
 	if (change) harmonise(music, profile, root, live, step, ending)
 	const {chord, voicing} = music

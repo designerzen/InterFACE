@@ -14,19 +14,41 @@ const render = path => {
 const usesBar = path => /@include close-bar\.bar;/.test(readFileSync(path, 'utf8'))
 
 describe('bottom chevron close bar', () => {
-	test('every Options drawer ends in a chevron bar', () => {
+	test('every drawer has a bottom chevron bar and a top-right close button', () => {
 		const panel = render('source/partials/control-panel.pug')
 		const drawers = [...panel.querySelectorAll('.folder-content')]
 		expect(drawers.length).toBeGreaterThan(0)
-		const missing = drawers.filter(drawer => !drawer.querySelector(':scope > a.folder-return')).map(drawer => drawer.id)
-		expect(missing).toEqual([])
+		const missingReturn = drawers.filter(drawer => !drawer.querySelector(':scope > a.folder-return')).map(drawer => drawer.id)
+		const missingTopClose = drawers.filter(drawer => !drawer.querySelector('.button-close')).map(drawer => drawer.id)
+		expect(missingReturn).toEqual([])
+		expect(missingTopClose).toEqual([])
 		expect(usesBar('source/assets/styles/sections/panel-engine.scss')).toBe(true)
+		expect(usesBar('source/assets/styles/sections/panel-volume.scss')).toBe(true)
 	})
 
-	test('the list of controls closes from a chevron bar', () => {
+	test('the bottom chevron close bar does not animate', () => {
+		expect(readFileSync('source/assets/styles/gadgets/_close-bar.scss', 'utf8')).not.toMatch(/animation:\s*Pulse/i)
+		expect(readFileSync('source/assets/styles/gadgets/folder.scss', 'utf8')).not.toMatch(/animation:\s*Pulse/i)
+	})
+
+	test('panels reuse the single canonical slider style from inputs-range.scss', () => {
+		for (const file of [
+			'source/assets/styles/sections/panel-engine.scss',
+			'source/assets/styles/gadgets/settings-dialog.scss',
+			'source/assets/styles/sections/panel-camera.scss',
+			'source/assets/styles/sections/panel-midi.scss',
+		]) {
+			const scss = readFileSync(file, 'utf8')
+			expect(scss).not.toMatch(/::-webkit-slider-thumb|::-moz-range-thumb|::-webkit-slider-runnable-track/)
+		}
+	})
+
+	test('the list of controls closes from a chevron bar and a top-right close button', () => {
 		const panel = render('source/partials/control-panel.pug')
 		const bar = panel.querySelector('button.controls-list-footer[data-controls-list-close]')
+		const topClose = panel.querySelector('button.controls-list-close.button-close[data-controls-list-close]')
 		expect(bar).not.toBeNull()
+		expect(topClose).not.toBeNull()
 		expect(bar.textContent.trim()).not.toBe('')
 		expect(usesBar('source/assets/styles/sections/controls-list.scss')).toBe(true)
 	})
@@ -36,6 +58,7 @@ describe('bottom chevron close bar', () => {
 		const shell = dialogs.querySelector('#settings-dialog .settings-shell')
 		expect(shell.lastElementChild.matches('button.settings-return[data-settings-close]')).toBe(true)
 		expect(shell.lastElementChild.textContent.trim()).toBe('Close Settings')
+		expect(shell.querySelector('.settings-header .button-close[data-settings-close]')).not.toBeNull()
 		expect(usesBar('source/assets/styles/gadgets/settings-dialog.scss')).toBe(true)
 	})
 })

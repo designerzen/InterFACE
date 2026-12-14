@@ -42,19 +42,33 @@ try {
 		expression:`(${async function(sources) {
 			const load = (source, names) => new Function(source.replaceAll('export const ', 'const ') + '\nreturn {' + names + '}')()
 			const {MUSIC_FACTORY_PROFILES} = load(sources[0], 'MUSIC_FACTORY_PROFILES')
-			const {createFactoryIdentity, combineFactoryPlayers, composeFactoryBar} = load(sources[1], 'createFactoryIdentity,combineFactoryPlayers,composeFactoryBar')
+			const {createFactoryIdentity, combineFactoryPlayers, composeFactoryStep, createFactoryArrangement} =
+				load(sources[1], 'createFactoryIdentity,combineFactoryPlayers,composeFactoryStep,createFactoryArrangement')
 			const {createMusicFactoryPlayer} = load(sources[2], 'createMusicFactoryPlayer')
 			const results=[]
 			for (const profile of MUSIC_FACTORY_PROFILES) for (const count of [1,2,3,4]) {
-				const rate=24000, seconds=60/profile.bpm*profile.beats+1
+				const rate=24000, seconds=2*60/profile.bpm*profile.beats+1
 				const context=new OfflineAudioContext(2, Math.ceil(rate*seconds), rate)
 				const player=createMusicFactoryPlayer(context,context.destination,()=>{})
 				const members=Array.from({length:count},(_,id)=>({id,energy:0.8,tension:0.5,brightness:0.8,contour:0.5}))
 				const identities=new Map(members.map(member=>[member.id,createFactoryIdentity('audio',member.id,3)]))
-				const plan=composeFactoryBar({profile,bar:0,root:0,seed:'audio',ensemble:combineFactoryPlayers(members),identities})
+				const music=createFactoryArrangement(), playerState=new Map()
 				player.express(members)
 				const step=60/profile.bpm*profile.beats/profile.steps
-				for(const event of plan.events)player.play(event,0.01+event.step*step,event.length*step)
+				let answer=false
+				for(let bar=0;bar<2;bar++)for(let i=0;i<profile.steps;i++) {
+					const ensemble=combineFactoryPlayers(members.map(member=>({...member,active:bar===0,note:60+member.id*3+(i<4?0:5)})))
+					const slice=composeFactoryStep({profile,bar,step:i,ensemble,identities,music,playerState})
+					for(const event of slice.events) {
+						if(event.person!=null) {
+							playerState.set(event.person,{sounding:true,lastPitch:event.pitch})
+							continue // Measure only the automatic instruments, without a substitute lead.
+						}
+						if(event.role==='answer')answer=true
+						player.play(event,0.01+(bar*profile.steps+event.step)*step,event.length*step)
+					}
+				}
+				if(!answer)throw Error('No answering part for '+profile.id)
 				const buffer=await context.startRendering()
 				let peak=0,energy=0,finite=true
 				for(let channel=0;channel<2;channel++)for(const value of buffer.getChannelData(channel)) {

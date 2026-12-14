@@ -241,6 +241,10 @@ html:has(
 	// Unified action buttons & stepper buttons (sliders use canonical gadgets/inputs-range.scss).
 	button:not(.button-close, .tab, .volume-step-button, .midi-preset) {
 		@include panel.panel-button;
+		&.button-primary,
+		&.midi-button-primary {
+			@include panel.panel-button-primary;
+		}
 	}
 	button.volume-step-button {
 		@include panel.panel-step-button;

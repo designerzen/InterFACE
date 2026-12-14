@@ -7,30 +7,30 @@
 // uses the aliases. tests/design-tokens.test.js fails on raw colour values.
 
 @use "./close-bar";
+@use "./panel-primitives" as panel;
 
 dialog#settings-dialog {
+	@include panel.panel-tokens;
 	// Surfaces and text, derived from --shade-dark / --shade-white like the Options drawers
-	--settings-bg: var(--shade-dark);
-	--settings-surface: color-mix(in srgb, var(--shade-dark) 90%, var(--shade-white));
-	--settings-field: color-mix(in srgb, var(--shade-dark) 95%, var(--shade-white));
-	--settings-text: var(--shade-white);
-	--settings-muted: color-mix(in srgb, var(--shade-white) 70%, transparent);
-	--settings-line: color-mix(in srgb, var(--shade-white) 20%, transparent);
-	--settings-hover: color-mix(in srgb, var(--shade-white) 8%, transparent);
-	// Accents: the palette's yellow marks what is on or selected, orange marks attention.
-	// Both are mixed towards --shade-white only to keep text and focus rings readable on the dark surface.
-	--settings-accent: var(--shade-yellow);
-	--settings-on-accent: var(--shade-dark);
-	--settings-note: color-mix(in srgb, var(--shade-orange) 55%, var(--shade-white));
-	--settings-focus: color-mix(in srgb, var(--shade-selected) 60%, var(--shade-white));
+	--settings-bg: var(--panel-bg);
+	--settings-surface: var(--panel-surface);
+	--settings-field: var(--panel-field);
+	--settings-text: var(--panel-ink);
+	--settings-muted: var(--panel-muted);
+	--settings-line: var(--panel-rule);
+	--settings-hover: var(--panel-hover);
+	--settings-accent: var(--panel-accent);
+	--settings-on-accent: var(--panel-on-accent);
+	--settings-note: var(--panel-note);
+	--settings-focus: var(--panel-focus);
 	// Shape, space and motion
 	--settings-curve: var(--curve);
 	--settings-stroke: var(--stroke);
 	--settings-gap: var(--pad);
-	--settings-gutter: calc(var(--pad) * 1.5);
-	--settings-text-small: calc(1rem / var(--s1));
-	--settings-text-tiny: calc(1rem / var(--s2));
-	--settings-target: 44px;
+	--settings-gutter: var(--pad);
+	--settings-text-small: var(--panel-text-small);
+	--settings-text-tiny: var(--panel-text-tiny);
+	--settings-target: var(--panel-target);
 
 	box-sizing: border-box;
 	position: fixed;
@@ -181,31 +181,7 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 }
 
 #settings-dialog :is(.settings-undo-all, .settings-action, .settings-row-undo, [data-settings-expert]) {
-	all: unset;
-	box-sizing: border-box;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: calc(var(--settings-gap) * .4);
-	min-block-size: var(--settings-target);
-	min-inline-size: var(--settings-target);
-	padding: calc(var(--settings-gap) * .5) var(--settings-gap);
-	border: calc(var(--settings-stroke) * 2) solid var(--settings-accent);
-	border-radius: var(--settings-curve);
-	background: transparent;
-	color: var(--settings-text);
-	font-family: inherit;
-	font-size: var(--settings-text-small);
-	font-weight: 600;
-	line-height: 1.2;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition: background-color var(--ease-m), transform var(--ease-q) var(--ease-out);
-	&::before, &::after { content: none; display: none; }
-	&:hover { background: color-mix(in srgb, var(--settings-accent) 18%, transparent); }
-	&:active:not(:disabled) { transform: scale(0.97); }
-	&:focus-visible { outline: calc(var(--settings-stroke) * 4) solid var(--settings-focus); outline-offset: calc(var(--settings-stroke) * 2); }
-	&:disabled { opacity: .5; cursor: not-allowed; }
+	@include panel.panel-button;
 }
 // The app's shared close button (gadgets/close-button.scss), kept in the header row.
 // The main way out is the chevron bar along the bottom, near the thumbs.
@@ -308,8 +284,6 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	display: grid;
 	gap: calc(var(--settings-gap) * 1.25);
 	inline-size: 100%;
-	max-inline-size: 60rem;
-	margin-inline: auto;
 	&:not([hidden]) { animation: SettingsPanelIn 120ms var(--ease-out) both; }
 	&:focus { outline: none; }
 }
@@ -405,119 +379,21 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	font-size: var(--settings-text-tiny);
 }
 
-// Switch: the pill is the switch's shape, the colours are the aliases above
+// Switch, select & slider: share the app's unified panel primitives and canonical fader.
 #settings-dialog input.settings-toggle {
-	all: unset;
-	box-sizing: border-box;
-	position: relative;
-	flex: none;
-	inline-size: calc(var(--s4) * 1.55rem);
-	block-size: calc(var(--s2) * 1.3rem);
-	border: calc(var(--settings-stroke) * 2) solid var(--settings-muted);
-	border-radius: 999px;
-	background: var(--settings-field);
-	cursor: pointer;
-	transition: background-color var(--ease-m), border-color var(--ease-m);
-	&::before {
-		content: '';
-		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-start: .2rem;
-		inline-size: calc(var(--s1) * 1.05rem);
-		block-size: calc(var(--s1) * 1.05rem);
-		border-radius: 50%;
-		background: var(--settings-muted);
-		transform: translateY(-50%) translateX(0);
-		transition: transform var(--ease-m) var(--ease-out), background-color var(--ease-m);
-	}
-	&::after { content: none; display: none; }
-	&:checked {
-		background: var(--settings-accent);
-		border-color: var(--settings-accent);
-		&::before {
-			transform: translateY(-50%) translateX(calc(var(--toggle-dir, 1) * (var(--s4) * 1.55rem - var(--settings-stroke) * 4 - var(--s1) * 1.05rem - .4rem)));
-			background: var(--settings-on-accent);
-		}
-	}
-	&:dir(rtl) { --toggle-dir: -1; }
-	&:focus-visible { outline: calc(var(--settings-stroke) * 4) solid var(--settings-focus); outline-offset: calc(var(--settings-stroke) * 3); }
-	&:disabled { opacity: .45; cursor: not-allowed; }
+	@include panel.panel-switch;
 }
 
-// Select
 #settings-dialog select.settings-select {
-	inline-size: 100%;
-	min-block-size: var(--settings-target);
-	padding: calc(var(--settings-gap) * .45) calc(var(--settings-gap) * .8);
-	border: calc(var(--settings-stroke) * 2) solid var(--settings-line);
-	border-radius: var(--settings-curve);
-	background: var(--settings-field);
-	color: var(--settings-text);
-	font: inherit;
-	opacity: 1;
-	position: static;
-	&:hover { border-color: var(--settings-muted); }
-	&:focus-visible { outline: calc(var(--settings-stroke) * 4) solid var(--settings-focus); outline-offset: calc(var(--settings-stroke) * 2); }
-	&:disabled { opacity: .45; cursor: not-allowed; }
+	@include panel.panel-select;
 }
 
-// Slider, drawn here in full so the app's tile slider styles do not apply
+// Uses the canonical app fader from gadgets/inputs-range.scss; only sets flex layout sizing.
 #settings-dialog input.settings-range {
-	--track: calc(var(--settings-stroke) * 6);
-	--thumb: calc(var(--s2) * 1rem);
-	-webkit-appearance: none;
-	appearance: none;
 	flex: 1 1 10rem;
 	inline-size: auto;
 	min-inline-size: 8rem;
-	block-size: var(--settings-target);
-	min-block-size: var(--settings-target);
 	margin: 0;
-	padding: 0;
-	border: 0;
-	box-shadow: none;
-	background: transparent;
-	cursor: pointer;
-	writing-mode: horizontal-tb;
-	direction: ltr;
-	&::-webkit-slider-runnable-track {
-		block-size: var(--track);
-		border: 0;
-		border-radius: var(--track);
-		box-shadow: none;
-		background: var(--settings-line);
-	}
-	&::-webkit-slider-thumb {
-		-webkit-appearance: none;
-		inline-size: var(--thumb);
-		block-size: var(--thumb);
-		min-height: 0;
-		margin-top: calc((var(--track) - var(--thumb)) / 2);
-		border: calc(var(--settings-stroke) * 3) solid var(--settings-bg);
-		border-radius: 50%;
-		box-shadow: 0 0 0 calc(var(--settings-stroke) * 2) var(--settings-accent);
-		background: var(--settings-accent);
-	}
-	&::-moz-range-track {
-		block-size: var(--track);
-		min-height: 0;
-		border: 0;
-		border-radius: var(--track);
-		box-shadow: none;
-		background: var(--settings-line);
-	}
-	&::-moz-range-progress { block-size: var(--track); border-radius: var(--track); background: var(--settings-accent); }
-	&::-moz-range-thumb {
-		inline-size: var(--thumb);
-		block-size: var(--thumb);
-		border: calc(var(--settings-stroke) * 3) solid var(--settings-bg);
-		border-radius: 50%;
-		box-shadow: 0 0 0 calc(var(--settings-stroke) * 2) var(--settings-accent);
-		background: var(--settings-accent);
-	}
-	&:focus { outline: none; }
-	&:focus-visible { outline: calc(var(--settings-stroke) * 4) solid var(--settings-focus); outline-offset: calc(var(--settings-stroke) * 2); }
-	&:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 // Borrowed panels keep the Options drawer styles (panel-engine.scss); remove the drawer chrome

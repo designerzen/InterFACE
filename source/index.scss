@@ -87,8 +87,9 @@
 @use "./assets/styles/sections/onboarding.scss";	// <- has button mixin 
 
 
-// Panels
+// Panels (shared .settings-folder shell first, then individual panel specialisations)
 @use "./assets/styles/sections/panel-controls.scss";
+@use "./assets/styles/sections/panel-engine.scss";
 @use "./assets/styles/sections/controls-list.scss";
 @use "./assets/styles/sections/panel-ensemble-presets.scss";
 @use "./assets/styles/sections/panel-instruments.scss";
@@ -97,7 +98,6 @@
 @use "./assets/styles/sections/panel-record.scss";
 @use "./assets/styles/sections/panel-volume.scss";
 @use "./assets/styles/sections/panel-tempo.scss";
-@use "./assets/styles/sections/panel-engine.scss";
 @use "./assets/styles/sections/panel-mouth.scss";
 @use "./assets/styles/sections/panel-head.scss";
 @use "./assets/styles/sections/panel-camera.scss";

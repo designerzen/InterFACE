@@ -1,7 +1,9 @@
 // MIDI panel drawer, device cards, connection map, CC reference & device guide.
-// Built on the app design tokens (settings.scss, base/typography.scss) and the
-// shared .settings-folder drawer (panel-engine.scss) and .tabs (tabs.scss).
+// Built on the shared panel-primitives (buttons, steppers, switches, selects)
+// and .settings-folder drawer (panel-engine.scss) and .tabs (tabs.scss).
 // All colours are chosen once in the alias block below so app themes apply.
+
+@use "../gadgets/panel-primitives" as panel;
 
 @property --brow-lift { syntax: '<number>'; inherits: false; initial-value: 0; }
 @keyframes MIDIBrowLift {
@@ -41,29 +43,31 @@
 // Every foreground/background pair targets WCAG AAA contrast (>= 7:1).
 #midi-tabs,
 dialog.midi-dialog {
-	--midi-bg: var(--shade-dark);
-	--midi-surface: color-mix(in srgb, var(--shade-white) 6%, var(--shade-dark));
-	--midi-field: color-mix(in srgb, var(--shade-white) 4%, var(--shade-dark));
-	--midi-hover: color-mix(in srgb, var(--shade-white) 10%, transparent);
-	--midi-ink: var(--shade-white);
+	@include panel.panel-tokens;
+	--midi-bg: var(--panel-bg);
+	--midi-surface: var(--panel-surface);
+	--midi-field: var(--panel-field);
+	--midi-hover: var(--panel-hover);
+	--midi-ink: var(--panel-ink);
+	// WCAG AAA >= 7:1 on muted labels/descriptions
 	--midi-muted: color-mix(in srgb, var(--shade-white) 88%, var(--shade-dark));
-	--midi-rule: color-mix(in srgb, var(--shade-white) 22%, transparent);
-	--midi-border: color-mix(in srgb, var(--shade-white) 38%, transparent);
-	--midi-accent: color-mix(in srgb, var(--shade-yellow) 42%, var(--shade-white));
-	--midi-on-accent: var(--shade-dark);
-	--midi-focus: color-mix(in srgb, var(--shade-selected) 35%, var(--shade-white));
-	--midi-active-bg: color-mix(in srgb, var(--shade-blue) 35%, var(--shade-dark));
-	--midi-ok-bg: color-mix(in srgb, var(--shade-green) 35%, var(--shade-dark));
-	--midi-ok-ink: color-mix(in srgb, var(--shade-green) 20%, var(--shade-white));
+	--midi-rule: var(--panel-rule);
+	--midi-border: var(--panel-border);
+	--midi-accent: var(--panel-accent);
+	--midi-on-accent: var(--panel-on-accent);
+	--midi-focus: var(--panel-focus);
+	--midi-active-bg: var(--panel-active-bg);
+	--midi-ok-bg: var(--panel-ok-bg);
+	--midi-ok-ink: var(--panel-ok-ink);
 	--midi-blue-ink: color-mix(in srgb, var(--shade-blue) 22%, var(--shade-white));
 	--midi-purple-ink: color-mix(in srgb, var(--shade-purple) 18%, var(--shade-white));
 	--midi-orange-ink: color-mix(in srgb, var(--shade-orange) 22%, var(--shade-white));
 	--midi-icon-plate: var(--shade-white);
-	--midi-target: 44px;
+	--midi-target: var(--panel-target);
 	--midi-curve: var(--curve);
 	--midi-stroke: var(--stroke);
 	--midi-gap: var(--pad);
-	--midi-text-small: calc(1rem / var(--s1));
+	--midi-text-small: var(--panel-text-small);
 	--tabs-border: var(--midi-rule);
 	--tabs-accent: var(--midi-accent);
 	--tabs-hover-background: var(--midi-hover);
@@ -115,24 +119,6 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) :is(#midi-tabs, dialog.m
 	--midi-orange-ink: var(--a11y-accent);
 }
 
-// Drawer stacking & dismissal (matches panel-engine, panel-mouth, panel-head) ---
-html:has(
-	#control-panel-midi:not(.midi-dismissed):is(.open, .controls-list-folder-open, :focus-within),
-	#control-panel-midi:not(.midi-dismissed) #folder-midi:target
-) {
-	#feedback { visibility: hidden; }
-	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1300; }
-	#control-panel { z-index: 1300; }
-}
-
-#control-panel-midi.midi-dismissed:not(.controls-list-folder-open) #folder-midi {
-	visibility: hidden;
-	opacity: 0;
-	pointer-events: none;
-	animation: none;
-	* { visibility: hidden; pointer-events: none; }
-}
-
 // MIDI folder drawer frame (extends #control-panel .settings-folder) -----------
 #control-panel #folder-midi.settings-folder {
 	grid-template-rows: minmax(0, 1fr);
@@ -153,10 +139,9 @@ html:has(
 	}
 }
 
-// Panel shell: pinned header + pinned tabs + single scrollable content region --
+// Panel shell: pinned header + pinned tabs + full-width scrollable content -----
 #midi-tabs {
-	--midi-measure: 48rem;
-	--midi-gutter: max(var(--midi-gap), calc((100% - var(--midi-measure)) / 2));
+	--midi-gutter: var(--midi-gap);
 	display: grid;
 	grid-template-rows: auto auto minmax(0, 1fr);
 	min-inline-size: 0;
@@ -177,14 +162,18 @@ html:has(
 }
 
 .midi-panel-header {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
 	align-items: center;
-	justify-content: space-between;
 	gap: calc(var(--midi-gap) * .65) var(--midi-gap);
 	padding: max(var(--midi-gap), env(safe-area-inset-top)) var(--midi-gutter) calc(var(--midi-gap) * .75);
 	border-block-end: var(--midi-stroke) solid var(--midi-rule);
 	background: var(--midi-bg);
+
+	> .midi-panel-close {
+		justify-self: end;
+		align-self: start;
+	}
 }
 
 .midi-panel-heading {
@@ -249,7 +238,7 @@ html:has(
 	min-inline-size: 0;
 	min-block-size: 0;
 	margin: 0;
-	padding: calc(var(--midi-gap) * 1.15) var(--midi-gutter) calc(var(--midi-gap) * 2.5);
+	padding: var(--midi-gap) var(--midi-gutter) calc(var(--midi-gap) * 2.5);
 	border: 0;
 	border-radius: 0;
 	box-shadow: none;
@@ -259,27 +248,7 @@ html:has(
 	overscroll-behavior: contain;
 	scroll-padding-block: var(--midi-gap);
 
-	select {
-		position: static;
-		inset: auto;
-		opacity: 1;
-		appearance: auto;
-		inline-size: 100%;
-		min-inline-size: 0;
-		max-inline-size: 100%;
-		min-block-size: var(--midi-target);
-		padding: calc(var(--midi-gap) * .45) calc(var(--midi-gap) * .75);
-		border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
-		border-radius: calc(var(--midi-curve) * .65);
-		background: var(--midi-field);
-		color: var(--midi-ink);
-		font: inherit;
-		text-align: start;
-		text-shadow: none;
-		&::picker-icon { opacity: 1; }
-		&:hover:not(:disabled) { border-color: var(--midi-accent); }
-		&:disabled { opacity: .5; cursor: not-allowed; }
-	}
+	select { @include panel.panel-select; }
 }
 
 #midi-devices-tabpanel,
@@ -317,116 +286,27 @@ html:has(
 	}
 }
 
-// Shared controls: buttons, switches, radios, checkboxes (panel + dialogs) -----
+// Shared controls: delegate to panel-primitives so buttons & switches match every panel.
 :is(#midi-tabs, dialog.midi-dialog) .midi-button,
 dialog.midi-dialog form[method="dialog"] button.midi-button {
-	--bg: none;
-	--icon-visible: 0;
-	position: static;
-	inset: auto;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: calc(var(--midi-gap) * .45);
-	inline-size: auto;
-	min-inline-size: var(--midi-target);
-	max-inline-size: 100%;
-	block-size: auto;
-	min-block-size: var(--midi-target);
-	margin: 0;
-	padding: calc(var(--midi-gap) * .45) calc(var(--midi-gap) * 1);
-	border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
-	border-radius: calc(var(--midi-curve) * .65);
-	background: var(--midi-surface);
-	background-image: none;
-	color: var(--midi-ink);
-	font-family: inherit;
-	font-size: var(--midi-text-small);
-	font-weight: 700;
-	line-height: 1.25;
-	letter-spacing: normal;
-	text-transform: none;
-	text-shadow: none;
-	box-shadow: none;
-	opacity: 1;
-	z-index: auto;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition: background-color var(--ease-m), border-color var(--ease-m), transform var(--ease-q) var(--ease-out);
-
-	&::before, &::after { content: none; display: none; }
-	&:hover:not(:disabled) {
-		border-color: var(--midi-accent);
-		background: var(--midi-hover);
-	}
-	&:active:not(:disabled) { transform: scale(0.97); }
-	&:disabled { opacity: .5; cursor: not-allowed; }
+	@include panel.panel-button;
 }
 
 :is(#midi-tabs, dialog.midi-dialog) .midi-button-primary,
 dialog.midi-dialog form[method="dialog"] button.midi-button-primary {
-	background: var(--midi-accent);
-	border-color: var(--midi-accent);
-	color: var(--midi-on-accent);
-
-	&:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--midi-accent) 85%, var(--midi-ink));
-		border-color: var(--midi-ink);
-		color: var(--midi-on-accent);
-	}
+	@include panel.panel-button-primary;
 }
 
 :is(#midi-tabs, dialog.midi-dialog) .midi-button-ghost,
 dialog.midi-dialog form[method="dialog"] button.midi-button-ghost {
-	background: transparent;
+	background-color: transparent;
+	background-image: none;
 	border-color: var(--midi-rule);
 	color: var(--midi-ink);
 }
 
-// Switch (matches settings-dialog.scss .settings-toggle; overrides inputs-checkbox.scss)
 #midi-tabs input.midi-switch[type="checkbox"][role="switch"] {
-	all: unset;
-	box-sizing: border-box;
-	position: relative;
-	flex: none;
-	inline-size: calc(var(--s4) * 1.55rem);
-	block-size: calc(var(--s2) * 1.3rem);
-	min-inline-size: calc(var(--s4) * 1.55rem);
-	min-block-size: calc(var(--s2) * 1.3rem);
-	border: calc(var(--midi-stroke) * 2) solid var(--midi-muted);
-	border-radius: 999px;
-	background: var(--midi-field);
-	opacity: 1;
-	cursor: pointer;
-	transition: background-color var(--ease-m), border-color var(--ease-m);
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-start: .2rem;
-		inline-size: calc(var(--s1) * 1.05rem);
-		block-size: calc(var(--s1) * 1.05rem);
-		border-radius: 50%;
-		background: var(--midi-muted);
-		transform: translateY(-50%) translateX(0);
-		transition: transform var(--ease-m) var(--ease-out), background-color var(--ease-m);
-	}
-	&::after { content: none; display: none; }
-	&:checked {
-		background: var(--midi-accent);
-		border-color: var(--midi-accent);
-		&::before {
-			transform: translateY(-50%) translateX(calc(var(--toggle-dir, 1) * (var(--s4) * 1.55rem - var(--midi-stroke) * 4 - var(--s1) * 1.05rem - .4rem)));
-			background: var(--midi-on-accent);
-		}
-	}
-	&:dir(rtl) { --toggle-dir: -1; }
-	&:focus-visible {
-		outline: calc(var(--midi-stroke) * 3) solid var(--midi-focus);
-		outline-offset: calc(var(--midi-stroke) * 2);
-	}
-	&:disabled { opacity: .45; cursor: not-allowed; }
+	@include panel.panel-switch;
 }
 
 // Radio & checkbox controls (override global inputs-radio.scss / inputs-checkbox.scss)
@@ -838,15 +718,7 @@ dialog#settings-dialog[open] .midi-eyebrow-brows {
 }
 
 #midi-tabs .midi-step-button {
-	min-inline-size: var(--midi-target);
-	min-block-size: var(--midi-target);
-	border: calc(var(--midi-stroke) * 2) solid var(--midi-border);
-	border-radius: calc(var(--midi-curve) * .65);
-	background: var(--midi-field);
-	color: var(--midi-ink);
-	font-size: calc(var(--s1) * 1rem);
-	font-weight: 700;
-	&:hover:not(:disabled) { border-color: var(--midi-accent); background: var(--midi-hover); }
+	@include panel.panel-step-button;
 }
 
 .midi-help {
@@ -1138,6 +1010,7 @@ dialog#settings-dialog[open] .midi-eyebrow-brows {
 
 .midi-port-cards {
 	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 	gap: var(--midi-gap);
 	padding: calc(var(--midi-gap) * .5);
 }
@@ -1568,7 +1441,9 @@ dialog#midi-cc-dialog {
 // Responsive adjustments -------------------------------------------------------
 @media (max-width: 38rem) {
 	.midi-panel-header {
+		grid-template-columns: minmax(0, 1fr) auto;
 		padding-inline: var(--midi-gap);
+		.midi-toolbar { grid-column: 1 / -1; grid-row: 2; }
 	}
 	.midi-preset-grid { grid-template-columns: minmax(0, 1fr); }
 	.midi-eyebrow-layout { grid-template-columns: minmax(0, 1fr); }
