@@ -1,28 +1,70 @@
 import {getMusicFactoryProfile} from './music-factory-profiles.js'
-import {clampFactory as clamp, factoryHash, createFactoryIdentity, combineFactoryPlayers, composeFactoryStep} from './music-factory-score.js'
+import {clampFactory as clamp, factoryHash, createFactoryIdentity, combineFactoryPlayers, createFactoryArrangement, composeFactoryStep} from './music-factory-score.js'
 import {createDrumArranger} from '../timing/drum-arranger.js'
 import {getPitchClassForKey} from './tuning/keys.js'
 
 const MOVEMENT_THRESHOLD = 0.14
 
+// Preserve the kit's native grid (e.g. 24 swing steps against 16 melody steps).
+// Change the orchestration on that grid and pick up syncopations from the faces.
+const createFactoryDrummer = (profile, seed, settings, music) => {
+	const drums = createDrumArranger({seed:seed + ':' + profile.id, groove:profile.groove,
+		phraseBars:profile.phraseBars, bpm:settings.bpm ?? profile.bpm,
+		performanceControl:settings.performanceDrums !== false, performancePreset:profile.performance,
+		rapidPercussion:settings.rapidPercussion === true,
+		intent:{energy:0.4, density:0.4, fillChance:0.12, rollChance:0.06, chaos:0.04}})
+	const grid = drums.getStepsPerBar()
+	return {...drums, next(context) {
+		const index = drums.getStep() + 1
+		const step = index % grid
+		const bar = Math.floor(index / grid)
+		const position = bar % profile.phraseBars
+		const section = profile.form[Math.floor(bar / profile.phraseBars) % profile.form.length]
+		if (position === profile.phraseBars - 1 && step === 0) drums.requestFill(section === 'develop' ? 1 : 0.65)
+		const parts = drums.next(context)
+		const downbeat = step === 0
+		const accent = music.motif?.find(note => Math.min(grid - 1, Math.round(note.step * grid / profile.steps)) === step)
+		if (section === 'statement' && position === 0) {
+			// Leave space to hear the first line before the backbeat comes in.
+			for (const lane of drums.getActiveLanes()) if (lane !== 'kick') parts[lane] = 0
+			parts.events = []
+		} else if (section === 'contrast' && position < profile.phraseBars - 1) {
+			// Strip back to a half-time pulse, with rim clicks answering the last phrase.
+			for (const lane of drums.getActiveLanes()) parts[lane] = 0
+			parts.events = []
+			if (downbeat) parts.kick = 165
+			if (step === Math.floor(grid / 2)) parts.snare = 132
+			if (accent) parts.crossStick = 115
+		} else {
+			if (accent) parts.kick = Math.max(parts.kick ?? 0, Math.round(110 + accent.velocity * 105))
+			if (section === 'develop' && step % 2 === 1) parts.hat = Math.max(parts.hat ?? 0, 90 + position * 5)
+			if (section === 'return' && position === 0 && downbeat) parts.crash = 215
+			// Protected genre patterns keep their original hits during fills. Give
+			// the transition its own two strokes even on those kits.
+			if (position === profile.phraseBars - 1 && step >= grid - 2) {
+				parts[step === grid - 2 ? 'tomMidHigh' : 'tomFloorLow'] = section === 'develop' ? 190 : 140
+			}
+		}
+		return parts
+	}}
+}
+
 export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=()=>{}, onMode=()=>{}, onProfile=()=>{}}) => {
 	const slots = new Map(), identities = new Map(), frozenIdentities = new Set(), playerState = new Map()
 	let settings = {}, enabled = false, profile = getMusicFactoryProfile(), arranger
 	let seed = '', nextAt = null, lastDuration = null, step = 0, planBar = -1, lastSection = null
-	let ensemble = combineFactoryPlayers([]), lastEnsemble = ensemble, lastPresent = null
+	let ensemble = combineFactoryPlayers([]), music = createFactoryArrangement()
 	let ending = false, finished = false, endingBar = null, paused = false, status = ''
 	const report = message => { if (message !== status) { status = message; onStatus(message) } }
 	const reset = () => {
 		player.stop(); nextAt = null; lastDuration = null; planBar = -1; lastSection = null
 		ending = false; endingBar = null; step = 0; playerState.clear()
+		music = createFactoryArrangement()
+		arranger = enabled ? createFactoryDrummer(profile, seed, settings, music) : null
 	}
 	const setProfile = id => {
 		profile = getMusicFactoryProfile(id)
 		reset(); finished = false
-		arranger = createDrumArranger({seed:`${seed}:${profile.id}`, groove:profile.groove,
-			bpm:settings.bpm ?? profile.bpm, performanceControl:settings.performanceDrums !== false, performancePreset:profile.performance,
-			rapidPercussion:settings.rapidPercussion === true,
-			intent:{energy:0.4, density:0.4, fillChance:0.12, rollChance:0.06, chaos:0.04}})
 		onProfile(profile)
 	}
 	const activeEnsemble = () => {
@@ -52,14 +94,13 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			}
 		}
 		ensemble = combineFactoryPlayers(members)
-		if (members.length) { lastEnsemble = ensemble; lastPresent = time }
 		return ensemble
 	}
 	return {
 		get enabled() { return enabled },
 		get profile() { return profile },
 		get drumArranger() { return arranger },
-		get percussion() { return enabled && !paused && !finished && profile.drums && (ensemble.active || ending) },
+		get percussion() { return enabled && !paused && !finished && profile.drums && music.lastAttackBar >= 0 && endingBar == null },
 		get ensemble() { return ensemble },
 		get identities() { return identities },
 		configure(next) {
@@ -70,10 +111,10 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			seed = String(settings.musicFactorySeed ?? 'photosynth')
 			if (oldSeed !== seed) {
 				identities.clear(); frozenIdentities.clear(); slots.clear(); playerState.clear()
-				ensemble = combineFactoryPlayers([]); lastEnsemble = ensemble; lastPresent = null
+				ensemble = combineFactoryPlayers([])
 			}
 			if (wasEnabled !== enabled) {
-				reset(); finished = false; lastPresent = null
+				reset(); finished = false
 				if (enabled) slots.clear()
 				onMode(enabled)
 			}
@@ -104,7 +145,9 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			const mouthOpen = prediction.isMouthOpen === true || rawMouth > mouthCutOff
 			const mouth = mouthOpen ? clamp((rawMouth - mouthCutOff * 0.5) / Math.max(0.25, 1 - mouthCutOff * 0.5)) : 0
 
-			const active = mouthOpen || moving
+			const ready = !person.options?.muted && !person.instrumentLoading && (!('hasInstrument' in person) || person.hasInstrument)
+			const active = Boolean((mouthOpen || moving) && ready)
+			const note = active ? person.getFaceNote?.(prediction)?.noteNumberForMIDI : undefined
 			const brightness = clamp(prediction.happiness ?? prediction.mouthSmile ?? 0.4)
 			const target = active ? clamp(mouth * 0.65 + movement * 0.55 + activity * 0.2, 0.15, 1) : 0
 			const tau = active ? 0.08 : 0.16
@@ -118,7 +161,7 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			const tension = clamp(Math.abs(person.pitchBendValue != null ? person.pitchBendValue - 1 : prediction.eyebrowsRaisedBy ?? yaw))
 
 			const slot = {
-				id, energy, brightness, tension, contour,
+				id, energy, brightness, tension, contour, note,
 				pan:clamp(roll, -0.6, 0.6),
 				mouth, mouthOpen, movement, moving, active,
 				roll, pitch, yaw, lastSeen:observedAt, time:observedAt, frame:prediction.time,
@@ -144,9 +187,12 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			if (!enabled || paused || settings.muted || !Number.isFinite(at) || !(bpm > 0) || !Number.isFinite(audioNow)) return
 			const current = activeEnsemble()
 			player.express(current.members)
-			if (!current.members.length && lastPresent == null) { report(`${profile.title} — waiting for players`); return }
-			if (!current.members.length && now() - lastPresent > 3000 && !ending) ending = true
 			if (finished) return
+			if (music.lastAttackBar < 0 && !current.active) {
+				report(profile.title + (current.members.length ? ' · open mouth or move head to start' : ' — waiting for players'))
+				return
+			}
+			if (!current.members.length) ending = true
 			const duration = 60 / bpm * profile.beats / profile.steps
 			const horizon = at + Math.max(0, Math.min(0.15, lookahead))
 			if (nextAt == null) nextAt = Math.max(audioNow + 0.005, horizon)
@@ -161,41 +207,43 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 				const bar = Math.floor(step / profile.steps), local = step % profile.steps
 				if (bar !== planBar) {
 					if (endingBar != null && bar > endingBar) {
-						finished = true; reset(); finished = true
+						reset(); finished = true
 						report(`${profile.title} — finished. Choose New piece to begin again.`); return
 					}
-					if (ending) endingBar = bar
+					// Complete a whole form through rests. Keep playing if the last section
+					// still contains live input, otherwise resolve instead of looping forever.
+					const formBars = profile.phraseBars * profile.form.length
+					if (bar && bar % formBars === 0 && !current.active && music.lastAttackBar < bar - profile.phraseBars) ending = true
+					if (ending) {
+						endingBar = bar
+						for (const [id, state] of playerState) {
+							if (state.sounding) player.releasePerson?.(id, nextAt)
+							state.sounding = false
+						}
+					}
 					planBar = bar
 				}
-				const activeInput = current.members.length ? current : lastEnsemble
 				const slice = composeFactoryStep({
 					profile, bar, step:local, root:getPitchClassForKey(settings.key ?? 0),
-					ensemble:activeInput, identities, seed, ending, playerState
+					ensemble:current, identities, ending:endingBar != null, playerState, music
 				})
 				lastSection = slice.section
 				for (const event of slice.events) {
 					const eventTime = nextAt + (event.step - local) * duration
 					const eventDuration = event.length * duration
-					player.play(event, eventTime, eventDuration)
+					const played = player.play(event, eventTime, eventDuration)
 					if (event.person != null) {
-						playerState.set(event.person, {sounding:true, lastPitch:event.pitch, lastStep:step})
+						playerState.set(event.person, {sounding:played !== false, lastPitch:event.pitch})
 					}
 				}
-				if (local === 0 || slice.events.length > 0) {
-					if (ending) {
-						report(`${profile.title} · ${slice.section}`)
-					} else if (!current.active) {
-						report(`${profile.title} · open mouth or move head to play`)
-					} else {
-						const count = current.activeMembers.length
-						const who = slice.lead == null ? '' : ` · Player ${slice.lead + 1} leads`
-						report(`${profile.title} · ${slice.section} · ${count} player${count === 1 ? '' : 's'}${who}`)
-					}
+				if (local === 0) {
+					const who = slice.lead == null || endingBar != null ? '' : ' · Player ' + (slice.lead + 1) + ' leads'
+					report(profile.title + ' · ' + slice.section + who)
 				}
 				step++; nextAt += duration
 			}
 		},
-		finish() { if (enabled && lastPresent != null) ending = true },
+		finish() { if (enabled && music.lastAttackBar >= 0) ending = true },
 		pause(value) { paused = value; if (paused) reset() },
 		stop:reset,
 		destroy() { enabled = false; paused = true; reset(); player.destroy(); slots.clear(); identities.clear(); frozenIdentities.clear() },

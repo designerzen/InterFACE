@@ -29,7 +29,7 @@ const createSinger = () => {
 		getFriendlyNoteName:name => name,
 		getHeadNoteIndex:() => 0
 	}
-	const names = ['sing', 'playSungMIDINote', 'stopSungMIDINote', 'retriggerSungMIDINote']
+	const names = ['getFaceNote', 'sing', 'playSungMIDINote', 'stopSungMIDINote', 'retriggerSungMIDINote']
 	const methods = new Function(...Object.keys(dependencies), `return ({ ${names.map(method).join(',\n')} })`)(...Object.values(dependencies))
 	const sent = []
 	const output = {

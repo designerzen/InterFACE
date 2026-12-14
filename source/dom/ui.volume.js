@@ -25,19 +25,22 @@ export const setupVolumeInterface = (
 	const icon = document.querySelector('a.folder-link[href="#folder-volume"]').parentNode
 	const volumeLink = icon.querySelector('.folder-link')
 	const volumePanel = document.getElementById('folder-volume')
-	const volumeReturn = volumePanel?.querySelector(':scope > .folder-return')
+	const volumeCloseControls = [...(volumePanel?.querySelectorAll(':scope > a[href="#control-panel"]') ?? [])]
 	const controlsPanel = document.getElementById('control-panel')
 	// Focus alone cannot hold a drawer open when a touch or a press on its
 	// fieldset moves focus away from the launcher. Latch it before that happens.
 	const openVolumePanel = () => {
 		if (!controlsPanel?.classList.contains('controls-list-open'))
 		{
+			icon.classList.remove('volume-dismissed')
 			icon.classList.add('open')
 		}
 	}
-	const closeVolumePanel = () => {
+	const closeVolumePanel = event => {
 		icon.classList.remove('open')
 		if (controlsPanel?.classList.contains('controls-list-open')) return
+		event?.preventDefault?.()
+		icon.classList.add('volume-dismissed')
 		if (window.location.hash === '#folder-volume')
 		{
 			const url = new URL(window.location.href)
@@ -56,10 +59,12 @@ export const setupVolumeInterface = (
 		event.stopPropagation()
 		closeVolumePanel()
 	}
+	const clearVolumeDismissed = () => icon.classList.remove('volume-dismissed')
+	volumeLink.addEventListener('focus', clearVolumeDismissed)
 	volumeLink.addEventListener('pointerdown', openVolumePanel)
 	volumeLink.addEventListener('click', openVolumePanel)
 	volumePanel?.addEventListener('pointerdown', openVolumePanel, true)
-	volumeReturn?.addEventListener('click', closeVolumePanel)
+	volumeCloseControls.forEach(control => control.addEventListener('click', closeVolumePanel))
 	window.addEventListener('keydown', handlePanelKeyDown)
 	const muteButton = document.getElementById("button-mute")
 	const output = document.getElementById("mixer-master-output")
@@ -376,10 +381,11 @@ export const setupVolumeInterface = (
 		setVisualVolumeLevel,
 		toggleMute,
 		destroy: () => {
+			volumeLink.removeEventListener('focus', clearVolumeDismissed)
 			volumeLink.removeEventListener('pointerdown', openVolumePanel)
 			volumeLink.removeEventListener('click', openVolumePanel)
 			volumePanel?.removeEventListener('pointerdown', openVolumePanel, true)
-			volumeReturn?.removeEventListener('click', closeVolumePanel)
+			volumeCloseControls.forEach(control => control.removeEventListener('click', closeVolumePanel))
 			window.removeEventListener('keydown', handlePanelKeyDown)
 			window.removeEventListener("keydown", handleKeyDown)
 			window.removeEventListener("keyup", handleKeyUp)

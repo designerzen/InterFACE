@@ -33,24 +33,12 @@ const buildPitchLattice = (pitchClasses, min, max) => {
 	return pitches
 }
 
-const nearestPitch = (pitches, target, avoid=null, nudge=0) => {
-	if (!pitches.length) return Math.round(clampFactory(target, 28, 96))
-	let bestIndex = 0, bestDistance = Infinity
-	for (let i = 0; i < pitches.length; i++) {
-		const distance = Math.abs(pitches[i] - target)
-		if (distance < bestDistance) { bestDistance = distance; bestIndex = i }
-	}
-	if (avoid != null && pitches[bestIndex] === avoid && nudge !== 0 && pitches.length > 1) {
-		const shifted = clampFactory(bestIndex + (nudge > 0 ? 1 : -1), 0, pitches.length - 1)
-		return pitches[shifted]
-	}
-	return pitches[bestIndex]
-}
+const nearestPitch = (pitches, target) => pitches.reduce((best, pitch) =>
+	Math.abs(pitch - target) < Math.abs(best - target) ? pitch : best)
 
 export const createFactoryIdentity = (seed, id, signature) => {
 	const key = `${seed}:${id}:${signature}`
-	const motif = [0, 2, 1, 4].map((degree, index) => degree + (index && unit(`${key}:${index}`) > 0.6 ? 1 : 0))
-	return Object.freeze({id, seed:factoryHash(key), motif:Object.freeze(motif), shift:Math.floor(unit(`${key}:shift`) * 3)})
+	return Object.freeze({id, seed:factoryHash(key), shift:Math.floor(unit(`${key}:shift`) * 3)})
 }
 
 export const combineFactoryPlayers = players => {
@@ -64,176 +52,202 @@ export const combineFactoryPlayers = players => {
 		noteVelocity:activeMembers.length ? energy : 0, pitchBend:average('tension')}
 }
 
-const buildBarContext = ({profile, bar, root=0, ensemble, ending=false}) => {
-	const {members} = ensemble
-	const sectionIndex = Math.floor(bar / profile.phraseBars) % profile.form.length
-	const section = ending ? 'ending' : profile.form[sectionIndex]
-	const route = section === 'contrast' ? profile.contrast : profile.progression
-	const degree = ending ? 0 : route[bar % route.length]
-	const scale = profile.scale
-	const chord = Array.from({length:profile.chordSize}, (_, i) => degreePitch(degree + i * 2, scale, 48 + root))
+// Only player attacks enter this memory. Generated parts can never feed themselves.
+export const createFactoryArrangement = () => ({
+	bar:-1, attacks:[], history:[], theme:[], chord:[], voicing:[], degree:null, lastAttackBar:-1
+})
+
+const beginBar = (music, bar, profile) => {
+	if (music.bar === bar) return
+	if (music.attacks.length) {
+		music.history.unshift(music.attacks)
+		if (music.history.length > profile.phraseBars) music.history.pop()
+		// Remember a whole opening phrase, including each player's rhythm.
+		if (music.theme.length < profile.phraseBars) music.theme.push(music.attacks)
+	}
+	music.attacks = []
+	music.bar = bar
+	music.position = bar % profile.phraseBars
+	music.section = profile.form[Math.floor(bar / profile.phraseBars) % profile.form.length]
+	const recall = music.section === 'return'
+	const material = recall ? music.theme : music.history
+	const index = recall || music.lastAttackBar < bar - 1 ? music.position : 0
+	music.motif = material.length ? material[index % material.length] : []
+}
+
+const playerPitch = (member, scaleClasses) => {
+	// The face mapping already includes this player's control mode, octave and key layout.
+	if (Number.isInteger(member.note) && member.note >= 0 && member.note <= 127) return member.note
+	const lane = PLAYER_LANES[member.id % PLAYER_LANES.length]
+	const target = lane.min + clampFactory(member.contour ?? 0.5) * (lane.max - lane.min)
+	return nearestPitch(buildPitchLattice(scaleClasses, lane.min, lane.max), target)
+}
+
+const chordFor = (degree, profile, root) => {
+	const chord = Array.from({length:profile.chordSize}, (_, i) => degreePitch(degree + i * 2, profile.scale, 48 + root))
 	if (profile.blues) {
-		chord[1] = chord[0] + 4; chord[2] = chord[0] + 7
+		chord[1] = chord[0] + 4
+		chord[2] = chord[0] + 7
 	}
-	const extendedChord = [...chord, degreePitch(degree + 6, scale, 48 + root)]
-	const phrase = Math.floor(bar / profile.phraseBars)
-	const leadIndex = members.length ? phrase % members.length : 0
-	const lead = members[leadIndex] ?? null
-	const scaleClasses = scale.map(interval => mod(root + interval, 12))
-	const chordClasses = chord.map(note => mod(note, 12))
-	const extendedClasses = extendedChord.map(note => mod(note, 12))
-	return {section, degree, scale, chord, leadIndex, lead, scaleClasses, chordClasses, extendedClasses}
+	return chord
 }
 
-const shouldMemberTriggerOnStep = (profile, member, step, activeIndex, activeCount, playerState) => {
-	const state = playerState?.get?.(member.id)
-	const mouth = clampFactory(member.mouth ?? (member.mouthOpen ? member.energy ?? 0.5 : 0))
-	const movement = clampFactory(member.movement ?? 0)
-	const leadSteps = profile.lead
-	const leadSlot = leadSteps.indexOf(step)
-	const isCoreStep = leadSlot !== -1
-
-	// Immediate responsiveness: if the player just opened their mouth or started moving
-	// and has no note sounding yet, attack on this quantized step without waiting for a sparse grid slot.
-	if (playerState && !state?.sounding) {
-		return true
+// Find a close inversion, keeping common tones in the same voice where possible.
+const voiceChord = (chord, previous) => {
+	const notes = buildPitchLattice(chord, 46, 71)
+	let best, cost = Infinity
+	for (let i=0; i<=notes.length-chord.length; i++) {
+		const candidate = notes.slice(i, i+chord.length)
+		const distance = candidate.reduce((sum, note, j) => sum + Math.abs(note - (previous[j] ?? 51 + j * 4)), 0)
+		if (distance < cost) { best = candidate; cost = distance }
 	}
+	return best
+}
 
-	// Sparse profiles with more active players than lead slots: give each active player an interlocking step.
-	if (activeCount > 1 && leadSteps.length < activeCount) {
-		const offsetStep = Math.min(profile.steps - 1, Math.floor(activeIndex * profile.steps / activeCount))
-		return step === offsetStep
-	}
-
-	// Fast head movement unlocks extra rhythmic subdivisions between profile lead steps (solo or duet).
-	if (!isCoreStep) {
-		if (movement >= 0.55 && activeCount <= 2) {
-			const subdivision = Math.max(1, Math.floor(profile.steps / 8))
-			return step % subdivision === 0
+const harmonise = (music, profile, root, live, step, ending) => {
+	const route = music.section === 'contrast' ? profile.contrast : profile.progression
+	const suggested = route[music.bar % route.length]
+	const half = profile.steps / 2
+	const recent = step && music.attacks.length ? music.attacks : music.motif
+	const accents = recent.filter(note => step ? note.step < half : note.step >= half)
+	const input = accents.length ? accents : recent
+	let best = -Infinity
+	let degree = 0
+	// Style supplies a preference. The current notes, then the preceding phrase, decide.
+	for (let d=0; !ending && d<profile.scale.length; d++) {
+		const classes = chordFor(d, profile, root).map(note => note % 12)
+		let score = d === suggested ? 2 : 0
+		if (d === music.degree) score += step ? 0.5 : -1
+		for (const pitch of live) {
+			if (classes.includes(pitch % 12)) score += 10
+			if (classes[0] === pitch % 12) score += 2
 		}
-		return false
+		for (const note of input) {
+			if (classes.includes(note.pitch % 12)) score += (2 + note.velocity) / Math.sqrt(input.length)
+		}
+		if (score > best) { degree = d; best = score }
 	}
-
-	// With multiple active players, interlock lead steps so the ensemble weaves together instead of stacking every attack.
-	if (activeCount >= 3) {
-		return leadSlot % activeCount === activeIndex
+	const chord = chordFor(degree, profile, root)
+	// Borrow a colour tone for an accidental from the player's alternate key layout.
+	if (!ending && live.length) {
+		const foreign = live.find(pitch => !profile.scale.includes(mod(pitch - root, 12)))
+		if (foreign != null && !chord.some(note => mod(note - foreign, 12) === 0)) {
+			const index = Math.abs(mod(foreign - chord[0], 12) - 4) < 2 ? 1 : 2
+			chord[index] = chord[0] + mod(foreign - chord[0], 12)
+		}
 	}
-	if (activeCount === 2 && leadSteps.length >= 4) {
-		return leadSlot % 2 === activeIndex
-	}
-
-	// Solo player with mouth held open and minimal head movement: play primary groove pulses for smooth phrasing.
-	if (mouth > 0.08 && movement < 0.2 && leadSteps.length > 4) {
-		return leadSlot % 2 === 0 || leadSlot === leadSteps.length - 1
-	}
-
-	return true
+	music.degree = degree
+	music.chord = chord
+	music.voicing = voiceChord(chord, music.voicing)
 }
 
-export const composeFactoryStep = ({profile, bar, step, root=0, ensemble, identities, seed, ending=false, playerState=null}) => {
-	const {members, energy} = ensemble
-	if (!members.length) return {events:[], section:'waiting', lead:null, chord:[]}
-	const ctx = buildBarContext({profile, bar, root, ensemble, ending})
-	const {section, degree, scale, chord, lead, scaleClasses, chordClasses, extendedClasses} = ctx
-	const activeMembers = ensemble.activeMembers ?? members.filter(isFactoryMemberActive)
-	const hasActivity = activeMembers.length > 0
+export const composeFactoryStep = ({profile, bar, step, root=0, ensemble, identities, ending=false, playerState, music=createFactoryArrangement()}) => {
+	beginBar(music, bar, profile)
+	const {members, activeMembers, energy} = ensemble
+	const section = ending ? 'ending' : music.section
+	const foreground = activeMembers.length ? activeMembers : members
+	const lead = foreground[Math.floor(bar / profile.phraseBars) % foreground.length]?.id ?? null
 	const events = []
+	const result = () => ({events, section, lead, chord:music.chord})
+	if (!ending && !activeMembers.length && music.lastAttackBar < 0) return result()
 
-	const add = (role, person, eventStep, pitch, length, velocity) => {
-		const swing = eventStep % 2 === 1 ? profile.swing : 0
-		events.push({id:`${bar}:${role}:${person}:${eventStep}:${events.length}`, role, person, step:eventStep + swing,
-			pitch:Math.round(clampFactory(pitch, 28, 96)), length:Math.max(0.2, Math.min(length, profile.steps * 2)),
-			velocity:clampFactory(velocity, 0.08, 0.9), tone:profile[`${role}Tone`], program:role === 'bass' ? 33 : role === 'harmony' ? 4 : profile.program})
+	const add = (role, pitch, length, velocity, person=null) => {
+		const tone = role === 'answer' ? (profile.harmonyTone === 'pluck' ? 'keys' : 'pluck') : profile[role+'Tone']
+		events.push({id:[bar, role, person, step, events.length].join(':'), role, person,
+			step:step + (step % 2 ? profile.swing : 0), pitch, length, velocity:clampFactory(velocity, 0.08, 0.9),
+			tone, program:role === 'bass' ? 33 : role === 'harmony' ? 4 : role === 'answer' ? 10 : profile.program})
 	}
 
-	// Accompaniment (bass + harmony) follows the players: stay quiet when nobody is actively playing.
-	if (ending || hasActivity) {
-		const bassSteps = ending ? [0] : profile.bass
-		const bassIndex = bassSteps.indexOf(step)
-		if (bassIndex !== -1) {
-			let bass = chord[0] - 12
-			if (!ending && profile.id === 'jazz') bass = degreePitch(degree + [0, 2, 4, 5][bassIndex % 4], scale, 36 + root)
-			else if (!ending && bassIndex % 2) bass = chord[2] - 12
-			add('bass', null, step, bass, ending ? profile.steps : Math.min(3, profile.steps / bassSteps.length * 0.8), 0.3 + energy * 0.22)
-		}
-		const harmonySteps = ending ? [0] : profile.harmony
-		if (harmonySteps.includes(step)) {
-			const sustained = profile.harmonyTone === 'soft'
-			const length = ending || sustained ? profile.steps * 0.92 : profile.harmonyTone === 'pluck' ? 0.65 : 2.4
-			const voiced = chord.map(note => note > 65 ? note - 12 : note)
-			for (const note of voiced) add('harmony', null, step, note, length, (0.24 + energy * 0.14) / Math.sqrt(voiced.length))
-		}
+	const live = []
+	const scaleClasses = profile.scale.map(interval => root + interval)
+	if (!ending) for (const member of activeMembers) {
+		const pitch = playerPitch(member, scaleClasses)
+		live.push(pitch)
+		const state = playerState?.get(member.id)
+		if (state?.sounding && state.lastPitch === pitch) continue
+		const velocity = 0.24 + Math.max(member.mouth ?? 0, member.movement ?? 0, member.energy ?? 0) * 0.62
+		add('lead', pitch, profile.steps - step, velocity, member.id)
+		events[events.length - 1].held = true
+		music.attacks.push({person:member.id, pitch, velocity, step})
+		music.lastAttackBar = bar
 	}
 
+	const half = profile.steps / 2
+	const {position, motif} = music
+	const opening = section === 'statement' && position === 0
+	const build = section === 'develop'
+	const breakdown = section === 'contrast'
+	const reprise = section === 'return'
+	const split = !ending && (opening || build || reprise || motif.length > 1)
+	const change = step === 0 || !music.chord.length || (step === half && split)
+	if (change) harmonise(music, profile, root, live, step, ending)
+	const {chord, voicing} = music
+	const bass = 36 + mod(chord[0], 12)
 	if (ending) {
-		if (step === 0 && lead) {
-			add('lead', lead.id, 0, degreePitch(0, scale, 72 + root), profile.steps * 0.8, 0.45)
+		if (step === 0) {
+			add('bass', bass, profile.steps * 0.9, 0.48)
+			for (const note of voicing) add('harmony', note, profile.steps * 0.9, 0.2)
 		}
-		return {events, section, lead:lead?.id ?? null, chord}
+		return result()
 	}
 
-	if (!hasActivity) {
-		return {events, section, lead:lead?.id ?? null, chord}
+	// The rhythm section picks up attacks from the previous bar. Thin the bridge
+	// and bring back the opening rhythm in the final section.
+	const accent = motif.find(note => note.step === step)
+	const bassIndex = profile.bass.indexOf(step)
+	const pickup = accent && !opening && !breakdown && step > 0 && !profile.bass.includes(step - 1)
+	if (change || (!breakdown && (bassIndex >= 0 || pickup))) {
+		let note = bass
+		if (!change && profile.id === 'jazz' && bassIndex >= 0) {
+			note = degreePitch(music.degree + [0, 2, 4, 5][bassIndex % 4], profile.scale, 36 + root)
+		} else if (!change && pickup) {
+			note = nearestPitch(buildPitchLattice(chord, 33, 51), 36 + mod(accent.pitch, 12))
+		} else if (!change && bassIndex % 2) note += mod(chord[2] - chord[0], 12)
+		add('bass', note, breakdown ? half * 0.9 : pickup ? 0.9 : Math.min(3, profile.steps / profile.bass.length * 0.8), 0.37 + energy * 0.24)
 	}
 
-	const isAnchorStep = step === 0 || step === profile.lead[0] || step === profile.lead[profile.lead.length - 1]
-	const nextLeadAfter = currentStep => profile.lead.find(s => s > currentStep) ?? profile.steps
+	const sustained = profile.harmonyTone === 'soft'
+	const chordHit = breakdown ? step === 0 || (split && step === half)
+		: profile.harmony.includes(step) || (change && (sustained || opening))
+	if (chordHit) {
+		const length = sustained || breakdown ? (split ? half : profile.steps) * 0.93 : profile.harmonyTone === 'pluck' ? 0.65 : 2.4
+		const level = (opening ? 0.22 : 0.29) + energy * 0.18
+		for (const note of voicing) add('harmony', note, length, level / Math.sqrt(voicing.length))
+	}
 
-	for (const [activeIndex, member] of activeMembers.entries()) {
-		if (!shouldMemberTriggerOnStep(profile, member, step, activeIndex, activeMembers.length, playerState)) continue
-
-		const lane = PLAYER_LANES[member.id % PLAYER_LANES.length]
-		const contour = clampFactory(member.contour ?? 0.5)
-		const tension = clampFactory(member.tension ?? 0)
-		const mouth = clampFactory(member.mouth ?? (member.mouthOpen ? member.energy ?? 0.5 : 0))
-		const movement = clampFactory(member.movement ?? 0)
-		const identity = identities?.get?.(member.id)
-		const state = playerState?.get?.(member.id)
-
-		// Continuous contour maps head pitch/roll directly across the player's register,
-		// snapped to chord tones on strong beats and scale tones on passing beats.
-		const targetMidi = lane.min + contour * (lane.max - lane.min)
-		const activeClasses = isAnchorStep
-			? (tension > 0.5 ? extendedClasses : chordClasses)
-			: scaleClasses
-		const lattice = buildPitchLattice(activeClasses, lane.min, lane.max)
-		const avoidPitch = movement >= 0.35 ? state?.lastPitch : null
-		const direction = (member.roll ?? 0) >= 0 ? 1 : -1
-		let pitch = nearestPitch(lattice, targetMidi, avoidPitch, direction)
-
-		// Subtle deterministic colour shift for contrast section when contour is neutral
-		if (section === 'contrast' && identity && !isAnchorStep && Math.abs(contour - 0.5) < 0.08) {
-			const idx = lattice.indexOf(pitch)
-			if (idx !== -1) {
-				const offset = identity.motif[step % identity.motif.length] % 2 ? 1 : -1
-				pitch = lattice[clampFactory(idx + offset, 0, lattice.length - 1)]
-			}
+	// Answer the player's rhythm in a separate register. Develop it as broken
+	// chords, invert its contour in the bridge, then recall the opening phrase.
+	if (motif.length && !opening && !events.some(event => event.person != null)) {
+		const beat = Math.round(profile.steps / profile.beats)
+		const offset = reprise || breakdown ? 0 : beat * (1 + (position % 2 === 0 ? 1 : 0))
+		const sourceStep = mod(step - offset, profile.steps)
+		const source = motif.find(note => note.step === sourceStep && note.person === lead)
+			?? motif.find(note => note.step === sourceStep)
+		const pulse = build && profile.lead.includes(step)
+		if (source || pulse) {
+			const origin = motif.find(note => note.person === source?.person) ?? motif[0]
+			const interval = source ? source.pitch - origin.pitch : 0
+			const shift = identities?.get(origin.person)?.shift ?? 0
+			const target = 64 + mod(chord[0] - 64, 12) + (breakdown ? -interval : interval)
+			const pitch = source ? nearestPitch(buildPitchLattice(step % beat ? scaleClasses : chord, 58, 84), target)
+				: voicing[(profile.lead.indexOf(step) + position + shift) % voicing.length] + 12
+			if (!live.includes(pitch)) add('answer', pitch, breakdown ? beat * 0.9 : 1.5 * profile.gate, 0.21 + (source?.velocity ?? energy) * 0.24)
 		}
-
-		const gap = Math.max(1, nextLeadAfter(step) - step)
-		const articulation = (member.mouthOpen && movement < 0.25) ? 1.25 : movement >= 0.55 ? 0.65 : 1
-		const length = Math.max(0.35, gap * profile.gate * articulation)
-		const drive = Math.max(mouth, movement, member.energy ?? 0)
-		const velocity = clampFactory(0.24 + drive * 0.62, 0.16, 0.9)
-
-		add('lead', member.id, step, pitch, length, velocity)
 	}
-
-	return {events:events.sort((a,b) => a.step - b.step), section, lead:lead?.id ?? null, chord}
+	return result()
 }
 
-// Pure bar queries: previewing, reordering or skipping bars cannot consume randomness.
-export const composeFactoryBar = ({profile, bar, root=0, ensemble, identities, seed, ending=false}) => {
-	const {members} = ensemble
-	if (!members.length) return {events:[], section:'waiting', lead:null}
-	const events = []
-	let section = 'waiting', lead = null, chord = []
-	for (let step = 0; step < profile.steps; step++) {
-		const slice = composeFactoryStep({profile, bar, step, root, ensemble, identities, seed, ending})
-		section = slice.section
-		lead = slice.lead
-		chord = slice.chord
-		events.push(...slice.events)
+// Pure bar queries use the same attack detection and arrangement as live playback.
+export const composeFactoryBar = options => {
+	const {profile, bar} = options
+	const music = createFactoryArrangement(), playerState = new Map(), events = []
+	let slice
+	for (let step=0; step<profile.steps; step++) {
+		slice = composeFactoryStep({...options, bar, step, music, playerState})
+		for (const event of slice.events) {
+			events.push(event)
+			if (event.person != null) playerState.set(event.person, {sounding:true, lastPitch:event.pitch})
+		}
 	}
-	return {events:events.sort((a,b) => a.step - b.step), section, lead, chord}
+	return {...slice, events}
 }

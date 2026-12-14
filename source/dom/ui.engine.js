@@ -120,7 +120,14 @@ export const setupEngineInterface = ({getHost, getEngine, onChanged, document=gl
 	// The Settings dialog borrows this panel; show the current engine when it appears there.
 	panel.addEventListener('settings-panel-shown', refresh)
 	panel.addEventListener('change', open, true)
-	folder.querySelector('.folder-content > a[href="#control-panel"]').addEventListener('click', close)
+	for (const control of folder.querySelectorAll('.folder-content > a[href="#control-panel"]')) {
+		control.addEventListener('click', event => {
+			if (!document.getElementById('control-panel')?.classList.contains('controls-list-open')) {
+				event.preventDefault()
+				close()
+			}
+		})
+	}
 	folder.addEventListener('keydown', event => {
 		if (event.key === 'Escape' && !document.getElementById('control-panel').classList.contains('controls-list-open')) { event.preventDefault(); event.stopPropagation(); close() }
 	})

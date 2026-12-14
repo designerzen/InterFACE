@@ -134,7 +134,14 @@ export const setupMouthDynamicsInterface = ({get, set, apply, getOpening=() => n
 	panel.addEventListener('settings-panel-shown', startMarker)
 	folder.querySelector('.folder-link')?.addEventListener('click', open)
 	panel.addEventListener('pointerdown', open, true)
-	folder.querySelector('.folder-content > a[href="#control-panel"]')?.addEventListener('click', close)
+	for (const control of folder.querySelectorAll('.folder-content > a[href="#control-panel"]')) {
+		control.addEventListener('click', event => {
+			if (!document.getElementById('control-panel')?.classList.contains('controls-list-open')) {
+				event.preventDefault()
+				close()
+			}
+		})
+	}
 	folder.addEventListener('keydown', event => {
 		if (event.key === 'Escape' && !document.getElementById('control-panel')?.classList.contains('controls-list-open')) { event.preventDefault(); event.stopPropagation(); close() }
 	})

@@ -5,6 +5,7 @@ include select-options.pug
 menu#control-panel
 	header.controls-list-header(hidden)
 		h1#controls-list-title All controls
+	button.controls-list-close.button-close(type="button" hidden data-controls-list-close aria-label="Close the list of controls" title="Close (Esc)") Close
 	section.controls-list-section#controls-list-music(aria-labelledby="controls-list-music-title" hidden)
 		h2#controls-list-music-title Music and timing
 	section.controls-list-section#controls-list-beats(aria-labelledby="controls-list-beats-title" hidden)
@@ -153,7 +154,8 @@ menu#control-panel
 		//- Record / Save / Load --------------------------------------------------------------
 		#control-panel-record(hidden).folder-menu.bottom.horizontal.right
 			a.folder-link(href="#folder-record" aria-label="Show Recording options") <span class="hide-text">Show </span>Record<span class="hide-text">Optionss </span>
-			menu.folder-content#folder-record
+			menu.folder-content.settings-folder#folder-record
+				a.button-close(href="#control-panel" aria-label="Close Recording panel" title="Close (Esc)") Close
 				include record-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 
@@ -249,7 +251,8 @@ menu#control-panel
 					option(value="500" data-detail="BPM") 500
 		#control-panel-tempo.folder-menu.bottom.horizontal.right
 			a.folder-link(href="#folder-tempo" aria-label="Tempo: show timing options") <span class="hide-text">Show </span>tempo<span class="hide-text"> options</span>
-			menu.folder-content#folder-tempo
+			menu.folder-content.settings-folder#folder-tempo
+				a.button-close(href="#control-panel" aria-label="Close Tempo panel" title="Close (Esc)") Close
 				include tempo-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 
@@ -306,6 +309,7 @@ menu#control-panel
 				span.volume-control-name Volume
 				span.mixer-control-name Mixer
 			menu.folder-content#folder-volume
+				a.button-close(href="#control-panel" aria-label="Close Volume panel" title="Close (Esc)") Close
 				include volume-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 
@@ -382,6 +386,7 @@ menu#control-panel
 		#control-panel-mtv.folder-menu.bottom.horizontal.right.secondary.type-visual.group-overlay
 			a.folder-link.secondary.type-visual.group-overlay(href="#folder-mtv" aria-label="Show MTV settings") MTV settings
 			menu.folder-content.settings-folder#folder-mtv
+				a.button-close(href="#control-panel" aria-label="Close MTV settings" title="Close (Esc)") Close
 				fieldset.control-settings
 					legend MTV
 					label.control-settings-field(for="mtv-strength") Effect strength
@@ -393,16 +398,19 @@ menu#control-panel
 		#control-panel-engine.folder-menu.bottom.horizontal.right.primary.type-sound.group-engine(data-advanced-mode-only)
 			a.folder-link.primary.type-sound.group-engine(href="#folder-engine" aria-label="Show engine settings") Engine
 			menu.folder-content.settings-folder#folder-engine
+				a.button-close(href="#control-panel" aria-label="Close Engine settings" title="Close (Esc)") Close
 				include engine-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 		#control-panel-lighting.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
 			a.folder-link.secondary.type-input.group-tracking(href="#folder-lighting" aria-label="Camera settings and lighting") Camera settings
 			menu.folder-content.settings-folder#folder-lighting
+				a.button-close(href="#control-panel" aria-label="Close Camera settings" title="Close (Esc)") Close
 				include camera-lighting.pug
 				a.folder-return(href="#control-panel" aria-label="Close camera settings") Return to the control menu
 		#control-panel-mouth.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
 			a.folder-link.secondary.type-input.group-tracking(href="#folder-mouth" aria-label="Show mouth dynamics settings") Mouth
 			menu.folder-content.settings-folder#folder-mouth
+				a.button-close(href="#control-panel" aria-label="Close Mouth dynamics" title="Close (Esc)") Close
 				include mouth-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 		button#button-accessibility.primary.type-application.group-accessibility(type="button" aria-label="Accessibility settings" aria-controls="accessibility-panel" aria-expanded="false" aria-haspopup="dialog" hidden) Accessibility
@@ -437,6 +445,7 @@ menu#control-panel
 		#control-panel-head.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
 			a.folder-link.secondary.type-input.group-tracking(href="#folder-head" aria-label="Show head movement settings") Head
 			menu.folder-content.settings-folder#folder-head
+				a.button-close(href="#control-panel" aria-label="Close Head movement" title="Close (Esc)") Close
 				include head-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
 

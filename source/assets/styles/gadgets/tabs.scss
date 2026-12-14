@@ -8,9 +8,9 @@
 .tabs > .tabs-list {
 	display: flex;
 	flex: 0 0 auto;
-	gap: var(--tabs-gap, 0.25rem);
-	padding: var(--tabs-padding, 0.5rem);
-	border-block-end: 1px solid var(--tabs-border, currentColor);
+	gap: var(--tabs-gap, calc(var(--pad) * .5));
+	padding: var(--tabs-padding, calc(var(--pad) * .5) var(--pad));
+	border-block-end: var(--stroke) solid var(--tabs-border, color-mix(in srgb, var(--shade-white) 22%, transparent));
 }
 
 .tabs .tabs-list > .tab {
@@ -20,23 +20,25 @@
 	place-items: center;
 	flex: 1 1 0;
 	min-block-size: 44px;
-	padding: 0.5rem 1rem;
-	border-radius: var(--tabs-radius, 0.4rem);
-	border-block-end: 3px solid transparent;
+	padding: calc(var(--pad) * .5) var(--pad);
+	border-radius: var(--tabs-radius, calc(var(--curve) * .65));
+	border-block-end: calc(var(--stroke) * 3) solid transparent;
 	color: inherit;
 	font: inherit;
+	font-weight: 600;
 	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
 
 	&::before, &::after { display: none; }
-	&:hover { background: var(--tabs-hover-background, #ffffff18); }
+	&:hover { background: var(--tabs-hover-background, color-mix(in srgb, var(--shade-white) 10%, transparent)); }
 	&[aria-selected="true"] {
-		background: var(--tabs-active-background, #ffffff28);
-		border-block-end-color: var(--tabs-accent, currentColor);
+		background: var(--tabs-active-background, color-mix(in srgb, var(--shade-white) 14%, transparent));
+		border-block-end-color: var(--tabs-accent, var(--shade-yellow));
 		font-weight: 700;
 	}
 	&:focus-visible {
-		outline: 2px solid var(--tabs-accent, currentColor);
-		outline-offset: 2px;
+		outline: calc(var(--stroke) * 3) solid var(--tabs-accent, var(--shade-yellow));
+		outline-offset: calc(var(--stroke) * 2);
 	}
 }
 

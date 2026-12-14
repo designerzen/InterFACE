@@ -47,7 +47,7 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 	const toggleUI = document.querySelector("#folder-tempo")
 	const tempoMenu = toggleUI?.closest(".folder-menu")
 	const openTempoUI = document.querySelector('a.folder-link[href="#folder-tempo"]')
-	const closeTempoUI = toggleUI?.querySelector('a[href="#control-panel"]')
+	const closeTempoControls = [...(toggleUI?.querySelectorAll(':scope > a[href="#control-panel"]') ?? [])]
 	const setTempoUIOpen = (open, notify=true) => {
 		tempoMenu?.classList.toggle("open", open)
 		tempoMenu?.classList.toggle("tempo-dismissed", !open)
@@ -70,7 +70,8 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 	toggleUI?.addEventListener("pointerdown", () => {
 		setTempoUIOpen(true, false)
 	}, true)
-	const close = () => {
+	const close = event => {
+		event?.preventDefault?.()
 		setTempoUIOpen(false)
 		if (window.location.hash === '#folder-tempo')
 		{
@@ -81,7 +82,7 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			openTempoUI?.focus({ preventScroll: true })
 		}
 	}
-	closeTempoUI?.addEventListener("click", close)
+	closeTempoControls.forEach(control => control.addEventListener("click", close))
 	toggleUI?.addEventListener('keydown', event => {
 		const shortcut = { ArrowRight: 'tempo-increase-button', ArrowLeft: 'tempo-decrease-button', x: 'tempo-tap-button' }[event.key.toLowerCase() === 'x' ? 'x' : event.key]
 		const editing = event.target.closest?.('input, select, textarea, [contenteditable]')

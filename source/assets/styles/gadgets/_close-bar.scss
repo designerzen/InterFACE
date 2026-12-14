@@ -30,10 +30,11 @@ $height: calc(62px + env(safe-area-inset-bottom));
 	touch-action: manipulation;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
+	transition: background-color var(--ease-m);
 	&::before, &::after { content: none; display: none; }
-	&:hover, &:focus-visible { animation: Pulse 1.4s ease-in-out infinite 0s both alternate; }
-	&:focus-visible { outline: 3px solid var(--shade-yellow); outline-offset: -3px; }
-	@media (prefers-reduced-motion: reduce) {
-		&:hover, &:focus-visible { animation: none; }
+	&:hover, &:focus-visible {
+		animation: none;
+		background-color: color-mix(in srgb, var(--shade-white) 10%, var(--shade-dark));
 	}
+	&:focus-visible { outline: calc(var(--stroke) * 3) solid var(--shade-yellow); outline-offset: calc(var(--stroke) * -3); }
 }

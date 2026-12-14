@@ -69,7 +69,14 @@ export function setupLookingGlassPanel({ document = globalThis.document, getDisp
   panel.querySelector('.folder-link')?.addEventListener('click', open, { signal })
   content.addEventListener('pointerdown', open, { capture: true, signal })
   content.addEventListener('change', open, { capture: true, signal })
-  panel.querySelector('.folder-content > a[href="#control-panel"]')?.addEventListener('click', close, { signal })
+  for (const control of panel.querySelectorAll('.folder-content > a[href="#control-panel"]')) {
+    control.addEventListener('click', event => {
+      if (!isListOpen()) {
+        event.preventDefault()
+        close()
+      }
+    }, { signal })
+  }
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !isListOpen()) { event.preventDefault(); event.stopPropagation(); close(); return }
     // Arrow keys adjust the focused control rather than the global shortcuts

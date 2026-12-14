@@ -162,7 +162,7 @@ nav#menu
 		z-index:-1;
 		background-image: 
 			var(--bg),
-			linear-gradient(0deg, black, transparent);
+			linear-gradient(0deg, var(--shade-dark), transparent);
 	
 		background-size:
 			var(--size, 22px),
@@ -176,7 +176,7 @@ nav#menu
 	
 		&:hover,
 		&:focus{
-			animation:Pulse 1.4s ease-in-out infinite 0s both alternate;
+			animation: none;
 		}
 	}
 

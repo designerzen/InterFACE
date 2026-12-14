@@ -1,18 +1,3 @@
-html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within)) #feedback { visibility: hidden; }
-html:has(#folder-head:target) #feedback { visibility: hidden; }
-// Same as the engine drawer: a transformed parent would capture the fixed panel.
-html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within), #folder-head:target) {
-	#settings { transform: none; animation: none; will-change: auto; z-index: 1300; }
-	#control-panel { z-index: 1300; }
-}
-#control-panel-head.head-dismissed:not(.controls-list-folder-open) #folder-head {
-	visibility: hidden;
-	opacity: 0;
-	pointer-events: none;
-	animation: none;
-	* { visibility: hidden; pointer-events: none; }
-}
-
 // Animated faces: --swing rocks between -1 and 1, --lift rises from 0 to 1,
 // and each slider scales how far the face travels.
 @property --swing { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -25,8 +10,8 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 	.head-preview {
 		position: static;
 		display: block;
-		width: 100%;
-		height: auto;
+		inline-size: 100%;
+		block-size: auto;
 		overflow: visible;
 		pointer-events: none;
 	}
@@ -37,14 +22,19 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 	}
 	.head-preview-guide { stroke: var(--shade-green); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .8; }
 
-	// Lean: the face sits beside its slider, with the help text underneath
+	// Lean card: face beside its horizontal fader, help text underneath
 	.head-lean {
 		display: grid;
 		grid-template-columns: 7rem minmax(0, 1fr);
 		align-items: center;
-		gap: .5rem 1.5rem;
+		gap: calc(var(--pad) * .75) var(--pad);
+		padding: var(--pad);
+		border: var(--stroke) solid var(--panel-rule);
+		border-radius: var(--curve);
+		background: var(--panel-surface);
 		> p { grid-column: 1 / -1; }
 	}
+
 	// The whole head tips from the neck by half the range each way
 	.head-preview-lean {
 		.head-preview-head {
@@ -71,15 +61,13 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 	.head-movement-mixer {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-		margin-block-start: 1.5rem;
-		padding-block-start: 1.25rem;
-		border-top: 1px solid var(--rule);
+		gap: var(--pad);
+		min-inline-size: 0;
 	}
 }
 
-// Channel strips borrow the mixer layout, with the face above the fader
-#control-panel #head-movement-settings .head-channel {
+// Channel strips share the vertical fader card layout with Mixer and Camera
+#head-movement-settings .head-channel {
 	grid-template-areas:
 		"legend"
 		"preview"
@@ -89,14 +77,18 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 		"output";
 	grid-template-rows: auto auto minmax(160px, 1fr) auto auto auto;
 	justify-items: center;
-	gap: .5rem;
+	align-items: stretch;
+	gap: calc(var(--pad) * .6);
 	margin: 0;
-	padding: .5rem;
-	border: 0;
-	> legend { grid-area: legend; margin: 0; text-align: center; font-size: 1.1rem; }
-	> .head-preview { grid-area: preview; max-inline-size: 7rem; }
-	> label { grid-area: label; color: var(--muted); font-size: .85rem; font-weight: 400; text-align: center; }
-	> output { grid-area: output; color: inherit; font-weight: 900; font-variant-numeric: tabular-nums; }
+	padding: var(--pad);
+	border: var(--stroke) solid var(--panel-rule);
+	border-radius: var(--curve);
+	background: var(--panel-surface);
+
+	> legend { grid-area: legend; margin: 0; text-align: center; font-size: calc(var(--s1) * 1rem); }
+	> .head-preview { grid-area: preview; max-inline-size: 6.5rem; }
+	> label { grid-area: label; color: var(--panel-muted); font-size: var(--panel-text-small); font-weight: 600; text-align: center; }
+	> output { grid-area: output; color: inherit; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
 	// Physical sizes: a vertical writing mode swaps the logical axes
 	> input[type="range"].vertical {
 		grid-area: fader;
@@ -112,6 +104,13 @@ html:has(#control-panel-head:is(.open, .controls-list-folder-open, :focus-within
 #control-panel-head:not(.head-dismissed) #folder-head:target #head-movement-settings :is(.head-preview-head, .head-preview-features),
 dialog#settings-dialog[open] #head-movement-settings :is(.head-preview-head, .head-preview-features) {
 	animation-play-state: running;
+}
+
+@media (max-width: 34rem) {
+	#head-movement-settings {
+		.head-lean { grid-template-columns: minmax(0, 1fr); }
+		.head-preview-lean { max-inline-size: 6rem; justify-self: center; }
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

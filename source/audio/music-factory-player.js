@@ -7,11 +7,12 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 	const voices = new Set(), personVoices = new Set(), addresses = new Map(), personAddresses = new Map(), strips = new Map()
 	let generation = 0, destroyed = false
 
-	const stripFor = person => {
-		const key = person ?? 'ensemble'
+	const stripFor = key => {
 		if (!strips.has(key)) {
 			const gain = context.createGain(), filter = context.createBiquadFilter(), pan = context.createStereoPanner()
 			filter.type = 'lowpass'; filter.frequency.value = 4500
+			if (key === 'harmony') pan.pan.value = -0.24
+			if (key === 'answer') pan.pan.value = 0.3
 			gain.connect(filter); filter.connect(pan); pan.connect(output)
 			strips.set(key, {gain, filter, pan})
 		}
@@ -75,6 +76,7 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 		personVoices.delete(voice)
 		if (personAddresses.get(voice.source) === voice) personAddresses.delete(voice.source)
 		if (voice.started) {
+			voice.person.gainNode?.gain.setTargetAtTime(0, at, 0.012)
 			for (const instrument of voice.instruments) {
 				try {
 					instrument.scheduleAt?.(at)
@@ -92,26 +94,20 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 		const instruments = getPlayableInstruments(person)
 		if (!instruments.length) return false
 
-		// Monophonic per player lane: release any currently held note for this player before attacking the next.
-		const previous = personAddresses.get(source)
-		if (previous && !previous.released) {
-			if (previous.started) {
-				releasePersonVoice(previous, at)
-			} else {
-				clearTimeout(previous.onTimer); clearTimeout(previous.offTimer)
-				previous.released = true
-				personVoices.delete(previous)
-				personAddresses.delete(source)
-			}
-		}
-
 		const voice = {event, source, person, instruments, end:at + duration, started:false, released:false}
 		personVoices.add(voice)
-		personAddresses.set(source, voice)
 
 		const triggerOn = () => {
 			if (voice.released || destroyed) return
+			if (person.options?.muted || person.instrumentLoading) return releasePersonVoice(voice)
+			// Keep the old note alive until the new attack, even with scheduling lookahead.
+			const previous = personAddresses.get(source)
+			if (previous) releasePersonVoice(previous, at)
+			personAddresses.set(source, voice)
 			voice.started = true
+			// Direct mode normally opens this fader in Person.sing(). It starts at zero.
+			const level = (person.options?.maximumAmplitude ?? 1) * event.velocity
+			person.gainNode?.gain.setTargetAtTime(level, at, 0.003)
 			for (const instrument of voice.instruments) {
 				try {
 					instrument.scheduleAt?.(at)
@@ -128,7 +124,7 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 			voice.onTimer = timerAt(at, triggerOn)
 		}
 
-		voice.offTimer = timerAt(voice.end, () => releasePersonVoice(voice, voice.end))
+		if (!event.held) voice.offTimer = timerAt(voice.end, () => releasePersonVoice(voice, voice.end))
 		return true
 	}
 
@@ -171,7 +167,7 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 		express(members) {
 			if (destroyed) return
 			for (const [key, strip] of strips) {
-				if (key !== 'ensemble' && !isMember(members, key)) steer(strip, 'level', strip.gain.gain, 0, 0.12)
+				if (typeof key === 'number' && !isMember(members, key)) steer(strip, 'level', strip.gain.gain, 0, 0.12)
 			}
 			for (const member of members) {
 				const strip = stripFor(member.id)
@@ -188,10 +184,10 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 
 			if (event.person != null && getPerson) {
 				const person = getPerson(event.person)
-				if (person && person.hasInstrument && !person.instrumentLoading) {
-					if (playOnPersonInstrument(person, event, at, duration, source)) return
-				}
+				if (!person?.hasInstrument || person.instrumentLoading || person.options?.muted) return false
+				return playOnPersonInstrument(person, event, at, duration, source)
 			}
+			if (isAudioEnabled && !isAudioEnabled()) return
 
 			const address = `${source}:${event.pitch}`
 			const old = addresses.get(address)
@@ -202,12 +198,12 @@ export const createMusicFactoryPlayer = (context, destination, record, options={
 			osc.type = tone === 'pulse' ? 'square' : tone === 'bright' || tone === 'reed' ? 'sawtooth' : tone === 'keys' || tone === 'pluck' ? 'triangle' : 'sine'
 			osc.frequency.setValueAtTime(440 * 2 ** ((event.pitch - 69) / 12), at)
 			const attack = tone === 'soft' ? Math.min(0.22, duration * 0.3) : 0.008
-			const level = event.velocity * (event.role === 'bass' ? 0.2 : event.role === 'harmony' ? 0.1 : 0.16)
+			const level = event.velocity * (event.role === 'bass' ? 0.2 : event.role === 'harmony' ? 0.13 : 0.16)
 			gain.gain.setValueAtTime(0, at)
 			gain.gain.linearRampToValueAtTime(level, at + attack)
 			if (tone === 'keys' || tone === 'pluck') gain.gain.setTargetAtTime(level * 0.15, at + attack, Math.max(0.04, duration * 0.25))
 			gain.gain.setTargetAtTime(0, voice.end, tone === 'soft' ? 0.12 : 0.025)
-			osc.connect(gain); gain.connect(stripFor(event.person).gain)
+			osc.connect(gain); gain.connect(stripFor(event.person ?? event.role).gain)
 			voices.add(voice); addresses.set(address, voice)
 			voice.onTimer = timerAt(at, () => {
 				voice.started = true

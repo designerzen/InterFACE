@@ -13,7 +13,8 @@ export const setupControlsList = (document = globalThis.document) => {
 	const gadgetDescriptions = setupGadgetDescriptions(panel)
 	const window = document.defaultView
 	const root = document.documentElement
-	const chrome = [...panel.querySelectorAll('.controls-list-header, .controls-list-section, .controls-list-footer')]
+	const chrome = [...panel.querySelectorAll('.controls-list-header, .controls-list-close, .controls-list-section, .controls-list-footer')]
+	const listTopClose = panel.querySelector('.controls-list-close')
 	const getGroups = () => [...panel.querySelectorAll('#shared-controls > *, #settings > *, #percussion-settings > *, .transport-session-controls, #session-replay-progress, #session-recording-error')]
 	const skipInert = /^(SCRIPT|STYLE|LINK|DIALOG|TEMPLATE)$/
 	const originalAttributes = new Map(['role', 'aria-modal', 'aria-labelledby'].map(name => [name, panel.getAttribute(name)]))
@@ -35,6 +36,7 @@ export const setupControlsList = (document = globalThis.document) => {
 		folderInertElements.clear()
 		panel.classList.remove('controls-list-panel-open', 'controls-list-panel-has-return')
 		closeButton.hidden = false
+		if (listTopClose) listTopClose.hidden = false
 		if (title) title.textContent = originalTitle
 		panel.scrollTop = folderScroll
 		if (restoreFocus) folder.querySelector('.folder-link')?.focus({ preventScroll: true })
@@ -73,6 +75,7 @@ export const setupControlsList = (document = globalThis.document) => {
 		const returnControl = content?.querySelector(':scope > .folder-return')
 		panel.classList.toggle('controls-list-panel-has-return', !!returnControl)
 		closeButton.hidden = !!returnControl
+		if (listTopClose) listTopClose.hidden = true
 		if (title) title.textContent = ({ 'folder-tempo': 'Tempo', 'folder-volume': 'Volume', 'folder-midi': 'MIDI', 'folder-engine':'Engine', 'folder-mouth':'Mouth dynamics', 'folder-head':'Head movement' })[content?.id] || link.textContent.trim()
 		// Keep the existing header and top-layer dialogs available while isolating the open panel.
 		for (let branch = content; branch && branch !== panel; branch = branch.parentElement) {
@@ -110,9 +113,10 @@ export const setupControlsList = (document = globalThis.document) => {
 	const order = (element, groups = getGroups()) => {
 		const group = groups.find(group => group === element || group.contains(element))
 		if (element === closeButton) return 0
+		if (element === listTopClose) return 1
 		if (element.id === 'button-share') return 10000
 		if (element.id === 'button-fullscreen') return 10001
-		if (element.matches('[data-controls-list-close]')) return 10002
+		if (element.matches('.controls-list-footer[data-controls-list-close]')) return 10002
 		return Number(group && window.getComputedStyle(group).getPropertyValue('--controls-list-order')) || 9999
 	}
 	const focusables = () => {

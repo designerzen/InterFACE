@@ -4146,8 +4146,7 @@ export const createInterface = (
 				drumStepScheduler.reset()
 				backingClockStart = clock.startTime
 			}
-			const lookahead = networkTiming?.room.active ? 0.03 :
-				getBeatTriggerTime(audioContext, clock, scheduledContextTimeSeconds) - scheduledContextTimeSeconds
+			const lookahead = musicFactory?.enabled ? Math.max(0, Math.min(0.15, factoryLookahead)) : factoryLookahead
 			const drumTimes = drumStepScheduler.advance({arranger:activeDrumArranger, tickAt:scheduledContextTimeSeconds,
 				bpm:clock.BPM, now:audioContext.currentTime, lookahead})
 			for (const triggerAt of drumTimes)

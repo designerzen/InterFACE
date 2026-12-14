@@ -72,6 +72,26 @@ export const setupMusicFactory = ({context, destination, stateMachine, personMan
 	}, {signal:abort.signal})
 	finish?.addEventListener('click', () => controller.finish(), {signal:abort.signal})
 	fresh?.addEventListener('click', () => { stateMachine.set('musicFactorySeed', newSeed()); configure() }, {signal:abort.signal})
+	if (controls) {
+		const isListOpen = () => document.getElementById('control-panel')?.classList.contains('controls-list-open')
+		const openFactory = () => { controls.classList.remove('music-factory-dismissed'); controls.classList.add('open') }
+		const closeFactory = () => {
+			controls.classList.remove('open')
+			controls.classList.add('music-factory-dismissed')
+			if (window?.location?.hash === '#folder-music-factory') {
+				window.history.replaceState(null, '', window.location.pathname + window.location.search)
+			}
+			if (!isListOpen()) (document.getElementById('button-settings') ?? document.getElementById('button-controls-list'))?.focus({ preventScroll: true })
+		}
+		controls.querySelector('.folder-link')?.addEventListener('click', openFactory, { signal: abort.signal })
+		controls.querySelector('.folder-content')?.addEventListener('pointerdown', openFactory, { capture: true, signal: abort.signal })
+		for (const control of controls.querySelectorAll('.folder-content > a[href="#control-panel"]')) {
+			control.addEventListener('click', event => { if (!isListOpen()) { event.preventDefault(); closeFactory() } }, { signal: abort.signal })
+		}
+		controls.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && !isListOpen()) { event.preventDefault(); event.stopPropagation(); closeFactory() }
+		}, { signal: abort.signal })
+	}
 	document.getElementById('timer-toggle')?.addEventListener('change', event => {
 		transportPaused = !event.currentTarget.checked
 		controller.pause(transportPaused || document.hidden)

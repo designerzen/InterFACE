@@ -41,7 +41,7 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 
 	const folder = panel.closest('.folder-menu')
 	const link = folder?.querySelector('.folder-link')
-	const returnLink = folder?.querySelector('.folder-return')
+	const closeControls = [...(folder?.querySelectorAll('.folder-return, .folder-content > .button-close') ?? [])]
 	const sliders = [...panel.querySelectorAll('[data-lighting]')]
 	const presetButtons = [...panel.querySelectorAll('[data-lighting-preset]')]
 	const stepButtons = [...panel.querySelectorAll('[data-lighting-target][data-lighting-step]')]
@@ -620,9 +620,12 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 			folder.classList.add('open')
 		}
 	}, true)
-	returnLink?.addEventListener('click', () => {
-		if (!folder.classList.contains('controls-list-folder-open')) close()
-	})
+	closeControls.forEach(control => control.addEventListener('click', event => {
+		if (!folder.classList.contains('controls-list-folder-open')) {
+			event.preventDefault()
+			close()
+		}
+	}))
 	folder?.addEventListener('keydown', event => {
 		if (event.key === 'Escape' && !folder.classList.contains('controls-list-folder-open') && !document.getElementById('control-panel')?.classList.contains('controls-list-open')) {
 			event.preventDefault()

@@ -1,21 +1,7 @@
-#folder-record{
-
-}
-
-#record-panel{
+#record-panel {
 	display: flex;
-	flex-direction: row;
-	flex-wrap: nowrap;
-}
-
-label[for="button-mute"]{
-	text-align: center;
-}
-
-#button-mute{
-	opacity: 1;
-
-	&::before{
-		content:"";
-	}
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--pad);
+	padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) var(--pad);
 }

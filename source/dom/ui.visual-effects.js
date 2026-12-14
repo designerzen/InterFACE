@@ -42,6 +42,27 @@ export const setupVisualEffectsMenus = ({ state, setDiscoMode, stopButterchurn, 
 	strength?.addEventListener('input', () => {
 		state.set('mtvStrength', normaliseMTVStrength(Number(strength.value) / 100))
 	})
+	const mtvFolder = document.getElementById('control-panel-mtv')
+	if (mtvFolder) {
+		const isListOpen = () => document.getElementById('control-panel')?.classList.contains('controls-list-open')
+		const openMTV = () => { mtvFolder.classList.remove('mtv-dismissed'); mtvFolder.classList.add('open') }
+		const closeMTV = () => {
+			mtvFolder.classList.remove('open')
+			mtvFolder.classList.add('mtv-dismissed')
+			if (document.defaultView?.location?.hash === '#folder-mtv') {
+				document.defaultView.history.replaceState(null, '', document.defaultView.location.pathname + document.defaultView.location.search)
+			}
+			if (!isListOpen()) (document.getElementById('button-settings') ?? document.getElementById('button-controls-list'))?.focus({ preventScroll: true })
+		}
+		mtvFolder.querySelector('.folder-link')?.addEventListener('click', openMTV)
+		mtvFolder.querySelector('.folder-content')?.addEventListener('pointerdown', openMTV, true)
+		for (const control of mtvFolder.querySelectorAll('.folder-content > a[href="#control-panel"]')) {
+			control.addEventListener('click', event => { if (!isListOpen()) { event.preventDefault(); closeMTV() } })
+		}
+		mtvFolder.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && !isListOpen()) { event.preventDefault(); event.stopPropagation(); closeMTV() }
+		})
+	}
 	const sync = () => {
 		if (spectrogramToggle) spectrogramToggle.checked = !!state.get('spectrogram')
 		if (audio) audio.value = state.get('spectrogram') ? normaliseVisualiser(state.get('visualiser')) : 'off'

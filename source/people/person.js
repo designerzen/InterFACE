@@ -2899,6 +2899,14 @@ export default class Person extends EventTarget{
 
 	// --- AUDIO --------------------------------------------------------------
 
+	// Both performance modes read the same key layout without triggering audio or MIDI.
+	getFaceNote(prediction) {
+		const data = this.controlMode(prediction, this.options)
+		const noteFloat = (1 + data.noteNumber) * 0.5
+		const noteName = getNoteNameFromPercentage(noteFloat, data.newOctave, data.isSharp, this.leftFacingKeys, this.rightFacingKeys)
+		return {...data, noteFloat, noteName, noteNumberForMIDI:convertNoteNameToMIDINoteNumber(noteName)}
+	}
+
 	/**
 	 * Sing some songs
 	 * state machine diagram :
@@ -2944,30 +2952,12 @@ export default class Person extends EventTarget{
 		// we can exagerate a motion by amplyifying it's signal and clamping its output
 		// const rollRaw = clamp((prediction.roll + 0.5) * this.options.rollSensitivity, 0, 1)
 		
-		const noteData = this.controlMode(prediction, this.options)
+		const noteData = this.getFaceNote(prediction)
 		const { afterTouch, pitchBend, isSharp } = noteData
-		let { octaveNumber, newOctave, noteNumber} = noteData
+		let { octaveNumber, newOctave, noteNumber, noteFloat, noteName, noteNumberForMIDI } = noteData
 
 		this.isSharp = isSharp
 		this.quantityOfPlayableNotes = isSharp ? this.leftFacingKeys.length : this.rightFacingKeys.length
-		
-		// the shared root note of our music is :
-		// this.options.tonic
-		// person.options.tonic
-		// 
-		
-		// console.info("note:", noteData)
-
-		// remap -1 -> +1 to 0 -> 1
-		let noteFloat = (1 + noteNumber) * 0.5 
-				
-
-		// eg. A1 Ab1 C3 etc
-		// if we want a circle-of-fifths style we can use the scales here
-		let noteName = getNoteNameFromPercentage(noteFloat, newOctave, isSharp, this.leftFacingKeys, this.rightFacingKeys )
-
-		// MIDI Note Number 0-127
-		let noteNumberForMIDI = convertNoteNameToMIDINoteNumber(noteName)
 		
 		// eg. Do Re Mi
 		// let noteSound = getNoteSound(noteFloat, isMinor)	

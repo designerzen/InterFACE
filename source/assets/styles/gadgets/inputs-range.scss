@@ -38,8 +38,7 @@ $thumb-d: 44px;
 	// use the following formula and apply it to the margin-top property:
 	// margin-top = (track height in pixels / 2) - (thumb height in pixels /2)
 	@if $o > 0 {
-		//transform: translateY( calc(-50% + 6px) );
-		margin-top: calc(( #{ $thumb-d} + #{$track-h}) / -2 );
+		margin-top: calc( #{$thumb-d} / -2 );
 	}
 
 	width: $thumb-d;
@@ -66,17 +65,17 @@ $thumb-d: 44px;
 	cursor: pointer;
 	box-sizing: border-box;
 
-	background-color:var(--shade-white, white);
+	background-color: var(--shade-white);
 	background-image: linear-gradient(
-		var(--angle,0deg),
-		var(--shade-white, red) 45%,
-		var(--shade-dark, white) 50%, 
-		var(--shade-white, black) 5%
+		var(--angle, 0deg),
+		var(--shade-white) 45%,
+		var(--shade-dark) 50%,
+		var(--shade-white) 55%
 	);
-	background-size:cover;
-	
-	border:2px solid var(--shade-dark);
-	border-radius:1px;
+	background-size: cover;
+
+	border: calc(var(--stroke) * 2) solid var(--shade-dark);
+	border-radius: calc(var(--curve) / 4);
 
 	&:focus {
 		//border-color:colo-mix(var(--share-accent, yellow), transparent 80%) ;
@@ -123,15 +122,15 @@ input[type="range" i] {
 	min-height:calc( #{ $thumb-d} + #{$track-h} );
 
 	// ticks & central line
-	background-image: linear-gradient(90deg, var(--shade-dark, black) var(--tick,2px), transparent 0),
-				linear-gradient(90deg, var(--shade-dark, black) var(--tick,2px), transparent 0),
-				linear-gradient(90deg, var(--shade-white) var(--tick,2px), transparent 0),
-				linear-gradient(90deg, var(--shade-white) var(--tick,2px), transparent 0),
+	background-image: linear-gradient(90deg, var(--shade-dark) var(--tick, 2px), transparent 0),
+				linear-gradient(90deg, var(--shade-dark) var(--tick, 2px), transparent 0),
+				linear-gradient(90deg, var(--shade-white) var(--tick, 2px), transparent 0),
+				linear-gradient(90deg, var(--shade-white) var(--tick, 2px), transparent 0),
 				
 				linear-gradient(
 					var(--angle, 0deg),
 					transparent calc(50% - 2px),
-					var(--shade-white, white) 50%, 
+					var(--shade-white) 50%,
 					transparent calc(50% + 2px)
 				);
 
@@ -209,10 +208,10 @@ input[type="range" i] {
 	}
 
 	&:focus-visible {
-		outline: 3px solid var(--shade-yellow, #ffc76a);
-		outline-offset: 2px;
-		box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.75);
-		color: var(--shade-yellow, #ffc76a);
+		outline: calc(var(--stroke) * 3) solid var(--shade-yellow);
+		outline-offset: calc(var(--stroke) * 2);
+		box-shadow: 0 0 0 calc(var(--stroke) * 5) color-mix(in srgb, var(--shade-dark) 75%, transparent);
+		color: var(--shade-yellow);
 		
 		&::-webkit-slider-thumb {
 			@include thumb-focus;
@@ -230,6 +229,7 @@ input[type="range" i] {
 
 
 	&:disabled {
+		opacity: .45;
 		&::-webkit-slider-thumb,
 		&::-moz-range-thumb,
 		&::-ms-thumb,
@@ -269,15 +269,15 @@ input[type=range].vertical{
 	min-height: auto;
 
 	// ticks
-	background: linear-gradient(0deg, var(--shade-white, black) var(--tick,2px), transparent 0),
-				linear-gradient(0deg, var(--shade-white, black) var(--tick,2px), transparent 0),
-				linear-gradient(0deg, var(--shade-dark) var(--tick,2px), transparent 0),
-				linear-gradient(0deg, var(--shade-dark) var(--tick,2px), transparent 0),
+	background: linear-gradient(0deg, var(--shade-white) var(--tick, 2px), transparent 0),
+				linear-gradient(0deg, var(--shade-white) var(--tick, 2px), transparent 0),
+				linear-gradient(0deg, var(--shade-dark) var(--tick, 2px), transparent 0),
+				linear-gradient(0deg, var(--shade-dark) var(--tick, 2px), transparent 0),
 					
 				linear-gradient(
-					var(--angle,90deg),
+					var(--angle, 90deg),
 					transparent calc(50% - 2px),
-					var(--shade-white, white) 50%, 
+					var(--shade-white) 50%,
 					transparent calc(50% + 2px)
 				);
 	
