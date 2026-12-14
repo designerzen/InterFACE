@@ -279,6 +279,18 @@ function createWindow() {
 		return false
 	})
 
+	mainWindow.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+		const requestingUrl = request.frame?.url || ''
+		if (!isTrustedRendererUrl(requestingUrl)) {
+			callback({})
+			return
+		}
+		desktopCapturer.getSources({ types: ['window', 'screen'] }).then(sources => {
+			const preferred = sources.find(source => !source.name.includes('PhotoSYNTH')) ?? sources[0]
+			callback(preferred ? { video: preferred } : {})
+		}).catch(() => callback({}))
+	}, { useSystemPicker: true })
+
 	mainWindow.webContents.session.setDevicePermissionHandler(details => {
 		if (!isTrustedRendererUrl(details.origin) || details.deviceType !== 'serial') {
 			return false

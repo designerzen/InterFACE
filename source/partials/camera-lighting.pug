@@ -88,6 +88,11 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 								path(d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
 							span Use video or image
 						input#camera-media-file(type="file" accept="video/*,image/*" hidden)
+						button#camera-capture-tab.camera-action-button(type="button" hidden)
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								rect(x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
+								path(d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+							span Share tab or window
 						button#camera-use-live.camera-action-button(type="button" hidden)
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm13 2 5-3v10l-5-3v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")

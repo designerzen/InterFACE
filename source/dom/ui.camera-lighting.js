@@ -9,6 +9,7 @@ import {
 	matchLightingPreset,
 	analyseLuminance
 } from '../models/camera-lighting.js'
+import { isDisplayCaptureSupported } from '../hardware/media-source.js'
 
 const RESOLUTION_CONSTRAINTS = {
 	auto: null,
@@ -61,6 +62,7 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 	const refreshButton = panel.querySelector('#camera-refresh')
 	const uploadTrigger = panel.querySelector('#camera-upload-trigger')
 	const mediaFileInput = panel.querySelector('#camera-media-file')
+	const captureTabButton = panel.querySelector('#camera-capture-tab')
 	const useLiveButton = panel.querySelector('#camera-use-live')
 	const resolutionSelect = panel.querySelector('#camera-resolution')
 	const framerateSelect = panel.querySelector('#camera-framerate')
@@ -126,7 +128,9 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		if (!streamBadge) return
 		const active = options.getActiveMedia?.()
 		let text = ''
-		if (active?.isUploaded) {
+		if (active?.isDisplayCapture) {
+			text = active.uploadedName ? `Shared: ${active.uploadedName}` : 'Shared tab or window'
+		} else if (active?.isUploaded) {
 			text = active.uploadedName ? `File: ${active.uploadedName}` : 'Uploaded media'
 		} else {
 			const track = getActiveVideoTrack(video, options)
@@ -307,8 +311,9 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 
 	const syncHardwareControls = () => {
 		const active = options.getActiveMedia?.()
-		if (useLiveButton) useLiveButton.hidden = !active?.isUploaded
-		const track = active?.isUploaded ? null : getActiveVideoTrack(video, options)
+		const isAlternateSource = Boolean(active?.isUploaded || active?.isDisplayCapture)
+		if (useLiveButton) useLiveButton.hidden = !isAlternateSource
+		const track = isAlternateSource ? null : getActiveVideoTrack(video, options)
 		const caps = typeof track?.getCapabilities === 'function' ? track.getCapabilities() : null
 		const settings = typeof track?.getSettings === 'function' ? track.getSettings() : null
 		let anyHardware = false
@@ -438,6 +443,29 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 				setSourceStatus(error?.message || 'Could not load that video or image file.')
 			} finally {
 				mediaFileInput.value = ''
+			}
+		})
+	}
+
+	if (captureTabButton) {
+		captureTabButton.hidden = !(options.useDisplayMedia && isDisplayCaptureSupported())
+		captureTabButton.addEventListener('click', async () => {
+			if (!options.useDisplayMedia) return
+			captureTabButton.disabled = true
+			setSourceStatus('Choose a browser tab or window to share…')
+			try {
+				const loaded = await options.useDisplayMedia()
+				setSourceStatus(`Using shared view: ${loaded?.name || 'tab or window'}.`)
+				syncHardwareControls()
+				renderPreview({ force: true })
+			} catch (error) {
+				if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
+					setSourceStatus('Tab or window capture cancelled.')
+				} else {
+					setSourceStatus(error?.message || 'Could not capture that tab or window.')
+				}
+			} finally {
+				captureTabButton.disabled = false
 			}
 		})
 	}

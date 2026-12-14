@@ -1,7 +1,9 @@
 import {
 	classifyMediaFile,
 	getScaledImageDimensions,
+	isDisplayCaptureSupported,
 	isSupportedMediaFile,
+	loadDisplayMediaSource,
 	loadUploadedMediaSource,
 	stopUploadedMediaSource,
 } from '../source/hardware/media-source.js'
@@ -20,6 +22,7 @@ const renderUploadDialogMarkup = () => {
 			<p id="camera-upload-status" class="camera-upload-status" role="status" aria-live="polite" hidden></p>
 			<menu>
 				<li><button id="button-camera-upload-choose" type="button">Choose video or image</button></li>
+				<li><button id="button-camera-upload-capture" type="button" hidden>Share tab or window</button></li>
 				<li><button id="button-camera-upload-retry" type="button">Check for camera</button></li>
 			</menu>
 			<button class="close button-close" type="submit"></button>
@@ -222,6 +225,121 @@ describe('showCameraUploadDialog', () => {
 		const status = dialog.querySelector('#camera-upload-status')
 		expect(status.hidden).toBe(false)
 		expect(status.textContent).toMatch(/no camera detected/i)
+	})
+
+	test('reveals Share tab or window button when display capture is supported and invokes onCaptureDisplay', async () => {
+		const originalMediaDevices = navigator.mediaDevices
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getDisplayMedia: jest.fn() },
+		})
+
+		try {
+			const dialog = renderUploadDialogMarkup()
+			const onCaptureDisplay = jest.fn(() => Promise.resolve())
+			showCameraUploadDialog({ onFileSelected: jest.fn(), onCaptureDisplay, dialog })
+
+			const captureButton = dialog.querySelector('#button-camera-upload-capture')
+			expect(captureButton.hidden).toBe(false)
+
+			captureButton.click()
+			await Promise.resolve()
+			await Promise.resolve()
+
+			expect(onCaptureDisplay).toHaveBeenCalledTimes(1)
+			expect(dialog.open).toBe(false)
+			expect(dialog.returnValue).toBe('captured')
+		} finally {
+			Object.defineProperty(navigator, 'mediaDevices', {
+				configurable: true,
+				value: originalMediaDevices,
+			})
+		}
+	})
+})
+
+describe('loadDisplayMediaSource', () => {
+	const originalMediaDevices = navigator.mediaDevices
+
+	afterEach(() => {
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: originalMediaDevices,
+		})
+		jest.restoreAllMocks()
+	})
+
+	test('detects getDisplayMedia availability', () => {
+		Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {} })
+		expect(isDisplayCaptureSupported()).toBe(false)
+
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getDisplayMedia: jest.fn() },
+		})
+		expect(isDisplayCaptureSupported()).toBe(true)
+	})
+
+	test('attaches captured tab MediaStream, handles ended event, and leaves existing source intact on cancel', async () => {
+		const video = document.createElement('video')
+		video.play = jest.fn(() => Promise.resolve())
+		video.pause = jest.fn()
+		Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1280 })
+		Object.defineProperty(video, 'videoHeight', { configurable: true, value: 720 })
+		Object.defineProperty(video, 'readyState', { configurable: true, value: 0, writable: true })
+
+		const existingTrack = { stop: jest.fn() }
+		const existingStream = { getTracks: () => [existingTrack] }
+		video.srcObject = existingStream
+
+		// Cancel first: existing stream must remain untouched
+		const abortError = new DOMException('Cancelled', 'NotAllowedError')
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getDisplayMedia: jest.fn(() => Promise.reject(abortError)) },
+		})
+
+		await expect(loadDisplayMediaSource(video)).rejects.toMatchObject({ name: 'AbortError' })
+		expect(existingTrack.stop).not.toHaveBeenCalled()
+		expect(video.srcObject).toBe(existingStream)
+
+		// Now succeed: existing stream stops, new display stream attaches, ended callback fires
+		let endedListener = null
+		const displayTrack = {
+			label: 'YouTube - Music Video',
+			stop: jest.fn(),
+			getSettings: () => ({ width: 1280, height: 720 }),
+			addEventListener: jest.fn((eventName, cb) => {
+				if (eventName === 'ended') endedListener = cb
+			}),
+			removeEventListener: jest.fn(),
+		}
+		const displayStream = {
+			getTracks: () => [displayTrack],
+			getVideoTracks: () => [displayTrack],
+		}
+		navigator.mediaDevices.getDisplayMedia = jest.fn(() => Promise.resolve(displayStream))
+
+		const onEnded = jest.fn()
+		const loading = loadDisplayMediaSource(video, { onEnded })
+		await Promise.resolve()
+		video.readyState = 2
+		video.dispatchEvent(new Event('loadeddata'))
+
+		const result = await loading
+		expect(existingTrack.stop).toHaveBeenCalledTimes(1)
+		expect(result.kind).toBe('display')
+		expect(result.name).toBe('YouTube - Music Video')
+		expect(result.width).toBe(1280)
+		expect(result.height).toBe(720)
+		expect(video.srcObject).toBe(displayStream)
+		expect(video.muted).toBe(true)
+		expect(video.loop).toBe(false)
+
+		endedListener?.()
+		expect(onEnded).toHaveBeenCalledTimes(1)
+		expect(displayTrack.stop).toHaveBeenCalledTimes(1)
+		expect(video.srcObject).toBeNull()
 	})
 })
 

@@ -241,7 +241,7 @@ dialog#errors(aria-labelledby="error-title" aria-describedby="error-message erro
 dialog#camera-upload(aria-labelledby="camera-upload-title" aria-describedby="camera-upload-description")
 	form(method="dialog")
 		h5#camera-upload-title No camera found
-		p#camera-upload-description PhotoSYNTH could not find a camera on this device. Upload a video or image to use in place of the camera, or connect a camera to continue automatically.
+		p#camera-upload-description PhotoSYNTH could not find a camera on this device. Upload a video or image, share a browser tab or window (such as YouTube), or connect a camera to continue automatically.
 		label.camera-upload-dropzone(for="camera-upload-input")
 			span.camera-upload-dropzone-title Drop a video or image here, or choose a file
 			small.camera-upload-dropzone-hint Supports video (MP4, WebM, MOV) and images (PNG, JPG, WebP, GIF)
@@ -249,6 +249,7 @@ dialog#camera-upload(aria-labelledby="camera-upload-title" aria-describedby="cam
 		p#camera-upload-status.camera-upload-status(role="status" aria-live="polite" hidden)
 		menu
 			li: button#button-camera-upload-choose.button.button-push.text-always(autofocus type="button") Choose video or image
+			li: button#button-camera-upload-capture.button.button-push.text-always(type="button" hidden) Share tab or window
 			li: button#button-camera-upload-retry.button.button-push.text-always(type="button") Check for camera
 		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
 

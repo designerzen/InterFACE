@@ -31,6 +31,14 @@ export const classifyMediaFile = file => {
 
 export const isSupportedMediaFile = file => classifyMediaFile(file) !== null
 
+/**
+ * Determine whether browser tab/window capture via getDisplayMedia is available.
+ * @returns {boolean}
+ */
+export const isDisplayCaptureSupported = () =>
+	typeof navigator !== 'undefined' &&
+	typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+
 export const getScaledImageDimensions = (naturalWidth, naturalHeight, maxDimension = MAX_IMAGE_DIMENSION) => {
 	const sourceWidth = Number.isFinite(naturalWidth) && naturalWidth > 0 ? naturalWidth : 640
 	const sourceHeight = Number.isFinite(naturalHeight) && naturalHeight > 0 ? naturalHeight : 480
@@ -283,4 +291,92 @@ export const loadUploadedMediaSource = async (videoElement, file, options = {}) 
 	activeCleanups.set(videoElement, cleanup)
 
 	return { kind, file, name: label, width: resolvedWidth, height: resolvedHeight, stream, cleanup }
+}
+
+/**
+ * Capture a browser tab, window, or screen via getDisplayMedia and attach it
+ * to the stage video element as a drop-in replacement for a live camera stream.
+ *
+ * The picker is requested before clearing any existing video source so that
+ * cancelling the prompt leaves the current camera or uploaded media running.
+ *
+ * @param {HTMLVideoElement} videoElement
+ * @param {{ constraints?: DisplayMediaStreamOptions, onEnded?: () => void }} [options]
+ * @returns {Promise<{ kind: 'display', name: string, width: number, height: number, stream: MediaStream, cleanup: () => void }>}
+ */
+export const loadDisplayMediaSource = async (videoElement, options = {}) => {
+	if (!videoElement) {
+		throw new Error('No video element available for tab or window capture.')
+	}
+	if (!isDisplayCaptureSupported()) {
+		throw new Error('Capturing a browser tab or window is not supported in this browser.')
+	}
+
+	const constraints = options.constraints ?? {
+		video: { frameRate: { ideal: 30 } },
+		audio: false,
+	}
+
+	let stream
+	try {
+		stream = await navigator.mediaDevices.getDisplayMedia(constraints)
+	} catch (error) {
+		if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
+			const cancelled = new Error('Tab or window capture was cancelled.')
+			cancelled.name = 'AbortError'
+			cancelled.cause = error
+			throw cancelled
+		}
+		throw new Error(error?.message || 'Could not capture the selected tab or window.')
+	}
+
+	const videoTrack = stream.getVideoTracks?.()?.[0] ?? null
+	const label = videoTrack?.label?.trim() || 'Shared tab or window'
+
+	let disposed = false
+	const handleTrackEnded = () => {
+		if (disposed) return
+		cleanup()
+		options.onEnded?.()
+	}
+
+	const cleanup = () => {
+		if (disposed) return
+		disposed = true
+		videoTrack?.removeEventListener?.('ended', handleTrackEnded)
+		stream.getTracks?.().forEach(track => track.stop())
+		if (videoElement.srcObject === stream) {
+			videoElement.srcObject = null
+		}
+	}
+
+	clearExistingVideoSource(videoElement)
+
+	videoElement.muted = true
+	videoElement.loop = false
+	videoElement.playsInline = true
+	videoElement.controls = false
+	videoElement.removeAttribute?.('controls')
+	videoElement.classList?.toggle('reverse', false)
+
+	videoTrack?.addEventListener?.('ended', handleTrackEnded, { once: true })
+
+	try {
+		const readyPromise = waitForVideoReady(videoElement, label)
+		videoElement.srcObject = stream
+		await readyPromise
+		await safePlay(videoElement)
+	} catch (error) {
+		cleanup()
+		throw error
+	}
+
+	const settings = videoTrack?.getSettings?.()
+	const width = videoElement.videoWidth || settings?.width || 640
+	const height = videoElement.videoHeight || settings?.height || 480
+	videoElement.width = width
+	videoElement.height = height
+	activeCleanups.set(videoElement, cleanup)
+
+	return { kind: 'display', name: label, width, height, stream, cleanup }
 }

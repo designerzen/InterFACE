@@ -270,7 +270,7 @@ const EXTENDED_PERCUSSION_PART_ALIASES = Object.freeze(Object.fromEntries(
 import { watchMouseCoords  } from './hardware/mouse.js'
 import { ERROR_NO_CAMERAS, fetchVideoCameras, findBestCamera, loadCamera } from './hardware/camera.js'
 import { isMissingCamera, waitForCamera } from './hardware/wait-for-camera.js'
-import { isSupportedMediaFile, loadUploadedMediaSource, stopUploadedMediaSource } from './hardware/media-source.js'
+import { isSupportedMediaFile, loadDisplayMediaSource, loadUploadedMediaSource, stopUploadedMediaSource } from './hardware/media-source.js'
 import { setLoadWaitingMessage } from './dom/load-progress.js'
 import { showCameraUploadDialog } from './dom/camera-upload-dialog.js'
 
@@ -518,10 +518,12 @@ export const createInterface = (
 	let cameraRuntime = {
 		devices: [],
 		usingUploadedMedia: false,
+		usingDisplayCapture: false,
 		uploadedMediaName: '',
 		selectCamera: null,
 		refreshDevices: null,
 		useMediaFile: null,
+		useDisplayMedia: null,
 		useLiveCamera: null
 	}
 	const buttons = {}
@@ -2791,6 +2793,25 @@ export const createInterface = (
 	}
 
 	/**
+	 * Capture a browser tab or window in place of a live camera stream
+	 * @param {HTMLVideoElement} videoStream
+	 * @param {{ onEnded?: () => void }} [options]
+	 */
+	const setupDisplayStream = async (videoStream, options = {}) => {
+		const wasLoading = isLoading
+		isLoading = true
+		try{
+			const loaded = await loadDisplayMediaSource(videoStream, options)
+			camera = loaded.stream ?? null
+			syncDisplayToMedia( videoStream )
+			console.info("Display capture loaded in place of camera", {video: videoStream, loaded})
+			return loaded
+		} finally {
+			isLoading = wasLoading
+		}
+	}
+
+	/**
 	 * Destroy the video stream
 	 */
 	const destroyVideoStream = (videoStream) => {
@@ -2851,6 +2872,27 @@ export const createInterface = (
 					const loaded = await loadUploadedMediaSource(videoStream, file)
 					uploadedMedia = loaded
 					usingUploadedMedia = true
+					cameraRuntime.usingDisplayCapture = false
+					waitAbortController.abort(loaded)
+				},
+				onCaptureDisplay: async () => {
+					const loaded = await loadDisplayMediaSource(videoStream, {
+						onEnded: () => {
+							if (uploadedMedia === loaded) {
+								uploadedMedia = null
+								usingUploadedMedia = false
+								cameraRuntime.usingUploadedMedia = false
+								cameraRuntime.usingDisplayCapture = false
+								cameraRuntime.uploadedMediaName = ''
+								setToast('Shared tab or window stopped', 0, 'camera')
+								setFeedback('Shared tab or window stopped. Choose another source in Camera settings.', 0, 'camera')
+								cameraPanel?.syncHardwareControls?.()
+							}
+						}
+					})
+					uploadedMedia = loaded
+					usingUploadedMedia = true
+					cameraRuntime.usingDisplayCapture = true
 					waitAbortController.abort(loaded)
 				},
 				onRetryCamera: async () => {
@@ -2953,6 +2995,7 @@ export const createInterface = (
 					usingUploadedMedia = false
 					uploadedMedia = null
 					cameraRuntime.usingUploadedMedia = false
+					cameraRuntime.usingDisplayCapture = false
 					cameraRuntime.uploadedMediaName = ''
 					// resize canvvas to match video!
 					// otherwise the aspect-ratio might not be the same
@@ -2979,9 +3022,15 @@ export const createInterface = (
 							camera = loaded.stream ?? null
 							usingUploadedMedia = true
 							uploadedMedia = loaded
+							cameraRuntime.usingDisplayCapture = false
 							resizeCanvasAndVideo()
 							setToast(`Using uploaded ${loaded.kind}: ${loaded.name}`, 0, 'camera')
 							setFeedback(`Using uploaded ${loaded.kind} in place of camera`, 0, 'camera')
+							updateCameraSelector(cameraRuntime.devices)
+						},
+						onCaptureDisplay: async () => {
+							const loaded = await cameraRuntime.useDisplayMedia()
+							return loaded
 						},
 						onRetryCamera: async () => {
 							const videoCameraDevices = await fetchVideoCameras()
@@ -3005,6 +3054,7 @@ export const createInterface = (
 		const updateCameraSelector = videoCameraDevices => {
 			cameraRuntime.devices = videoCameraDevices
 			cameraRuntime.usingUploadedMedia = usingUploadedMedia
+			cameraRuntime.usingDisplayCapture = uploadedMedia?.kind === 'display'
 			cameraRuntime.uploadedMediaName = uploadedMedia?.name ?? ''
 			const activeDeviceId = usingUploadedMedia ? '' : getActiveCameraDeviceId()
 			if (videoCameraDevices.length > 0) {
@@ -3026,9 +3076,37 @@ export const createInterface = (
 			usingUploadedMedia = true
 			uploadedMedia = loaded
 			cameraRuntime.usingUploadedMedia = true
+			cameraRuntime.usingDisplayCapture = false
 			cameraRuntime.uploadedMediaName = loaded?.name ?? file?.name ?? ''
 			setToast(`Using uploaded ${loaded.kind}: ${loaded.name}`, 0, 'camera')
 			setFeedback(`Using uploaded ${loaded.kind} in place of camera`, 0, 'camera')
+			updateCameraSelector(cameraRuntime.devices)
+			return loaded
+		}
+		cameraRuntime.useDisplayMedia = async () => {
+			let captured
+			const loaded = await setupDisplayStream(videoStream, {
+				onEnded: () => {
+					if (uploadedMedia !== captured) return
+					usingUploadedMedia = false
+					uploadedMedia = null
+					camera = null
+					cameraRuntime.usingUploadedMedia = false
+					cameraRuntime.usingDisplayCapture = false
+					cameraRuntime.uploadedMediaName = ''
+					setToast('Shared tab or window stopped', 0, 'camera')
+					setFeedback('Shared tab or window stopped. Choose a camera or another source.', 0, 'camera')
+					updateCameraSelector(cameraRuntime.devices)
+				}
+			})
+			captured = loaded
+			usingUploadedMedia = true
+			uploadedMedia = loaded
+			cameraRuntime.usingUploadedMedia = true
+			cameraRuntime.usingDisplayCapture = true
+			cameraRuntime.uploadedMediaName = loaded?.name ?? 'Shared tab or window'
+			setToast(`Using shared view: ${loaded.name}`, 0, 'camera')
+			setFeedback('Using shared tab or window in place of camera', 0, 'camera')
 			updateCameraSelector(cameraRuntime.devices)
 			return loaded
 		}
@@ -4918,11 +4996,15 @@ export const createInterface = (
 			useMediaFile: file => cameraRuntime.useMediaFile
 				? cameraRuntime.useMediaFile(file)
 				: setupVideoStream(inputElement, file),
+			useDisplayMedia: () => cameraRuntime.useDisplayMedia
+				? cameraRuntime.useDisplayMedia()
+				: setupDisplayStream(inputElement),
 			useLiveCamera: () => cameraRuntime.useLiveCamera?.(),
 			getActiveMedia: () => {
 				const track = inputElement?.srcObject?.getVideoTracks?.()?.[0] ?? null
 				return {
-					isUploaded: cameraRuntime.usingUploadedMedia,
+					isUploaded: cameraRuntime.usingUploadedMedia && !cameraRuntime.usingDisplayCapture,
+					isDisplayCapture: cameraRuntime.usingDisplayCapture,
 					uploadedName: cameraRuntime.uploadedMediaName,
 					deviceId: track?.getSettings?.()?.deviceId ?? '',
 					label: track?.label ?? '',

@@ -1,4 +1,4 @@
-import { isSupportedMediaFile } from '../hardware/media-source.js'
+import { isDisplayCaptureSupported, isSupportedMediaFile } from '../hardware/media-source.js'
 
 const DRAG_EVENTS = ['dragenter', 'dragover', 'dragleave', 'drop']
 
@@ -30,6 +30,7 @@ const closeModal = (dialog, returnValue = 'close') => {
  *
  * @param {Object} options
  * @param {(file: File) => Promise<void>} options.onFileSelected
+ * @param {() => Promise<void>} [options.onCaptureDisplay]
  * @param {() => Promise<boolean>|boolean} [options.onRetryCamera]
  * @param {(reason: string) => void} [options.onClose]
  * @param {HTMLDialogElement|null} [options.dialog]
@@ -37,6 +38,7 @@ const closeModal = (dialog, returnValue = 'close') => {
  */
 export const showCameraUploadDialog = ({
 	onFileSelected,
+	onCaptureDisplay,
 	onRetryCamera,
 	onClose,
 	dialog = document.getElementById('camera-upload'),
@@ -49,6 +51,7 @@ export const showCameraUploadDialog = ({
 	const fileInput = dialog.querySelector('#camera-upload-input')
 	const dropzone = dialog.querySelector('.camera-upload-dropzone')
 	const chooseButton = dialog.querySelector('#button-camera-upload-choose')
+	const captureButton = dialog.querySelector('#button-camera-upload-capture')
 	const retryButton = dialog.querySelector('#button-camera-upload-retry')
 	const statusElement = dialog.querySelector('#camera-upload-status')
 
@@ -66,6 +69,7 @@ export const showCameraUploadDialog = ({
 	const setBusy = busy => {
 		isBusy = busy
 		if (chooseButton) chooseButton.disabled = busy
+		if (captureButton) captureButton.disabled = busy
 		if (retryButton) retryButton.disabled = busy
 		if (fileInput) fileInput.disabled = busy
 		dialog.classList.toggle('loading-media', busy)
@@ -103,6 +107,27 @@ export const showCameraUploadDialog = ({
 		const file = fileInput?.files?.[0]
 		if (fileInput) fileInput.value = ''
 		if (file) void handleFile(file)
+	}
+
+	const onCaptureClick = async () => {
+		if (!onCaptureDisplay || isBusy || closed) return
+		setBusy(true)
+		setStatus('Choose a browser tab or window to share…', 'loading')
+		try {
+			await onCaptureDisplay()
+			setStatus('')
+			closeModal(dialog, 'captured')
+		} catch (error) {
+			if (!closed) {
+				if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
+					setStatus('Tab or window capture cancelled.', 'info')
+				} else {
+					setStatus(error?.message || 'Could not capture that tab or window.', 'error')
+				}
+			}
+		} finally {
+			if (!closed) setBusy(false)
+		}
 	}
 
 	const onRetryClick = async () => {
@@ -143,6 +168,7 @@ export const showCameraUploadDialog = ({
 		}
 		chooseButton?.removeEventListener('click', onChooseClick)
 		fileInput?.removeEventListener('change', onInputChange)
+		captureButton?.removeEventListener('click', onCaptureClick)
 		retryButton?.removeEventListener('click', onRetryClick)
 		dialog.removeEventListener('close', onDialogClose)
 		if (dropzone) {
@@ -163,11 +189,15 @@ export const showCameraUploadDialog = ({
 	dialog._cameraUploadCleanup = cleanup
 
 	if (fileInput) fileInput.value = ''
+	if (captureButton) {
+		captureButton.hidden = !(onCaptureDisplay && isDisplayCaptureSupported())
+	}
 	setStatus('')
 	setBusy(false)
 
 	chooseButton?.addEventListener('click', onChooseClick)
 	fileInput?.addEventListener('change', onInputChange)
+	captureButton?.addEventListener('click', onCaptureClick)
 	retryButton?.addEventListener('click', onRetryClick)
 	dialog.addEventListener('close', onDialogClose)
 	if (dropzone) {
