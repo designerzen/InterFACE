@@ -47,6 +47,7 @@ import { setMIDIControls, createMIDIButton } from './dom/ui.midi.js'
 import { setupTempoInterface } from './dom/ui.tempo.js'
 import { setupNetworkTiming } from './dom/ui.network-timing.js'
 import { setupEnsemblePresetPanel } from './dom/ui.panel-ensemble-presets.js'
+import { getEnsemblePresetInstruments, loadEnsembleInstrumentPresets } from './people/person.ensemble-presets.js'
 import { toggleFullScreen } from './dom/full-screen.js'
 import {
 	hasVisiblePicadeMaxGamepad,
@@ -4794,7 +4795,8 @@ export const createInterface = (
 		const peopleLoading = []
 		for (let i = 0; i < quantityOfPlayers; ++i)
 		{
-			const person = personManager.people[i] ?? createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
+			const existingPerson = personManager.people[i]
+			const person = existingPerson?.ready ? existingPerson : createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
 			peopleLoading.push(person.ready)
 		}
 		progressCallback(loadIndex / loadTotal, "Loading instruments...")
@@ -5720,12 +5722,32 @@ export const createInterface = (
 			if (instrumentPack)
 			{
 				const initialPlayers = Math.max(1, Number.parseInt(stateMachine.get('players'), 10) || 1)
-				for (let i = 0; i < initialPlayers; ++i)
+				const selectedEnsemblePresetId = stateMachine.get("ensemblePreset") ?? "default"
+				const preloadPlayers = ensembleInstruments => {
+					for (let i = 0; i < initialPlayers; ++i)
+					{
+						if (ensembleInstruments?.length && !preselectedPresets.has(i))
+						{
+							preselectedPresets.set(i, ensembleInstruments[i % ensembleInstruments.length])
+						}
+						const preset = resolveInitialPresetForPlayer(i)
+						preloadSoundFontPreset(preset, instrumentPack).catch(error => {
+							console.warn("Background instrument preload failed", error)
+						})
+					}
+				}
+				if (selectedEnsemblePresetId && selectedEnsemblePresetId !== "default")
 				{
-					const preset = resolveInitialPresetForPlayer(i)
-					preloadSoundFontPreset(preset, instrumentPack).catch(error => {
-						console.warn("Background instrument preload failed", error)
-					})
+					loadEnsembleInstrumentPresets()
+						.then(presets => {
+							const preset = presets.find(item => item.id === selectedEnsemblePresetId)
+							preloadPlayers(preset ? getEnsemblePresetInstruments(preset, initialPlayers) : null)
+						})
+						.catch(() => preloadPlayers(null))
+				}
+				else
+				{
+					preloadPlayers(null)
 				}
 			}
 		}
@@ -5873,11 +5895,49 @@ export const createInterface = (
 		const peopleLoading = []
 		for (let i=0; i<quantityOfPlayers; ++i)
 		{
-			const person = personManager?.people?.[i] ?? createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
+			const existingPerson = personManager?.people?.[i]
+			const person = existingPerson?.ready ? existingPerson : createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
 			peopleLoading.push(person.ready)
 			// console.assert( !debug, i, "Person created", person)
 		}
 		await Promise.allSettled(peopleLoading)
+
+		// Ensembles name the shared room every player sends to; false leaves it dry
+		const applyEnsembleRoom = async ({ reverb }={}) => {
+			if (reverb === undefined) return
+			await enginePanel?.change(reverb ? { roomSpace:reverb.space, roomMix:reverb.mix } : { roomMix:0 })
+		}
+		// Restoring at startup keeps manual changes made since the ensemble was
+		// picked: tempo, key, percussion choices and the room are saved settings
+		// (the saved pattern and sound are reloaded below), so only the unsaved
+		// drum kit comes from the preset
+		const restorableEnsembleOptions = ({ id, percussion }) => ({ id, percussion:percussion?.kit && { kit:percussion.kit } })
+		try {
+			const ensemblePresetAPI = await setupEnsemblePresetPanel(personManager.people, {
+				celebration:stateMachine.get("celebration"),
+				applyOptions:async (preset, { restore }={}) => {
+					if (restore) return applyEnsemblePresetOptions(restorableEnsembleOptions(preset))
+					applyEnsemblePresetOptions(preset)
+					await applyEnsembleRoom(preset)
+					musicFactory?.selectPreset(preset)
+				},
+				onSelected:preset => {
+					stateMachine.set("ensemblePreset", preset.id)
+				},
+				onApplied:preset => setFeedback(`${preset.title} loaded`, 0, "instrument")
+			})
+
+			if (ensemblePresetAPI)
+			{
+				const selectedPresetId = stateMachine.get("ensemblePreset") ?? "default"
+				if (selectedPresetId !== "default")
+				{
+					await ensemblePresetAPI.applyPresetById(selectedPresetId, { restore:true })
+				}
+			}
+		} catch (error) {
+			console.error("Failed to initialise ensemble presets", error)
+		}
 
 		body.classList.toggle("loading", false)
 		body.classList.toggle("loaded", true)
@@ -5896,39 +5956,6 @@ export const createInterface = (
 			}
 			document.addEventListener('pointerdown', unlockAudio, true)
 			document.addEventListener('keydown', unlockAudio, true)
-		}
-
-		// Ensembles name the shared room every player sends to; false leaves it dry
-		const applyEnsembleRoom = async ({ reverb }={}) => {
-			if (reverb === undefined) return
-			await enginePanel?.change(reverb ? { roomSpace:reverb.space, roomMix:reverb.mix } : { roomMix:0 })
-		}
-		// Restoring at startup keeps manual changes made since the ensemble was
-		// picked: tempo, key, percussion choices and the room are saved settings
-		// (the saved pattern and sound are reloaded below), so only the unsaved
-		// drum kit comes from the preset
-		const restorableEnsembleOptions = ({ id, percussion }) => ({ id, percussion:percussion?.kit && { kit:percussion.kit } })
-		const ensemblePresetAPI = await setupEnsemblePresetPanel(personManager.people, {
-			celebration:stateMachine.get("celebration"),
-			applyOptions:async (preset, { restore }={}) => {
-				if (restore) return applyEnsemblePresetOptions(restorableEnsembleOptions(preset))
-				applyEnsemblePresetOptions(preset)
-				await applyEnsembleRoom(preset)
-				musicFactory?.selectPreset(preset)
-			},
-			onSelected:preset => {
-				stateMachine.set("ensemblePreset", preset.id)
-			},
-			onApplied:preset => setFeedback(`${preset.title} loaded`, 0, "instrument")
-		})
-
-		if (ensemblePresetAPI)
-		{
-			const selectedPresetId = stateMachine.get("ensemblePreset") ?? "default"
-			if (selectedPresetId !== "default")
-			{
-				await ensemblePresetAPI.applyPresetById(selectedPresetId, { restore:true })
-			}
 		}
 
 		const selectedDrumkitPreset = stateMachine.get("drumkit") ?? ""

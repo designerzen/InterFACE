@@ -7,15 +7,18 @@ beforeEach(() => {
 	document.body.innerHTML = '<main aria-busy="true"></main><div><progress></progress><label for="progress-bar"></label></div>'
 })
 
-test('waits for player instruments before revealing the app', async () => {
+test('waits for player instruments and saved ensemble preset before revealing the app', async () => {
 	let finishInstruments
+	let finishPreset
 	const ready = new Promise(resolve => { finishInstruments = resolve })
 	const createPerson = jest.fn(() => ({ ready }))
 	const loadProgressMediator = jest.fn()
-	const setupEnsemblePresetPanel = jest.fn(() => new Promise(() => {}))
+	const applyPresetById = jest.fn(() => new Promise(resolve => { finishPreset = resolve }))
+	const setupEnsemblePresetPanel = jest.fn(async () => ({ applyPresetById }))
 	const resumeAudio = jest.fn()
+	const state = { players: 2, ensemblePreset: 'xmas-carol-choir', celebration: 'xmas' }
 	const dependencies = {
-		stateMachine: { get: () => 2, preventAutoScrolling: jest.fn() },
+		stateMachine: { get: key => state[key], preventAutoScrolling: jest.fn() },
 		personManager: { people: [] },
 		createPerson,
 		EYE_COLOURS: ['blue', 'green'],
@@ -29,7 +32,7 @@ test('waits for player instruments before revealing the app', async () => {
 	// Run the actual startup handler with unresolved instrument promises.
 	const handler = source.match(/const onLoaded = (async \(\) => \{[\s\S]*?\n\t\})/)[1]
 	const onLoaded = new Function(...Object.keys(dependencies), `return (${handler})`)(...Object.values(dependencies))
-	void onLoaded()
+	onLoaded().catch(() => {})
 	await Promise.resolve()
 	expect(createPerson).toHaveBeenCalledTimes(2)
 	expect(document.documentElement.classList.contains('loading')).toBe(true)
@@ -40,11 +43,52 @@ test('waits for player instruments before revealing the app', async () => {
 
 	finishInstruments()
 	await new Promise(resolve => setTimeout(resolve, 0))
+	expect(setupEnsemblePresetPanel).toHaveBeenCalledTimes(1)
+	expect(applyPresetById).toHaveBeenCalledWith('xmas-carol-choir', { restore: true })
+	expect(document.documentElement.classList.contains('loading')).toBe(true)
+	expect(loadProgressMediator).not.toHaveBeenCalledWith(1, 'Ready!', true)
+
+	finishPreset()
+	await new Promise(resolve => setTimeout(resolve, 0))
 	expect(document.documentElement.classList.contains('loading')).toBe(false)
 	expect(document.documentElement.classList.contains('loaded')).toBe(true)
 	expect(document.querySelector('main').getAttribute('aria-busy')).toBe('false')
 	expect(loadProgressMediator).toHaveBeenCalledWith(1, 'Ready!', true)
 	expect(resumeAudio).toHaveBeenCalledTimes(1)
+})
+
+test('initialises a pre-created Person stub that has no ready promise yet', async () => {
+	let finishInstruments
+	const ready = new Promise(resolve => { finishInstruments = resolve })
+	const stubPerson = { id: 'person-a' }
+	const createPerson = jest.fn(() => {
+		stubPerson.ready = ready
+		return stubPerson
+	})
+	const loadProgressMediator = jest.fn()
+	const dependencies = {
+		stateMachine: { get: key => key === 'players' ? 1 : undefined, preventAutoScrolling: jest.fn() },
+		personManager: { people: [stubPerson] },
+		createPerson,
+		EYE_COLOURS: ['blue'],
+		body: document.documentElement,
+		main: document.querySelector('main'),
+		loadProgressMediator,
+		resumeAudio: jest.fn(),
+		audioContext: { state: 'running' },
+		setupEnsemblePresetPanel: jest.fn(async () => null)
+	}
+	const handler = source.match(/const onLoaded = (async \(\) => \{[\s\S]*?\n\t\})/)[1]
+	const onLoaded = new Function(...Object.keys(dependencies), `return (${handler})`)(...Object.values(dependencies))
+	onLoaded().catch(() => {})
+	await Promise.resolve()
+	expect(createPerson).toHaveBeenCalledTimes(1)
+	expect(document.documentElement.classList.contains('loading')).toBe(true)
+
+	finishInstruments()
+	await new Promise(resolve => setTimeout(resolve, 0))
+	expect(document.documentElement.classList.contains('loading')).toBe(false)
+	expect(loadProgressMediator).toHaveBeenCalledWith(1, 'Ready!', true)
 })
 
 test('preloads instrument classes and initial soundfont preset during Part 1 loading', () => {
