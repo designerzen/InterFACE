@@ -1,0 +1,206 @@
+name: Mobile agent testers
+
+# Exploratory, paid model runs are opt-in and never receive fork PR secrets.
+# Add ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN in repository Actions secrets.
+# Reports and screenshots are ordinary Actions artifacts: use test data only.
+# Uses the web mode of https://github.com/pierridotite/mobile-agent-testers.
+on:
+  workflow_dispatch:
+    inputs:
+      personas:
+        description: 'Web personas: tom, amelie, lena, arjun (comma-separated), or all'
+        default: tom,amelie
+        required: true
+        type: string
+      model:
+        description: Claude model (model usage is billed to the supplied credential)
+        default: haiku
+        type: choice
+        options: [haiku, sonnet]
+      record_video:
+        description: Include browser recordings in result artifacts
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-agent-testers-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Pin the tester scripts and personas together; review before updating.
+  TESTERS_REVISION: 9c921cbf3fcb0012d61cb6aa94cc4f94e1714cac
+
+jobs:
+  build:
+    name: Build PhotoSYNTH and select personas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      personas: ${{ steps.matrix.outputs.web }}
+    steps:
+      - name: Check model credential
+        env:
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$API_KEY" ] && [ -z "$OAUTH_TOKEN" ]; then
+            echo '::error::Add ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN in repository Settings > Secrets and variables > Actions.'
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Check out pinned mobile-agent-testers
+        uses: actions/checkout@v6
+        with:
+          repository: pierridotite/mobile-agent-testers
+          ref: ${{ env.TESTERS_REVISION }}
+          path: .mobile-agent-testers
+          persist-credentials: false
+
+      - name: Validate and select web personas
+        id: matrix
+        working-directory: .mobile-agent-testers
+        env:
+          PERSONAS: ${{ inputs.personas }}
+          PLATFORM: web
+        run: |
+          if [ -z "$PERSONAS" ] || [ "$PERSONAS" = none ]; then
+            echo '::error::Select at least one web persona.'
+            exit 1
+          fi
+          matrix=$(python3 scripts/matrix.py)
+          if [ "$matrix" = 'web=[]' ]; then
+            echo '::error::Select at least one web persona.'
+            exit 1
+          fi
+          printf '%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mobile-agent-web-build
+          path: releases/web/
+          if-no-files-found: error
+          retention-days: 3
+
+  test:
+    name: Test with ${{ matrix.persona }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.personas) }}
+    steps:
+      # This job needs only the tester code and built assets, not the app source.
+      - uses: actions/checkout@v6
+        with:
+          repository: pierridotite/mobile-agent-testers
+          ref: ${{ env.TESTERS_REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: mobile-agent-web-build
+          path: site
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+          run_install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.19.0'
+      - name: Install browser and agent tools
+        run: |
+          python3 -m pip install playwright==1.58.0 pillow
+          python3 -m playwright install --with-deps webkit chromium
+          pnpm add --global @anthropic-ai/claude-code@2.1.346
+
+      - name: Give personas a PhotoSYNTH goal
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('personas.json')
+          personas = json.loads(path.read_text())
+          for persona in personas:
+              if persona.get('platform') == 'web':
+                  persona['goal'] = (
+                      'Use PhotoSYNTH, an accessible musical instrument. Complete onboarding, '
+                      'try the available non-camera controls, choose an instrument, open Options '
+                      'and accessibility settings, change a preference, close each panel using '
+                      'its bottom chevron, and check whether the preference survives a reload. '
+                      'Check touch targets, labels, scrolling, contrast and mobile layout. '
+                      'Camera, microphone, MIDI hardware and audible output cannot be verified '
+                      'in this simulated browser: state those limits without claiming success. '
+                      'Do not submit contact forms or connect to other people or external services.'
+                  )
+          path.write_text(json.dumps(personas, ensure_ascii=False))
+          PY
+
+      - name: Serve the built app
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory site > "$RUNNER_TEMP/photosynth-server.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/photosynth-server.pid"
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/app.html --output /dev/null
+
+      - name: Explore the app in a mobile browser
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PERSONA: ${{ matrix.persona }}
+          DEVICE: ${{ matrix.device }}
+          WEB_DEVICE: ${{ matrix.emulate }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          REDUCE_MOTION: ${{ matrix.reduce_motion }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          WEB_URL: http://127.0.0.1:8080/app.html
+          BRIEF: AGENT_BRIEF.md
+          MODEL: ${{ inputs.model }}
+          RECORD_VIDEO: ${{ inputs.record_video }}
+        run: |
+          bash scripts/web/run_agent.sh
+          # Upstream logs agent failures but does not propagate their exit code.
+          python3 - <<'PY'
+          from scripts.agent_status import classify
+          status, _ = classify('results/agent-output.json', 'results/agent-errors.txt')
+          if status != 'finished':
+              raise SystemExit('Agent did not finish: ' + status)
+          PY
+          test -s "results/$PERSONA/report.md"
+          test -s "results/$PERSONA/findings.json"
+
+      - name: Save reports, screenshots and agent diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-agent-results-${{ matrix.persona }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop the app server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/photosynth-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/photosynth-server.pid")" || true
+          fi
