@@ -1,18 +1,60 @@
 @use "../gadgets/close-bar";
-@use "../gadgets/panel-primitives" as panel;
 
 html.beginner #control-panel #control-panel-engine { display: none; }
 
-// Release transformed ancestors for every full-screen settings drawer while open,
-// and hide feedback/view toggles underneath.
+// Shared surface & spacing aliases derived once from root design tokens (settings.scss,
+// base/typography.scss) so every panel and dialog shares the same palette and follows themes.
+:is(#control-panel .settings-folder, #folder-volume, dialog#settings-dialog, dialog.midi-dialog) {
+	--panel-bg: var(--shade-dark);
+	--panel-surface: color-mix(in srgb, var(--shade-white) 5%, var(--shade-dark));
+	--panel-field: color-mix(in srgb, var(--shade-dark) 88%, var(--shade-white));
+	--panel-hover: color-mix(in srgb, var(--shade-white) 12%, var(--shade-dark));
+	--panel-ink: var(--shade-white);
+	--panel-muted: color-mix(in srgb, var(--shade-white) 76%, var(--shade-dark));
+	--panel-rule: color-mix(in srgb, var(--shade-white) 18%, transparent);
+	--panel-border: color-mix(in srgb, var(--shade-white) 38%, transparent);
+	--panel-accent: color-mix(in srgb, var(--shade-yellow) 52%, var(--shade-white));
+	--panel-on-accent: var(--shade-dark);
+	--panel-note: var(--shade-orange);
+	--panel-warn: var(--shade-red);
+	--panel-focus: var(--shade-yellow);
+	--panel-active-bg: color-mix(in srgb, var(--shade-blue) 36%, var(--shade-dark));
+	--panel-ok-bg: color-mix(in srgb, var(--shade-green) 28%, var(--shade-dark));
+	--panel-ok-ink: color-mix(in srgb, var(--shade-green) 30%, var(--shade-white));
+	--panel-text-small: calc(1rem / var(--s1));
+	--panel-text-tiny: calc(1rem / var(--s2));
+	--panel-target: 44px;
+	// Preserve root --pad inside buttons where gadgets/_button.scss sets --pad: 3px.
+	--panel-pad: var(--pad);
+}
+
+// Release transformed ancestors and raise whichever control container owns the open drawer
+// ABOVE its sibling so #settings never paints over #shared-controls drawers (or vice versa).
+html:has(
+	#shared-controls .folder-menu:not([class*='-dismissed']):is(.open, .controls-list-folder-open, :focus-within) > .folder-content,
+	#shared-controls .folder-menu:not([class*='-dismissed']) > .folder-content:target
+) {
+	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1400; }
+	#settings { z-index: 707; }
+	#control-panel { z-index: 1400; }
+}
+
+html:has(
+	#settings .folder-menu:not([class*='-dismissed']):is(.open, .controls-list-folder-open, :focus-within) > .settings-folder,
+	#settings .folder-menu:not([class*='-dismissed']) > .settings-folder:target
+) {
+	#feedback { visibility: hidden; }
+	#settings { transform: none; animation: none; will-change: auto; z-index: 1400; }
+	#shared-controls { z-index: 707; }
+	#control-panel { z-index: 1400; }
+}
+
+// Hide stage feedback overlay while any full-screen drawer is open.
 html:has(
 	.folder-menu:not([class*='-dismissed']):is(.open, .controls-list-folder-open, :focus-within) > .settings-folder,
 	.folder-menu:not([class*='-dismissed']) > .settings-folder:target
-) {
-	#feedback { visibility: hidden; }
-	#settings,
-	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1300; }
-	#control-panel { z-index: 1300; }
+) #feedback {
+	visibility: hidden;
 }
 
 #control-panel:has(
@@ -30,7 +72,6 @@ html:has(
 
 // Shared full-screen drawer shell for every panel.
 #control-panel .settings-folder {
-	@include panel.panel-tokens;
 	animation: none;
 	transform: none;
 	box-sizing: border-box;
@@ -51,20 +92,130 @@ html:has(
 	margin: 0;
 	overflow: hidden;
 
-	// The shared chevron close bar (gadgets/_close-bar.scss); the text stays for screen readers
+	// Inherit visibility from the drawer shell (states.scss hides h2 once loaded) & remove 60ex cap.
+	:is(h1, h2, h3, h4, h5, h6) {
+		visibility: inherit;
+		max-inline-size: none;
+	}
+	:is(legend, label, button) {
+		max-inline-size: none;
+	}
+
+	// The shared static chevron close bar (gadgets/_close-bar.scss); text stays for screen readers.
 	> a.folder-return {
 		@include close-bar.bar;
 		position: absolute;
 		inset: auto 0 0;
-		z-index: 6;
+		z-index: 1000;
 	}
 	&::after { display: none; }
+}
+
+// Shared button layout normalizer inside panels & dialogs:
+// Keeps the app's canonical themed button style (gadgets/buttons.scss, _button.scss & themes/*)
+// and only resets the toolbar-tile icon grid so panel buttons center and fill cleanly.
+:is(#control-panel .settings-folder, #folder-volume, dialog#settings-dialog, dialog.midi-dialog) :is(button, .button):not(.button-close, .tab, .midi-preset, .settings-tab) {
+	--icon-visible: 0;
+	--bg: none;
+	--button-curve: calc(var(--curve) * .65);
+	display: inline-flex;
+	align-items: center;
+	align-content: center;
+	justify-content: center;
+	flex: 0 1 auto;
+	gap: calc(var(--panel-pad) * .5);
+	min-inline-size: var(--panel-target);
+	min-block-size: var(--panel-target);
+	max-inline-size: none;
+	max-block-size: none;
+	padding: calc(var(--panel-pad) * .5) var(--panel-pad);
+	font-family: inherit;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: normal;
+	text-align: center;
+	white-space: normal;
+	&::before, &::after { content: none; display: none; }
+	&[aria-pressed="true"] {
+		outline: calc(var(--stroke) * 2) solid var(--panel-accent);
+		outline-offset: calc(var(--stroke) * -2);
+	}
+	&:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+// Compact square stepper & mode buttons (reuse canonical themed button, tighter padding).
+:is(#control-panel .settings-folder, #folder-volume, dialog#settings-dialog, dialog.midi-dialog) :is(button.volume-step-button, button.midi-step-button, button.volume-mixer-mode-button) {
+	padding: 0;
+	font-size: calc(var(--s2) * 1rem);
+	font-weight: 900;
+	line-height: 1;
+}
+
+// Shared visible <select> & text-input styling across panels and Settings dialog
+// (overrides .controls label select { opacity: 0; position: absolute } in gadgets/select.scss).
+:is(#control-panel .settings-folder, dialog#settings-dialog) select {
+	position: static;
+	inset: auto;
+	opacity: 1;
+	order: 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	min-block-size: var(--panel-target);
+	padding: calc(var(--panel-pad) * .45) calc(var(--panel-pad) * .9);
+	border: calc(var(--stroke) * 2) solid var(--panel-border);
+	border-radius: calc(var(--curve) * .65);
+	background-color: var(--panel-field);
+	color: var(--panel-ink);
+	font-family: inherit;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: start;
+	text-shadow: none;
+	cursor: pointer;
+	transition: background-color var(--ease-m), border-color var(--ease-m);
+	&:hover:not(:disabled) {
+		background-color: var(--panel-hover);
+		border-color: var(--panel-ink);
+	}
+	&:focus-visible {
+		outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+		outline-offset: calc(var(--stroke) * 2);
+	}
+	&:disabled { opacity: .5; cursor: not-allowed; }
+	option {
+		background: var(--panel-bg);
+		color: var(--panel-ink);
+	}
+}
+
+// Compact sizing for the canonical switch (gadgets/inputs-checkbox.scss) inside panels & Settings.
+// Resets .controls label input overrides (panel-controls.scss) while keeping inputs-checkbox.scss visuals.
+:is(#control-panel .settings-folder, dialog#settings-dialog) input[type="checkbox"][role="switch"] {
+	position: relative;
+	inset: auto;
+	flex: 0 0 auto;
+	inline-size: 6.5rem;
+	width: 6.5rem;
+	min-inline-size: 0;
+	min-width: 0;
+	max-inline-size: 112px;
+	max-width: 112px;
+	min-block-size: var(--panel-target);
+	margin: 0;
+	order: 0;
+	opacity: 1;
+	overflow: visible;
+	border: var(--button-border-size, 3px) solid var(--shade-white);
+	justify-self: end;
 }
 
 // Shared control-settings body (used inside drawers AND borrowed into Settings dialog).
 #control-panel .settings-folder .control-settings,
 #settings-dialog .settings-host > .control-settings {
-	@include panel.panel-tokens;
 	box-sizing: border-box;
 	inline-size: 100%;
 	block-size: 100%;
@@ -74,6 +225,7 @@ html:has(
 	overflow: auto;
 	overscroll-behavior: contain;
 	display: grid;
+	grid-auto-rows: max-content;
 	align-content: start;
 	gap: var(--pad);
 	margin: 0;
@@ -88,11 +240,13 @@ html:has(
 	> *, fieldset > * { animation: none; pointer-events: auto; }
 	[hidden] { display: none !important; }
 
-	// Floated legends join normal flow as headings; top legend clears top-right close button.
+	// Float disqualifies <legend> from HTML's "rendered legend" border-straddling layout
+	// so every panel title and section card heading stays cleanly inside its padding box.
 	legend {
 		float: left;
 		inline-size: 100%;
-		margin: 0 0 calc(var(--pad) * .5);
+		max-inline-size: none;
+		margin: 0;
 		padding: 0;
 		text-align: start;
 		text-shadow: none;
@@ -103,12 +257,16 @@ html:has(
 		& + * { clear: both; }
 	}
 	> legend {
-		float: none;
+		float: left;
+		grid-column: 1 / -1;
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
+		inline-size: 100%;
 		min-block-size: var(--panel-target);
-		padding-inline-end: calc(var(--panel-target) + var(--pad) * 1.5);
 		margin: 0;
+		padding: 0 calc(var(--panel-target) + var(--pad) * 1.5) calc(var(--pad) * .75) 0;
+		border-block-end: var(--stroke) solid var(--panel-rule);
 		font-size: calc(var(--s3) * 1rem);
 		line-height: 1.15;
 	}
@@ -125,10 +283,12 @@ html:has(
 		background: var(--panel-surface);
 		box-shadow: none;
 		> legend {
-			float: none;
+			float: left;
+			grid-column: 1 / -1;
 			display: block;
 			min-block-size: 0;
-			padding-inline-end: 0;
+			padding: 0;
+			border: 0;
 			margin: 0;
 			font-size: calc(var(--s1) * 1rem);
 		}
@@ -163,6 +323,7 @@ html:has(
 		position: static;
 		box-sizing: border-box;
 		inline-size: 100%;
+		max-inline-size: none;
 		block-size: auto;
 		min-block-size: 0;
 		min-inline-size: 0;
@@ -185,7 +346,7 @@ html:has(
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: calc(var(--pad) * .5) var(--pad);
-		> select, > input { grid-area: control; }
+		> select, > input, > .midi-stepper { grid-area: control; }
 		> output {
 			grid-area: output;
 			color: var(--panel-muted);
@@ -201,8 +362,7 @@ html:has(
 		min-block-size: var(--panel-target);
 	}
 
-	select,
-	input,
+	input:not([role="switch"]),
 	textarea {
 		position: static;
 		inset: auto;
@@ -217,12 +377,28 @@ html:has(
 		z-index: auto;
 	}
 
-	select { @include panel.panel-select; }
 	input[type="text"],
 	input[type="number"],
 	input[type="search"],
-	textarea { @include panel.panel-text-input; }
-	input[type="checkbox"][role="switch"] { @include panel.panel-switch; }
+	textarea {
+		min-block-size: var(--panel-target);
+		padding: calc(var(--pad) * .5) calc(var(--pad) * .85);
+		border: calc(var(--stroke) * 2) solid var(--panel-border);
+		border-radius: calc(var(--curve) * .65);
+		background: var(--panel-field);
+		color: var(--panel-ink);
+		font-family: inherit;
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 1.4;
+		text-align: start;
+		&:focus-visible {
+			border-color: var(--panel-accent);
+			outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+			outline-offset: calc(var(--stroke) * 2);
+		}
+	}
+
 	input[type="checkbox"]:not([role="switch"], .toggle, .midi-checkbox) {
 		appearance: auto;
 		width: 24px;
@@ -236,18 +412,6 @@ html:has(
 		min-width: var(--panel-target);
 		flex: 0 0 auto;
 		justify-self: start;
-	}
-
-	// Unified action buttons & stepper buttons (sliders use canonical gadgets/inputs-range.scss).
-	button:not(.button-close, .tab, .volume-step-button, .midi-preset) {
-		@include panel.panel-button;
-		&.button-primary,
-		&.midi-button-primary {
-			@include panel.panel-button-primary;
-		}
-	}
-	button.volume-step-button {
-		@include panel.panel-step-button;
 	}
 
 	:is(.control-settings-field, .control-settings-toggle) > label {

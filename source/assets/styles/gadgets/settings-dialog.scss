@@ -7,11 +7,9 @@
 // uses the aliases. tests/design-tokens.test.js fails on raw colour values.
 
 @use "./close-bar";
-@use "./panel-primitives" as panel;
 
 dialog#settings-dialog {
-	@include panel.panel-tokens;
-	// Surfaces and text, derived from --shade-dark / --shade-white like the Options drawers
+	// Surfaces and text, derived from --shade-dark / --shade-white via panel-engine.scss
 	--settings-bg: var(--panel-bg);
 	--settings-surface: var(--panel-surface);
 	--settings-field: var(--panel-field);
@@ -180,9 +178,7 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	color: var(--settings-accent);
 }
 
-#settings-dialog :is(.settings-undo-all, .settings-action, .settings-row-undo, [data-settings-expert]) {
-	@include panel.panel-button;
-}
+// Action buttons inherit the canonical app button style (gadgets/buttons.scss + panel-engine.scss).
 // The app's shared close button (gadgets/close-button.scss), kept in the header row.
 // The main way out is the chevron bar along the bottom, near the thumbs.
 #settings-dialog .settings-header > .button-close {
@@ -379,16 +375,8 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
 	font-size: var(--settings-text-tiny);
 }
 
-// Switch, select & slider: share the app's unified panel primitives and canonical fader.
-#settings-dialog input.settings-toggle {
-	@include panel.panel-switch;
-}
-
-#settings-dialog select.settings-select {
-	@include panel.panel-select;
-}
-
-// Uses the canonical app fader from gadgets/inputs-range.scss; only sets flex layout sizing.
+// Switch, select & slider reuse canonical gadgets (inputs-checkbox.scss, select.scss, inputs-range.scss)
+// with shared panel layout rules from panel-engine.scss; only flex sizing for range sliders here.
 #settings-dialog input.settings-range {
 	flex: 1 1 10rem;
 	inline-size: auto;

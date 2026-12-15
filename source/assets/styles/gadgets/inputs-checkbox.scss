@@ -198,12 +198,16 @@ input[type="checkbox" i].switch{
 	&:after{
 		content:'ON';
 		font-family: inherit;
-		mix-blend-mode: normal;
-		right:calc( var(--pad) * 2);
-		left:auto;
-		opacity: 80%;
-		mix-blend-mode: color-burn;
-		padding-top:4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 50%;
+		top: 0;
+		bottom: 0;
+		right: 0;
+		left: auto;
+		opacity: 0.85;
+		pointer-events: none;
 		animation:Fade var(--time-slow) 0.2s 1 both;
 	}
 
@@ -223,8 +227,8 @@ input[type="checkbox" i].switch{
 		}
 		&:after{
 			content:'OFF';
-			left:calc( var(--pad) * 2);
-			right:auto;
+			left: 0;
+			right: auto;
 		}
 	
 	}

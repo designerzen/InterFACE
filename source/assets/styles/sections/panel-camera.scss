@@ -1,7 +1,7 @@
 // Full Camera settings & live tracking lighting panel (source/dom/ui.camera-lighting.js).
 //
-// Uses the shared .settings-folder shell and panel-primitives tokens/controls
-// (buttons, steppers, switches, selects, canonical range faders) so Camera
+// Uses the shared .settings-folder shell (panel-engine.scss) and existing
+// app gadgets (buttons, canonical range faders, switches, selects) so Camera
 // matches every other panel.
 
 #control-panel .settings-folder #camera-lighting-settings,
@@ -37,7 +37,7 @@
 		inset-block-start: 0;
 		z-index: 2;
 		display: grid;
-		gap: var(--pad);
+		gap: calc(var(--pad) * .65);
 		min-inline-size: 0;
 	}
 
@@ -46,10 +46,11 @@
 		display: grid;
 		place-items: center;
 		overflow: hidden;
+		inline-size: 100%;
+		block-size: min(38dvh, 20rem);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: var(--curve);
 		background: var(--panel-field);
-		aspect-ratio: 4 / 3;
 	}
 
 	#lighting-preview {
@@ -58,7 +59,7 @@
 		inline-size: 100%;
 		block-size: 100%;
 		max-inline-size: 100%;
-		max-block-size: min(50dvh, 28rem);
+		max-block-size: 100%;
 		margin: 0;
 		border-radius: 0;
 		object-fit: contain;
@@ -236,8 +237,8 @@
 		background: var(--panel-field);
 
 		> legend {
+			float: left;
 			grid-area: legend;
-			float: none;
 			inline-size: auto;
 			margin: 0;
 			text-align: center;
@@ -337,8 +338,7 @@
 			background: var(--panel-bg);
 			border-block-end: var(--stroke) solid var(--panel-rule);
 		}
-		.camera-preview-frame,
-		#lighting-preview { max-block-size: 30dvh; }
+		.camera-preview-frame { block-size: 28dvh; }
 	}
 }
 

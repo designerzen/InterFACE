@@ -1,18 +1,14 @@
 @use "../gadgets/close-bar";
-@use "../gadgets/panel-primitives" as panel;
 
-// Release ancestor transforms while the full-screen mixer drawer is open.
+// Hide stage feedback while the full-screen expert mixer is open (stacking is owned by panel-engine.scss).
 html:not(.beginner):has(
 	#control-panel-volume:not(.volume-dismissed):is(.open, .controls-list-folder-open, :focus-within),
 	#control-panel-volume:not(.volume-dismissed) #folder-volume:target
-) {
-	#feedback { visibility: hidden; }
-	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1300; }
-	#control-panel { z-index: 1300; }
+) #feedback {
+	visibility: hidden;
 }
 
 #folder-volume {
-	@include panel.panel-tokens;
 	background: var(--panel-bg);
 	background-image: none;
 	color: var(--panel-ink);
@@ -22,14 +18,15 @@ html:not(.beginner):has(
 	overflow: hidden;
 	text-shadow: none;
 
+	:is(legend, label, button) { max-inline-size: none; }
 	&::after { display: none; }
 
-	// Shared non-animating bottom chevron close bar.
+	// Shared static bottom chevron close bar.
 	> a.folder-return {
 		@include close-bar.bar;
 		position: absolute;
 		inset: auto 0 0;
-		z-index: 6;
+		z-index: 1000;
 	}
 }
 
@@ -50,9 +47,9 @@ html:not(.beginner) #folder-volume {
 	left: 0;
 	right: 0;
 	width: auto;
-	min-width: 10rem;
+	min-width: 12rem;
 	block-size: calc(100dvh - var(--height, 88px));
-	padding: calc(var(--panel-target) + var(--pad)) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
+	padding: calc(var(--panel-target) + var(--pad) * 1.5) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
 	border: var(--stroke) solid var(--panel-border);
 	border-radius: var(--curve) var(--curve) 0 0;
 }
@@ -61,13 +58,13 @@ html:not(.beginner) #folder-volume {
 	.beginner #folder-volume {
 		position: fixed;
 		position-anchor: --folder-volume;
-		inset-block-start: 0;
+		inset-block-start: var(--pad);
 		inset-block-end: anchor(top);
 		inset-inline-start: anchor(left);
 		inset-inline-end: auto;
-		inline-size: max(12rem, anchor-size(width));
+		inline-size: max(13rem, anchor-size(width));
 		min-inline-size: 0;
-		max-inline-size: max(12rem, anchor-size(width));
+		max-inline-size: max(13rem, anchor-size(width));
 		block-size: auto;
 	}
 }
@@ -84,9 +81,10 @@ html:not(.beginner) #folder-volume {
 	box-shadow: none;
 	margin: 0;
 	position: relative;
-	padding: var(--pad);
+	padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) var(--pad);
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-rows: auto minmax(0, 1fr);
 	gap: var(--pad);
 	box-sizing: border-box;
 	inline-size: 100%;
@@ -98,15 +96,21 @@ html:not(.beginner) #folder-volume {
 	align-content: stretch;
 	align-items: stretch;
 
-	// Panel heading sits above the channel columns and clears the top-right close button.
+	// Panel heading matches .control-settings > legend across all panels.
 	> legend {
+		float: left;
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
 		box-sizing: border-box;
 		inline-size: 100%;
+		min-block-size: var(--panel-target);
 		margin: 0;
-		padding: max(var(--pad), env(safe-area-inset-top)) calc(var(--panel-target) + var(--pad) * 2) 0 var(--pad);
+		padding: 0 calc(var(--panel-target) + var(--pad) * 1.5) calc(var(--pad) * .75) 0;
+		border-block-end: var(--stroke) solid var(--panel-rule);
 		font-size: calc(var(--s3) * 1rem);
 		font-weight: 700;
-		line-height: var(--panel-target);
+		line-height: 1.15;
 		text-align: start;
 		text-shadow: none;
 		color: var(--panel-ink);
@@ -116,6 +120,7 @@ html:not(.beginner) #folder-volume {
 .beginner #mixer-panel {
 	padding: 0;
 	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
 	gap: 0;
 	overflow: hidden;
 
@@ -127,7 +132,9 @@ html:not(.beginner) #folder-volume {
 }
 
 .beginner #mixer-panel > .mixer-channel-master {
-	padding: var(--pad);
+	padding: calc(var(--pad) * .5) 0;
+	border: 0;
+	background: transparent;
 	block-size: 100%;
 	grid-template-areas:
 		"output"
@@ -138,7 +145,7 @@ html:not(.beginner) #folder-volume {
 }
 
 .beginner #control-panel.controls-list-open .controls-list-folder-open > #folder-volume {
-	padding: calc(var(--panel-target) + var(--pad)) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
+	padding: calc(var(--panel-target) + var(--pad) * 1.5) var(--pad) calc(62px + var(--pad) + env(safe-area-inset-bottom));
 }
 
 .beginner #mixer-panel > .mixer-channel-master > legend,
@@ -155,6 +162,7 @@ html:not(.beginner) #folder-volume {
 
 .beginner #mixer-master-output {
 	padding-block-start: 0;
+	font-size: calc(var(--s1) * 1rem);
 	text-align: center;
 }
 
@@ -186,8 +194,8 @@ html:not(.beginner) #folder-volume {
 	gap: calc(var(--pad) * .6);
 
 	> legend {
+		float: left;
 		grid-area: legend;
-		float: none;
 		inline-size: auto;
 		margin: 0;
 		padding: 0;
@@ -247,15 +255,11 @@ html:not(.beginner) #folder-volume {
 	justify-self: center;
 }
 
-.volume-step-button {
-	@include panel.panel-step-button;
-}
-
 .volume-panel-actions {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: var(--pad);
+	gap: calc(var(--pad) * .75);
 	min-inline-size: 0;
 	margin: 0;
 	padding: var(--pad);
@@ -264,17 +268,17 @@ html:not(.beginner) #folder-volume {
 }
 
 .beginner .volume-panel-actions {
-	padding: var(--pad) 0 0;
-	border-block-start: 0;
+	padding: calc(var(--pad) * .75) 0 0;
+	gap: calc(var(--pad) * .5);
+	border-block-start: var(--stroke) solid var(--panel-rule);
 }
 
-// Mute toggle button: clean panel button with icon, checkbox stays interactive without obscuring text.
-#folder-volume .volume-mute-control {
-	@include panel.panel-button;
+// Mute toggle uses the canonical .button style (gadgets/buttons.scss + themes/*);
+// only adds its mute/unmute icon and keeps the checkbox interactive without obscuring text.
+#control-panel #folder-volume label.volume-mute-control.button {
 	position: relative;
 	flex: 0 1 auto;
 	min-inline-size: 6rem;
-	gap: calc(var(--pad) * .5);
 
 	&::before {
 		content: "";
@@ -311,8 +315,8 @@ html:not(.beginner) #folder-volume {
 
 	&:has(#button-mute:checked),
 	&.checked {
-		border-color: var(--panel-accent);
-		background-color: var(--panel-active-bg);
+		outline: calc(var(--stroke) * 2) solid var(--panel-accent);
+		outline-offset: calc(var(--stroke) * -2);
 		&::before {
 			mask-image: url(/source/assets/icons/volume_off-24px.svg);
 			-webkit-mask-image: url(/source/assets/icons/volume_off-24px.svg);
@@ -324,8 +328,13 @@ html:not(.beginner) #folder-volume {
 	}
 }
 
+.beginner #control-panel #folder-volume label.volume-mute-control.button {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	padding-inline: calc(var(--panel-pad) * .6);
+}
+
 #folder-volume .volume-mixer-mode-button {
-	@include panel.panel-step-button;
 	flex: 0 0 var(--panel-target);
 	inline-size: var(--panel-target);
 	min-inline-size: var(--panel-target);
@@ -342,5 +351,6 @@ html:not(.beginner) #folder-volume .volume-mixer-mode-button span::before {
 @media screen and (max-width: 40rem) {
 	html:not(.beginner) #mixer-panel {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: auto;
 	}
 }

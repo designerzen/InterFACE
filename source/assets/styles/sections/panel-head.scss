@@ -25,10 +25,10 @@
 	// Lean card: face beside its horizontal fader, help text underneath
 	.head-lean {
 		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr);
+		grid-template-columns: 6rem minmax(0, 1fr);
 		align-items: center;
-		gap: calc(var(--pad) * .75) var(--pad);
-		padding: var(--pad);
+		gap: calc(var(--pad) * .5) var(--pad);
+		padding: calc(var(--pad) * .75) var(--pad);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: var(--curve);
 		background: var(--panel-surface);
@@ -67,7 +67,8 @@
 }
 
 // Channel strips share the vertical fader card layout with Mixer and Camera
-#head-movement-settings .head-channel {
+#control-panel .settings-folder #head-movement-settings .head-channel,
+#settings-dialog .settings-host #head-movement-settings .head-channel {
 	grid-template-areas:
 		"legend"
 		"preview"
@@ -75,18 +76,18 @@
 		"controls"
 		"label"
 		"output";
-	grid-template-rows: auto auto minmax(160px, 1fr) auto auto auto;
+	grid-template-rows: auto auto minmax(96px, 1fr) auto auto auto;
 	justify-items: center;
 	align-items: stretch;
-	gap: calc(var(--pad) * .6);
+	gap: calc(var(--pad) * .4);
 	margin: 0;
-	padding: var(--pad);
+	padding: calc(var(--pad) * .75) var(--pad);
 	border: var(--stroke) solid var(--panel-rule);
 	border-radius: var(--curve);
 	background: var(--panel-surface);
 
-	> legend { grid-area: legend; margin: 0; text-align: center; font-size: calc(var(--s1) * 1rem); }
-	> .head-preview { grid-area: preview; max-inline-size: 6.5rem; }
+	> legend { float: left; grid-area: legend; inline-size: auto; margin: 0; text-align: center; font-size: calc(var(--s1) * 1rem); }
+	> .head-preview { grid-area: preview; max-inline-size: 4.5rem; }
 	> label { grid-area: label; color: var(--panel-muted); font-size: var(--panel-text-small); font-weight: 600; text-align: center; }
 	> output { grid-area: output; color: inherit; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
 	// Physical sizes: a vertical writing mode swaps the logical axes
@@ -96,7 +97,7 @@
 		width: 100%;
 		max-width: 5rem;
 		height: 100%;
-		min-height: 160px;
+		min-height: 96px;
 	}
 }
 

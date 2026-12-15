@@ -1,5 +1,3 @@
-@use "../gadgets/panel-primitives" as panel;
-
 #control-panel #folder-tempo.settings-folder {
 	> #tempo-tabs {
 		inline-size: 100%;
@@ -10,7 +8,6 @@
 }
 
 #tempo-tabs {
-	@include panel.panel-tokens;
 	--tabs-border: var(--panel-rule);
 	--tabs-accent: var(--panel-accent);
 	--tabs-hover-background: var(--panel-hover);
@@ -66,9 +63,6 @@
 		opacity: 1;
 		order: 0;
 	}
-	button:not(.tab, .button-close) {
-		@include panel.panel-button;
-	}
 }
 
 // Set Tempo ----------------------------------------------
@@ -115,42 +109,44 @@
 	> button {
 		justify-self: stretch;
 		align-self: stretch;
+		align-items: center;
+		align-content: center;
+		justify-content: center;
 		inline-size: 100%;
 		min-inline-size: 0;
-		min-block-size: calc(var(--panel-target) * 1.25);
-		gap: calc(var(--pad) * .5);
-		padding: calc(var(--pad) * .5) calc(var(--pad) * .75);
-		flex-wrap: wrap;
-		font-size: 1rem;
-
-		> kbd.keyboard-shortcut {
-			position: static;
-			inset: auto;
-			margin-inline-start: auto;
-			padding: .15em .45em;
-			border: var(--stroke) solid var(--panel-border);
-			border-radius: calc(var(--curve) / 3);
-			font-size: var(--panel-text-tiny);
-			color: var(--panel-muted);
-			background: var(--panel-field);
-		}
+		min-block-size: calc(var(--panel-target) * 1.35);
+		gap: calc(var(--panel-pad) * .6);
+		padding: calc(var(--panel-pad) * .65) var(--panel-pad);
+		font-size: calc(var(--s1) * 1rem);
+		text-align: center;
 	}
 }
 
 #tempo-input-text {
-	@include panel.panel-text-input;
 	grid-area: input;
+	box-sizing: border-box;
 	width: 100%;
 	inline-size: 100%;
 	min-width: 0;
 	min-inline-size: 0;
 	max-width: 100%;
 	padding: calc(var(--pad) * .75) var(--pad);
+	border: calc(var(--stroke) * 2) solid var(--panel-border);
+	border-radius: var(--curve);
+	background: var(--panel-field);
+	color: var(--panel-ink);
+	font-family: inherit;
 	font-size: clamp(3.5rem, 12vw, 9rem);
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
 	text-align: end;
+
+	&:focus-visible {
+		border-color: var(--panel-accent);
+		outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+		outline-offset: calc(var(--stroke) * 2);
+	}
 
 	&::-webkit-inner-spin-button,
 	&::-webkit-outer-spin-button {
@@ -178,23 +174,20 @@
 	}
 }
 
-#tempo-increase-button,
-#tempo-decrease-button,
-#tempo-tap-button {
-	&::before {
-		content: "";
-		display: block;
-		flex: 0 0 1.4rem;
-		inline-size: 1.4rem;
-		block-size: 1.4rem;
-		background-color: currentColor;
-		mask-position: center;
-		mask-repeat: no-repeat;
-		mask-size: contain;
-		-webkit-mask-position: center;
-		-webkit-mask-repeat: no-repeat;
-		-webkit-mask-size: contain;
-	}
+#control-panel #folder-tempo #tempo-tabs :is(#tempo-increase-button, #tempo-decrease-button, #tempo-tap-button)::before {
+	content: "";
+	display: block;
+	position: static;
+	flex: 0 0 1.4rem;
+	inline-size: 1.4rem;
+	block-size: 1.4rem;
+	background-color: currentColor;
+	mask-position: center;
+	mask-repeat: no-repeat;
+	mask-size: contain;
+	-webkit-mask-position: center;
+	-webkit-mask-repeat: no-repeat;
+	-webkit-mask-size: contain;
 }
 
 #tempo-increase-button {
@@ -262,13 +255,14 @@
 
 @media screen and (min-width: 720px) {
 	.form-tempo {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(14rem, 22rem);
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		grid-template-areas:
-			"input input up"
-			"input input down"
-			"unit unit tap"
-			"range-label swing-label feedback"
-			"range swing feedback";
+			"input input input input up up"
+			"input input input input down down"
+			"unit unit unit unit tap tap"
+			"range-label range-label range-label swing-label swing-label swing-label"
+			"range range range swing swing swing"
+			"feedback feedback feedback feedback feedback feedback";
 	}
 }
 
@@ -288,13 +282,15 @@
 	text-align: start;
 
 	> legend {
-		float: none;
+		float: left;
+		inline-size: 100%;
 		margin: 0;
 		padding: 0;
 		font-size: calc(var(--s2) * 1rem);
 		font-weight: 700;
 		text-align: start;
 		text-shadow: none;
+		& + * { clear: both; }
 	}
 	p {
 		margin: 0;
@@ -306,7 +302,25 @@
 	}
 	input[type="text"],
 	textarea {
-		@include panel.panel-text-input;
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: var(--panel-target);
+		padding: calc(var(--pad) * .5) calc(var(--pad) * .85);
+		border: calc(var(--stroke) * 2) solid var(--panel-border);
+		border-radius: calc(var(--curve) * .65);
+		background: var(--panel-field);
+		color: var(--panel-ink);
+		font-family: inherit;
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 1.4;
+		text-align: start;
+		&:focus-visible {
+			border-color: var(--panel-accent);
+			outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+			outline-offset: calc(var(--stroke) * 2);
+		}
 	}
 	textarea {
 		resize: vertical;

@@ -65,5 +65,5 @@ dialog:has(.button-close)::after { display: none; }
 #control-panel .folder-content > :is(a, button).button-close {
 	position: absolute;
 	inset: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) auto auto;
-	z-index: 8;
+	z-index: 1000;
 }

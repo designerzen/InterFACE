@@ -1,9 +1,7 @@
 // MIDI panel drawer, device cards, connection map, CC reference & device guide.
-// Built on the shared panel-primitives (buttons, steppers, switches, selects)
-// and .settings-folder drawer (panel-engine.scss) and .tabs (tabs.scss).
+// Built on the shared .settings-folder drawer (panel-engine.scss), existing
+// app gadgets (buttons, inputs-checkbox switch, select, tabs) and root tokens.
 // All colours are chosen once in the alias block below so app themes apply.
-
-@use "../gadgets/panel-primitives" as panel;
 
 @property --brow-lift { syntax: '<number>'; inherits: false; initial-value: 0; }
 @keyframes MIDIBrowLift {
@@ -43,7 +41,6 @@
 // Every foreground/background pair targets WCAG AAA contrast (>= 7:1).
 #midi-tabs,
 dialog.midi-dialog {
-	@include panel.panel-tokens;
 	--midi-bg: var(--panel-bg);
 	--midi-surface: var(--panel-surface);
 	--midi-field: var(--panel-field);
@@ -94,6 +91,7 @@ dialog.midi-dialog {
 		text-align: start;
 		text-shadow: none;
 	}
+	:is(h2, h3, h4, h5) { visibility: inherit; }
 	:is(h2, h3, h4, h5)::before { content: none; display: none; }
 	details { font-size: 1rem; line-height: 1.5; letter-spacing: normal; }
 	small { font-size: var(--midi-text-small); line-height: 1.45; letter-spacing: normal; }
@@ -247,8 +245,6 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) :is(#midi-tabs, dialog.m
 	overflow-x: hidden;
 	overscroll-behavior: contain;
 	scroll-padding-block: var(--midi-gap);
-
-	select { @include panel.panel-select; }
 }
 
 #midi-devices-tabpanel,
@@ -286,27 +282,36 @@ html[data-a11y-theme]:not([data-a11y-theme='original']) :is(#midi-tabs, dialog.m
 	}
 }
 
-// Shared controls: delegate to panel-primitives so buttons & switches match every panel.
-:is(#midi-tabs, dialog.midi-dialog) .midi-button,
+// Shared controls: buttons use canonical gadgets/buttons.scss + panel-engine.scss;
+// switches use canonical gadgets/inputs-checkbox.scss + panel-engine.scss sizing.
 dialog.midi-dialog form[method="dialog"] button.midi-button {
-	@include panel.panel-button;
+	position: static;
+	inset: auto;
+	opacity: 1;
+	z-index: auto;
 }
 
 :is(#midi-tabs, dialog.midi-dialog) .midi-button-primary,
 dialog.midi-dialog form[method="dialog"] button.midi-button-primary {
-	@include panel.panel-button-primary;
+	background-color: var(--midi-accent);
+	background-image: none;
+	background-clip: border-box;
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-accent);
+	color: var(--midi-on-accent);
+	text-shadow: none;
+	&:hover:not(:disabled) {
+		background-color: color-mix(in srgb, var(--midi-accent) 85%, var(--shade-white));
+		color: var(--midi-on-accent);
+	}
 }
 
 :is(#midi-tabs, dialog.midi-dialog) .midi-button-ghost,
 dialog.midi-dialog form[method="dialog"] button.midi-button-ghost {
 	background-color: transparent;
 	background-image: none;
-	border-color: var(--midi-rule);
+	background-clip: border-box;
+	border: calc(var(--midi-stroke) * 2) solid var(--midi-rule);
 	color: var(--midi-ink);
-}
-
-#midi-tabs input.midi-switch[type="checkbox"][role="switch"] {
-	@include panel.panel-switch;
 }
 
 // Radio & checkbox controls (override global inputs-radio.scss / inputs-checkbox.scss)
@@ -717,9 +722,7 @@ dialog#settings-dialog[open] .midi-eyebrow-brows {
 	}
 }
 
-#midi-tabs .midi-step-button {
-	@include panel.panel-step-button;
-}
+// Stepper buttons reuse panel-engine.scss compact stepper rule.
 
 .midi-help {
 	margin: 0;
