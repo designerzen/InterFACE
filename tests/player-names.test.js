@@ -18,6 +18,7 @@ test('renames from the sidebar, restores from the storage adapter, and keeps que
 	person.playerNumber = 0
 	person.options = { defaultInstrument:'oscillator' }
 	Object.defineProperty(person, 'noteSequence', { value:'major' })
+	Object.defineProperty(person, 'inputMode', { value:'mouth' })
 	person.dispatchPersonEvent = jest.fn()
 	const store = createStore('player-name-test')
 	person.dispatchPersonEvent.mockImplementation((type, detail) => {
