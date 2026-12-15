@@ -4,6 +4,7 @@ import { readFileSync } from 'fs'
 import { sendGuardedMIDIOutput } from '../source/audio/midi/midi-echo-guard.js'
 import { updateInstrumentWithPerson } from '../source/audio/instrumentMediators/mediator.person-instrument.js'
 import * as states from '../source/people/person-states.js'
+import { readFaceGateSignal } from '../source/people/person.controls.js'
 
 // Exercise the actual Person methods without loading browser/audio engines.
 const source = readFileSync('source/people/person.js', 'utf8').replace(/\r\n/g, '\n')
@@ -19,6 +20,7 @@ const createSinger = () => {
 	const dependencies = {
 		...states,
 		sendGuardedMIDIOutput,
+		readFaceGateSignal,
 		getLipVolume:ratio => ratio,
 		getLipCurvePosition:() => 0,
 		easeInSine:value => value,
