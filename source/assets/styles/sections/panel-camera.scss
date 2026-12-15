@@ -1,16 +1,29 @@
 // Full Camera settings & live tracking lighting panel (source/dom/ui.camera-lighting.js).
 //
-// Uses the shared .settings-folder shell (panel-engine.scss) and existing
-// app gadgets (buttons, canonical range faders, switches, selects) so Camera
-// matches every other panel.
+// Uses the shared .settings-folder shell (panel-engine.scss) and canonical
+// --panel-* tokens so Camera matches every other panel and follows all themes.
+// Uses container queries to arrange a zero-scroll 3-column studio console on
+// wide screens, a 2-column split on medium widths / Settings dialog, and a
+// sticky-video single column on narrow screens.
 
 #control-panel .settings-folder #camera-lighting-settings,
 #settings-dialog .settings-host > #camera-lighting-settings {
 	--camera-scrim: color-mix(in srgb, var(--shade-dark) 78%, transparent);
+	--camera-gap: calc(var(--pad) * .65);
 	--bg: none;
+
+	container-type: inline-size;
+	container-name: camera-panel;
+	gap: var(--camera-gap);
+
+	> legend {
+		padding-block-end: calc(var(--pad) * .45);
+	}
 
 	> .camera-settings-intro {
 		margin: 0;
+		font-size: var(--panel-text-tiny);
+		line-height: 1.35;
 	}
 
 	// Keep inline SVG icons in normal layout flow
@@ -23,22 +36,75 @@
 		pointer-events: none;
 	}
 
-	// Main two-column workspace filling the full panel width: sticky video left, controls right
+	// Compact card density so all controls fit in a single desktop viewport without scrolling
+	fieldset {
+		padding: calc(var(--pad) * .75);
+		gap: var(--camera-gap);
+		> legend {
+			font-size: var(--panel-text-small);
+		}
+	}
+
+	input[type="url"] {
+		min-block-size: var(--panel-target);
+		padding: calc(var(--pad) * .45) calc(var(--pad) * .8);
+		border: calc(var(--stroke) * 2) solid var(--panel-border);
+		border-radius: calc(var(--curve) * .65);
+		background: var(--panel-field);
+		color: var(--panel-ink);
+		font-family: inherit;
+		font-size: var(--panel-text-small);
+		font-weight: 600;
+		line-height: 1.35;
+		text-align: start;
+		&:focus-visible {
+			border-color: var(--panel-accent);
+			outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+			outline-offset: calc(var(--stroke) * 2);
+		}
+	}
+
+	// Default wide 3-column studio layout (Stage | Lighting | Feed & Capture)
 	.camera-workspace {
 		display: grid;
-		grid-template-columns: minmax(18rem, .95fr) minmax(24rem, 1.35fr);
-		align-items: start;
-		gap: var(--pad);
+		grid-template-columns: minmax(17rem, 1.05fr) minmax(21rem, 1.25fr) minmax(16.5rem, .95fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"stage lighting options"
+			"transfer lighting options";
+		align-items: stretch;
+		gap: var(--camera-gap);
 		min-inline-size: 0;
+		min-block-size: 0;
+	}
+
+	.camera-stage-column,
+	.camera-lighting-column,
+	.camera-options-column {
+		display: grid;
+		gap: var(--camera-gap);
+		min-inline-size: 0;
+		min-block-size: 0;
+		align-content: start;
 	}
 
 	.camera-stage-column {
+		grid-area: stage;
 		position: sticky;
 		inset-block-start: 0;
 		z-index: 2;
-		display: grid;
-		gap: calc(var(--pad) * .65);
-		min-inline-size: 0;
+		grid-template-rows: minmax(11rem, 1fr) auto auto;
+		align-content: stretch;
+	}
+
+	.camera-lighting-column {
+		grid-area: lighting;
+		grid-template-rows: auto minmax(0, 1fr);
+		align-content: stretch;
+	}
+
+	.camera-options-column {
+		grid-area: options;
 	}
 
 	.camera-preview-frame {
@@ -47,7 +113,9 @@
 		place-items: center;
 		overflow: hidden;
 		inline-size: 100%;
-		block-size: min(38dvh, 20rem);
+		block-size: 100%;
+		min-block-size: 11rem;
+		max-block-size: min(44dvh, 22rem);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: var(--curve);
 		background: var(--panel-field);
@@ -68,17 +136,17 @@
 
 	.camera-preview-badges {
 		position: absolute;
-		inset-block-start: calc(var(--pad) * .5);
-		inset-inline: calc(var(--pad) * .5);
+		inset-block-start: calc(var(--pad) * .45);
+		inset-inline: calc(var(--pad) * .45);
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: calc(var(--pad) * .5);
+		gap: calc(var(--pad) * .45);
 		pointer-events: none;
 	}
 
 	.camera-preview-badge {
-		padding: calc(var(--pad) * .2) calc(var(--pad) * .55);
+		padding: calc(var(--pad) * .18) calc(var(--pad) * .5);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: calc(var(--curve) * .6);
 		background: var(--camera-scrim);
@@ -86,7 +154,11 @@
 		font-size: var(--panel-text-tiny);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-		line-height: 1.25;
+		line-height: 1.2;
+		max-inline-size: 68%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		&.is-original {
 			border-color: var(--panel-accent);
 			color: var(--panel-accent);
@@ -96,8 +168,8 @@
 	// Real-time tracking + exposure telemetry card attached to the preview
 	.camera-telemetry {
 		display: grid;
-		gap: calc(var(--pad) * .5);
-		padding: calc(var(--pad) * .75) var(--pad);
+		gap: calc(var(--pad) * .35);
+		padding: calc(var(--pad) * .55) calc(var(--pad) * .75);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: var(--curve);
 		background: var(--panel-surface);
@@ -108,23 +180,23 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: calc(var(--pad) * .35) var(--pad);
+		gap: calc(var(--pad) * .25) calc(var(--pad) * .75);
 	}
 
 	.camera-face-status,
 	.camera-exposure-status {
 		display: inline-flex;
 		align-items: center;
-		gap: calc(var(--pad) * .45);
+		gap: calc(var(--pad) * .35);
 		margin: 0;
-		font-size: var(--panel-text-small);
+		font-size: var(--panel-text-tiny);
 		font-weight: 700;
-		line-height: 1.3;
+		line-height: 1.25;
 		color: var(--panel-ink);
 		&::before {
 			content: '';
-			inline-size: .6rem;
-			block-size: .6rem;
+			inline-size: .55rem;
+			block-size: .55rem;
 			border-radius: 50%;
 			flex: none;
 			background: var(--panel-muted);
@@ -156,14 +228,14 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: calc(var(--pad) * .6);
+		gap: calc(var(--pad) * .5);
 	}
 
 	#lighting-histogram {
 		display: block;
 		position: static;
 		inline-size: 100%;
-		block-size: 2.25rem;
+		block-size: 1.9rem;
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: calc(var(--curve) * .5);
 		background: var(--panel-field);
@@ -179,43 +251,69 @@
 	}
 
 	.camera-preview-toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--pad);
-		> button { flex: 1 1 8rem; }
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--camera-gap);
+		> button {
+			inline-size: 100%;
+			font-size: var(--panel-text-small);
+			padding: calc(var(--pad) * .4) calc(var(--pad) * .6);
+		}
 	}
 
-	.camera-controls-column {
+	.camera-transfer-bar {
+		grid-area: transfer;
 		display: grid;
-		gap: var(--pad);
-		min-inline-size: 0;
-		align-content: start;
+		align-self: end;
+		gap: calc(var(--pad) * .35);
+		padding: calc(var(--pad) * .55) calc(var(--pad) * .7);
+		border: var(--stroke) solid var(--panel-rule);
+		border-radius: var(--curve);
+		background: var(--panel-surface);
+		.lighting-actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--camera-gap);
+			> button {
+				inline-size: 100%;
+				font-size: var(--panel-text-small);
+				padding: calc(var(--pad) * .4) calc(var(--pad) * .6);
+			}
+		}
 	}
 
 	// Preset strip with icons (inherits unified panel button; stacks icon above caption)
 	.lighting-presets {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: calc(var(--pad) * .75);
+		gap: calc(var(--pad) * .5);
 	}
 
 	button.camera-preset-button {
 		flex-direction: column;
 		text-align: center;
-		gap: calc(var(--pad) * .35);
-		padding: calc(var(--pad) * .65) calc(var(--pad) * .5);
+		gap: calc(var(--pad) * .25);
+		padding: calc(var(--pad) * .45) calc(var(--pad) * .35);
+		font-size: var(--panel-text-tiny);
 		.camera-icon {
-			inline-size: calc(var(--s2) * 1rem);
-			block-size: calc(var(--s2) * 1rem);
+			inline-size: calc(var(--s1) * 1.15rem);
+			block-size: calc(var(--s1) * 1.15rem);
 		}
 	}
 
 	// Vertical fader console strip matching Mixer & Head panels
+	.camera-faders-group {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		align-content: stretch;
+	}
+
 	.camera-fader-bank {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: calc(var(--pad) * .75);
+		gap: calc(var(--pad) * .5);
 		min-inline-size: 0;
+		min-block-size: 0;
+		align-items: stretch;
 	}
 
 	.camera-fader-channel {
@@ -226,12 +324,12 @@
 			"controls"
 			"output";
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto minmax(150px, 1fr) auto auto;
+		grid-template-rows: auto minmax(128px, 1fr) auto auto;
 		justify-items: center;
 		align-items: stretch;
-		gap: calc(var(--pad) * .55);
+		gap: calc(var(--pad) * .4);
 		margin: 0;
-		padding: calc(var(--pad) * .75) calc(var(--pad) * .5);
+		padding: calc(var(--pad) * .55) calc(var(--pad) * .35);
 		border: var(--stroke) solid var(--panel-rule);
 		border-radius: calc(var(--curve) * .85);
 		background: var(--panel-field);
@@ -242,7 +340,7 @@
 			inline-size: auto;
 			margin: 0;
 			text-align: center;
-			font-size: var(--panel-text-small);
+			font-size: var(--panel-text-tiny);
 			font-weight: 700;
 			color: var(--panel-ink);
 		}
@@ -252,18 +350,18 @@
 			grid-area: fader;
 			justify-self: center;
 			width: 100%;
-			max-width: 4.5rem;
+			max-width: 4.25rem;
 			height: 100%;
-			min-height: 150px;
+			min-height: 128px;
 			margin: 0;
 		}
 
 		> .volume-step-controls {
 			grid-area: controls;
-			inline-size: min(100%, 6.5rem);
-			grid-template-columns: repeat(2, minmax(36px, 1fr));
-			gap: calc(var(--pad) * .35);
-			.volume-step-button { min-inline-size: 36px; }
+			inline-size: min(100%, 6rem);
+			grid-template-columns: repeat(2, minmax(34px, 1fr));
+			gap: calc(var(--pad) * .25);
+			.volume-step-button { min-inline-size: 34px; }
 		}
 
 		> output {
@@ -281,33 +379,56 @@
 	#lighting-status {
 		font-size: var(--panel-text-tiny);
 		color: var(--panel-muted);
-		line-height: 1.4;
-		min-block-size: 1.2em;
+		line-height: 1.35;
+		min-block-size: 1.15em;
 	}
 
-	// Camera source, capture options and hardware controls
-	.camera-source-row {
+	// Feed source panes & compact action rows
+	.camera-feed-pane {
 		display: grid;
-		gap: var(--pad);
+		gap: calc(var(--pad) * .5);
 	}
 
-	.camera-source-actions,
-	.lighting-actions {
+	.camera-device-picker {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: calc(var(--pad) * .5);
+		> button {
+			padding: calc(var(--pad) * .45) calc(var(--pad) * .7);
+			font-size: var(--panel-text-small);
+		}
+	}
+
+	.camera-source-actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--pad);
+		gap: calc(var(--pad) * .5);
+		> button {
+			flex: 1 1 8rem;
+			font-size: var(--panel-text-small);
+			padding: calc(var(--pad) * .45) calc(var(--pad) * .7);
+		}
+	}
+
+	#camera-use-live {
+		inline-size: 100%;
+		font-size: var(--panel-text-small);
 	}
 
 	.camera-options-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		gap: var(--pad);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: calc(var(--pad) * .6);
+		.camera-option-wide {
+			grid-column: 1 / -1;
+		}
 	}
 
 	.camera-hardware-group {
 		display: grid;
-		gap: var(--pad);
-		padding-block-start: var(--pad);
+		gap: calc(var(--pad) * .6);
+		padding-block-start: calc(var(--pad) * .6);
 		border-block-start: var(--stroke) solid var(--panel-rule);
 	}
 
@@ -325,31 +446,77 @@
 	}
 }
 
-// Keep the video preview always in frame on narrow / portrait screens too
-@media (max-width: 56rem) {
+// Fill the full drawer height cleanly on desktop so the 3-column workspace never scrolls
+#control-panel .settings-folder #camera-lighting-settings {
+	grid-template-rows: auto auto minmax(0, 1fr);
+	align-content: stretch;
+	padding: max(calc(var(--pad) * .65), env(safe-area-inset-top)) var(--pad) calc(var(--pad) * .75);
+}
+
+// Medium containers (Settings dialog inner pane or tablets): 2-column split with sticky video
+@container camera-panel (max-width: 63.99rem) {
 	#control-panel .settings-folder #camera-lighting-settings,
 	#settings-dialog .settings-host > #camera-lighting-settings {
-		.camera-workspace { grid-template-columns: minmax(0, 1fr); }
-		.camera-stage-column {
-			position: sticky;
-			inset-block-start: calc(var(--pad) * -1);
-			z-index: 4;
-			padding-block: calc(var(--pad) * .5);
-			background: var(--panel-bg);
-			border-block-end: var(--stroke) solid var(--panel-rule);
+		.camera-workspace {
+			grid-template-columns: minmax(16rem, .92fr) minmax(20rem, 1.25fr);
+			grid-template-rows: auto auto auto;
+			grid-template-areas:
+				"stage lighting"
+				"stage options"
+				"transfer options";
+			align-items: start;
 		}
-		.camera-preview-frame { block-size: 28dvh; }
+		.camera-stage-column {
+			grid-template-rows: auto auto auto;
+			align-content: start;
+		}
+		.camera-preview-frame {
+			block-size: min(36dvh, 19rem);
+		}
 	}
 }
 
-@media (max-width: 34rem) {
+// Narrow / portrait containers: sticky video bar at the top so preview stays always in frame
+@container camera-panel (max-width: 43.99rem) {
+	#control-panel .settings-folder #camera-lighting-settings,
+	#settings-dialog .settings-host > #camera-lighting-settings {
+		.camera-workspace {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto;
+			grid-template-areas:
+				"stage"
+				"lighting"
+				"options"
+				"transfer";
+		}
+		.camera-stage-column {
+			position: sticky;
+			inset-block-start: calc(var(--pad) * -.65);
+			z-index: 4;
+			padding-block: calc(var(--pad) * .4);
+			background: var(--panel-bg);
+			border-block-end: var(--stroke) solid var(--panel-rule);
+		}
+		.camera-preview-frame {
+			min-block-size: 9rem;
+			block-size: 24dvh;
+		}
+	}
+}
+
+@container camera-panel (max-width: 28rem) {
 	#control-panel .settings-folder #camera-lighting-settings,
 	#settings-dialog .settings-host > #camera-lighting-settings {
 		.lighting-presets,
-		.camera-fader-bank { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.camera-fader-bank {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.camera-options-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.camera-fader-channel {
-			grid-template-rows: auto minmax(120px, 1fr) auto auto;
-			> input[type="range"].vertical { min-height: 120px; }
+			grid-template-rows: auto minmax(112px, 1fr) auto auto;
+			> input[type="range"].vertical { min-height: 112px; }
 		}
 	}
 }

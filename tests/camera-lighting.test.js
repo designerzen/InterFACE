@@ -4,6 +4,7 @@ import { inverseCrop } from '../source/models/camera-kernel.js'
 import { getRegionCropTransform } from '../source/models/face-landmarks-gpu-maths.js'
 import { lighting, LIGHTING_KEY, applyLighting, adjustPixels, presets, parseLighting, matchLightingPreset, analyseLuminance } from '../source/models/camera-lighting.js'
 import { setupCameraLighting } from '../source/dom/ui.camera-lighting.js'
+import { parseYouTubeVideoId, buildYouTubeWatchUrl, loadMediaUrlSource } from '../source/hardware/media-source.js'
 
 afterEach(() => {
 	applyLighting(presets.neutral)
@@ -207,4 +208,92 @@ test('vertical faders, step buttons, presets with icons, real-time preview and c
 	document.getElementById('camera-use-live').click()
 	await Promise.resolve()
 	expect(useLiveCamera).toHaveBeenCalled()
+})
+
+test('YouTube URL parsing and direct video URL validation work safely', async () => {
+	expect(parseYouTubeVideoId('https://www.youtube.com/watch?v=rBZGWsk5lxw&t=10')).toBe('rBZGWsk5lxw')
+	expect(parseYouTubeVideoId('https://youtu.be/rBZGWsk5lxw')).toBe('rBZGWsk5lxw')
+	expect(parseYouTubeVideoId('https://youtube.com/shorts/rBZGWsk5lxw')).toBe('rBZGWsk5lxw')
+	expect(parseYouTubeVideoId('rBZGWsk5lxw')).toBe('rBZGWsk5lxw')
+	expect(parseYouTubeVideoId('https://example.com/video.mp4')).toBeNull()
+
+	expect(buildYouTubeWatchUrl('')).toBe('https://www.youtube.com/')
+	expect(buildYouTubeWatchUrl('rBZGWsk5lxw')).toBe('https://www.youtube.com/watch?v=rBZGWsk5lxw')
+	expect(buildYouTubeWatchUrl('https://example.com/not-youtube')).toBeNull()
+
+	await expect(loadMediaUrlSource({}, 'javascript:alert(1)')).rejects.toThrow(/http/i)
+	await expect(loadMediaUrlSource({}, 'https://youtu.be/rBZGWsk5lxw')).rejects.toThrow(/YouTube/i)
+})
+
+test('feed source selector switches panes and drives YouTube, tab capture, URL and live camera', async () => {
+	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'))
+	document.body.innerHTML = '<div class="folder-menu" id="control-panel-lighting"><a class="folder-link"></a><menu class="folder-content">' + html + '<a class="folder-return"></a></menu></div>'
+	jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+	const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
+	const originalMediaDevices = navigator.mediaDevices
+	Object.defineProperty(navigator, 'mediaDevices', {
+		configurable: true,
+		value: { getDisplayMedia: jest.fn() }
+	})
+
+	try {
+		const useDisplayMedia = jest.fn(async () => ({ kind: 'display', name: 'YouTube - Live Jam' }))
+		const useMediaUrl = jest.fn(async () => ({ kind: 'url', name: 'clip.mp4' }))
+		const useLiveCamera = jest.fn(async () => {})
+		let active = { isUploaded: false, isDisplayCapture: false, isMediaUrl: false }
+
+		setupCameraLighting({}, () => 0, {
+			useDisplayMedia,
+			useMediaUrl,
+			useLiveCamera,
+			getActiveMedia: () => active
+		})
+
+		const sourceSelect = document.getElementById('camera-feed-source')
+		expect(sourceSelect.value).toBe('camera')
+		expect(document.querySelector('[data-feed-pane="camera"]').hidden).toBe(false)
+		expect(document.querySelector('[data-feed-pane="youtube"]').hidden).toBe(true)
+
+		// Switch to YouTube mode, open link and share tab
+		sourceSelect.value = 'youtube'
+		sourceSelect.dispatchEvent(new Event('change'))
+		expect(document.querySelector('[data-feed-pane="camera"]').hidden).toBe(true)
+		expect(document.querySelector('[data-feed-pane="youtube"]').hidden).toBe(false)
+
+		document.getElementById('camera-youtube-url').value = 'https://youtu.be/rBZGWsk5lxw'
+		document.getElementById('camera-youtube-open').click()
+		expect(openSpy).toHaveBeenCalledWith('https://www.youtube.com/watch?v=rBZGWsk5lxw', '_blank', 'noopener,noreferrer')
+
+		document.getElementById('camera-youtube-capture').click()
+		await Promise.resolve()
+		expect(useDisplayMedia).toHaveBeenCalledTimes(1)
+		active = { isUploaded: false, isDisplayCapture: true, isMediaUrl: false, uploadedName: 'YouTube - Live Jam' }
+
+		// Pasting a YouTube link into Direct video URL redirects cleanly to YouTube mode
+		sourceSelect.value = 'url'
+		sourceSelect.dispatchEvent(new Event('change'))
+		document.getElementById('camera-media-url').value = 'https://www.youtube.com/watch?v=rBZGWsk5lxw'
+		document.getElementById('camera-media-url-load').click()
+		expect(sourceSelect.value).toBe('youtube')
+		expect(useMediaUrl).not.toHaveBeenCalled()
+
+		// Direct MP4 URL invokes useMediaUrl
+		sourceSelect.value = 'url'
+		sourceSelect.dispatchEvent(new Event('change'))
+		document.getElementById('camera-media-url').value = 'https://example.com/clip.mp4'
+		document.getElementById('camera-media-url-load').click()
+		await Promise.resolve()
+		expect(useMediaUrl).toHaveBeenCalledWith('https://example.com/clip.mp4')
+
+		// Switching back to camera while an alternate source is active restores live camera
+		sourceSelect.value = 'camera'
+		sourceSelect.dispatchEvent(new Event('change'))
+		await Promise.resolve()
+		expect(useLiveCamera).toHaveBeenCalledTimes(1)
+	} finally {
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: originalMediaDevices
+		})
+	}
 })

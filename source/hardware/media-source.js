@@ -380,3 +380,124 @@ export const loadDisplayMediaSource = async (videoElement, options = {}) => {
 
 	return { kind: 'display', name: label, width, height, stream, cleanup }
 }
+
+const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/
+const YOUTUBE_HOSTS = new Set([
+	'youtube.com',
+	'www.youtube.com',
+	'm.youtube.com',
+	'music.youtube.com',
+	'youtube-nocookie.com',
+	'www.youtube-nocookie.com',
+	'youtu.be',
+	'www.youtu.be'
+])
+
+/**
+ * Extract an 11-character YouTube video ID from a URL or bare ID.
+ * @param {string} raw
+ * @returns {string|null}
+ */
+export const parseYouTubeVideoId = raw => {
+	const text = String(raw ?? '').trim()
+	if (!text) return null
+	if (YOUTUBE_ID_RE.test(text)) return text
+	let parsed
+	try {
+		parsed = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`)
+	} catch {
+		return null
+	}
+	const host = parsed.hostname.toLowerCase()
+	if (!YOUTUBE_HOSTS.has(host)) return null
+	if (host.endsWith('youtu.be')) {
+		const id = parsed.pathname.split('/').filter(Boolean)[0] ?? ''
+		return YOUTUBE_ID_RE.test(id) ? id : null
+	}
+	const v = parsed.searchParams.get('v')
+	if (v && YOUTUBE_ID_RE.test(v)) return v
+	const segments = parsed.pathname.split('/').filter(Boolean)
+	if (segments.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(segments[0]) && YOUTUBE_ID_RE.test(segments[1])) {
+		return segments[1]
+	}
+	return null
+}
+
+/**
+ * Build a safe https://www.youtube.com URL from user input (blank opens YouTube home).
+ * Returns null if a non-empty input is not a valid YouTube link or video ID.
+ * @param {string} raw
+ * @returns {string|null}
+ */
+export const buildYouTubeWatchUrl = raw => {
+	const text = String(raw ?? '').trim()
+	if (!text) return 'https://www.youtube.com/'
+	const id = parseYouTubeVideoId(text)
+	return id ? `https://www.youtube.com/watch?v=${id}` : null
+}
+
+/**
+ * Load a direct HTTP(S) video URL onto the stage video element.
+ * Requires the remote server to permit CORS so face tracking can read frames.
+ * @param {HTMLVideoElement} videoElement
+ * @param {string} rawUrl
+ * @returns {Promise<{ kind: 'url', url: string, name: string, width: number, height: number, stream: null, cleanup: () => void }>}
+ */
+export const loadMediaUrlSource = async (videoElement, rawUrl) => {
+	if (!videoElement) {
+		throw new Error('No video element available for video URL.')
+	}
+	const text = String(rawUrl ?? '').trim()
+	let parsed
+	try {
+		parsed = new URL(text)
+	} catch {
+		throw new Error('Enter a valid http:// or https:// video URL.')
+	}
+	if (!['http:', 'https:'].includes(parsed.protocol)) {
+		throw new Error('Only http:// and https:// video URLs are supported.')
+	}
+	if (parseYouTubeVideoId(text) || YOUTUBE_HOSTS.has(parsed.hostname.toLowerCase())) {
+		throw new Error('YouTube links cannot stream directly — choose YouTube video to share a YouTube tab.')
+	}
+
+	const label = parsed.pathname.split('/').filter(Boolean).pop() || parsed.hostname
+	clearExistingVideoSource(videoElement)
+
+	videoElement.crossOrigin = 'anonymous'
+	videoElement.muted = true
+	videoElement.loop = true
+	videoElement.playsInline = true
+	videoElement.controls = false
+	videoElement.removeAttribute?.('controls')
+	videoElement.classList?.toggle('reverse', false)
+
+	let disposed = false
+	const cleanup = () => {
+		if (disposed) return
+		disposed = true
+		if (videoElement.src === parsed.href) {
+			videoElement.pause?.()
+			videoElement.removeAttribute?.('src')
+			videoElement.src = ''
+		}
+	}
+
+	try {
+		const readyPromise = waitForVideoReady(videoElement, label)
+		videoElement.src = parsed.href
+		await readyPromise
+		await safePlay(videoElement)
+	} catch {
+		cleanup()
+		throw new Error('Could not play that video URL. Check the link or ensure the server allows cross-origin video.')
+	}
+
+	const width = videoElement.videoWidth || videoElement.width || 640
+	const height = videoElement.videoHeight || videoElement.height || 480
+	videoElement.width = width
+	videoElement.height = height
+	activeCleanups.set(videoElement, cleanup)
+
+	return { kind: 'url', url: parsed.href, name: label, width, height, stream: null, cleanup }
+}

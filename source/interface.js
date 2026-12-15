@@ -271,7 +271,7 @@ const EXTENDED_PERCUSSION_PART_ALIASES = Object.freeze(Object.fromEntries(
 import { watchMouseCoords  } from './hardware/mouse.js'
 import { ERROR_NO_CAMERAS, fetchVideoCameras, findBestCamera, loadCamera } from './hardware/camera.js'
 import { isMissingCamera, waitForCamera } from './hardware/wait-for-camera.js'
-import { isSupportedMediaFile, loadDisplayMediaSource, loadUploadedMediaSource, stopUploadedMediaSource } from './hardware/media-source.js'
+import { isSupportedMediaFile, loadDisplayMediaSource, loadMediaUrlSource, loadUploadedMediaSource, stopUploadedMediaSource } from './hardware/media-source.js'
 import { setLoadWaitingMessage } from './dom/load-progress.js'
 import { showCameraUploadDialog } from './dom/camera-upload-dialog.js'
 
@@ -2797,6 +2797,25 @@ export const createInterface = (
 	}
 
 	/**
+	 * Load a direct CORS-enabled HTTP(S) video URL in place of a live camera stream
+	 * @param {HTMLVideoElement} videoStream
+	 * @param {string} url
+	 */
+	const setupMediaUrlStream = async (videoStream, url) => {
+		const wasLoading = isLoading
+		isLoading = true
+		try{
+			const loaded = await loadMediaUrlSource(videoStream, url)
+			camera = null
+			syncDisplayToMedia( videoStream )
+			console.info("Video URL loaded in place of camera", {url, video: videoStream, loaded})
+			return loaded
+		} finally {
+			isLoading = wasLoading
+		}
+	}
+
+	/**
 	 * Capture a browser tab or window in place of a live camera stream
 	 * @param {HTMLVideoElement} videoStream
 	 * @param {{ onEnded?: () => void }} [options]
@@ -3000,6 +3019,7 @@ export const createInterface = (
 					uploadedMedia = null
 					cameraRuntime.usingUploadedMedia = false
 					cameraRuntime.usingDisplayCapture = false
+					cameraRuntime.usingMediaUrl = false
 					cameraRuntime.uploadedMediaName = ''
 					// resize canvvas to match video!
 					// otherwise the aspect-ratio might not be the same
@@ -3059,6 +3079,7 @@ export const createInterface = (
 			cameraRuntime.devices = videoCameraDevices
 			cameraRuntime.usingUploadedMedia = usingUploadedMedia
 			cameraRuntime.usingDisplayCapture = uploadedMedia?.kind === 'display'
+			cameraRuntime.usingMediaUrl = uploadedMedia?.kind === 'url'
 			cameraRuntime.uploadedMediaName = uploadedMedia?.name ?? ''
 			const activeDeviceId = usingUploadedMedia ? '' : getActiveCameraDeviceId()
 			if (videoCameraDevices.length > 0) {
@@ -3081,9 +3102,24 @@ export const createInterface = (
 			uploadedMedia = loaded
 			cameraRuntime.usingUploadedMedia = true
 			cameraRuntime.usingDisplayCapture = false
+			cameraRuntime.usingMediaUrl = false
 			cameraRuntime.uploadedMediaName = loaded?.name ?? file?.name ?? ''
 			setToast(`Using uploaded ${loaded.kind}: ${loaded.name}`, 0, 'camera')
 			setFeedback(`Using uploaded ${loaded.kind} in place of camera`, 0, 'camera')
+			updateCameraSelector(cameraRuntime.devices)
+			return loaded
+		}
+		cameraRuntime.useMediaUrl = async url => {
+			destroyCamera(videoStream)
+			const loaded = await setupMediaUrlStream(videoStream, url)
+			usingUploadedMedia = true
+			uploadedMedia = loaded
+			cameraRuntime.usingUploadedMedia = true
+			cameraRuntime.usingDisplayCapture = false
+			cameraRuntime.usingMediaUrl = true
+			cameraRuntime.uploadedMediaName = loaded?.name ?? url
+			setToast(`Using video URL: ${loaded.name}`, 0, 'camera')
+			setFeedback('Using video URL in place of camera', 0, 'camera')
 			updateCameraSelector(cameraRuntime.devices)
 			return loaded
 		}
@@ -3097,6 +3133,7 @@ export const createInterface = (
 					camera = null
 					cameraRuntime.usingUploadedMedia = false
 					cameraRuntime.usingDisplayCapture = false
+					cameraRuntime.usingMediaUrl = false
 					cameraRuntime.uploadedMediaName = ''
 					setToast('Shared tab or window stopped', 0, 'camera')
 					setFeedback('Shared tab or window stopped. Choose a camera or another source.', 0, 'camera')
@@ -5025,6 +5062,9 @@ export const createInterface = (
 			useMediaFile: file => cameraRuntime.useMediaFile
 				? cameraRuntime.useMediaFile(file)
 				: setupVideoStream(inputElement, file),
+			useMediaUrl: url => cameraRuntime.useMediaUrl
+				? cameraRuntime.useMediaUrl(url)
+				: setupMediaUrlStream(inputElement, url),
 			useDisplayMedia: () => cameraRuntime.useDisplayMedia
 				? cameraRuntime.useDisplayMedia()
 				: setupDisplayStream(inputElement),
@@ -5032,8 +5072,9 @@ export const createInterface = (
 			getActiveMedia: () => {
 				const track = inputElement?.srcObject?.getVideoTracks?.()?.[0] ?? null
 				return {
-					isUploaded: cameraRuntime.usingUploadedMedia && !cameraRuntime.usingDisplayCapture,
+					isUploaded: cameraRuntime.usingUploadedMedia && !cameraRuntime.usingDisplayCapture && !cameraRuntime.usingMediaUrl,
 					isDisplayCapture: cameraRuntime.usingDisplayCapture,
+					isMediaUrl: cameraRuntime.usingMediaUrl,
 					uploadedName: cameraRuntime.uploadedMediaName,
 					deviceId: track?.getSettings?.()?.deviceId ?? '',
 					label: track?.label ?? '',

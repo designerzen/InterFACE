@@ -153,8 +153,8 @@ export const SETTINGS_TABS = [
 			{
 				id: 'playing-camera',
 				title: 'Camera and lighting',
-				intro: 'Choose a camera or video source, adjust face-tracking lighting in real time, and configure capture options.',
-				keywords: ['webcam', 'video', 'camera', 'upload', 'resolution', 'frame rate', 'zoom', 'torch', 'mirror', 'brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking', 'mediapipe', 'webgpu'],
+				intro: 'Choose a feed source (camera, video file, YouTube, browser tab or URL), adjust face-tracking lighting in real time, and configure capture options.',
+				keywords: ['webcam', 'video', 'camera', 'feed', 'source', 'youtube', 'tab', 'window', 'screen', 'url', 'upload', 'file', 'resolution', 'frame rate', 'zoom', 'torch', 'mirror', 'brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking', 'mediapipe', 'webgpu'],
 				host: 'camera-lighting-settings',
 				container: 'control-panel-lighting',
 			},

@@ -9,7 +9,11 @@ import {
 	matchLightingPreset,
 	analyseLuminance
 } from '../models/camera-lighting.js'
-import { isDisplayCaptureSupported } from '../hardware/media-source.js'
+import {
+	isDisplayCaptureSupported,
+	parseYouTubeVideoId,
+	buildYouTubeWatchUrl
+} from '../hardware/media-source.js'
 
 const RESOLUTION_CONSTRAINTS = {
 	auto: null,
@@ -58,11 +62,18 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 	const compareButton = panel.querySelector('#camera-compare-original')
 	const mirrorButton = panel.querySelector('#camera-mirror-preview')
 
+	const feedSourceSelect = panel.querySelector('#camera-feed-source')
+	const feedPanes = [...panel.querySelectorAll('[data-feed-pane]')]
 	const cameraSelect = panel.querySelector('#camera-panel-select')
 	const refreshButton = panel.querySelector('#camera-refresh')
 	const uploadTrigger = panel.querySelector('#camera-upload-trigger')
 	const mediaFileInput = panel.querySelector('#camera-media-file')
+	const youtubeUrlInput = panel.querySelector('#camera-youtube-url')
+	const youtubeOpenButton = panel.querySelector('#camera-youtube-open')
+	const youtubeCaptureButton = panel.querySelector('#camera-youtube-capture')
 	const captureTabButton = panel.querySelector('#camera-capture-tab')
+	const mediaUrlInput = panel.querySelector('#camera-media-url')
+	const mediaUrlLoadButton = panel.querySelector('#camera-media-url-load')
 	const useLiveButton = panel.querySelector('#camera-use-live')
 	const resolutionSelect = panel.querySelector('#camera-resolution')
 	const framerateSelect = panel.querySelector('#camera-framerate')
@@ -108,9 +119,9 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		histCtx.clearRect(0, 0, width, height)
 		if (!stats.maxBin) return
 		const styles = getComputedStyle(panel)
-		const barColour = styles.getPropertyValue('--camera-text').trim() || styles.color
-		const warnColour = styles.getPropertyValue('--camera-warn').trim() || barColour
-		const accentColour = styles.getPropertyValue('--camera-accent').trim() || barColour
+		const barColour = styles.getPropertyValue('--panel-ink').trim() || styles.color
+		const warnColour = styles.getPropertyValue('--panel-warn').trim() || barColour
+		const accentColour = styles.getPropertyValue('--panel-accent').trim() || barColour
 		const bins = stats.histogram.length
 		const slot = width / bins
 		const barWidth = Math.max(2, slot - 2)
@@ -130,6 +141,8 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		let text = ''
 		if (active?.isDisplayCapture) {
 			text = active.uploadedName ? `Shared: ${active.uploadedName}` : 'Shared tab or window'
+		} else if (active?.isMediaUrl) {
+			text = active.uploadedName ? `URL: ${active.uploadedName}` : 'Video URL'
 		} else if (active?.isUploaded) {
 			text = active.uploadedName ? `File: ${active.uploadedName}` : 'Uploaded media'
 		} else {
@@ -304,14 +317,39 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		})
 	}
 
-	// Camera source, refresh, media upload, resolution, FPS & hardware track controls ---
+	// Feed source switching, camera picker, file upload, YouTube/tab capture & video URL ---
 	const setSourceStatus = message => {
 		if (sourceStatus) sourceStatus.textContent = message
 	}
 
+	const setFeedSourceMode = mode => {
+		const validMode = feedPanes.some(pane => pane.dataset.feedPane === mode) ? mode : 'camera'
+		if (feedSourceSelect && feedSourceSelect.value !== validMode) {
+			feedSourceSelect.value = validMode
+		}
+		for (const pane of feedPanes) {
+			pane.hidden = pane.dataset.feedPane !== validMode
+		}
+	}
+
+	const restoreLiveCamera = async () => {
+		if (!options.useLiveCamera) return
+		setSourceStatus('Returning to live camera…')
+		try {
+			await options.useLiveCamera()
+			setFeedSourceMode('camera')
+			setSourceStatus('Live camera restored.')
+			await refreshDevices()
+			syncHardwareControls()
+			renderPreview({ force: true })
+		} catch {
+			setSourceStatus('Could not switch back to a live camera.')
+		}
+	}
+
 	const syncHardwareControls = () => {
 		const active = options.getActiveMedia?.()
-		const isAlternateSource = Boolean(active?.isUploaded || active?.isDisplayCapture)
+		const isAlternateSource = Boolean(active?.isUploaded || active?.isDisplayCapture || active?.isMediaUrl)
 		if (useLiveButton) useLiveButton.hidden = !isAlternateSource
 		const track = isAlternateSource ? null : getActiveVideoTrack(video, options)
 		const caps = typeof track?.getCapabilities === 'function' ? track.getCapabilities() : null
@@ -447,42 +485,118 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		})
 	}
 
-	if (captureTabButton) {
-		captureTabButton.hidden = !(options.useDisplayMedia && isDisplayCaptureSupported())
-		captureTabButton.addEventListener('click', async () => {
-			if (!options.useDisplayMedia) return
-			captureTabButton.disabled = true
-			setSourceStatus('Choose a browser tab or window to share…')
-			try {
-				const loaded = await options.useDisplayMedia()
-				setSourceStatus(`Using shared view: ${loaded?.name || 'tab or window'}.`)
-				syncHardwareControls()
-				renderPreview({ force: true })
-			} catch (error) {
-				if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
-					setSourceStatus('Tab or window capture cancelled.')
-				} else {
-					setSourceStatus(error?.message || 'Could not capture that tab or window.')
-				}
-			} finally {
-				captureTabButton.disabled = false
+	const runDisplayCapture = async (triggerButton, label) => {
+		if (!options.useDisplayMedia) {
+			setSourceStatus('Tab or window capture is unavailable here.')
+			return
+		}
+		if (!isDisplayCaptureSupported()) {
+			setSourceStatus('Tab or window capture is not supported in this browser.')
+			return
+		}
+		if (triggerButton) triggerButton.disabled = true
+		setSourceStatus(`Choose a ${label} to share…`)
+		try {
+			const loaded = await options.useDisplayMedia()
+			setSourceStatus(`Using shared view: ${loaded?.name || label}.`)
+			syncHardwareControls()
+			renderPreview({ force: true })
+		} catch (error) {
+			if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
+				setSourceStatus(`${label[0].toUpperCase()}${label.slice(1)} capture cancelled.`)
+			} else {
+				setSourceStatus(error?.message || `Could not capture that ${label}.`)
+			}
+		} finally {
+			if (triggerButton) triggerButton.disabled = false
+		}
+	}
+
+	if (feedSourceSelect) {
+		setFeedSourceMode(feedSourceSelect.value || 'camera')
+		feedSourceSelect.addEventListener('change', () => {
+			const mode = feedSourceSelect.value
+			setFeedSourceMode(mode)
+			const active = options.getActiveMedia?.()
+			const isAlternate = Boolean(active?.isUploaded || active?.isDisplayCapture || active?.isMediaUrl)
+			if (mode === 'camera' && isAlternate && options.useLiveCamera) {
+				void restoreLiveCamera()
+			} else if ((mode === 'youtube' || mode === 'display') && !isDisplayCaptureSupported()) {
+				setSourceStatus('Tab or window capture is not supported in this browser.')
+			} else {
+				setSourceStatus('')
 			}
 		})
 	}
 
-	useLiveButton?.addEventListener('click', async () => {
-		if (!options.useLiveCamera) return
-		setSourceStatus('Returning to live camera…')
-		try {
-			await options.useLiveCamera()
-			setSourceStatus('Live camera restored.')
-			await refreshDevices()
-			syncHardwareControls()
-			renderPreview({ force: true })
-		} catch {
-			setSourceStatus('Could not switch back to a live camera.')
+	if (captureTabButton) {
+		captureTabButton.disabled = !isDisplayCaptureSupported()
+		captureTabButton.addEventListener('click', () => runDisplayCapture(captureTabButton, 'browser tab or window'))
+	}
+
+	if (youtubeOpenButton) {
+		youtubeOpenButton.addEventListener('click', () => {
+			const url = buildYouTubeWatchUrl(youtubeUrlInput?.value ?? '')
+			if (!url) {
+				setSourceStatus('Enter a valid YouTube link or 11-character video ID, or leave blank to open YouTube.')
+				return
+			}
+			window.open?.(url, '_blank', 'noopener,noreferrer')
+			setSourceStatus('YouTube opened in a new tab. Click Share YouTube tab and pick it.')
+		})
+	}
+
+	youtubeUrlInput?.addEventListener('keydown', event => {
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			youtubeOpenButton?.click()
 		}
 	})
+
+	if (youtubeCaptureButton) {
+		youtubeCaptureButton.disabled = !isDisplayCaptureSupported()
+		youtubeCaptureButton.addEventListener('click', () => runDisplayCapture(youtubeCaptureButton, 'YouTube tab'))
+	}
+
+	const loadDirectUrl = async () => {
+		const rawUrl = mediaUrlInput?.value?.trim() ?? ''
+		if (!rawUrl) {
+			setSourceStatus('Enter an http:// or https:// video URL first.')
+			return
+		}
+		if (parseYouTubeVideoId(rawUrl)) {
+			setFeedSourceMode('youtube')
+			if (youtubeUrlInput) youtubeUrlInput.value = rawUrl
+			setSourceStatus('YouTube links play via tab capture — switched to YouTube video.')
+			return
+		}
+		if (!options.useMediaUrl) {
+			setSourceStatus('Direct video URL playback is unavailable here.')
+			return
+		}
+		if (mediaUrlLoadButton) mediaUrlLoadButton.disabled = true
+		setSourceStatus('Loading video URL…')
+		try {
+			const loaded = await options.useMediaUrl(rawUrl)
+			setSourceStatus(`Using video URL: ${loaded?.name ?? rawUrl}.`)
+			syncHardwareControls()
+			renderPreview({ force: true })
+		} catch (error) {
+			setSourceStatus(error?.message || 'Could not play that video URL.')
+		} finally {
+			if (mediaUrlLoadButton) mediaUrlLoadButton.disabled = false
+		}
+	}
+
+	mediaUrlLoadButton?.addEventListener('click', loadDirectUrl)
+	mediaUrlInput?.addEventListener('keydown', event => {
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			void loadDirectUrl()
+		}
+	})
+
+	useLiveButton?.addEventListener('click', restoreLiveCamera)
 
 	const applyCapturePreferences = async () => {
 		const resPreset = RESOLUTION_CONSTRAINTS[resolutionSelect?.value ?? 'auto']

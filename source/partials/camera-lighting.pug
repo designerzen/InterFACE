@@ -1,6 +1,6 @@
 fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 	legend Camera settings
-	p.camera-settings-intro Choose a camera or video source, adjust face-tracking lighting in real time, and configure capture options. Lighting stays in this browser and is excluded from shared links.
+	p.camera-settings-intro Choose a feed source, adjust face-tracking lighting in real time, and configure capture options. Lighting stays in this browser and is excluded from shared links.
 
 	.camera-workspace
 		.camera-stage-column
@@ -28,7 +28,20 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 						path(d="M12 4v16M8 8l-5 4 5 4V8zm8 0 5 4-5 4V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
 					span Mirror
 
-		.camera-controls-column
+		.camera-transfer-bar(role="group" aria-label="Transfer lighting settings")
+			.lighting-actions
+				button#lighting-import.camera-action-button(type="button")
+					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+						path(d="M12 4v11M8 11l4 4 4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+					span Import JSON
+				input#lighting-file(type="file" accept=".json,application/json" hidden)
+				button#lighting-export.camera-action-button(type="button")
+					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+						path(d="M12 15V4M8 8l4-4 4 4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+					span Export JSON
+			p#lighting-status(role="status" aria-live="polite")
+
+		.camera-lighting-column
 			fieldset.camera-presets-group
 				legend Starting points
 				.lighting-presets(role="group" aria-label="Lighting presets")
@@ -69,53 +82,99 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 					option(value="0" label="0")
 					option(value="50" label="+50")
 					option(value="100" label="+100")
-				p#lighting-help.camera-help-note Raise shadows to bring out a dark face. Lower highlights to soften glare. Double-click any fader to zero it.
+				p#lighting-help.camera-help-note Raise shadows to brighten a dark face; lower highlights to soften glare. Double-click a fader to zero it.
 
+		.camera-options-column
 			fieldset.camera-source-group
-				legend Camera source
-				.camera-source-row
-					label.control-settings-field(for="camera-panel-select")
-						span Active camera
-						select#camera-panel-select(data-native-select aria-label="Choose camera")
-							option(value="") Detecting cameras…
-					.camera-source-actions
-						button#camera-refresh.camera-action-button(type="button")
+				legend Feed source
+				label.control-settings-field(for="camera-feed-source")
+					span Source type
+					select#camera-feed-source(data-native-select aria-label="Choose video feed source")
+						option(value="camera" selected) Camera feed (default)
+						option(value="file") Video or image file
+						option(value="youtube") YouTube video
+						option(value="display") Browser tab or window
+						option(value="url") Direct video URL
+
+				.camera-feed-pane(data-feed-pane="camera")
+					.camera-device-picker
+						label.control-settings-field(for="camera-panel-select")
+							span Active camera
+							select#camera-panel-select(data-native-select aria-label="Choose camera")
+								option(value="") Detecting cameras…
+						button#camera-refresh.camera-action-button(type="button" aria-label="Refresh cameras" title="Refresh cameras")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M20 12a8 8 0 1 1-2.3-5.6L20 8.7M20 4v4.7h-4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
 							span Refresh
+
+				.camera-feed-pane(data-feed-pane="file" hidden)
+					.camera-source-actions
 						button#camera-upload-trigger.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-							span Use video or image
+							span Choose video or image
 						input#camera-media-file(type="file" accept="video/*,image/*" hidden)
-						button#camera-capture-tab.camera-action-button(type="button" hidden)
+					p.camera-help-note Supports MP4, WebM, MOV videos and PNG, JPG, WebP, GIF images.
+
+				.camera-feed-pane(data-feed-pane="youtube" hidden)
+					label.control-settings-field(for="camera-youtube-url")
+						span YouTube link or ID
+						input#camera-youtube-url(type="url" placeholder="youtube.com/watch?v=… (optional)" autocomplete="off" spellcheck="false")
+					.camera-source-actions
+						button#camera-youtube-open.camera-action-button(type="button")
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								polygon(points="9,7 19,12 9,17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
+							span Open YouTube
+						button#camera-youtube-capture.camera-action-button(type="button")
+							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+								rect(x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
+								path(d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+							span Share YouTube tab
+					p.camera-help-note Open the video in a browser tab, then click Share YouTube tab and pick it.
+
+				.camera-feed-pane(data-feed-pane="display" hidden)
+					.camera-source-actions
+						button#camera-capture-tab.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								rect(x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
 								path(d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
 							span Share tab or window
-						button#camera-use-live.camera-action-button(type="button" hidden)
+					p.camera-help-note Capture any browser tab, app window, or screen for live face tracking.
+
+				.camera-feed-pane(data-feed-pane="url" hidden)
+					label.control-settings-field(for="camera-media-url")
+						span Direct video URL
+						input#camera-media-url(type="url" placeholder="https://example.com/clip.mp4" autocomplete="off" spellcheck="false")
+					.camera-source-actions
+						button#camera-media-url-load.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
-								path(d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm13 2 5-3v10l-5-3v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
-							span Return to live camera
+								path(d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 1 0 7.1 7.1L13 19.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+							span Load video URL
+					p.camera-help-note Uses a direct CORS-enabled MP4 or WebM stream.
+
+				button#camera-use-live.camera-action-button(type="button" hidden)
+					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
+						path(d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm13 2 5-3v10l-5-3v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
+					span Return to live camera
 				p#camera-source-status.camera-inline-status(role="status" aria-live="polite")
 
 			fieldset.camera-capture-group
-				legend Capture &amp; tracking options
+				legend Capture &amp; tracking
 				.camera-options-grid
 					label.control-settings-field(for="camera-resolution")
-						span Capture resolution
+						span Resolution
 						select#camera-resolution(data-native-select aria-label="Preferred capture resolution")
-							option(value="auto") Auto (camera default)
-							option(value="480p") 480p (640×480 — fastest)
-							option(value="720p") 720p (1280×720 — balanced)
-							option(value="1080p") 1080p (1920×1080 — sharpest)
+							option(value="auto") Auto
+							option(value="480p") 480p (fastest)
+							option(value="720p") 720p (balanced)
+							option(value="1080p") 1080p (sharpest)
 					label.control-settings-field(for="camera-framerate")
-						span Target frame rate
+						span Frame rate
 						select#camera-framerate(data-native-select aria-label="Preferred capture frame rate")
 							option(value="auto") Auto
 							option(value="30") 30 fps
 							option(value="60") 60 fps
-					label.control-settings-field(for="camera-face-model")
+					label.control-settings-field.camera-option-wide(for="camera-face-model")
 						span Face tracking engine
 						select#camera-face-model(data-native-select aria-label="Face tracking engine")
 							option(value="auto") Auto (WebGPU when available)
@@ -136,17 +195,3 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 						label.camera-switch-field(for="camera-hw-torch")
 							span Camera light (torch)
 							input#camera-hw-torch.camera-switch(type="checkbox" role="switch")
-
-			fieldset.camera-transfer-group
-				legend Transfer lighting settings
-				.lighting-actions
-					button#lighting-import.camera-action-button(type="button")
-						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
-							path(d="M12 4v11M8 11l4 4 4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-						span Import JSON
-					input#lighting-file(type="file" accept=".json,application/json" hidden)
-					button#lighting-export.camera-action-button(type="button")
-						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
-							path(d="M12 15V4M8 8l4-4 4 4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-						span Export JSON
-				p#lighting-status(role="status" aria-live="polite")
