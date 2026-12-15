@@ -325,6 +325,38 @@ export const updateWebMIDIWithPerson = ( person, people, activeAudioOutput, prev
 	// 	return
 	// }
 
+	if (person.isStrumInputMode && Array.isArray(person.frameInputEvents))
+	{
+		if (person.state === STATE_INSTRUMENT_SILENT && !person.active)
+		{
+			stopAll()
+			return
+		}
+		const personNotes = getMIDINotesForPerson(person.playerNumber)
+		for (const event of person.frameInputEvents)
+		{
+			if (event.type === 'allNotesOff')
+			{
+				stopAll()
+				continue
+			}
+			if (event.type === 'noteOff')
+			{
+				handleNote(event.note, 'stopNote')
+				continue
+			}
+			if (event.type === 'noteOn' || event.type === 'retrigger')
+			{
+				if (personNotes.has(event.note))
+				{
+					handleNote(event.note, 'stopNote')
+				}
+				handleNote(event.note, 'playNote')
+			}
+		}
+		return
+	}
+
 	switch(person.state)
 	{
 		case STATE_INSTRUMENT_ATTACK: {

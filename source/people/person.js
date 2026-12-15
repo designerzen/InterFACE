@@ -95,8 +95,15 @@ import { WebMidi } from "webmidi"
 import { 
 	convertHeadOrientationIntoNoteData, 
 	getPersonInputModeData,
-	normalisePersonInputMode
+	isStrumInputMode,
+	normalisePersonInputMode,
+	readFaceGateSignal
 } from './person.controls.js'
+import {
+	flushHeadStrumQueue,
+	normaliseStrumRootController,
+	normaliseStrumStringsOption
+} from './head-strum.js'
 import {
 	exportPersonQueryOptions,
 	getPersonQueryOptionMap,
@@ -156,6 +163,7 @@ import {
 } from './head-note-range.js'
 import PersonActivity from './person-activity.js'
 import PersonMotion from './person-motion.js'
+import HeadPoseTracker from './head-pose-filter.js'
 
 export {
 	PERSON_TYPE_ARPEGGIO,
@@ -366,6 +374,11 @@ export default class Person extends EventTarget{
 	#userMode = PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS
 	#inputMode = 0
 	#applyingAutomaticPlayMode = false
+	inputModeState = null
+	inputHud = null
+	frameInputEvents = []
+	activeStrumNotes = []
+	previewStrumNotes = []
 
 	// Flags
 	active = false
@@ -517,6 +530,14 @@ export default class Person extends EventTarget{
 
 	get inputModeData(){
 		return getPersonInputModeData(this.inputMode)
+	}
+
+	get isStrumInputMode(){
+		return isStrumInputMode(this.inputModeData)
+	}
+
+	getStrumVoiceCount(){
+		return this.activeInstrument?.instruments?.length ?? this.activeInstrument?.polyphony ?? 3
 	}
 
 	get nextUserModeData(){
@@ -1072,12 +1093,74 @@ export default class Person extends EventTarget{
 
 	set inputMode(mode){
 		const normalisedMode = normalisePersonInputMode(mode)
+		const previousMode = this.#inputMode
+		const previousData = getPersonInputModeData(previousMode)
 		const modeData = getPersonInputModeData(normalisedMode)
+		if (previousMode !== normalisedMode && this.active && isStrumInputMode(previousData))
+		{
+			this.stopAllNotes?.()
+		}
+		previousData?.resetState?.(this.inputModeState)
 		this.#inputMode = normalisedMode
 		this.controlMode = modeData.controlMode ?? convertHeadOrientationIntoNoteData
+		this.inputModeState = modeData.createState?.() ?? {}
+		this.inputHud = null
+		this.frameInputEvents = []
+		this.activeStrumNotes = []
+		this.previewStrumNotes = []
 		this.options.inputMode = normalisedMode
 		Object.assign(this.options, modeData.options ?? {})
+		this.syncInputModeControls?.()
 		this.dispatchPersonEvent(EVENT_PERSON_OPTIONS_CHANGED, { person:this, options:{ inputMode:normalisedMode } })
+	}
+
+	get isHeadPoseCalibrated(){
+		return Boolean(this.poseTracker?.isCalibrated)
+	}
+
+	calibrateHeadPose(){
+		if (!this.poseTracker || !this.data)
+		{
+			this.syncHeadPoseCalibrationControls("Look at the camera first to centre your head pose.")
+			return false
+		}
+		const calibrated = this.poseTracker.calibrate(this.data)
+		this.motion?.calibrate?.()
+		const offsets = this.poseTracker.neutralOffsetDegrees
+		this.syncHeadPoseCalibrationControls(
+			calibrated ? `Centred (yaw ${offsets.yaw}°, pitch ${offsets.pitch}°, tilt ${offsets.roll}°).` : "Could not centre head pose."
+		)
+		return calibrated
+	}
+
+	resetHeadPoseCalibration(){
+		this.poseTracker?.clearCalibration?.()
+		this.syncHeadPoseCalibrationControls("Head pose reset to camera default.")
+		return true
+	}
+
+	syncHeadPoseCalibrationControls(message = null){
+		const controls = this.controls
+		if (!controls) return
+		const resetButton = controls.querySelector('[data-person-action="resetHeadPoseCalibration"]')
+		if (resetButton) resetButton.disabled = !this.isHeadPoseCalibrated
+		const status = controls.querySelector('[data-head-calibration-status]')
+		if (status && message !== null) status.textContent = message
+	}
+
+	syncInputModeControls(){
+		const controls = this.controls
+		if (!controls) return
+		const inputSelect = controls.querySelector('[data-person-action="inputMode"]')
+		if (inputSelect) inputSelect.value = String(this.inputMode)
+		const rootSelect = controls.querySelector('[data-person-option="strumRootController"]')
+		if (rootSelect) rootSelect.value = normaliseStrumRootController(this.options?.strumRootController)
+		const stringsSelect = controls.querySelector('[data-person-option="strumStrings"]')
+		if (stringsSelect) stringsSelect.value = String(normaliseStrumStringsOption(this.options?.strumStrings))
+		const quantiseToggle = controls.querySelector('[data-person-option="strumQuantise"]')
+		if (quantiseToggle) quantiseToggle.checked = Boolean(this.options?.strumQuantise)
+		const strumGroup = controls.querySelector('[data-strum-options]')
+		if (strumGroup) strumGroup.hidden = !this.isStrumInputMode
 	}
 
 	updateEyebrowPitchBend(prediction = {}){
@@ -1133,6 +1216,14 @@ export default class Person extends EventTarget{
 		{
 			options = { ...options, headVerticalOffsetDegrees:normaliseHeadVerticalOffsetDegrees(options.headVerticalOffsetDegrees) }
 		}
+		if (Object.prototype.hasOwnProperty.call(options, "strumRootController"))
+		{
+			options = { ...options, strumRootController:normaliseStrumRootController(options.strumRootController) }
+		}
+		if (Object.prototype.hasOwnProperty.call(options, "strumStrings"))
+		{
+			options = { ...options, strumStrings:normaliseStrumStringsOption(options.strumStrings) }
+		}
 		const harmonyUnchanged = (
 			!Object.prototype.hasOwnProperty.call(options, "tonic") || options.tonic === this.options.tonic
 		) && (
@@ -1153,6 +1244,14 @@ export default class Person extends EventTarget{
 		{
 			this.syncHeadNoteRangeControls()
 			this.syncHeadVerticalRangeControls()
+		}
+		if (
+			Object.prototype.hasOwnProperty.call(options, "strumRootController") ||
+			Object.prototype.hasOwnProperty.call(options, "strumStrings") ||
+			Object.prototype.hasOwnProperty.call(options, "strumQuantise")
+		)
+		{
+			this.syncInputModeControls()
 		}
 		this.syncPointsTracking(pointsWereEnabled)
 		if (Object.prototype.hasOwnProperty.call(options, "trim"))
@@ -1272,6 +1371,7 @@ export default class Person extends EventTarget{
 		this.abortController = new AbortController()
 		this.activity = new PersonActivity(this.options)
 		this.motion = new PersonMotion(this.options)
+		this.poseTracker = new HeadPoseTracker(this.options)
 		this.personalProgress = new PersonalProgress(this.activity)
 		this.achievements = this.personalProgress.achievements
 		this.syncPointsTracking(false)
@@ -1291,8 +1391,11 @@ export default class Person extends EventTarget{
 		// this.range = 1 / ( 1 - this.options.mouthCutOff )
 		this.mouthScale = rescale(this.options.mouthCutOff,  0.99 )
 
-		// if there is a specific usermode specified in the URL or store for example 
-		this.inputMode = this.options.inputMode > -1 ? this.options.inputMode : 0
+		// if there is a specific input mode specified in the URL or store for example
+		const requestedInputMode = this.options.inputMode
+		this.inputMode = (requestedInputMode !== undefined && requestedInputMode !== null && requestedInputMode !== -1 && requestedInputMode !== "-1") ?
+			requestedInputMode :
+			0
 		this.userMode = this.playerNumber
 
 		// Note preview starts before the asynchronous instrument setup completes.
@@ -1438,6 +1541,12 @@ export default class Person extends EventTarget{
 		this.recentAchievementAt = -1
 		this.activity.reset()
 		this.motion.reset()
+		this.poseTracker?.invalidate()
+		this.inputModeData?.resetState?.(this.inputModeState)
+		this.inputHud = null
+		this.frameInputEvents = []
+		this.activeStrumNotes = []
+		this.previewStrumNotes = []
 		
 		// Reset emoji detector state
 		this.emojiDetector.reset()
@@ -1506,6 +1615,7 @@ export default class Person extends EventTarget{
 	
 		// kill instrument and disconnect from graph
 		this.reset()
+		this.poseTracker?.reset()
 		this.eyebrowEffects?.destroy()
 	}
 
@@ -1639,6 +1749,7 @@ export default class Person extends EventTarget{
 	 */
 	setAsLost(){
 		this.motion.invalidate()
+		this.poseTracker?.invalidate()
 		// only kill if not already dead?
 		if (this.createdAt < -1)
 		{
@@ -1676,6 +1787,7 @@ export default class Person extends EventTarget{
 		}
 		if (!prediction){
 			this.motion.invalidate()
+			this.poseTracker?.invalidate()
 		}
 
 		// Reuse the last known frame when tracking temporarily drops out.
@@ -1692,6 +1804,14 @@ export default class Person extends EventTarget{
 		// timeNow is the audio transport, which counts seconds. Lifetimes, activity
 		// and achievements are all measured in milliseconds.
 		const now = this.now
+
+		if (shouldTrackActivity && this.poseTracker)
+		{
+			prediction = this.poseTracker.update(prediction, now, {
+				filter: this.options.headPoseSmoothing !== false,
+				inPlace: true
+			})
+		}
 
 		this.counter++
 		this.box = prediction.box
@@ -2017,6 +2137,10 @@ export default class Person extends EventTarget{
 	 * @returns {Array<number>}
 	 */
 	getActiveNoteNumbersForDisplay(){
+		if (this.isStrumInputMode)
+		{
+			return this.activeStrumNotes.length > 0 ? this.activeStrumNotes : this.previewStrumNotes.slice(0, 5)
+		}
 		if (!this.activeInstrument)
 		{
 			return []
@@ -2044,6 +2168,10 @@ export default class Person extends EventTarget{
 	 * @returns {Array<number>}
 	 */
 	getPreviewNoteNumbersForDisplay(){
+		if (this.isStrumInputMode && this.previewStrumNotes.length > 0)
+		{
+			return this.previewStrumNotes.slice(0, 5)
+		}
 		return [this.noteNumber].filter(Number.isFinite)
 	}
 
@@ -2431,6 +2559,13 @@ export default class Person extends EventTarget{
 				return Promise.all(this.activeInstrument.instruments.map(instrument => instrument.loadPatch(value)))
 			case "userMode":
 				return this.setOperatingMode(value)
+			case "inputMode":
+				this.inputMode = value
+				return this.inputMode
+			case "calibrateHeadPose":
+				return this.calibrateHeadPose()
+			case "resetHeadPoseCalibration":
+				return this.resetHeadPoseCalibration()
 			case "playMode":
 				return this.setPlayMode(value)
 			case "noteSequence":
@@ -2553,16 +2688,33 @@ export default class Person extends EventTarget{
 				style.setProperty('--emoji-height', EMOJI_RADIUS / display.height)
 			}
 		}
-		display.drawEmoticon( textX, emojiY, this.emoticon, emojiRotationZ, emojiRotationY, emojiRotationX, this.noteIndex, this.quantityOfPlayableNotes, this.emojiDetector?.isMirrored ?? false, this.headNoteRangeDegrees, this.hsl )
+		const hud = this.inputHud
+		const showNoteArc = hud?.noteArc ? hud.noteArc.visible !== false : true
+		const noteArcIndex = showNoteArc ? this.noteIndex : -1
+		const noteArcCount = showNoteArc ? this.quantityOfPlayableNotes : 0
+		display.drawEmoticon( textX, emojiY, this.emoticon, emojiRotationZ, emojiRotationY, emojiRotationX, noteArcIndex, noteArcCount, this.emojiDetector?.isMirrored ?? false, this.headNoteRangeDegrees, this.hsl )
 		const octaveIndicatorHeight = 54 * emojiRotationY
-		display.drawOctaveIndicator?.(
-			textX,
-			emojiY - octaveIndicatorHeight * (this.octaveIndicatorOffset ?? 0),
-			this.octave,
-			this.options.octaveLow ?? 2,
-			this.options.octaveHigh ?? 6,
-			octaveIndicatorHeight * (this.octaveIndicatorScale ?? 1)
-		)
+		const sideIndicatorY = emojiY - octaveIndicatorHeight * (this.octaveIndicatorOffset ?? 0)
+		const sideIndicatorHeight = octaveIndicatorHeight * (this.octaveIndicatorScale ?? 1)
+		if (hud?.sideRail?.kind === "strings" && display.drawStrumIndicator)
+		{
+			display.drawStrumIndicator(
+				textX,
+				sideIndicatorY,
+				hud.sideRail,
+				sideIndicatorHeight,
+				this.hsl
+			)
+		}else if (hud?.sideRail?.kind !== "strings"){
+			display.drawOctaveIndicator?.(
+				textX,
+				sideIndicatorY,
+				this.octave,
+				this.options.octaveLow ?? 2,
+				this.options.octaveHigh ?? 6,
+				sideIndicatorHeight
+			)
+		}
 		if (this.options.noteParticles && display.drawNoteParticles)
 		{
 			const particleOrigin = this.getMouthParticleOrigin(prediction, display, textX, emojiY)
@@ -2763,13 +2915,15 @@ export default class Person extends EventTarget{
 
 			// Main data flow -----------------------------
 			// only collect the sounding notes when they are going to be drawn
-			const activeNoteNumbers = this.isMouthOpen && this.singing ? this.getActiveNoteNumbersForDisplay() : null
+			const activeNoteNumbers = (this.isMouthOpen || this.isStrumInputMode || this.inputModeData?.usesMouthGate === false) && this.singing ? this.getActiveNoteNumbersForDisplay() : null
 			const showPlayingNotes = activeNoteNumbers?.length > 0
 
 			const personData = this.userModeData
-			let style = this.playMode === "strum" ?
-				(this.usesCircleOfFifthsSequence ? "STRUM ◯" : "STRUM") :
-				personData.name
+			let style = this.isStrumInputMode ?
+				this.inputModeData.name :
+				(this.playMode === "strum" ?
+					(this.usesCircleOfFifthsSequence ? "STRUM ◯" : "STRUM") :
+					personData.name)
 
 			// TODO: highlight and select
 			// this.isSelected
@@ -2916,32 +3070,141 @@ export default class Person extends EventTarget{
 	 * Triggered on every metronome strike
 	 * NB. the actual audio generation is not part of this class and happens externally
 	 */
-	sing(){
+	sing({ quantiseActive = false, flushStrumQueue = false } = {}){
 
 		// nothing to play, or nowhere to play it yet?
 		if ( !this.data || !this.gainNode )
 		{
 			return DEFAULT_VOICE_OPTIONS
 		}
-	
-		// only change the note if not active?
-		// if (active)
-		// {
-		// 	// return
-		// }
 
-		const played = []
 		const prediction = this.data
 		const options = this.options
-
-		// do some checks on data to see if an event
-		// should be triggered via eye left / right
-
-		// Controls stereo pan
 		const eyeDirection = prediction.eyesHorizontal
-
-		// Controls minor / major
 		const yaw = prediction.yaw
+
+		if (this.isStrumInputMode)
+		{
+			if (!this.inputModeState)
+			{
+				this.inputModeState = this.inputModeData.createState?.() ?? {}
+			}
+			const strum = this.inputModeData.evaluate({
+				prediction,
+				motion: this.motion,
+				emoticon: this.emoticon,
+				options,
+				leftFacingKeys: this.leftFacingKeys,
+				rightFacingKeys: this.rightFacingKeys,
+				voiceCount: this.getStrumVoiceCount(),
+				midiRootNoteOverride: this.midiRootNoteOverride,
+				time: this.now,
+				state: this.inputModeState,
+				quantiseActive
+			})
+			let events = strum.events
+			let plucks = strum.plucks
+			if (flushStrumQueue)
+			{
+				const flushed = flushHeadStrumQueue(this.inputModeState, this.now)
+				if (flushed.events.length)
+				{
+					events = [...events, ...flushed.events]
+					plucks = [...plucks, ...flushed.plucks]
+				}
+			}
+
+			this.inputHud = strum.hud
+			this.frameInputEvents = events
+			this.activeStrumNotes = strum.activeNoteNumbers
+			this.previewStrumNotes = strum.previewNoteNumbers
+			this.isSharp = Boolean(prediction[options.sharpController ?? "isFacingRight"])
+			this.quantityOfPlayableNotes = 0
+			this.noteIndex = -1
+			this.pitchBendValue = 1 + (((0.5 + (Number.isFinite(Number(prediction.eyebrowExtents)) ? Number(prediction.eyebrowExtents) : 1) / 2) - 1) * 0.5)
+
+			const focusString = strum.focusString ?? strum.strings[0]
+			const noteName = focusString?.noteName ?? this.noteName
+			const noteNumberForMIDI = focusString?.noteNumber ?? this.noteNumber
+			const friendlyNoteName = focusString?.friendlyName ?? getFriendlyNoteName(noteName)
+			const noteSound = getNoteSoundFromNumber(noteNumberForMIDI)
+			const newOctave = Number.isFinite(noteNumberForMIDI) ? Math.max(0, Math.floor(noteNumberForMIDI / 12) - 1) : this.octave
+
+			this.lastNote = this.note
+			this.lastNoteName = this.noteName
+			this.lastNoteSound = this.noteSound
+			this.lastNoteNumber = this.noteNumber
+			this.lastNoteFriendlyName = this.noteFriendlyName
+			this.lastEmoticon = this.playingEmoticon
+
+			this.note = strum.pitchAxis
+			this.noteName = noteName
+			this.noteSound = noteSound
+			this.noteNumber = noteNumberForMIDI
+			this.noteFriendlyName = friendlyNoteName
+			this.playingEmoticon = this.emoticon
+			this.octave = newOctave
+			this.setNoteColour(noteName)
+
+			if (this.sungMIDINote)
+			{
+				this.stopSungMIDINote()
+			}
+
+			const hasPlucks = events.length > 0
+			const hasRinging = this.activeStrumNotes.length > 0
+			this.isMouthOpen = false
+			this.singing = hasPlucks || hasRinging
+			this.active = hasRinging
+			this.setState(
+				hasPlucks ? STATE_INSTRUMENT_ATTACK :
+				hasRinging ? STATE_INSTRUMENT_SUSTAIN :
+				STATE_INSTRUMENT_SILENT
+			)
+
+			const lifeScale = Math.max(1 - this.percentageDead, 0)
+			const channelGain = (Number(options.maximumAmplitude) || 0.6) * lifeScale
+			this.noteVelocity = hasPlucks ? (plucks[plucks.length - 1]?.velocity ?? strum.velocity) : (hasRinging ? strum.velocity : 0)
+
+			const expression = this.gainNode.gain
+			if (expression.setTargetAtTime) expression.setTargetAtTime(channelGain, this.gainNode.context.currentTime, channelGain > expression.value ? EXPRESSION_RISE_TIME : EXPRESSION_FALL_TIME)
+			else expression.value = channelGain
+
+			this.yaw = yaw
+			this.pitch = strum.pitchAxis
+			this.roll = Number(prediction.roll) || 0
+
+			return {
+				played: [],
+				yaw,
+				pitch: strum.pitchAxis,
+				roll: this.roll,
+				hue: this.defaultHue,
+				lipPercentage: 0,
+				eyeDirection,
+				octaveNumber: strum.pitchAxis,
+				noteNumber: strum.pitchAxis,
+				octave: newOctave,
+				friendlyNoteName,
+				note: -1,
+				noteNumberForMIDI,
+				noteName,
+				afterTouch: 0,
+				pitchBend: 1,
+				volume: this.noteVelocity,
+				singing: this.singing,
+				mouthOpen: false,
+				active: this.active,
+				state: this.state
+			}
+		}
+
+		this.frameInputEvents = []
+		this.inputHud = null
+		this.activeStrumNotes = []
+		this.previewStrumNotes = []
+
+		const played = []
 		
 		// Octave control by up and down head
 		// const pitchRaw = clamp(0.5 * (prediction.pitch + 1) * this.options.pitchSensitivity, 0, 1)
@@ -3025,8 +3288,10 @@ export default class Person extends EventTarget{
 		// const noteObject = GENERAL_MIDI_BY_NAME.get(noteNumberForMIDI)
 		const friendlyNoteName = getFriendlyNoteName( noteName ) 
 	
-		// we want to ignore the 0-5px range too as inconclusive!
-		const lipPercentage = Math.max(prediction.mouthRatio , prediction.happiness )// , prediction.sadness ) 
+		// Read the active input mode's gate signal (mouth by default, or eyebrows in brow-gate mode)
+		const gateController = this.inputModeData?.options?.gateController ?? options.gateController ?? "mouth"
+		const lipPercentage = readFaceGateSignal(prediction, gateController)
+		const gateVolumeRatio = gateController === "mouth" ? prediction.mouthVolumeRatio : undefined
 				
 		// volume is an log of this
 		// const amp = clamp( easeInSine(lipPercentage), 0, this.options.maximumAmplitude ) * Math.min(1 - this.percentageDead, 0 ) //- 0.1
@@ -3047,9 +3312,9 @@ export default class Person extends EventTarget{
 		
 		// you want the scale to be from 0-1 but from 03-1
 		// Shown as a live marker on the mouth dynamics graph.
-		this.mouthCurvePosition = getLipCurvePosition(lipPercentage, options, prediction.mouthVolumeRatio)
+		this.mouthCurvePosition = getLipCurvePosition(lipPercentage, options, gateVolumeRatio)
 		// AudioParams throw on NaN, so bad options or tracking data fall back to silence
-		let newVolume = options.maximumAmplitude * getLipVolume(lipPercentage, options, prediction.mouthVolumeRatio) * Math.max(1 - this.percentageDead, 0) || 0
+		let newVolume = options.maximumAmplitude * getLipVolume(lipPercentage, options, gateVolumeRatio) * Math.max(1 - this.percentageDead, 0) || 0
 		let note = -1
 		
 		// cache existing 
@@ -3792,6 +4057,9 @@ export default class Person extends EventTarget{
 		this.setState(STATE_INSTRUMENT_SILENT)
 		this.clearMIDIRootNoteOverride()
 		this.activeNotes.clear()
+		this.inputModeData?.resetState?.(this.inputModeState)
+		this.frameInputEvents = []
+		this.activeStrumNotes = []
 		if (this.sungMIDINote) this.stopSungMIDINote()
 
 		this.instruments.forEach(instrument => {

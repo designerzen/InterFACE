@@ -9,6 +9,10 @@ import {
 	HEAD_NOTE_RANGE_INHERIT,
 	HEAD_VERTICAL_RANGE_INHERIT
 } from "../people/head-note-range.js"
+import {
+	DEFAULT_STRUM_ROOT_CONTROLLER,
+	DEFAULT_STRUM_STRINGS
+} from "../people/head-strum.js"
 import { DEFAULT_MOUTH_DYNAMICS } from "../people/lip-sensitivity.js"
 import { INSTRUMENT_PACK_OPEN_SF } from "./options.instruments.js"
 import { DEFAULT_COLOURS } from "./palette.js"
@@ -233,6 +237,12 @@ export const DEFAULT_PERSON_OPTIONS = {
 
 	// -1 means that the person index will be used to decide
 	inputMode:-1,
+	// Head nod strum options: root controller, string count ("auto" or 6–12), and clock quantisation
+	strumRootController:DEFAULT_STRUM_ROOT_CONTROLLER,
+	strumStrings:DEFAULT_STRUM_STRINGS,
+	strumQuantise:false,
+	// Adaptive One-Euro jitter filter on 3D head pose and eye gaze
+	headPoseSmoothing:true,
 
 	// scale is confusing as it can mean visual audio or physical
 	tuning:TUNING_MODE_NAMES[0],

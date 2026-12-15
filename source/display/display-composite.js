@@ -140,6 +140,7 @@ export default class DisplayComposite extends AbstractDisplay {
 	drawParagraph(...args){ this.forward('drawParagraph', args) }
 	drawEmoticon(...args){ this.forward('drawEmoticon', args) }
 	drawOctaveIndicator(...args){ this.forward('drawOctaveIndicator', args) }
+	drawStrumIndicator(...args){ this.forward('drawStrumIndicator', args) }
 	setFilter(...args){ this.forward('setFilter', args) }
 	nextFilter(){ this.forward('nextFilter', []) }
 	resetFilter(){ this.forward('resetFilter', []) }

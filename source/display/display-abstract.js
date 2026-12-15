@@ -433,6 +433,7 @@ export default class AbstractDisplay{
 	drawParagraph(x, y,  paragraphh, size, lineHeight, invertColours ){}
 	drawEmoticon( x, y, emoji, rotationZ=0, rotationY=0, rotationX=0, activeCircleIndex=-1, numberOfNotesInKey=12, flipX=false, noteRangeDegrees=90, activeNoteColour='#fff' ){}
 	drawOctaveIndicator( x, y, octave, octaveLow, octaveHigh, height=54 ){}
+	drawStrumIndicator( x, y, sideRail, height=54, accentColour='#fff' ){}
 
 	
 	setFilter( filterIndex ){}

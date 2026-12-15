@@ -59,9 +59,13 @@ export class MediaPipeTracker {
 				}
 			})
 		}
+		const frameSize = {
+			width: video?.videoWidth || video?.width || 0,
+			height: video?.videoHeight || video?.height || 0
+		}
 		const result = await this.detector.detectForVideo(video, this.timestamp)
 		return (result.faceLandmarks ?? []).map((points, index) => enhanceFaceLandmarksModelPrediction(
-			points.map(point => ({ ...point })), result.faceBlendshapes?.[index] ?? { categories: [] }, result.facialTransformationMatrixes?.[index], time, this.options.mirrored
+			points.map(point => ({ ...point })), result.faceBlendshapes?.[index] ?? { categories: [] }, result.facialTransformationMatrixes?.[index], time, this.options.mirrored, frameSize
 		))
 	}
 	close() {

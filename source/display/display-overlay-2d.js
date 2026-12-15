@@ -25,7 +25,7 @@ import { drawCircle, drawCircles } from '../visual/2d.js'
 import { formatInstrumentLabel, getInstrumentLayout, drawParagraph, drawText } from '../visual/2d.text.js'
 import { SpriteSheet } from '../visual/sprite-sheet.js'
 import { createNoteCircleData } from './note-circle.js'
-import { createOctaveLineData, drawOctaveLines } from './octave-indicator.js'
+import { createOctaveLineData, createStrumLineData, drawOctaveLines, drawStrumLines } from './octave-indicator.js'
 import { clampRect, mergeRects, rectsOverlap } from '../maths/rectangles.js'
 
 const DEFAULT_PADDING = 24
@@ -1025,6 +1025,24 @@ export default class DisplayOverlay2d {
 		const left = Math.min(...lines.map(line => line.x))
 		const right = Math.max(...lines.map(line => line.x + line.length))
 		this.markDirty({x:left - 4, y:top - 5, width:right - left + 8, height:bottom - top + 10})
+	}
+
+	drawStrumIndicator(x, y, sideRail, height = 54, accentColour = '#fff') {
+		if (this.skipEmoticons) return
+		if ((this.suspended || this.batchingFrame && !this.renderingBatch) && this.queueFrameCommand(() => this.drawStrumIndicator(x, y, sideRail, height, accentColour))) {
+			return
+		}
+
+		const strumData = createStrumLineData(x + 38, y + EMOJI_VISUAL_OFFSET_Y - 2, sideRail, { height })
+		if (!strumData.lines.length) return
+		this.prepareDraw()
+		this.drawWithShadow(() => drawStrumLines(this.canvasContext, strumData, accentColour))
+
+		const top = strumData.lines[0].y
+		const bottom = strumData.lines[strumData.lines.length - 1].y
+		const left = Math.min(...strumData.lines.map(line => line.x), strumData.cursor?.x ?? Infinity) - 4
+		const right = Math.max(...strumData.lines.map(line => line.x + line.length))
+		this.markDirty({ x: left - 4, y: top - 6, width: right - left + 10, height: bottom - top + 12 })
 	}
 
 	drawNoteParticles(x, y, amplitude = 0, colour = '#fff', options = {}) {

@@ -18,4 +18,5 @@ export declare const resolveHeadVerticalRangeDegrees: (globalValue: any, overrid
 export declare const normaliseHeadVerticalOffsetDegrees: (value: any) => number;
 export declare const normaliseHeadRollForRange: (prediction: any, rangeDegrees: any) => any;
 export declare const normaliseHeadPitchForRange: (prediction: any, rangeDegrees: any, offsetDegrees?: number) => any;
+export declare const normaliseHeadYawForRange: (prediction: any, rangeDegrees?: number) => any;
 export declare const getHeadNoteIndex: (notePosition: any, numberOfNotes: any) => number;

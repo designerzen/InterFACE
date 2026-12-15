@@ -26,6 +26,16 @@ import {
 	normaliseHeadNoteRangeOverride,
 	normaliseHeadVerticalRangeOverride
 } from "../people/head-note-range.js"
+import {
+	normaliseStrumRootController,
+	normaliseStrumStringsOption,
+	STRUM_ROOT_CONTROLLER_OPTIONS,
+	STRUM_STRING_OPTIONS
+} from "../people/head-strum.js"
+import {
+	normalisePersonInputMode,
+	PERSON_INPUT_MODE_OPTIONS
+} from "../people/person.controls.js"
 import { debounce } from "../utils/utils.js"
 import { openPersonReportDialog } from './person-report-dialog.js'
 
@@ -153,6 +163,10 @@ const createPersonOptionsHTML = (person) => {
 	const hasHeadVerticalRangeOverride = headVerticalRangeOverride !== HEAD_VERTICAL_RANGE_INHERIT
 	const headVerticalRange = hasHeadVerticalRangeOverride ? headVerticalRangeOverride : person.headVerticalRangeDegrees
 	const headVerticalRangeId = `${person.id}-head-vertical-range`
+	const inputModeOption = normalisePersonInputMode(person.inputMode ?? options.inputMode ?? 0)
+	const strumRootController = normaliseStrumRootController(options.strumRootController)
+	const strumStrings = normaliseStrumStringsOption(options.strumStrings)
+	const strumQuantise = Boolean(options.strumQuantise)
 
 	return `<details class="person-options">
 		<summary>${createSummaryContent("Options")}</summary>
@@ -167,6 +181,12 @@ const createPersonOptionsHTML = (person) => {
 			</label><p class="person-option-wide" data-dx7-status role="status" aria-live="polite"></p>` : ''}
 			${person.activeInstrument?.instruments?.[0]?.host?.engine === 'fm' ? `<label class="person-option person-option-wide"><span class="person-option-label">Load DX7 patches</span><input class="${PERSON_OPTION_CLASS}" type="file" accept=".syx,.dx7" data-person-action="dx7File" /></label><p class="person-option-wide" data-dx7-status role="status" aria-live="polite"></p>` : ''}
 			${createSelectControl("Note sequence", "noteSequence", person.noteSequence, SEQUENCE_OPTIONS, "data-person-action", "person-option-wide")}
+			${createSelectControl("Input mode", "inputMode", inputModeOption, PERSON_INPUT_MODE_OPTIONS, "data-person-action", "person-option-wide")}
+			<div class="person-option-wide person-strum-options" data-strum-options${person.isStrumInputMode ? "" : " hidden"}>
+				${createSelectControl("Strum root", "strumRootController", strumRootController, STRUM_ROOT_CONTROLLER_OPTIONS, "data-person-option", "person-option-wide")}
+				${createSelectControl("Strum strings", "strumStrings", strumStrings, STRUM_STRING_OPTIONS, "data-person-option", "person-option-wide")}
+				${createToggleControl("Quantise strum to beat", "strumQuantise", strumQuantise)}
+			</div>
 			${createSelectControl("Play", "playMode", playModeOption, [[PLAY_MODE_AUTO, formatInstrumentDefaultPlayModeLabel(defaultPlayMode)], ...PLAY_MODE_OPTIONS], "data-person-action", "person-option-wide")}
 			${createSelectControl("Points", "showPointsOverride", normalisePointsOverride(options.showPointsOverride), [[POINTS_OVERRIDE_INHERIT, "Use global setting"], [POINTS_OVERRIDE_ON, "On"], [POINTS_OVERRIDE_OFF, "Off"]], "data-person-option", "person-option-wide")}
 			${createSelectControl("MIDI device", "midiDevice", midiDevice, createMIDIDeviceOptions(), "data-person-option", "person-option-wide")}
@@ -181,6 +201,15 @@ const createPersonOptionsHTML = (person) => {
 			${createRangeControl("Head note range", "headNoteRangeOverride", headNoteRange, headNoteRangeId, !hasHeadNoteRangeOverride)}
 			${createToggleControl("Override global vertical range", "headVerticalRangeOverrideEnabled", hasHeadVerticalRangeOverride)}
 			${createRangeControl("Vertical range", "headVerticalRangeOverride", headVerticalRange, headVerticalRangeId, !hasHeadVerticalRangeOverride)}
+			${createToggleControl("Smooth head tracking", "headPoseSmoothing", options.headPoseSmoothing !== false)}
+			<div class="person-option person-option-wide person-option-actions">
+				<span class="person-option-label">Neutral head pose</span>
+				<div class="person-option-button-row">
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="calibrateHeadPose">Centre head pose</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="resetHeadPoseCalibration"${person.isHeadPoseCalibrated ? "" : " disabled"}>Reset pose</button>
+				</div>
+				<small data-head-calibration-status role="status" aria-live="polite"></small>
+			</div>
 			${createToggleControl("Mute", "muted", options.muted)}
 			${createToggleControl("Auto-repeat", "autoRepeat", options.autoRepeat)}
 			${createSelectControl("Repeats per beat", "repetitionRate", options.repetitionRate ?? "template", [["template", "Instrument default"], [0, "0 — One shot"], ...[0.5, 1, 2, 3, 4, 6, 8].map(rate => [rate, rate])], "data-person-option", "person-option-wide")}
@@ -484,8 +513,14 @@ export const addInteractivityToInstrumentPanel = (controls, onInstrumentInput, p
 	
 	// console.error("addInteractivityToInstrumentPanel", {controls, inputs} )
 
-	// toggle the accordion modes for the details
+	// toggle the accordion modes for the details and handle per-person action buttons
 	controls.addEventListener("click", event => {
+		const actionButton = event.target.closest('button[data-person-action]')
+		if (actionButton && controls.contains(actionButton))
+		{
+			onInstrumentInput({ preventDefault(){}, target: actionButton })
+			return
+		}
 		const legend = event.target.closest('legend')
 		if (!legend || !controls.contains(legend))
 		{

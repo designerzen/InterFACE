@@ -1,16 +1,19 @@
-import { convertHeadOrientationIntoNoteData } from './people/person.controls.js'
+import { convertHeadOrientationIntoNoteData, getPersonInputModeData, isStrumInputMode, normalisePersonInputMode, readFaceGateSignal } from './people/person.controls.js'
+import { DEFAULT_STRUM_ROOT_CONTROLLER, DEFAULT_STRUM_STRINGS, normaliseStrumRootController, normaliseStrumStringsOption } from './people/head-strum.js'
 import { configurePersonByOperatingMode, configurePersonKey } from './people/person.presets.js'
 import { convertNoteNameToMIDINoteNumber, chooseNoteNameUsingPercentage, getFriendlyNoteName } from './audio/tuning/notes.js'
 import { getLipVolume, getLipCurvePosition, normaliseLipOptions } from './people/lip-sensitivity.js'
 import { EmojiDetector } from './models/emoji-detection.js'
 import PersonMotion from './people/person-motion.js'
+import HeadPoseTracker from './people/head-pose-filter.js'
 import EyeInstrumentGesture from './people/eye-instrument-gesture.js'
 import { STATE_INSTRUMENT_ATTACK, STATE_INSTRUMENT_SUSTAIN, STATE_INSTRUMENT_SILENT } from './people/person-states.js'
 import { planPersonPerformance } from './performance.js'
 
 export const DEFAULT_PERFORMER_OPTIONS = Object.freeze({
-	channel: 1, operatingMode: 0, chord: true, muted: false,
-	noteController: 'roll', octaveController: 'pitch', sharpController: 'isFacingRight',
+	channel: 1, operatingMode: 0, inputMode: 0, chord: true, muted: false,
+	noteController: 'roll', octaveController: 'pitch', gateController: 'mouth', sharpController: 'isFacingRight',
+	strumRootController: DEFAULT_STRUM_ROOT_CONTROLLER, strumStrings: DEFAULT_STRUM_STRINGS, strumQuantise: false,
 	octaveLow: 2, octaveHigh: 6, headNoteRangeDegrees: 90,
 	headVerticalRangeDegrees: 90, headVerticalOffsetDegrees: 10,
 	lipRange: 100, mouthDynamics: 'gentle', mouthCutOff: 0.06,
@@ -34,10 +37,17 @@ export class Performer {
 	data = null
 	controls = new Map()
 	lastRepeat = -Infinity
+	inputModeState = null
+	inputHud = null
+	frameInputEvents = []
+	activeStrumNotes = []
+	get inputModeData() { return getPersonInputModeData(this.options?.inputMode ?? 0) }
+	get isStrumInputMode() { return isStrumInputMode(this.inputModeData) }
 	constructor(index, options = {}) {
 		this.playerNumber = index
 		this.id = `person-${index}`
 		this.motion = new PersonMotion(options)
+		this.poseTracker = new HeadPoseTracker(options)
 		this.emojiDetector = new EmojiDetector()
 		this.instrumentGesture = new EyeInstrumentGesture(options)
 		this.options = { ...DEFAULT_PERFORMER_OPTIONS, channel: index % 16 + 1 }
@@ -45,6 +55,16 @@ export class Performer {
 	}
 	configure(options) {
 		const next = normaliseLipOptions({ ...this.options, ...options })
+		const inputMode = normalisePersonInputMode(next.inputMode ?? 0)
+		const inputModeData = getPersonInputModeData(inputMode)
+		next.inputMode = inputMode
+		next.strumRootController = normaliseStrumRootController(next.strumRootController)
+		next.strumStrings = normaliseStrumStringsOption(next.strumStrings)
+		next.strumQuantise = Boolean(next.strumQuantise)
+		if (options && Object.prototype.hasOwnProperty.call(options, 'inputMode')) {
+			const { noteController, octaveController, gateController, sharpController } = inputModeData.options
+			Object.assign(next, { noteController, octaveController, gateController, sharpController })
+		}
 		for (const key of ['channel', 'octaveLow', 'octaveHigh', 'headNoteRangeDegrees', 'headVerticalRangeDegrees', 'headVerticalOffsetDegrees', 'mouthCutOff', 'maximumAmplitude', 'root', 'handPinch']) {
 			if (!Number.isFinite(next[key])) throw new RangeError(`${key} must be finite`)
 		}
@@ -53,6 +73,10 @@ export class Performer {
 		if (!['face', 'hands'].includes(next.mode)) throw new RangeError('Unknown performer mode')
 		if (next.maximumAmplitude < 0 || next.maximumAmplitude > 1 || next.mouthCutOff < 0 || next.mouthCutOff > 1) throw new RangeError('Amplitude and mouth gate must be 0–1')
 		this.options = next
+		this.inputModeState = inputModeData.createState?.() ?? {}
+		this.inputHud = null
+		this.frameInputEvents = []
+		this.activeStrumNotes = []
 		configurePersonByOperatingMode(this, next.operatingMode)
 		configurePersonKey(this)
 	}
@@ -72,11 +96,16 @@ export class Performer {
 		}
 		this.activeNotes.clear()
 		this.controls.clear()
+		this.inputModeData?.resetState?.(this.inputModeState)
+		this.inputHud = null
+		this.frameInputEvents = []
+		this.activeStrumNotes = []
 		this.singing = false
 		this.state = STATE_INSTRUMENT_SILENT
 		if (trackingLost) {
 			this.data = null
 			this.motion.invalidate()
+			this.poseTracker.invalidate()
 			this.instrumentGesture.reset()
 		}
 		this.lastRepeat = -Infinity
@@ -88,12 +117,30 @@ export class Performer {
 	update(prediction, time, { repeat = false, bpm = 120 } = {}) {
 		if (!prediction) return this.reset(time)
 		this.data = prediction
-		this.motion.update(prediction, time)
 		const options = this.options
-		const data = {
+		const pose = options.mode === 'face' ?
+			this.poseTracker.update(prediction, time, { filter: options.headPoseSmoothing !== false }) :
+			null
+		const data = pose ? {
+			...prediction,
+			yaw: pose.yaw,
+			pitch: pose.pitch,
+			roll: pose.roll,
+			headYawRadians: pose.headYawRadians,
+			headPitchRadians: pose.headPitchRadians,
+			headRollRadians: pose.headRollRadians,
+			isFacingRight: pose.isFacingRight,
+			eyesHorizontal: Number.isFinite(prediction.eyesHorizontal ?? prediction.eyeDirection) ? pose.eyesHorizontal : (prediction.eyesHorizontal ?? 0),
+			eyeDirection: Number.isFinite(prediction.eyesHorizontal ?? prediction.eyeDirection) ? pose.eyeDirection : (prediction.eyeDirection ?? 0),
+			eyesVertical: Number.isFinite(prediction.eyesVertical ?? prediction.eyeVertical) ? pose.eyesVertical : (prediction.eyesVertical ?? 0),
+			mouthRatio: finite(prediction.mouthRatio),
+			happiness: finite(prediction.happiness),
+			eyebrowExtents: finite(prediction.eyebrowExtents)
+		} : {
 			roll: 0, pitch: 0, yaw: 0, mouthRatio: 0, happiness: 0, eyebrowExtents: 0,
 			...prediction
 		}
+		this.motion.update(data, time)
 		for (const key of ['roll', 'pitch', 'yaw', 'mouthRatio', 'happiness', 'eyebrowExtents']) data[key] = finite(data[key])
 		data.isFacingRight ??= data.yaw > 0
 		this.playingEmoticon = this.emojiDetector.detect(data, options, time)
@@ -111,15 +158,46 @@ export class Performer {
 			this.noteNumber = clamp(Math.round(options.root + clamp(1 - points[8].x) * 24), 0, 127)
 			velocity = active ? clamp(1 - points[8].y) * options.maximumAmplitude : 0
 			this.singing = active
+		} else if (this.isStrumInputMode) {
+			const strum = this.inputModeData.evaluate({
+				prediction: data,
+				motion: this.motion,
+				emoticon: this.playingEmoticon,
+				options,
+				leftFacingKeys: this.leftFacingKeys,
+				rightFacingKeys: this.rightFacingKeys,
+				time,
+				state: this.inputModeState ?? (this.inputModeState = this.inputModeData.createState?.() ?? {}),
+				quantiseActive: false
+			})
+			this.inputHud = strum.hud
+			this.frameInputEvents = strum.events
+			this.activeStrumNotes = strum.activeNoteNumbers
+			const focusString = strum.focusString ?? strum.strings[0]
+			this.noteNumber = focusString?.noteNumber ?? this.noteNumber
+			this.noteName = focusString?.friendlyName ?? this.noteName
+			this.noteVelocity = clamp(finite(strum.velocity))
+			this.singing = strum.events.length > 0 || strum.activeNoteNumbers.length > 0
+			if (options.muted) return [...requests, ...this.reset(time, false)]
+			this.state = strum.events.length > 0 ? STATE_INSTRUMENT_ATTACK : (this.singing ? STATE_INSTRUMENT_SUSTAIN : STATE_INSTRUMENT_SILENT)
+			for (const noteNumber of strum.activeNoteNumbers) this.activeNotes.set(noteNumber, [noteNumber])
+			const result = planPersonPerformance(this, { chord: false, repeat: false, time })
+			result.events.unshift(...requests)
+			return result.events
 		} else {
+			this.inputHud = null
+			this.frameInputEvents = []
+			this.activeStrumNotes = []
 			const control = convertHeadOrientationIntoNoteData(data, options)
 			const name = chooseNoteNameUsingPercentage((1 + control.noteNumber) / 2, control.newOctave, control.isSharp, this.leftFacingKeys, this.rightFacingKeys)
 			this.noteNumber = clamp(convertNoteNameToMIDINoteNumber(name), 0, 127)
 			this.noteName = getFriendlyNoteName(name)
-			const opening = Math.max(finite(data.mouthRatio), finite(data.happiness))
-			this.mouthCurvePosition = getLipCurvePosition(opening, options, data.mouthVolumeRatio)
+			const gateController = this.inputModeData?.options?.gateController ?? options.gateController ?? 'mouth'
+			const opening = readFaceGateSignal(data, gateController)
+			const mouthVolumeRatio = gateController === 'mouth' ? data.mouthVolumeRatio : undefined
+			this.mouthCurvePosition = getLipCurvePosition(opening, options, mouthVolumeRatio)
 			this.singing = 1 - Math.cos(opening * Math.PI / 2) >= options.mouthCutOff
-			velocity = this.singing ? options.maximumAmplitude * getLipVolume(opening, options, data.mouthVolumeRatio) : 0
+			velocity = this.singing ? options.maximumAmplitude * getLipVolume(opening, options, mouthVolumeRatio) : 0
 		}
 		this.noteVelocity = clamp(finite(velocity))
 		if (options.muted || !this.singing || !this.noteVelocity || !Number.isFinite(this.noteNumber)) return [...requests, ...this.reset(time, false)]

@@ -120,8 +120,8 @@ describe('head note range', () => {
 		expect(getHeadNoteIndex(1, 7)).toBe(6)
 	})
 
-	test('defines two input modes that swap octave control between vertical and lateral head movement', () => {
-		expect(PERSON_INPUT_MODE_DATA).toHaveLength(2)
+	test('preserves the first two head-axis modes and normalises indices and ids across all input modes', () => {
+		expect(PERSON_INPUT_MODE_DATA.length).toBeGreaterThanOrEqual(8)
 		expect(getPersonInputModeData(0).options).toMatchObject({
 			noteController:'roll',
 			octaveController:'pitch'
@@ -130,8 +130,9 @@ describe('head note range', () => {
 			noteController:'pitch',
 			octaveController:'roll'
 		})
-		expect(normalisePersonInputMode(2)).toBe(0)
-		expect(normalisePersonInputMode(-1)).toBe(1)
+		expect(normalisePersonInputMode(PERSON_INPUT_MODE_DATA.length)).toBe(0)
+		expect(normalisePersonInputMode(-1)).toBe(PERSON_INPUT_MODE_DATA.length - 1)
+		expect(normalisePersonInputMode('head-strum')).toBe(2)
 	})
 
 	test('creates the requested number of points across the configured arc', () => {

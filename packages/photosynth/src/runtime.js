@@ -79,8 +79,11 @@ export class Photosynth extends EventTarget {
 		const person = this.performers[index]
 		if (!person?.data) return false
 		person.motion.calibrate()
-		// Centre the octave range on the user's comfortable head pose.
-		this.configure(index, { headVerticalOffsetDegrees: Math.max(-30, Math.min(30, (person.data.pitch ?? 0) * 45)) })
+		person.poseTracker?.calibrate(person.data)
+		// Centre the octave range on the user's comfortable head pose when uncalibrated in 3D.
+		if (!person.poseTracker?.isCalibrated) {
+			this.configure(index, { headVerticalOffsetDegrees: Math.max(-30, Math.min(30, (person.data.pitch ?? 0) * 45)) })
+		}
 		return true
 	}
 	start(options = {}) {

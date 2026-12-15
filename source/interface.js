@@ -2289,13 +2289,16 @@ export const createInterface = (
 	const playPersonAudio = ( person, repeatTick, scheduledTime, arpeggioStepDue = false ) => {
 		if (musicFactory?.enabled) return
 		
-		// yaw, pitch, lipPercentage, eyeDirection etc
-		const modelData = person.sing()
-		person.markPlayPersonAudioInactive?.()
-		const isFreshAttack = person.state === STATE_INSTRUMENT_ATTACK
-		const isArpMode = isArpeggioPlayMode(person.playMode)
 		// Quantised calls carry a clock pulse; free play runs repeats from the last hit
 		const isQuantisedCall = Number.isInteger(repeatTick)
+		const quantiseActive = Boolean(stateMachine.get("quantise"))
+		const flushStrumQueue = isQuantisedCall && person.isStrumInputMode && Boolean(person.options?.strumQuantise)
+
+		// yaw, pitch, lipPercentage, eyeDirection etc
+		const modelData = person.sing({ quantiseActive, flushStrumQueue })
+		person.markPlayPersonAudioInactive?.()
+		const isFreshAttack = person.state === STATE_INSTRUMENT_ATTACK
+		const isArpMode = !person.isStrumInputMode && isArpeggioPlayMode(person.playMode)
 		const repeatNow = performance.now()
 		if (isFreshAttack)
 		{
@@ -2304,7 +2307,7 @@ export const createInterface = (
 		}
 		let unquantisedArpInterval = 0
 		let shouldRepeatNote = false
-		if (!isFreshAttack)
+		if (!isFreshAttack && !person.isStrumInputMode)
 		{
 			if (isQuantisedCall)
 			{
@@ -3487,19 +3490,26 @@ export const createInterface = (
 					}
 	
 					// then whenever you fancy it,
-					if (!stateMachine.get("quantise") && !stateMachine.get("muted"))
-					{	
-						// unless quantize is turned off
-						// we can "sing" in realtime
-						if (person.alive)
+					if (!stateMachine.get("muted"))
+					{
+						const quantiseOn = Boolean(stateMachine.get("quantise"))
+						if (!quantiseOn || (person.isStrumInputMode && !person.options?.strumQuantise))
 						{
-							playPersonAudio( person )
-						}else{
-							stopPersonAudio( person )
+							// Free play, or unquantised Head Nod Strum: trigger in realtime
+							if (person.alive)
+							{
+								playPersonAudio( person )
+							}else{
+								stopPersonAudio( person )
+							}
+						}else if (person.isStrumInputMode && person.options?.strumQuantise && person.alive){
+							// Quantised Head Nod Strum still tracks head travel per frame
+							// so crossed strings queue cleanly for the next clock subdivision
+							person.sing({ quantiseActive:true })
 						}
 						
 						// add some visual effects to the post processor			
-						if (stateMachine.get("disco") && personIndex===0)
+						if (!quantiseOn && stateMachine.get("disco") && personIndex===0)
 						{
 							// use person 1's eyes to control other stuff too?
 							// in this case the direction of the pan in disco mode
@@ -4078,7 +4088,9 @@ export const createInterface = (
 				const repeatPulse = clock.totalBarsElapsed * clock.totalDivisions + divisionsElapsed
 				const mouthRepeatDue = !arp && isPersonNoteRepeatDue(person, repeatPulse, clock.totalDivisions, clock.timeBetween)
 				const arpeggioStepDue = arp && Boolean(arpeggioTiming?.shouldTrigger)
-				let measure = arp ? arpeggioStepDue : isQuarterNote || mouthRepeatDue
+				let measure = person.isStrumInputMode ?
+					(Boolean(person.options?.strumQuantise) && Boolean(person.inputModeState?.pendingPlucks?.length)) :
+					(arp ? arpeggioStepDue : isQuarterNote || mouthRepeatDue)
 
 				// console.info("quantise:person", person, "measure", measure, "arp", arp )
 

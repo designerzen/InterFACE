@@ -103,12 +103,33 @@ export const normaliseHeadRollForRange = (prediction, rangeDegrees) => {
 }
 
 // A pitch of ±1 spans half of the default range either side of level.
+// Prefers true radians (headPitchRadians) when present, falling back to legacy pitch.
 export const normaliseHeadPitchForRange = (prediction, rangeDegrees, offsetDegrees = 0) => {
 	const safeRange = normaliseHeadVerticalRangeDegrees(rangeDegrees)
 	const offset = clamp(Number(offsetDegrees) || 0, MIN_HEAD_VERTICAL_OFFSET_DEGREES, MAX_HEAD_VERTICAL_OFFSET_DEGREES)
+	const headPitchRadians = Number(prediction?.headPitchRadians)
+	if (Number.isFinite(headPitchRadians))
+	{
+		const pitchDegrees = headPitchRadians / ONE_DEGREE_IN_RADIANS
+		return clamp((pitchDegrees - offset) * 2 / safeRange, -1, 1)
+	}
 	const pitch = Number(prediction?.pitch)
 	return Number.isFinite(pitch) ?
 		clamp((pitch * DEFAULT_HEAD_VERTICAL_RANGE_DEGREES * 0.5 - offset) * 2 / safeRange, -1, 1) :
+		0
+}
+
+export const normaliseHeadYawForRange = (prediction, rangeDegrees = DEFAULT_HEAD_NOTE_RANGE_DEGREES) => {
+	const safeRange = normaliseHeadNoteRangeDegrees(rangeDegrees)
+	const halfRangeRadians = safeRange * 0.5 * ONE_DEGREE_IN_RADIANS
+	const headYawRadians = Number(prediction?.headYawRadians)
+	if (Number.isFinite(headYawRadians))
+	{
+		return clamp(headYawRadians / halfRangeRadians, -1, 1)
+	}
+	const legacyYaw = Number(prediction?.yaw)
+	return Number.isFinite(legacyYaw) ?
+		clamp(legacyYaw * DEFAULT_HEAD_NOTE_RANGE_DEGREES / safeRange, -1, 1) :
 		0
 }
 

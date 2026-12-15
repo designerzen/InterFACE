@@ -141,7 +141,7 @@ const predict = async (time, inputElement, detector, flipHorizontally=true, metr
 				const faceBlendshapes = results.faceBlendshapes[i]
 				const faceMatrix = results.facialTransformationMatrixes[i]
 				
-				people[i] = enhanceFaceLandmarksModelPrediction(faceLandmarks, faceBlendshapes, faceMatrix, lastVideoTime, flipHorizontally)
+				people[i] = enhanceFaceLandmarksModelPrediction(faceLandmarks, faceBlendshapes, faceMatrix, lastVideoTime, flipHorizontally, { width: prepared.width, height: prepared.height })
 			}
 
 			if (metrics) {

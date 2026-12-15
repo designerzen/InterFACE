@@ -378,7 +378,7 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 	for (let i = 0; i < people.length; i++)
 	{
 		const { landmarks, blendshapes } = people[i]
-		people[i] = enhanceFaceLandmarksModelPrediction(landmarks, blendshapes, undefined, lastVideoTime, flipHorizontally)
+		people[i] = enhanceFaceLandmarksModelPrediction(landmarks, blendshapes, undefined, lastVideoTime, flipHorizontally, { width, height })
 	}
 
 	metrics.didRun = true

@@ -4,6 +4,7 @@ import { clamp, hypoteneuse2D } from '../maths/maths.js';
 
 import { MOUTH_SHAPE_CLOSED, MOUTH_SHAPE_O, MOUTH_SHAPE_E, MOUTH_SHAPE_I, MOUTH_SHAPE_U } from './face-model-constants.js';
 import { createBlendshapeScoreReader, inferExpressionParameters } from './blendshapes.js'
+import { solveHeadPose } from './head-pose.js'
 
 /*
 const drawingUtils = new DrawingUtils(canvasCtx);
@@ -62,7 +63,7 @@ const EYEBROW_DEVIATION_FACTOR = 1 / (1 - EYEBROW_DEVIATION_THRESHOLD)
  * @param {Boolean} flipHorizontally - are we flipping the data?
  * @returns {Object} enhanced prediction with extra info and data
  */
-export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendshapes, facialTransformationMatrixes, time, flipHorizontally = true) => {
+export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendshapes, facialTransformationMatrixes, time, flipHorizontally = true, frameSize = null) => {
 
 	// Blendshapes infor courtesy of 
 	// https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation/
@@ -73,6 +74,18 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	// another, while retaining the legacy index as a compatibility fallback.
 	const blendshape = createBlendshapeScoreReader(landmarks)
 	const expressionParameters = inferExpressionParameters(blendshape)
+
+	// Solve 3D head pose BEFORE mirroring landmarks in place so both MediaPipe's
+	// facialTransformationMatrixes and the 3D rigid skull fallback share one camera frame.
+	const headPose = solveHeadPose({
+		landmarks: keypoints,
+		matrix: facialTransformationMatrixes,
+		flipHorizontally,
+		frameSize
+	})
+	const aspect = (Number(frameSize?.width) > 0 && Number(frameSize?.height) > 0) ?
+		Number(frameSize.height) / Number(frameSize.width) :
+		1
 
 	if(	flipHorizontally )
 	{
@@ -126,9 +139,11 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	// const centerOfHead = keypoints[168]
 	// const forehead = keypoints[10]
 	
-	// Calculate some sizes : size of head from chin to top
-	// const headHeight = bottomOfHead[1] - topOfHead[1]
-	const headHeight = hypoteneuse2D( pointApexOfHead, pointBottomOfChin )
+	// Calculate some sizes : size of head from chin to top (aspect-corrected when frameSize provided)
+	const headHeight = Math.hypot(
+		pointApexOfHead.x - pointBottomOfChin.x,
+		(pointApexOfHead.y - pointBottomOfChin.y) * aspect
+	)
 	prediction.headHeight = headHeight
 	//console.error("head", {topOfHead: pointTopOfHead, bottomOfHead: pointBottomOfHead}, headHeight )
 	
@@ -152,11 +167,13 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	const rightEyeLookDown = blendshape('eyeLookDownRight', 12)
 
 	const leftEyeLookIn = blendshape('eyeLookInLeft', 13)
-	const leftEyeLookInReversed = 1 - leftEyeLookIn
 	const rightEyeLookIn = blendshape('eyeLookInRight', 14)
 
 	const leftEyeLookOut = blendshape('eyeLookOutLeft', 15)
 	const rightEyeLookOut = blendshape('eyeLookOutRight', 16)
+
+	const leftEyeLookUp = blendshape('eyeLookUpLeft', 17)
+	const rightEyeLookUp = blendshape('eyeLookUpRight', 18)
 
 	const pointLeftEyeSocketOuter = keypoints[362]
 	const pointLeftEyeCaruncle = keypoints[263]
@@ -164,31 +181,18 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	const pointRightEyeSocketOuter = keypoints[133]
 	const pointRightEyeCaruncle = keypoints[33]
 	
-	// Eye socket extents - size of each individual eye sockets heights (eye lid openings)
-	// const leftEyeSocketHeight =	hypoteneuse2D( annotations.leftEye[0], annotations.leftEye[4] )
-	// const rightEyeSocketHeight = hypoteneuse2D( annotations.rightEye[0], annotations.rightEye[4] )
-	// const leftEyeSocketHeight = hypoteneuse2D( keypoints[257], keypoints[253] )
-	// const rightEyeSocketHeight = hypoteneuse2D( keypoints[27], keypoints[23] ) 
 	const leftEyeSocketWidth = hypoteneuse2D( pointLeftEyeSocketOuter, pointLeftEyeCaruncle)
 	const rightEyeSocketWidth = hypoteneuse2D( pointRightEyeSocketOuter, pointRightEyeCaruncle )
-	
-	
 
-	// which ways are the eyes pointing to? we want from -1 -> 1
-	// left is -ve right is +ve
-	// 16 is right eye 0 -> 1 and 14 is 1 -> 0
-	// -1 -> +1
-	prediction.rightEyeDirection = rightEyeLookOut + rightEyeLookIn - 1
-	prediction.leftEyeDirection = leftEyeLookOut + leftEyeLookIn - 1
-	
-	// Up down, 
-	prediction.leftEyeVertical =  2 * leftEyeLookDown - 1
-	prediction.rightEyeVertical = 2 * rightEyeLookDown - 1
+	// Gaze direction in [-1, 1] aligned to screen coordinates:
+	// - eyesHorizontal: -1 = screen left, 0 = straight ahead, +1 = screen right
+	// - eyesVertical:   -1 = looking up,  0 = straight ahead, +1 = looking down
+	const gazeMirrorSign = flipHorizontally ? 1 : -1
+	prediction.rightEyeDirection = clamp(gazeMirrorSign * (rightEyeLookOut - rightEyeLookIn), -1, 1)
+	prediction.leftEyeDirection = clamp(gazeMirrorSign * (leftEyeLookIn - leftEyeLookOut), -1, 1)
 
-	// prediction.rightEyeDirection = (landmarks[16].score + landmarks[14].score) - 1 
-	// prediction.leftEyeDirection = (landmarks[13].score + landmarks[15].score)  - 1
-
-	// console.log( "right eye",landmarks[16].score, landmarks[14].score, prediction.rightEyeDirection )
+	prediction.leftEyeVertical = clamp(leftEyeLookDown - leftEyeLookUp, -1, 1)
+	prediction.rightEyeVertical = clamp(rightEyeLookDown - rightEyeLookUp, -1, 1)
 
 	// -1 -> +1
 	prediction.eyesHorizontal = 0.5 * ( prediction.rightEyeDirection + prediction.leftEyeDirection )
@@ -197,7 +201,7 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	// 0 -> 1  
 	prediction.gazeHorizontal = ( 0.5 * prediction.eyeDirection ) + 0.5
 	
-	// -1 -> 1:
+	// -1 -> +1:
 	prediction.eyesVertical =  0.5 * ( prediction.leftEyeVertical + prediction.rightEyeVertical )
 	prediction.eyeVertical = prediction.eyesVertical
 	
@@ -286,10 +290,16 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	const mouthCloseness = blendshape('mouthClose', 27)
 	const mouthOpeness = 1 - mouthCloseness
 
-	// The inner-lip gap is measured from the actual face mesh. It remains
+	// The inner-lip gap is measured from the actual face mesh (aspect-corrected). It remains
 	// reliable when jawOpen/mouthClose blendshapes momentarily lose a smile.
-	const mouthWidth = hypoteneuse2D(keypoints[61], keypoints[291])
-	const mouthOpening = hypoteneuse2D(keypoints[13], keypoints[14])
+	const mouthWidth = Math.hypot(
+		keypoints[61].x - keypoints[291].x,
+		(keypoints[61].y - keypoints[291].y) * aspect
+	)
+	const mouthOpening = Math.hypot(
+		keypoints[13].x - keypoints[14].x,
+		(keypoints[13].y - keypoints[14].y) * aspect
+	)
 	const mouthGeometryRatio = mouthWidth > 0 ? mouthOpening / mouthWidth : 0
 	const mouthGeometryScore = clamp(
 		(mouthGeometryRatio - MOUTH_GEOMETRY_CLOSED_RATIO) / (MOUTH_GEOMETRY_OPEN_RATIO - MOUTH_GEOMETRY_CLOSED_RATIO),
@@ -383,60 +393,18 @@ export const enhanceFaceLandmarksModelPrediction = ( faceLandmarks, faceBlendsha
 	}
 
 	// - ORIENTATION ------------------------------------------------
-	
-	// To determine the orientation and angle of the head we do
-	// some triangulation to draw right angles where we can infer
-	// using trigonometry the angles against themn
-	
-	// FIXME: as this is -1 -> 1 we need to wrap it better
-	const rawYaw = flipHorizontally ?  
-						leftEyeSocketWidth / rightEyeSocketWidth :
-						rightEyeSocketWidth / leftEyeSocketWidth  
+	// Decoupled 3D head pose solved from MediaPipe's Procrustes transformation matrix
+	// when available, or from the aspect-corrected rigid 3D skull landmark frame otherwise.
+	prediction.headYawRadians = headPose.headYawRadians
+	prediction.headPitchRadians = headPose.headPitchRadians
+	prediction.headRollRadians = headPose.headRollRadians
+	prediction.headPoseMatrix = headPose.rotationMatrix
+	prediction.headPoseSource = headPose.source
 
-	const regulatedYaw = (rawYaw - 1) * 2
-	
-	// this maps from 2 -> 0
-	const yaw = clamp( regulatedYaw < 0 ? regulatedYaw * 2 : regulatedYaw, -1, 1 )
-	
-	// FIXME:
-	// if either eye is lower than the other : 
-	// triangle between eye extents and vertical
-	const rollX = flipHorizontally ? 
-		pointRightEyeSocketOuter.x - pointLeftEyeSocketOuter.x :
-		pointLeftEyeSocketOuter.x - pointRightEyeSocketOuter.x 
-				
-	const rollY = pointLeftEyeSocketOuter.y - pointRightEyeSocketOuter.y
-	const rollRegular = atan2(rollX, rollY) 
-	const rawRoll = flipHorizontally ? -rollRegular : rollRegular
-	const headRollRadians = rawRoll + Math.PI * 0.5
-	const regulatedRoll = headRollRadians * 1.3
-	// const regulatedRoll = ( rawRoll + Math.PI * 0.5) * 1.3
-	const roll = clamp( regulatedRoll, -1, 1 )
-	
-	// we use two lengths to determine the angles
-	// to determine how much the head is rocking forwards and backwards
-	// a triangle can be created  
-	// const distanceFromFeltrumToForeHead = hypoteneuse3D( feltrum, forehead )	
-
-	// UP & DOWN in RADIANS
-	const pitchDepth = ( pointApexOfHead.z - pointBottomOfChin.z )
-	const pitchHeight = ( pointApexOfHead.y - pointBottomOfChin.y )
-	const pitchInRadians = ( atan2( pitchDepth, pitchHeight) + 0.12 ) * 3.88
-	const pitch = clamp( 2 * (1-pitchInRadians)-1, -1, 1)
-
-
-
-
-	prediction.isFacingRight = yaw > 0
-
-
-	// leaning head as if to look at own chest / sky
-	prediction.pitch = pitch
-	// tilting head towards shoulders
-	prediction.roll = roll
-	prediction.headRollRadians = headRollRadians
-	// regular left right neck rotational movement
-	prediction.yaw = yaw
+	prediction.pitch = headPose.pitch
+	prediction.roll = headPose.roll
+	prediction.yaw = headPose.yaw
+	prediction.isFacingRight = headPose.yaw > 0
 
 	// useful sometimes (different time to audio context?)
 	prediction.time = time	

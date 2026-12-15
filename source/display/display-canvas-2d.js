@@ -5,7 +5,7 @@ import Stats from 'stats-gl'
 import AbstractDisplay from "./display-abstract.js"
 import { DISPLAY_CANVAS_2D } from "./display-types.js"
 import { createNoteCircleData } from "./note-circle.js"
-import { createOctaveLineData, drawOctaveLines } from "./octave-indicator.js"
+import { createOctaveLineData, createStrumLineData, drawOctaveLines, drawStrumLines } from "./octave-indicator.js"
 
 import { drawNotation as drawTraditionalNotation } from '../audio/notation.js'
 
@@ -538,6 +538,11 @@ export default class Display2D extends AbstractDisplay{
 	drawOctaveIndicator(x, y, octave, octaveLow, octaveHigh, height=54) {
 		const lines = createOctaveLineData(x + 38, y + EMOJI_VISUAL_OFFSET_Y - 2, octave, octaveLow, octaveHigh, {height})
 		drawOctaveLines(this.canvasContext, lines)
+	}
+
+	drawStrumIndicator(x, y, sideRail, height=54, accentColour='#fff') {
+		const strumData = createStrumLineData(x + 38, y + EMOJI_VISUAL_OFFSET_Y - 2, sideRail, {height})
+		drawStrumLines(this.canvasContext, strumData, accentColour)
 	}
 
 	/**

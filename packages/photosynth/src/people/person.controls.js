@@ -1,65 +1,92 @@
-import { rangeRounded } from "../maths/maths.js"
+import { clamp, rangeRounded } from "../maths/maths.js"
 import {
 	normaliseHeadPitchForRange,
 	normaliseHeadRollForRange,
+	normaliseHeadYawForRange,
 	resolveHeadNoteRangeDegrees,
 	resolveHeadVerticalRangeDegrees
 } from "./head-note-range.js"
+import {
+	createHeadStrumState,
+	evaluateHeadStrum,
+	resetHeadStrumState
+} from "./head-strum.js"
+
+const EYE_GAZE_GAIN = 1.4
 
 /**
- * Default head control input mechanism
- * Where looking left and right sets the Scale
- * Where looking up and down sets the octave
- * Rolling the head left sets the pitch
- * @param {Object} prediction 
- * @param {Object} options 
- * @returns 
+ * Read a normalised face control axis in [-1, 1] from a tracking prediction.
  */
-export const convertHeadOrientationIntoNoteData = (prediction, options) => {
-
-	const getControllerValue = controller => {
-		switch(controller)
-		{
-			case 'roll':
-				return normaliseHeadRollForRange(
-					prediction,
-					resolveHeadNoteRangeDegrees(options.headNoteRangeDegrees, options.headNoteRangeOverride)
-				)
-			case 'pitch':
-				return normaliseHeadPitchForRange(
-					prediction,
-					resolveHeadVerticalRangeDegrees(options.headVerticalRangeDegrees, options.headVerticalRangeOverride),
-					options.headVerticalOffsetDegrees
-				)
-			default:
-				return prediction[controller]
-		}
+export const readFaceControllerValue = (prediction = {}, controller = "roll", options = {}) => {
+	switch (controller)
+	{
+		case "roll":
+			return normaliseHeadRollForRange(
+				prediction,
+				resolveHeadNoteRangeDegrees(options.headNoteRangeDegrees, options.headNoteRangeOverride)
+			)
+		case "pitch":
+			return normaliseHeadPitchForRange(
+				prediction,
+				resolveHeadVerticalRangeDegrees(options.headVerticalRangeDegrees, options.headVerticalRangeOverride),
+				options.headVerticalOffsetDegrees
+			)
+		case "yaw":
+			return normaliseHeadYawForRange(
+				prediction,
+				resolveHeadNoteRangeDegrees(options.headNoteRangeDegrees, options.headNoteRangeOverride)
+			)
+		case "eyesHorizontal":
+		case "eyeDirection":
+			return clamp((Number(prediction?.eyesHorizontal ?? prediction?.eyeDirection) || 0) * EYE_GAZE_GAIN, -1, 1)
+		case "eyesVertical":
+		case "eyeVertical":
+			// eyeLookDown is positive in face-landmarks-calculations; invert so looking up raises octave/note.
+			return clamp(-(Number(prediction?.eyesVertical ?? prediction?.eyeVertical) || 0) * EYE_GAZE_GAIN, -1, 1)
+		case "eyebrows":
+			return clamp(Number(prediction?.eyebrows) || 0, -1, 1)
+		case "eyebrowsRaisedBy":
+			return clamp((Number(prediction?.eyebrowsRaisedBy) || 0) * 2 - 1, -1, 1)
+		case "none":
+			return 0
+		default:
+			return Number.isFinite(Number(prediction?.[controller])) ? clamp(Number(prediction[controller]), -1, 1) : 0
 	}
-	const octaveNumber = getControllerValue(options.octaveController)
-	const noteNumber = getControllerValue(options.noteController)
-	// console.log("octaveNumber",octaveNumber,"noteNumber",noteNumber)
-	// pitch goes from -1 -> +1 and we want to map to 1 -> 7
-	// straight at screen to positive below and negative above
-	const newOctave = rangeRounded( octaveNumber , -1, 1, options.octaveLow ?? 2, options.octaveHigh ?? 6 )
-	// const newOctave = rangeRounded( octaveNumber , -1, 1, 1, 7 )
+}
 
-	// simple way of selecting the black notes
-	const isSharp = prediction[ options.sharpController ]
-	
-	// console.info(noteNumber, noteFloat, "-> ? ", octaveNumber, "->", newOctave, {isMinor} )
+/**
+ * Read the gate / expression level in [0, 1] for a gate-driven face input mode.
+ */
+export const readFaceGateSignal = (prediction = {}, gateController = "mouth") => {
+	switch (gateController)
+	{
+		case "none":
+			return 0
+		case "eyebrows":
+		case "eyebrowsRaisedBy":
+			return clamp(Number(prediction?.eyebrowsRaisedBy ?? Math.max(0, Number(prediction?.eyebrows) || 0)) || 0, 0, 1)
+		case "mouth":
+		default:
+			return clamp(Math.max(Number(prediction?.mouthRatio) || 0, Number(prediction?.happiness) || 0), 0, 1)
+	}
+}
 
+/**
+ * Default head/face control input mechanism.
+ * Maps configured face controllers to note position, octave, sharp flag and pitch bend.
+ * @param {Object} prediction
+ * @param {Object} options
+ * @returns
+ */
+export const convertHeadOrientationIntoNoteData = (prediction, options = {}) => {
+	const octaveNumber = readFaceControllerValue(prediction, options.octaveController ?? "pitch", options)
+	const noteNumber = readFaceControllerValue(prediction, options.noteController ?? "roll", options)
+	const newOctave = rangeRounded(octaveNumber, -1, 1, options.octaveLow ?? 2, options.octaveHigh ?? 6)
+	const isSharp = Boolean(prediction?.[options.sharpController ?? "isFacingRight"])
 	const afterTouch = 0
+	const eyebrowExtents = Number.isFinite(Number(prediction?.eyebrowExtents)) ? Number(prediction.eyebrowExtents) : 1
+	const pitchBend = 0.5 + eyebrowExtents / 2
 
-	// 0 -> 2 : 2 is double speed, 1 is regular speed, 0 is slower
-	// normalise to 0.5 -> 1.5
-	// NB. only pitchbend if eyes are closed
-	// const pitchBend = prediction.leftEyeClosed && prediction.rightEyeClosed ? 0.5 + prediction.eyebrowExtents / 2 : 1
-	// always pitchbend!
-	const pitchBend = 0.5 + prediction.eyebrowExtents / 2
-
-	// console.error(pitchBend, "pitchBend", typeof pitchBend, prediction.eyebrowExtents )
-	// console.info("Both:",prediction.eyebrows, "Raised:",prediction.eyebrowsRaisedBy, prediction.eyebrowsInnerRaisedBy, "lowered:",prediction.eyebrowsLoweredBy )
-	// console.info("l:",prediction.leftEyebrowRaisedBy, "r:",prediction.rightEyebrowRaisedBy )
 	return {
 		octaveNumber,
 		noteNumber,
@@ -72,124 +99,193 @@ export const convertHeadOrientationIntoNoteData = (prediction, options) => {
 
 export const PERSON_INPUT_MODE_HEAD_UP_DOWN_OCTAVE = 0
 export const PERSON_INPUT_MODE_HEAD_LEFT_RIGHT_OCTAVE = 1
+export const PERSON_INPUT_MODE_HEAD_STRUM = 2
+export const PERSON_INPUT_MODE_EYE_GAZE_NOTES = 3
+export const PERSON_INPUT_MODE_EYE_GAZE_FULL = 4
+export const PERSON_INPUT_MODE_HEAD_PAN_NOTES = 5
+export const PERSON_INPUT_MODE_EYEBROW_OCTAVE = 6
+export const PERSON_INPUT_MODE_EYEBROW_GATE = 7
+
+const createGateInputMode = ({
+	id,
+	name,
+	label,
+	description,
+	noteController,
+	octaveController,
+	gateController = "mouth",
+	sharpController = "isFacingRight"
+}) => Object.freeze({
+	id,
+	name,
+	label,
+	description,
+	kind: "gate",
+	tracking: Object.freeze(["face"]),
+	usesMouthGate: gateController === "mouth",
+	hud: Object.freeze({
+		noteArc: true,
+		sideRail: "octaves"
+	}),
+	controlMode: convertHeadOrientationIntoNoteData,
+	createState: () => ({}),
+	resetState: state => state ?? {},
+	options: Object.freeze({
+		noteController,
+		octaveController,
+		gateController,
+		pitchbendController: "leftSmirk",
+		aftertouchController: "rightSmirk",
+		sharpController
+	})
+})
 
 export const PERSON_INPUT_MODE_DATA = Object.freeze([
-	Object.freeze({
-		name:"UD",
-		description:"Head up/down controls octave",
-		controlMode:convertHeadOrientationIntoNoteData,
-		options:Object.freeze({
-			noteController:"roll",
-			octaveController:"pitch",
-			gateController:"mouth",
-			pitchbendController:"leftSmirk",
-			aftertouchController:"rightSmirk",
-			sharpController:"isFacingRight"
-		})
+	createGateInputMode({
+		id: "head-roll-pitch",
+		name: "UD",
+		label: "Head tilt notes · nod octave",
+		description: "Head up/down controls octave",
+		noteController: "roll",
+		octaveController: "pitch",
+		gateController: "mouth"
+	}),
+	createGateInputMode({
+		id: "head-pitch-roll",
+		name: "LR",
+		label: "Head nod notes · tilt octave",
+		description: "Head left/right controls octave",
+		noteController: "pitch",
+		octaveController: "roll",
+		gateController: "mouth"
 	}),
 	Object.freeze({
-		name:"LR",
-		description:"Head left/right controls octave",
-		controlMode:convertHeadOrientationIntoNoteData,
-		options:Object.freeze({
-			noteController:"pitch",
-			octaveController:"roll",
-			gateController:"mouth",
-			pitchbendController:"leftSmirk",
-			aftertouchController:"rightSmirk",
-			sharpController:"isFacingRight"
+		id: "head-strum",
+		name: "STRUM",
+		label: "Head nod strum",
+		description: "Head up/down strums strings; expressions set mood",
+		kind: "strum",
+		tracking: Object.freeze(["face"]),
+		usesMouthGate: false,
+		hud: Object.freeze({
+			noteArc: false,
+			sideRail: "strings"
+		}),
+		controlMode: convertHeadOrientationIntoNoteData,
+		createState: createHeadStrumState,
+		resetState: resetHeadStrumState,
+		evaluate: evaluateHeadStrum,
+		options: Object.freeze({
+			noteController: "roll",
+			octaveController: "pitch",
+			gateController: "none",
+			pitchbendController: "leftSmirk",
+			aftertouchController: "rightSmirk",
+			sharpController: "isFacingRight"
 		})
+	}),
+	createGateInputMode({
+		id: "eye-gaze-notes",
+		name: "EYE",
+		label: "Eye gaze notes · nod octave",
+		description: "Eyes left/right choose notes; nod chooses octave",
+		noteController: "eyesHorizontal",
+		octaveController: "pitch",
+		gateController: "mouth"
+	}),
+	createGateInputMode({
+		id: "eye-gaze-full",
+		name: "GAZE",
+		label: "Eyes notes & octave",
+		description: "Eyes left/right choose notes; eyes up/down choose octave",
+		noteController: "eyesHorizontal",
+		octaveController: "eyesVertical",
+		gateController: "mouth"
+	}),
+	createGateInputMode({
+		id: "head-pan-notes",
+		name: "PAN",
+		label: "Head turn notes · nod octave",
+		description: "Head turn left/right chooses notes; nod chooses octave",
+		noteController: "yaw",
+		octaveController: "pitch",
+		gateController: "mouth"
+	}),
+	createGateInputMode({
+		id: "eyebrow-octave",
+		name: "BROW",
+		label: "Head tilt notes · eyebrow octave",
+		description: "Head tilt chooses notes; eyebrows shift octave",
+		noteController: "roll",
+		octaveController: "eyebrows",
+		gateController: "mouth"
+	}),
+	createGateInputMode({
+		id: "eyebrow-gate",
+		name: "BROW+",
+		label: "Raise eyebrows to play · head notes",
+		description: "Raise eyebrows to play; head tilt and nod choose notes",
+		noteController: "roll",
+		octaveController: "pitch",
+		gateController: "eyebrows"
 	})
 ])
 
-export const normalisePersonInputMode = (inputMode=0) => {
+const INPUT_MODE_INDEX_BY_ID = new Map(
+	PERSON_INPUT_MODE_DATA.map((mode, index) => [mode.id, index])
+)
+
+export const PERSON_INPUT_MODE_OPTIONS = Object.freeze(
+	PERSON_INPUT_MODE_DATA.map((mode, index) => Object.freeze([index, mode.label]))
+)
+
+export const normalisePersonInputMode = (inputMode = 0) => {
+	if (typeof inputMode === "string")
+	{
+		const trimmed = inputMode.trim()
+		if (INPUT_MODE_INDEX_BY_ID.has(trimmed))
+		{
+			return INPUT_MODE_INDEX_BY_ID.get(trimmed)
+		}
+	}
 	const parsedMode = Number.parseInt(inputMode, 10)
 	const safeMode = Number.isFinite(parsedMode) ? parsedMode : 0
 	return ((safeMode % PERSON_INPUT_MODE_DATA.length) + PERSON_INPUT_MODE_DATA.length) % PERSON_INPUT_MODE_DATA.length
 }
 
-export const getPersonInputModeData = (inputMode=0) =>
+export const getPersonInputModeData = (inputMode = 0) =>
 	PERSON_INPUT_MODE_DATA[normalisePersonInputMode(inputMode)]
 
-// /**
-//  * Default head control input mechanism
-//  * Where looking left and right sets the Scale
-//  * Where looking up and down sets the octave
-//  * Rolling the head left sets the pitch
-//  * @param {Object} prediction 
-//  * @param {Object} options 
-//  * @returns 
-//  */
-// const convertHeadRollToPitchAndPitchToOctaveAndYawToScale = (prediction, options) => {
+export const isStrumInputMode = inputModeOrData => {
+	if (inputModeOrData && typeof inputModeOrData === "object")
+	{
+		return inputModeOrData.kind === "strum" || inputModeOrData.id === "head-strum"
+	}
+	return getPersonInputModeData(inputModeOrData)?.kind === "strum"
+}
 
-// 	const octaveNumber = prediction[options.octaveController] 
-// 	const noteNumber = prediction[options.noteController] 
-	
-// 	// remap -1 -> +1 to 0 -> 1
-// 	const noteFloat = (1 + noteNumber) * 0.5 
-
-// 	// pitch goes from -1 -> +1 and we want to map to 1 -> 7
-// 	// straight at screen to positive below and negative above
-// 	const newOctave = rangeRounded( -octaveNumber , -1, 1, 1, 7 )
-
-// 	// simple way of selecting the black notes
-// 	const isMinor = prediction[options.sharpController ]
-
-// 	// eg. A1 Ab1 C3 etc
-// 	const noteName = getNoteName(noteFloat, newOctave, isMinor)
-// 	// eg. Do Re Mi
-// 	const noteSound = getNoteSound(noteFloat, isMinor)	
-	
-// 	const afterTouch = 0
-// 	const pitchBend = 0
-
-// 	return {
-// 		octaveNumber, newOctave,
-// 		noteNumber,
-// 		afterTouch,	pitchBend,
-// 		isSharp
-// 	}
-// }
-
-/**
- * Default head control input mechanism
- * Where looking left and right sets the pitch
- * Where looking up and down sets the octave
- * Rolling the head left sets the scale
- * @param {Object} prediction 
- * @param {Object} options 
- * @returns 
- */
 const HEAD_ROLL_TO_SCALE_AND_PITCH_TO_OCTAVE_AND_YAW_TO_PITCH = {
-	noteController:'pitch',		// up down
-	octaveController:'pitch',	// lean tilt
-	gateController:'mouth',
-	pitchbendController:'eyebrowsRaisedBy',
-	aftertouchController:'rightSmirk',
-	sharpController:'isFacingRight'
+	noteController: "pitch",
+	octaveController: "pitch",
+	gateController: "mouth",
+	pitchbendController: "eyebrowsRaisedBy",
+	aftertouchController: "rightSmirk",
+	sharpController: "isFacingRight"
 }
 
 export const convertHeadRollToScaleAndPitchToOctaveAndYawToPitch = (prediction) => {
-	return convertHeadOrientationIntoNoteData(prediction, HEAD_ROLL_TO_SCALE_AND_PITCH_TO_OCTAVE_AND_YAW_TO_PITCH) 
+	return convertHeadOrientationIntoNoteData(prediction, HEAD_ROLL_TO_SCALE_AND_PITCH_TO_OCTAVE_AND_YAW_TO_PITCH)
 }
 
-/**
- * Default head control input mechanism
- * Where looking left and right sets the pitch
- * Where looking up and down sets the scale
- * Rolling the head left sets the octave
- * @param {Object} prediction 
- * @param {Object} options 
- * @returns 
- */
 const HEAD_ROLL_TO_OCTAVE_AND_PITCH_TO_SCALE_AND_YAW_TO_PITCH = {
-	noteController:'yaw',		// up down
-	octaveController:'roll',	// lean tilt
-	gateController:'mouth',
-	pitchbendController:'eyebrowsRaisedBy',
-	aftertouchController:'leftSmirk',
-	sharpController:'isFacingRight' // 'eyebrowsRaisedBy',
+	noteController: "yaw",
+	octaveController: "roll",
+	gateController: "mouth",
+	pitchbendController: "eyebrowsRaisedBy",
+	aftertouchController: "leftSmirk",
+	sharpController: "isFacingRight"
 }
+
 export const convertHeadRollToOctaveAndPitchToScaleAndYawToPitch = (prediction) => {
-	return convertHeadOrientationIntoNoteData(prediction, HEAD_ROLL_TO_OCTAVE_AND_PITCH_TO_SCALE_AND_YAW_TO_PITCH) 
+	return convertHeadOrientationIntoNoteData(prediction, HEAD_ROLL_TO_OCTAVE_AND_PITCH_TO_SCALE_AND_YAW_TO_PITCH)
 }

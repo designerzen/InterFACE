@@ -15,6 +15,21 @@ export const planPersonPerformance = (person, { chord = false, repeat = false, t
 		velocity: person.noteVelocity
 	}
 	const add = (type, data = {}) => events.push({ ...base, type, ...data })
+	if (person.isStrumInputMode) {
+		const inputEvents = Array.isArray(person.frameInputEvents) ? person.frameInputEvents : []
+		for (const inputEvent of inputEvents) {
+			events.push({
+				...base,
+				...inputEvent,
+				velocity: inputEvent.velocity ?? base.velocity,
+				time: inputEvent.time ?? base.time
+			})
+		}
+		const notes = Array.isArray(person.activeStrumNotes) ?
+			person.activeStrumNotes :
+			Array.from(person.activeNotes?.values?.() ?? []).flat()
+		return { events, notes }
+	}
 	const changed = chord && person.activeChordEmoticon !== undefined && person.activeChordEmoticon !== person.playingEmoticon
 	const refresh = changed && [STATE_INSTRUMENT_SUSTAIN, STATE_INSTRUMENT_PITCH_BEND].includes(person.state)
 	let notes = person.activeNotes.get(person.noteNumber) ?? []
