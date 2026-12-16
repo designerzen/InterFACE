@@ -34,6 +34,7 @@ const descriptions = {
 	'select-viz': { on: 'Sound-reactive visuals are shown. Choose their pattern.', off: 'Sound-reactive visuals are turned off.', isEnabled: control => control.value !== 'off' },
 	'select-mtv': { on: 'A music-reactive effect blends gently over the video. Choose its style.', off: 'MTV video effects are turned off.', isEnabled: control => control.value !== 'off' },
 	'mtv-strength': 'Adjust the strength of Butterchurn MTV effects over the video, from 0% to 100%. Face Brush Painting and Light My Fire are unaffected.',
+	'mtv-blend': 'Choose how Butterchurn MTV effects mix with the video, for example lightening, tinting or recolouring it. Each choice has a picture and a short description.',
 	'button-disco': { on: 'Psychedelic visual effects are enabled.', off: 'Psychedelic visual effects are disabled.' },
 	'button-meshes': { on: 'Face overlays are shown on tracked faces.', off: 'Face overlays are hidden.' },
 	'select-eyes': { on: 'Eye overlays are enabled. Choose their style.', off: 'Eye overlays are disabled. Choose a style to show them.', isEnabled: control => !!control.value && !/^s:0(?:,|$)/.test(control.value) },

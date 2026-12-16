@@ -1,0 +1,73 @@
+// MTV panel: blend style picker, one picture card per radio. Colours come from the
+// shared panel aliases defined in panel-engine.scss.
+#control-panel #mtv-blend {
+	.mtv-blend-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: var(--pad);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.mtv-blend-option {
+		position: relative;
+		display: grid;
+		grid-template-rows: auto auto 1fr;
+		gap: calc(var(--pad) * .35);
+		block-size: 100%;
+		padding: calc(var(--pad) * .5);
+		border: calc(var(--stroke) * 2) solid var(--panel-rule);
+		border-radius: var(--curve);
+		background: var(--panel-field);
+		cursor: pointer;
+		text-align: start;
+		transition: border-color var(--ease-s) var(--ease-out), background-color var(--ease-s) var(--ease-out);
+
+		img {
+			display: block;
+			inline-size: 100%;
+			block-size: auto;
+			aspect-ratio: 16 / 9;
+			object-fit: cover;
+			border-radius: calc(var(--curve) * .5);
+			background: var(--shade-dark);
+		}
+		strong { font-size: 1rem; font-weight: 700; color: var(--panel-ink); }
+		small { font-size: var(--panel-text-small); font-weight: 400; line-height: 1.4; color: var(--panel-muted); }
+
+		// The real radio stays focusable and readable by screen readers, only hidden from view
+		input[type="radio"] {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+			margin: 0;
+			opacity: 0;
+			cursor: pointer;
+		}
+
+		&:hover { background: var(--panel-hover); }
+		&:has(input:checked) {
+			border-color: var(--panel-accent);
+			background: var(--panel-active-bg);
+			strong::before { content: "✓ "; color: var(--panel-accent); }
+		}
+		&:has(input:focus-visible) {
+			outline: calc(var(--stroke) * 3) solid var(--panel-focus);
+			outline-offset: calc(var(--stroke) * 2);
+		}
+	}
+}
+
+// Only the bottom half of the screen, so the video above shows each change as it is made.
+// The Options list and Settings screen keep the full-screen layout.
+#control-panel #control-panel-mtv:not(.controls-list-folder-open) > #folder-mtv.settings-folder {
+	inset: auto 0 0;
+	height: 50dvh;
+	block-size: 50dvh;
+	max-block-size: 50dvh;
+	border-block-start: calc(var(--stroke) * 2) solid var(--panel-border);
+	// leave the picture above untouched by the panel's own backdrop
+	box-shadow: 0 calc(var(--pad) * -1) calc(var(--pad) * 2) color-mix(in srgb, var(--shade-dark) 60%, transparent);
+}

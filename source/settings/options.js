@@ -178,6 +178,8 @@ export const DEFAULT_OPTIONS = {
 	disco:false,
 	mtvEffect:'disco',
 	mtvStrength:0.5,
+	// how Butterchurn effects blend into the video, "auto" uses each effect's own
+	mtvBlend:'auto',
 
 	// AR mode (without this - just video stream or blank)
 	overlays:true,

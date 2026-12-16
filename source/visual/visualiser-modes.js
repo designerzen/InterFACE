@@ -46,6 +46,37 @@ export const normaliseMTVStrength = value => {
 	return Number.isFinite(strength) ? Math.max(0, Math.min(1, strength)) : 0.5
 }
 
+// How a Butterchurn effect mixes into the video. "auto" keeps the blend each effect was made for;
+// the rest override it. Each value is a canvas globalCompositeOperation. Pictures are made by
+// actions/render-blend-thumbnails.mjs
+export const MTV_BLEND_AUTO = 'auto'
+export const MTV_BLEND_MODES = Object.freeze([
+	{ id:MTV_BLEND_AUTO, label:'Match the effect', description:'Each effect uses the look it was made for', thumbnail:'./assets/images/mtv/butterchurn-mood.webp' },
+	{ id:'source-over', label:'Paint over', description:'The effect covers the video like a coat of paint' },
+	{ id:'screen', label:'Lighten', description:'Adds light, like a projector shining on the picture' },
+	{ id:'lighter', label:'Glow', description:'Piles light on top so bright spots shine' },
+	{ id:'multiply', label:'Tint', description:'Darkens and stains the video, like coloured glass' },
+	{ id:'overlay', label:'Punchy', description:'Deepens the darks and brightens the lights' },
+	{ id:'soft-light', label:'Soft wash', description:'A gentle wash of light and colour' },
+	{ id:'hard-light', label:'Spotlight', description:'Bold colours punched over the picture' },
+	{ id:'difference', label:'Inside out', description:'Flips colours to their opposites' },
+	{ id:'exclusion', label:'Pastel', description:'Like inside out, but softer and washed out' },
+	{ id:'color', label:'Recolour', description:'Repaints the colours and keeps the shading' },
+	{ id:'luminosity', label:'Light only', description:'Keeps the video colours and borrows only the brightness' },
+	{ id:'color-dodge', label:'Blaze', description:'Burns bright parts out to blazing white' },
+	{ id:'color-burn', label:'Rich dark', description:'Makes the dark parts deeper and more intense' },
+	{ id:'hue', label:'Colour swap', description:'Swaps the colours for the effect\'s and keeps how vivid they were' },
+	{ id:'saturation', label:'Vivid', description:'Turns the colour up or down wherever the effect passes' }
+].map(blend => Object.freeze({ thumbnail:`./assets/images/mtv/blend-${blend.id}.webp`, ...blend })))
+
+export const normaliseMTVBlend = value => MTV_BLEND_MODES.some(blend => blend.id === value) ? value : MTV_BLEND_AUTO
+
+// The canvas blend to draw an effect with: the player's choice, or the effect's own
+export const resolveMTVBlend = (mode, choice) => {
+	const blend = normaliseMTVBlend(choice)
+	return blend === MTV_BLEND_AUTO ? mode.blendMode : blend
+}
+
 const modes = new Map(VISUALISER_MODES.map(mode => [mode.id, mode]))
 export const getVisualiserMode = type => modes.get(type) ?? VISUALISER_MODES[0]
 export const normaliseVisualiser = type => getVisualiserMode(type).id

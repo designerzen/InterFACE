@@ -9,6 +9,26 @@ export const isElectronDevMode = (electron) =>{
 		!electron.app.isPackaged
 }
 
+export const getElectronCommandLineSwitches = (platform = process.platform) => {
+	const switches = [
+		'disable-renderer-backgrounding',
+		'disable-background-timer-throttling',
+	]
+	if (platform === 'win32') {
+		// Windows DirectComposition video overlays and partial swap can leave untouched
+		// regions of the live webcam black behind transparent WebGPU/2D canvases,
+		// updating only inside moving dirty rects.
+		switches.push('disable-direct-composition', 'disable-partial-swap')
+	}
+	return switches
+}
+
+export const applyElectronCommandLineSwitches = (commandLine, platform = process.platform) => {
+	for (const name of getElectronCommandLineSwitches(platform)) {
+		commandLine.appendSwitch(name)
+	}
+}
+
 
 /*
 const restore = () => {

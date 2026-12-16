@@ -1,11 +1,11 @@
 import { setupVisualEffectsMenus } from '../source/dom/ui.visual-effects.js'
-import { MTV_MODES, getMTVMode, normaliseMTVStrength } from '../source/visual/visualiser-modes.js'
+import { MTV_MODES, MTV_BLEND_MODES, getMTVMode, normaliseMTVStrength, normaliseMTVBlend, resolveMTVBlend } from '../source/visual/visualiser-modes.js'
 import pug from 'pug'
 import { CANVAS_MTV_MODES } from '../source/visual/canvas-mtv.js'
 import { existsSync } from 'node:fs'
 
 const fixture = (saved = {}) => {
-	document.body.innerHTML = '<label><select id="select-viz"></select></label><label><select id="select-mtv"></select></label><input id="button-disco" type="checkbox"><input id="mtv-strength" type="range" min="0" max="100"><output id="mtv-strength-value"></output>'
+	document.body.innerHTML = '<label><select id="select-viz"></select></label><label><select id="select-mtv"></select></label><input id="button-disco" type="checkbox"><input id="mtv-strength" type="range" min="0" max="100"><output id="mtv-strength-value"></output><fieldset id="mtv-blend"><ul class="mtv-blend-list"></ul></fieldset>'
 	const values = { visualiser:'vu', spectrogram:true, disco:false, mtvEffect:'disco', ...saved }
 	const listeners = []
 	const state = {
@@ -121,4 +121,32 @@ test('saved effects migrate into MTV while classic disco and disabled effects re
 	menus = fixture({ visualiser:'butterchurn-screen', spectrogram:false })
 	expect(menus.mtv.value).toBe('off')
 	expect(menus.audio.value).toBe('off')
+})
+
+test('blend styles are radios with a picture and description, saved in state', () => {
+	const { state } = fixture({ mtvBlend:'multiply' })
+	const radios = Array.from(document.querySelectorAll('#mtv-blend input[type="radio"]'))
+	expect(radios.map(radio => radio.value)).toEqual(MTV_BLEND_MODES.map(blend => blend.id))
+	expect(radios.every(radio => radio.name === 'mtv-blend')).toBe(true)
+	expect(radios.find(radio => radio.checked).value).toBe('multiply')
+	expect(document.querySelectorAll('#mtv-blend label img').length).toBe(MTV_BLEND_MODES.length)
+	const pick = radios.find(radio => radio.value === 'color-dodge')
+	pick.checked = true
+	pick.dispatchEvent(new Event('change', { bubbles:true }))
+	expect(state.get('mtvBlend')).toBe('color-dodge')
+	state.set('mtvBlend', 'auto')
+	expect(radios.find(radio => radio.checked).value).toBe('auto')
+})
+
+test('blend choice overrides the effect, and auto or unknown values keep the effects own look', () => {
+	const mode = { blendMode:'screen' }
+	expect(resolveMTVBlend(mode, 'auto')).toBe('screen')
+	expect(resolveMTVBlend(mode, undefined)).toBe('screen')
+	expect(resolveMTVBlend(mode, 'nonsense')).toBe('screen')
+	expect(resolveMTVBlend(mode, 'hue')).toBe('hue')
+	expect(normaliseMTVBlend('difference')).toBe('difference')
+})
+
+test('every blend style has a picture on disk', () => {
+	for (const blend of MTV_BLEND_MODES) expect(existsSync(`static/${blend.thumbnail.replace('./', '')}`)).toBe(true)
 })

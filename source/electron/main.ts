@@ -10,7 +10,7 @@ import { app, BrowserWindow, nativeTheme, desktopCapturer, dialog, protocol, she
 import log from 'electron-log'
 import { initializeUpdates } from './updates.ts'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { isElectronDevMode } from './electron-utils.ts'
+import { applyElectronCommandLineSwitches, isElectronDevMode } from './electron-utils.ts'
 import './menu.ts'
 
 import { destroyMIDI, isNativeMIDIAvailable, registerMIDI } from './midi.ts'
@@ -84,9 +84,9 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 // Keep real-time audio clock, MIDI output and camera tracking responsive even when
-// another window (e.g. a DAW) is focused alongside PhotoSYNTH.
-app.commandLine.appendSwitch('disable-renderer-backgrounding')
-app.commandLine.appendSwitch('disable-background-timer-throttling')
+// another window (e.g. a DAW) is focused alongside PhotoSYNTH, and avoid Windows
+// DirectComposition/partial-swap black rectangles over live camera video.
+applyElectronCommandLineSwitches(app.commandLine)
 
 const registerUtilityServices = () => {
 	if (servicesRegistered) return

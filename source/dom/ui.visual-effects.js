@@ -1,5 +1,5 @@
 import { populateSelect } from './select.js'
-import { AUDIO_VISUALISER_MODES, MTV_MODES, getVisualiserMode, normaliseVisualiser, normaliseMTVStrength } from '../visual/visualiser-modes.js'
+import { AUDIO_VISUALISER_MODES, MTV_MODES, getVisualiserMode, normaliseVisualiser, normaliseMTVStrength, MTV_BLEND_MODES, normaliseMTVBlend } from '../visual/visualiser-modes.js'
 import { CANVAS_MTV_MODES, FACE_BRUSH, LIGHT_MY_FIRE, LET_IT_SNOW, isCanvasMTVMode } from '../visual/canvas-mtv.js'
 
 // Material "motion photos off", painted in the text colour
@@ -43,6 +43,39 @@ export const setupVisualEffectsMenus = ({ state, setDiscoMode, stopButterchurn, 
 	strength?.addEventListener('input', () => {
 		state.set('mtvStrength', normaliseMTVStrength(Number(strength.value) / 100))
 	})
+	// One radio per blend style, each with a picture and a plain description
+	const blendList = document.querySelector('#mtv-blend .mtv-blend-list')
+	const syncBlend = () => {
+		const chosen = normaliseMTVBlend(state.get('mtvBlend'))
+		for (const input of blendList?.querySelectorAll('input') ?? []) input.checked = input.value === chosen
+	}
+	if (blendList) {
+		blendList.replaceChildren(...MTV_BLEND_MODES.map(blend => {
+			const item = document.createElement('li')
+			const label = document.createElement('label')
+			label.className = 'mtv-blend-option'
+			const input = document.createElement('input')
+			input.type = 'radio'
+			input.name = 'mtv-blend'
+			input.value = blend.id
+			const picture = document.createElement('img')
+			picture.src = blend.thumbnail
+			picture.alt = ''
+			picture.loading = 'lazy'
+			picture.width = 320
+			picture.height = 180
+			const name = document.createElement('strong')
+			name.textContent = blend.label
+			const description = document.createElement('small')
+			description.textContent = blend.description
+			label.append(input, picture, name, description)
+			item.append(label)
+			return item
+		}))
+		blendList.addEventListener('change', event => {
+			if (event.target.matches('input[name="mtv-blend"]')) state.set('mtvBlend', normaliseMTVBlend(event.target.value))
+		})
+	}
 	const mtvFolder = document.getElementById('control-panel-mtv')
 	if (mtvFolder) {
 		const isListOpen = () => document.getElementById('control-panel')?.classList.contains('controls-list-open')
@@ -90,8 +123,10 @@ export const setupVisualEffectsMenus = ({ state, setDiscoMode, stopButterchurn, 
 	state.addEventListener(key => {
 		if (['spectrogram', 'visualiser', 'disco', 'mtvEffect'].includes(key)) sync()
 		if (key === 'mtvStrength') syncStrength()
+		if (key === 'mtvBlend') syncBlend()
 	})
 	sync()
 	syncStrength()
+	syncBlend()
 	return { audio, mtv, strength }
 }

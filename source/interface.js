@@ -136,7 +136,7 @@ import {
 	sampleVisualiserAudio,
 	sampleAmplitude
 } from './audio/audio-visual.js'
-import { getVisualiserMode, getMTVMode, normaliseMTVStrength } from './visual/visualiser-modes.js'
+import { getVisualiserMode, getMTVMode, normaliseMTVStrength, resolveMTVBlend } from './visual/visualiser-modes.js'
 import { getCanvasMTVOffset, LIGHT_MY_FIRE, LET_IT_SNOW } from './visual/canvas-mtv.js'
 import { setupVisualEffectsMenus } from './dom/ui.visual-effects.js'
 import { createVisualiserNotes } from './visual/visualiser-notes.js'
@@ -3400,7 +3400,7 @@ export const createInterface = (
 				const canvas = mtvMode.mood ?
 					butterchurnVisualiser.render(audioContext, getMasterMixdown(), display.width, display.height, moodPresets.update(personManager.getPeople(), vizStart), MOOD_BLEND_SECONDS) :
 					butterchurnVisualiser.render(audioContext, getMasterMixdown(), display.width, display.height, mtvMode.preset)
-				if (canvas) display.drawElement(canvas, 0, 0, false, display.width, display.height, { blendMode:mtvMode.blendMode, opacity:normaliseMTVStrength(stateMachine.get('mtvStrength')) })
+				if (canvas) display.drawElement(canvas, 0, 0, false, display.width, display.height, { blendMode:resolveMTVBlend(mtvMode, stateMachine.get('mtvBlend')), opacity:normaliseMTVStrength(stateMachine.get('mtvStrength')) })
 				performanceProfiler.recordPhase('visualiser', performance.now() - vizStart)
 			}
 			if (visualiserMode)
