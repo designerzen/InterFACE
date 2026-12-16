@@ -91,7 +91,8 @@ browser score is not evidence that the app conforms to any standard.
   on, PhotoSYNTH cuts back interface animation, hides the animated wallpaper
   and switches to photosensitive-safe mode.
 - **Photosensitive-safe mode.** This turns off beat-synced flashes, rainbow
-  colour cycling and LED flashing on supported hardware. Turn it on with your
+  colour cycling and LED flashing on supported hardware, and hides the MTV
+  (disco) effects control and its settings. Turn it on with your
   operating system's reduce motion setting, or by adding `?photoSensitive=true`
   to the app URL.
 - **Shortcuts pause in dialogs and text fields.** App keyboard shortcuts do not
@@ -266,6 +267,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-12-15 | Added a Feed source selector (camera feed, video or image file, YouTube video via tab capture, browser tab or window, and direct video URL) to Camera settings and compacted the panel into a container-responsive three-column desktop layout to fit without scrolling; updated its known limitation |
 | 2026-12-16 | The home page Accessibility & inclusion section now has High contrast colours and Photosensitive-safe switches that set the app's own theme and photosensitive mode before playing, with plain links in place of the large button and pill links; photosensitive-safe mode or reduced motion no longer freezes the page before playing |
 | 2026-12-16 | Added DIGIT CMPSR hardware integration (card, setup guide, `cmpsr` connection driver, regex port profile matching, auto-configuration, Smart Sustain CC 64, joystick pitch bend/modulation and MIDI Learn pad controls inside the MIDI panel) and an Accessible hardware section with manufacturer and product links on `source/accessibility.pug`; added its known limitation |
+| 2026-12-16 | Photosensitive-safe mode and reduced motion now hide the MTV (disco) effects control and its settings instead of showing a switch that cannot be turned on |
 
 ## 13. References
 

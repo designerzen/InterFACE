@@ -168,6 +168,17 @@
 	display: block;
 }
 
+// Photosensitive-safe mode blocks disco / MTV effects, so remove their controls
+// entirely rather than offering a switch that cannot be turned on.
+main.flag-photoSensitive,
+:root:is(.a11y-photoSensitive, .a11y-reduce-motion) main{
+	label[for="select-mtv"],
+	a.folder-link[href="#folder-mtv"],
+	#folder-mtv{
+		display: none;
+	}
+}
+
 main:not(.flag-showOverlay){
 	#photosynth-overlay{
 		display: none;
