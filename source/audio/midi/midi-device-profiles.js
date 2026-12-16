@@ -4,8 +4,9 @@
  * static/midi-devices/ by actions/midi-devices.mjs.
  *
  * Web MIDI exposes ports, not physical USB identities, so a port is matched
- * by its ID, then its port name. People can pick a different profile for a
- * port and that choice is remembered per port name.
+ * by its ID, its port name, regex name patterns, or a slug fallback. People
+ * can pick a different profile for a port and that choice is remembered per
+ * port name.
  */
 const CATALOGUE_URL = 'midi-devices/catalogue.json'
 const STORAGE_KEY = 'photosynth-midi-device-profiles'
@@ -14,6 +15,13 @@ const RETRY_AFTER = 30000
 export const PROFILE_AUTOMATIC = 'auto'
 export const PROFILE_NONE = 'none'
 
+// Extra regex patterns for devices whose OS/Bluetooth port names vary from
+// the catalogue's literal portNames (e.g. "CMPSR MIDI 1", "Digit Composer").
+export const DEVICE_PORT_NAME_PATTERNS = Object.freeze({
+	'digit-cmpsr': [/\bcmpsr\b/i, /\bdigit(?: audio| music)?\b.*\bcomposer\b/i],
+	'arcana-strum': [/\barcana\b.*\bstrum\b/i],
+})
+
 let catalogue = null
 let pending = null
 let failedAt = -Infinity
@@ -21,6 +29,40 @@ const listeners = new Set()
 
 const normalise = value => String(value ?? '').trim().toLowerCase()
 const slug = value => normalise(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Compile a regex port pattern from a RegExp instance or a "/pattern/flags" string.
+ * Returns null for ordinary literal names or malformed regex strings.
+ */
+export const compilePortNamePattern = entry => {
+	if (entry instanceof RegExp) return entry
+	if (typeof entry !== 'string') return null
+	const match = /^\/(.+)\/([dgimsuvy]*)$/.exec(entry.trim())
+	if (!match) return null
+	try {
+		return new RegExp(match[1], match[2] || 'i')
+	} catch {
+		return null
+	}
+}
+
+const getExplicitPatterns = device => {
+	const raw = [
+		...(device.portNamePatterns ?? []),
+		...(DEVICE_PORT_NAME_PATTERNS[device.id] ?? []),
+		...(device.portNames ?? []).filter(name => typeof name === 'string' && /^\/.+\/[dgimsuvy]*$/.test(name.trim())),
+	]
+	return raw.map(compilePortNamePattern).filter(Boolean)
+}
+
+const getLiteralPortNames = device => (device.portNames ?? []).filter(name => typeof name === 'string' && !/^\/.+\/[dgimsuvy]*$/.test(name.trim()))
+
+const buildWordBoundaryPattern = alias => {
+	const cleaned = String(alias ?? '').trim()
+	if (cleaned.length < 3) return null
+	return new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(cleaned)}(?:$|[^a-z0-9])`, 'i')
+}
 
 export const midiDeviceAssetURL = file => file ? new URL(`midi-devices/${file}`, document.baseURI).href : null
 
@@ -77,7 +119,7 @@ export const setMIDIDeviceProfileChoice = (port, direction, profileId) => {
  * @param {{id?:String, name?:String, manufacturer?:String}} port
  * @param {String} direction input or output
  * @returns {{profile:Object|null, matchedBy:String}} matchedBy is one of
- * 	choice, id, name, slug, none (chosen as "not listed") or unmatched
+ * 	choice, id, name, pattern, slug, none (chosen as "not listed") or unmatched
  */
 export const findMIDIDeviceProfile = (port, direction) => {
 	const choice = getMIDIDeviceProfileChoice(port, direction)
@@ -87,15 +129,45 @@ export const findMIDIDeviceProfile = (port, direction) => {
 	if (chosen) return { profile:chosen, matchedBy:'choice' }
 	const id = normalise(port.id)
 	// Windows numbers repeat devices: "2- MPK mini 3"
-	const name = normalise(port.name).replace(/^\d+-\s*/, '')
+	const rawName = String(port.name ?? '').replace(/^\d+-\s*/, '').trim()
+	const name = normalise(rawName)
+	const identity = [port.id, rawName, port.manufacturer, [port.manufacturer, rawName].filter(Boolean).join(' ')].filter(Boolean)
+
 	const byId = id && devices.find(device => device.ids.some(alias => normalise(alias) === id))
 	if (byId) return { profile:byId, matchedBy:'id' }
-	const byName = name && devices.find(device => device.portNames.some(alias => normalise(alias) === name))
+
+	const byName = name && devices.find(device => getLiteralPortNames(device).some(alias => normalise(alias) === name))
 	if (byName) return { profile:byName, matchedBy:'name' }
+
+	// Explicit regex patterns (from profile portNames/portNamePatterns or built-in overrides)
+	const byExplicitPattern = identity.length && devices.find(device => {
+		const patterns = getExplicitPatterns(device)
+		return patterns.some(pattern => identity.some(text => pattern.test(text)))
+	})
+	if (byExplicitPattern) return { profile:byExplicitPattern, matchedBy:'pattern' }
+
 	// Same fallback audiobus uses: a port named after the profile ID.
-	const candidates = [port.id, port.name, [port.manufacturer, port.name].filter(Boolean).join(' ')].map(slug).filter(Boolean)
-	const bySlug = devices.find(device => [device.id, ...device.ids, ...device.portNames].some(alias => candidates.includes(slug(alias))))
-	return bySlug ? { profile:bySlug, matchedBy:'slug' } : { profile:null, matchedBy:'unmatched' }
+	const candidates = [port.id, rawName, [port.manufacturer, rawName].filter(Boolean).join(' ')].map(slug).filter(Boolean)
+	const bySlug = devices.find(device => [device.id, ...device.ids, ...getLiteralPortNames(device)].some(alias => candidates.includes(slug(alias))))
+	if (bySlug) return { profile:bySlug, matchedBy:'slug' }
+
+	// Word-boundary regex fallback for OS-decorated names such as "CMPSR MIDI 1" or "MPK mini 3 IN"
+	if (rawName) {
+		let best = null
+		let bestLength = 0
+		for (const device of devices) {
+			for (const alias of getLiteralPortNames(device)) {
+				const pattern = buildWordBoundaryPattern(alias)
+				if (pattern && pattern.test(rawName) && alias.length > bestLength) {
+					best = device
+					bestLength = alias.length
+				}
+			}
+		}
+		if (best) return { profile:best, matchedBy:'pattern' }
+	}
+
+	return { profile:null, matchedBy:'unmatched' }
 }
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']

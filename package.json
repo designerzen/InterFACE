@@ -116,6 +116,7 @@
 				"source/integration-looking-glass-portrait.pug",
 				"source/integration-midi-instruments.pug",
 				"source/integration-arcana-strum.pug",
+				"source/integration-digit-cmpsr.pug",
 				"source/integration-gamepads.pug",
 				"source/integration-qwerty-keyboards.pug",
 				"source/integration-stream-deck.pug",

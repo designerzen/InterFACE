@@ -46,6 +46,7 @@ const devices = midiDeviceFolders().sort((a, b) => a.id.localeCompare(b.id)).map
 		description: profile.description,
 		ids: profile.ids ?? [id],
 		portNames: profile.portNames ?? [],
+		portNamePatterns: profile.portNamePatterns ?? [],
 		abilities: profile.abilities ?? [],
 		hardwareControls: profile.hardwareControls ?? [],
 		connections: profile.connections ?? [],

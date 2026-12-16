@@ -1,9 +1,22 @@
 import { setupTabs } from './tabs.js'
-import { getMIDIPortDisplayName, isDigitCMPSRPort } from '../hardware/digit/cmpsr.js'
+import {
+	cancelCMPSRMIDILearn,
+	CMPSR_ACTIVITY_EVENT,
+	CMPSR_BUTTON_ACTIONS,
+	getCMPSRMIDILearn,
+	getCMPSRSettings,
+	getMIDIPortDisplayName,
+	isDigitCMPSRPort,
+	onCMPSRMIDILearnChanged,
+	onCMPSRSettingsChanged,
+	resetCMPSRSettings,
+	setCMPSRSettings,
+	startCMPSRMIDILearn,
+} from '../hardware/digit/cmpsr.js'
 import { dispatchMIDIActivity, MIDI_ACTIVITY_EVENT, sendGuardedMIDIOutput } from '../audio/midi/midi-echo-guard.js'
 import { getPersonMIDIOutputs, getPersonMIDIChannel, getMIDIPortTransport } from '../audio/midi/midi-routing.js'
 import { stopMIDIEyebrowsForPerson } from '../audio/midi/person-eyebrow-expression.js'
-import { describeMIDIDeviceIntegration, getMIDIDeviceIntegration, INTEGRATION_MODES, INTEGRATION_MONITOR, onMIDIDeviceIntegrationChanged, setMIDIDeviceIntegration } from '../audio/midi/midi-device-integration.js'
+import { describeMIDIDeviceIntegration, getMIDIDeviceIntegration, INTEGRATION_MODES, INTEGRATION_MONITOR, INTEGRATION_NOTES, isMIDIDeviceConfigured, onMIDIDeviceIntegrationChanged, setMIDIDeviceIntegration } from '../audio/midi/midi-device-integration.js'
 import { showMIDIDeviceGuide } from './ui.midi-device-guide.js'
 import { findMIDIDeviceProfile, getMIDIDeviceCatalogue, getMIDIDeviceProfileChoice, setMIDIDeviceProfileChoice, groupMIDIPortsByDevice, loadMIDIDeviceCatalogue, onMIDIDeviceCatalogueLoaded, midiDeviceAssetURL, describeMIDIControlMessage, PROFILE_AUTOMATIC, PROFILE_NONE } from '../audio/midi/midi-device-profiles.js'
 
@@ -56,7 +69,7 @@ const createConnectionDiagram = (people, outputs, inputs) => {
 		return String(transport).includes('not reported') ? 'System MIDI' : transport
 	}
 	const portIcon = (port, direction) => {
-		const icon = portProfile(port, direction)?.assets.icon
+		const icon = portProfile(port, direction)?.assets?.icon
 		return icon ? `<img class="midi-map-node-icon" src="${escapeHTML(midiDeviceAssetURL(icon))}" alt="" loading="lazy" decoding="async">` : '<span class="midi-map-node-icon midi-map-icon-device" aria-hidden="true"></span>'
 	}
 	const node = (title, detail, kind = '', icon = '') => `<div class="midi-map-node ${kind}">${icon}<strong>${escapeHTML(title)}</strong>${detail ? `<small>${escapeHTML(detail)}</small>` : ''}</div>`
@@ -148,6 +161,7 @@ const MATCH_LABELS = {
 	choice: 'Profile chosen by you',
 	id: 'Recognised by its MIDI port ID',
 	name: 'Recognised by its MIDI port name',
+	pattern: 'Recognised by its MIDI port name pattern',
 	slug: 'Recognised by its MIDI port name',
 	none: 'Marked as not in the device list',
 	unmatched: 'Not recognised · choose its profile below if it is listed',
@@ -166,12 +180,12 @@ const profileOptionsHTML = selected => {
 }
 
 const createProfileDetails = profile => {
-	const connections = profile.connections.map(({ label, connector, direction, location }) => [label, connector !== label ? connector : '', direction, location].filter(Boolean).join(' · '))
-	const mappings = profile.controls.filter(control => control.message?.type)
+	const connections = (profile.connections ?? []).map(({ label, connector, direction, location }) => [label, connector !== label ? connector : '', direction, location].filter(Boolean).join(' · '))
+	const mappings = (profile.controls ?? []).filter(control => control.message?.type)
 	const mappingRows = mappings.map(control => `<tr><th scope="row">${escapeHTML(control.label)}</th><td>${escapeHTML(describeMIDIControlMessage(control.message))}</td></tr>`).join('')
-	const assignable = profile.controls.length - mappings.length
-	const links = [linkHTML(profile.productUrl, 'Product page'), ...profile.documentation.map(({ url, title }) => linkHTML(url, title))].filter(Boolean)
-	const images = [['connections', 'Sockets and connections'], ['diagram', 'Controls layout']].filter(([key]) => profile.assets[key])
+	const assignable = (profile.controls ?? []).length - mappings.length
+	const links = [linkHTML(profile.productUrl, 'Product page'), ...(profile.documentation ?? []).map(({ url, title }) => linkHTML(url, title))].filter(Boolean)
+	const images = [['connections', 'Sockets and connections'], ['diagram', 'Controls layout']].filter(([key]) => profile.assets?.[key])
 		.map(([key, caption]) => `<figure><img src="${escapeHTML(midiDeviceAssetURL(profile.assets[key]))}" alt="${escapeHTML(`${profile.name}: ${caption.toLowerCase()} diagram`)}" loading="lazy" decoding="async"><figcaption>${caption}</figcaption></figure>`).join('')
 	return sectionHTML('What it can do', listHTML(profile.abilities, 'midi-device-tags')) +
 		sectionHTML('Hardware controls', listHTML(profile.hardwareControls, 'midi-device-tags')) +
@@ -218,7 +232,7 @@ const createDeviceCard = (port, direction, index, people, outputs, partner, open
 		['Profile', profile ? `${profile.name} · ${profile.id}` : null],
 	].filter(([, value]) => value !== undefined && value !== null && value !== '')
 	return `<article class="midi-device-card${profile ? ' is-recognised' : ''}" data-midi-device-key="${escapeHTML(key)}" data-midi-port-id="${escapeHTML(port.id)}" data-midi-port-name="${escapeHTML(port.name)}" data-midi-direction="${direction}">
-		<header>${profile?.assets.icon ? `<img class="midi-device-icon" src="${escapeHTML(midiDeviceAssetURL(profile.assets.icon))}" alt="" loading="lazy" decoding="async">` : ''}<div class="midi-device-name"><h4>${name}</h4><p class="midi-device-manufacturer">${escapeHTML([profile?.manufacturer ?? port.manufacturer, profile && port.name !== label ? `port “${port.name}”` : ''].filter(Boolean).join(' · '))}</p></div><div class="midi-device-status"><span class="midi-device-kind">${direction}</span><div class="midi-device-activity" aria-live="off"><span>Idle</span></div></div></header>
+		<header>${profile?.assets?.icon ? `<img class="midi-device-icon" src="${escapeHTML(midiDeviceAssetURL(profile.assets.icon))}" alt="" loading="lazy" decoding="async">` : ''}<div class="midi-device-name"><h4>${name}</h4><p class="midi-device-manufacturer">${escapeHTML([profile?.manufacturer ?? port.manufacturer, profile && port.name !== label ? `port “${port.name}”` : ''].filter(Boolean).join(' · '))}</p></div><div class="midi-device-status"><span class="midi-device-kind">${direction}</span><div class="midi-device-activity" aria-live="off"><span>Idle</span></div></div></header>
 		<p class="midi-device-connection">${escapeHTML(connectionLabel(port))}</p><div class="midi-device-routes">${routes}</div>
 		<p class="midi-device-match" data-matched-by="${matchedBy}">${escapeHTML(MATCH_LABELS[matchedBy])}${profile?.description ? ` · ${escapeHTML(profile.description)}` : ''}</p>
 		<div class="midi-device-actions">
@@ -296,6 +310,12 @@ export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) 
 	Object.assign(state, { people, outputs, inputs })
 	const devices = groupMIDIPortsByDevice(inputs, outputs)
 	updateAvailability(devices)
+	const cmpsrBadge = document.getElementById('midi-cmpsr-status')
+	if (cmpsrBadge) {
+		const cmpsrConnected = inputs.some(isDigitCMPSRPort) || outputs.some(isDigitCMPSRPort)
+		cmpsrBadge.textContent = cmpsrConnected ? 'Connected' : 'Not connected'
+		cmpsrBadge.dataset.connected = String(cmpsrConnected)
+	}
 	const container = document.getElementById('midi-monitor-devices')
 	if (!container) return
 	const empty = document.getElementById('midi-monitor-empty')
@@ -363,6 +383,7 @@ const sendTestNote = (port, channel = 1) => {
 
 export const setupMIDIMenu = () => {
 	setupMIDIPanelFrame()
+	setupCMPSRMIDIControls()
 	const monitor = document.getElementById('midi-monitor-devices')
 	if (!monitor || monitor.dataset.ready) return
 	monitor.dataset.ready = 'true'
@@ -480,6 +501,7 @@ const setupMIDIPanelFrame = () => {
 		})
 	}
 	const close = () => {
+		cancelCMPSRMIDILearn()
 		if (isInControlsList()) {
 			returnLink?.click()
 			return
@@ -556,6 +578,174 @@ const setupMIDIPanelFrame = () => {
 	syncStepButtons()
 }
 
+const setupCMPSRMIDIControls = () => {
+	const group = document.getElementById('midi-cmpsr-settings')
+	if (!group || group.dataset.ready) return
+	group.dataset.ready = 'true'
+
+	const sustainToggle = document.getElementById('midi-cmpsr-sustain')
+	const joystickTarget = document.getElementById('midi-cmpsr-joystick-target')
+	const xTarget = document.getElementById('midi-cmpsr-x-target')
+	const intensityRange = document.getElementById('midi-cmpsr-intensity')
+	const intensityValue = document.getElementById('midi-cmpsr-intensity-value')
+	const velocityRange = document.getElementById('midi-cmpsr-velocity-floor')
+	const velocityValue = document.getElementById('midi-cmpsr-velocity-floor-value')
+	const yellowXInput = document.getElementById('midi-cmpsr-yellow-x')
+	const yellowYInput = document.getElementById('midi-cmpsr-yellow-y')
+	const bindingsContainer = document.getElementById('midi-cmpsr-bindings')
+	const learnStatus = document.getElementById('midi-cmpsr-learn-status')
+	const addBindingButton = document.getElementById('midi-cmpsr-add-binding')
+	const resetButton = document.getElementById('midi-cmpsr-reset')
+	const liveDirection = document.getElementById('midi-cmpsr-live-direction')
+	const liveSustain = document.getElementById('midi-cmpsr-live-sustain')
+	const liveCC = document.getElementById('midi-cmpsr-live-cc')
+
+	const renderBindings = (settings, activeLearn) => {
+		if (!bindingsContainer) return
+		bindingsContainer.innerHTML = settings.buttonBindings.map((binding, index) => {
+			const learning = activeLearn?.target === binding.id
+			const ccInputId = `midi-cmpsr-binding-cc-${escapeHTML(binding.id)}`
+			const actionSelectId = `midi-cmpsr-binding-action-${escapeHTML(binding.id)}`
+			const canRemove = settings.buttonBindings.length > 2 && index >= 2
+			return `<div class="midi-cmpsr-binding-row" data-cmpsr-binding-id="${escapeHTML(binding.id)}">
+				<span class="midi-cmpsr-binding-label">${escapeHTML(binding.label)}</span>
+				<label class="midi-device-channel" for="${ccInputId}">CC
+					<input id="${ccInputId}" type="number" min="0" max="119" inputmode="numeric" placeholder="Learn" value="${binding.cc ?? ''}" data-cmpsr-binding-cc aria-label="${escapeHTML(binding.label)} CC number">
+				</label>
+				<button type="button" class="midi-button ${learning ? 'midi-button-primary' : 'midi-button-secondary'}" data-cmpsr-learn="${escapeHTML(binding.id)}" data-cmpsr-learn-label="${escapeHTML(binding.label)}" aria-pressed="${learning}">${learning ? 'Cancel' : 'Learn'}</button>
+				<label class="midi-device-channel" for="${actionSelectId}">Action
+					<select id="${actionSelectId}" data-cmpsr-binding-action aria-label="${escapeHTML(binding.label)} software action">${optionsHTML(CMPSR_BUTTON_ACTIONS, binding.action)}</select>
+				</label>
+				${canRemove ? `<button type="button" class="midi-button midi-button-ghost" data-cmpsr-remove-binding="${escapeHTML(binding.id)}" aria-label="Remove ${escapeHTML(binding.label)}">Remove</button>` : ''}
+			</div>`
+		}).join('')
+	}
+
+	const syncUI = () => {
+		const settings = getCMPSRSettings()
+		const activeLearn = getCMPSRMIDILearn()
+		if (sustainToggle) sustainToggle.checked = settings.smartSustain
+		if (joystickTarget) joystickTarget.value = settings.joystickTarget
+		if (xTarget) xTarget.value = settings.joystickXTarget
+		if (intensityRange) intensityRange.value = String(settings.joystickIntensity)
+		if (intensityValue) intensityValue.textContent = `${Math.round(settings.joystickIntensity * 100)}%`
+		if (velocityRange) velocityRange.value = String(settings.velocityFloor)
+		if (velocityValue) velocityValue.textContent = `${Math.round(settings.velocityFloor * 100)}%`
+		if (yellowXInput) yellowXInput.value = settings.yellowXCC ?? ''
+		if (yellowYInput) yellowYInput.value = settings.yellowYCC ?? ''
+		for (const button of group.querySelectorAll('[data-cmpsr-learn="yellowXCC"], [data-cmpsr-learn="yellowYCC"]')) {
+			const learning = activeLearn?.target === button.dataset.cmpsrLearn
+			button.textContent = learning ? 'Cancel' : 'Learn'
+			button.setAttribute('aria-pressed', String(learning))
+		}
+		if (learnStatus) {
+			learnStatus.textContent = activeLearn
+				? `Listening for ${activeLearn.label}… press a button or move the joystick on your DIGIT CMPSR.`
+				: ''
+		}
+		renderBindings(settings, activeLearn)
+	}
+
+	const parseOptionalCC = value => {
+		if (String(value ?? '').trim() === '') return null
+		const numeric = Number(value)
+		return Number.isInteger(numeric) && numeric >= 0 && numeric < 120 ? numeric : null
+	}
+
+	sustainToggle?.addEventListener('change', () => setCMPSRSettings({ smartSustain: sustainToggle.checked }))
+	joystickTarget?.addEventListener('change', () => setCMPSRSettings({ joystickTarget: joystickTarget.value }))
+	xTarget?.addEventListener('change', () => setCMPSRSettings({ joystickXTarget: xTarget.value }))
+	intensityRange?.addEventListener('input', () => {
+		const value = Number(intensityRange.value)
+		if (intensityValue) intensityValue.textContent = `${Math.round(value * 100)}%`
+		setCMPSRSettings({ joystickIntensity: value })
+	})
+	velocityRange?.addEventListener('input', () => {
+		const value = Number(velocityRange.value)
+		if (velocityValue) velocityValue.textContent = `${Math.round(value * 100)}%`
+		setCMPSRSettings({ velocityFloor: value })
+	})
+	yellowXInput?.addEventListener('change', () => setCMPSRSettings({ yellowXCC: parseOptionalCC(yellowXInput.value) }))
+	yellowYInput?.addEventListener('change', () => setCMPSRSettings({ yellowYCC: parseOptionalCC(yellowYInput.value) }))
+
+	group.addEventListener('change', event => {
+		const row = event.target.closest?.('[data-cmpsr-binding-id]')
+		if (!row) return
+		const id = row.dataset.cmpsrBindingId
+		const settings = getCMPSRSettings()
+		const buttonBindings = settings.buttonBindings.map(binding => {
+			if (binding.id !== id) return binding
+			if (event.target.matches('[data-cmpsr-binding-cc]')) {
+				return { ...binding, cc: parseOptionalCC(event.target.value) }
+			}
+			if (event.target.matches('[data-cmpsr-binding-action]')) {
+				return { ...binding, action: event.target.value }
+			}
+			return binding
+		})
+		setCMPSRSettings({ buttonBindings })
+	})
+
+	group.addEventListener('click', event => {
+		const learnButton = event.target.closest?.('[data-cmpsr-learn]')
+		if (learnButton) {
+			const target = learnButton.dataset.cmpsrLearn
+			const label = learnButton.dataset.cmpsrLearnLabel || target
+			if (getCMPSRMIDILearn()?.target === target) {
+				cancelCMPSRMIDILearn()
+			} else {
+				startCMPSRMIDILearn(target, label)
+			}
+			return
+		}
+		const removeButton = event.target.closest?.('[data-cmpsr-remove-binding]')
+		if (removeButton) {
+			const id = removeButton.dataset.cmpsrRemoveBinding
+			const settings = getCMPSRSettings()
+			setCMPSRSettings({ buttonBindings: settings.buttonBindings.filter(binding => binding.id !== id) })
+		}
+	})
+
+	addBindingButton?.addEventListener('click', () => {
+		const settings = getCMPSRSettings()
+		const nextNumber = settings.buttonBindings.length + 1
+		setCMPSRSettings({
+			buttonBindings: [
+				...settings.buttonBindings,
+				{ id: `pad-${nextNumber}`, label: `Pad ${nextNumber}`, cc: null, action: 'none' },
+			],
+		})
+	})
+
+	resetButton?.addEventListener('click', () => {
+		cancelCMPSRMIDILearn()
+		resetCMPSRSettings()
+	})
+
+	onCMPSRSettingsChanged(() => { if (group.isConnected) syncUI() })
+	onCMPSRMIDILearnChanged(() => { if (group.isConnected) syncUI() })
+
+	globalThis.addEventListener(CMPSR_ACTIVITY_EVENT, event => {
+		if (!group.isConnected) return
+		const detail = event.detail ?? {}
+		if (detail.kind === 'joystick' && detail.joystick && liveDirection) {
+			const pct = Math.round(detail.joystick.radius * 100)
+			liveDirection.textContent = `Direction: ${detail.joystick.directionLabel} (${pct}%)`
+		}
+		if (detail.kind === 'sustain' && liveSustain) {
+			liveSustain.textContent = `Sustain: ${detail.sustained ? 'On' : 'Off'}`
+		}
+		if (detail.cc !== undefined && liveCC) {
+			liveCC.textContent = `Last CC: CC ${detail.cc} = ${detail.value ?? 0}`
+		}
+		if (detail.kind === 'learned' && learnStatus) {
+			learnStatus.textContent = `Assigned CC ${detail.cc}.`
+		}
+	})
+
+	syncUI()
+}
+
 const monitorInputs = inputs => {
 	monitoredInputs.forEach((listener, input) => {
 		if (!inputs.includes(input)) { input.removeListener?.('midimessage', listener); monitoredInputs.delete(input) }
@@ -571,6 +761,12 @@ const monitorInputs = inputs => {
 const updateDevices = (button, people, outputs, inputs, statusAPI, feedback) => {
 	outputs = outputs.filter(port => port.state !== 'disconnected')
 	inputs = inputs.filter(port => port.state !== 'disconnected')
+	// Auto-configure newly discovered DIGIT CMPSR inputs so they play immediately.
+	inputs.forEach(input => {
+		if (isDigitCMPSRPort(input) && !isMIDIDeviceConfigured(input)) {
+			setMIDIDeviceIntegration(input, { mode: INTEGRATION_NOTES })
+		}
+	})
 	Object.assign(state, { people, outputs, inputs, statusAPI })
 	refreshRouting()
 	monitorInputs(inputs)

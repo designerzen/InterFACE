@@ -43,8 +43,17 @@
 #accessibility-inclusion {
 	grid-area: accessibility;
 
-	.accessibility-actions {
-		margin-top: calc(var(--pad) * 1.25);
+	// The app's own switches (gadgets/inputs-checkbox.scss), each under its label
+	.accessibility-toggles {
+		margin-top: var(--pad);
+
+		label {
+			display: inline-block;
+		}
+
+		input + label {
+			margin-top: var(--pad);
+		}
 	}
 }
 
@@ -82,6 +91,22 @@
 		}
 	}
 
+	.accessibility-hardware-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--pad) * 0.4) calc(var(--pad) * 1);
+		margin: calc(var(--pad) * 0.75) 0 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			padding: 0;
+			border: 0;
+			border-radius: 0;
+			background: none;
+		}
+	}
+
 	.accessibility-limitations {
 		max-width: 72ch;
 		padding-inline-start: 1.5em;
@@ -98,42 +123,19 @@
 	}
 }
 
-.accessibility-actions {
+// Plain links in a row (overrides the column layout base/forms.scss gives every ul[role=list])
+.accessibility-links {
 	display: flex;
+	flex-direction: row;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--pad);
-	margin-top: var(--pad);
+	gap: calc(var(--pad) * 0.5) calc(var(--pad) * 1.5);
+	margin: calc(var(--pad) * 1.25) 0 0;
+	padding: 0;
+	list-style: none;
 
-	.button {
-		display: inline-flex;
-		align-items: center;
+	li,
+	li + li {
+		width: auto;
 		margin: 0;
-		max-width: 100%;
-		box-sizing: border-box;
-		white-space: normal;
-	}
-
-	.accessibility-secondary-link {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		padding: 0 calc(var(--pad) * 0.75);
-		border: var(--stroke) solid var(--a11y-border);
-		border-radius: var(--curve);
-		color: var(--a11y-accent);
-		font-weight: 600;
-		text-decoration: none;
-		transition: background-color var(--ease-s) ease-out, border-color var(--ease-s) ease-out;
-
-		&:hover {
-			border-color: currentColor;
-			background-color: var(--a11y-surface);
-		}
-
-		&:focus-visible {
-			outline: calc(var(--stroke) * 3) solid currentColor;
-			outline-offset: calc(var(--stroke) * 2);
-		}
 	}
 }

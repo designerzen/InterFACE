@@ -2,6 +2,7 @@ import { getMIDIInputs, getMIDIOutputs, subscribeMIDIPorts } from './audio/midi/
 import { dispatchMIDIActivity } from './audio/midi/midi-echo-guard.js'
 import { getPitchClassForKey, normaliseKeyName } from './audio/tuning/keys.js'
 import { optionLabel } from './dom/option-label.js'
+import { getCMPSRMIDILearn, getCMPSRSettings, isDigitCMPSRPort, isDigitCMPSRReservedMusicalCC } from './hardware/digit/cmpsr.js'
 
 // App controls use channel 16 by default, independently of musical note routing.
 export const MIDI_CC_CONTROLS = [
@@ -119,11 +120,21 @@ export const setupMIDICC = ({ stateMachine, root = document }) => {
 		}
 		for (const [key, at] of recent) if (performance.now() - at > 150) recent.delete(key)
 	}
-	const receive = event => {
+	const receive = (event, sourceInput = null) => {
 		if (!enabled() || event.message?.channel !== channel()) return
 		const cc = event.controller?.number ?? event.message?.dataBytes?.[0]
 		const value = event.rawValue ?? event.message?.dataBytes?.[1]
 		if (!Number.isInteger(value) || value < 0 || value > 127) return
+		// Keep DIGIT CMPSR's Smart Sustain (CC 64), joystick expression CCs and
+		// bound/learning button CCs from accidentally toggling global app controls
+		// (e.g. CC 64 muting PhotoSYNTH on every chord).
+		const port = sourceInput ?? event.target ?? null
+		if (port && isDigitCMPSRPort(port)) {
+			if (getCMPSRMIDILearn()) return
+			const cmpsrSettings = getCMPSRSettings()
+			if (isDigitCMPSRReservedMusicalCC(cc, cmpsrSettings)) return
+			if (cmpsrSettings.buttonBindings.some(binding => binding.cc === cc && binding.action !== 'none')) return
+		}
 		const at = recent.get(`${channel()}:${cc}:${value}`)
 		if (at !== undefined && performance.now() - at <= 150) return
 		const control = MIDI_CC_CONTROLS.find(control => control.cc === cc)
@@ -156,8 +167,9 @@ export const setupMIDICC = ({ stateMachine, root = document }) => {
 		}
 		for (const input of currentInputs) {
 			if (inputs.has(input)) continue
-			input.addListener('controlchange', receive)
-			inputs.set(input, receive)
+			const listener = event => receive(event, input)
+			input.addListener('controlchange', listener)
+			inputs.set(input, listener)
 		}
 	}
 	const onState = key => {

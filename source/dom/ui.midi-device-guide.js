@@ -15,6 +15,15 @@ const DEVICE_GUIDES = {
 			'Melodic mode plays single notes; the Power button returns to Harmony mode. ♭ and ♯ transpose (hold for an octave), SeptaChords adds 7ths and the Dynamics switch makes volume follow your playing.',
 		],
 	},
+	'digit-cmpsr': {
+		mode: INTEGRATION_NOTES,
+		steps: [
+			'Connect DIGIT CMPSR by USB-C or pair it over Bluetooth LE, then switch it on using the underside button.',
+			'CMPSR auto-configures to Play its notes so flicking the joystick in any of its eight directions plays immediately.',
+			'Press Pad 3 for Smart Sustain (CC 64): PhotoSYNTH holds each chord smoothly until the next chord.',
+			'Hold Pad 1 for three seconds and press Pad 2 to choose a joystick CC mode (Blue CC 102, Red CC 111–118, Purple combined, or Green XY). By default the joystick bends pitch; change modulation or learn Pad 1 & Pad 2 software controls in the Expression & CC tab.',
+		],
+	},
 }
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[character])

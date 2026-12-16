@@ -96,6 +96,71 @@
 					button#midi-cc-sync.midi-button.midi-button-primary(type="button") Send current controls
 					button.midi-button.midi-button-secondary(type="button" data-midi-open-cc aria-haspopup="dialog" aria-controls="midi-cc-dialog") View CC codes
 
+			fieldset#midi-cmpsr-settings.midi-settings-group.midi-cmpsr-group(aria-labelledby="midi-cmpsr-title")
+				legend#midi-cmpsr-title.midi-section-heading
+					| DIGIT CMPSR
+					span#midi-cmpsr-status.midi-device-badge(data-connected="false" aria-live="polite") Not connected
+				p#midi-cmpsr-help.midi-help DIGIT CMPSR auto-configures to play its notes when connected. The joystick modulates music (default: pitch bend) and Smart Sustain (CC 64) holds chords cleanly without muting PhotoSYNTH.
+				.midi-fields-grid
+					.control-settings-toggle.midi-toggle-row
+						label(for="midi-cmpsr-sustain") Smart sustain (CC 64)
+						input#midi-cmpsr-sustain.midi-switch(type="checkbox" role="switch" checked aria-describedby="midi-cmpsr-help")
+					.control-settings-field.midi-field
+						label(for="midi-cmpsr-joystick-target") Joystick modulation
+						select#midi-cmpsr-joystick-target(aria-describedby="midi-cmpsr-help")
+							option(value="pitchbend" selected) Pitch bend
+							option(value="filter") Filter brightness
+							option(value="expression") Expression (volume)
+							option(value="pan") Stereo pan
+							option(value="reverb") Reverb swell
+							option(value="delay") Delay swell
+							option(value="aftertouch") Aftertouch / pressure
+							option(value="off") Off
+					.control-settings-field.midi-field
+						label(for="midi-cmpsr-x-target") Sideways axis (Green / Red / Purple)
+						select#midi-cmpsr-x-target
+							option(value="pan" selected) Stereo pan (left / right)
+							option(value="pitchbend") Pitch bend (left = down, right = up)
+							option(value="filter") Filter brightness
+							option(value="same") Follow main joystick target
+							option(value="off") Off
+					.control-settings-field.midi-field
+						label(for="midi-cmpsr-intensity") Modulation strength
+						.midi-range-row
+							input#midi-cmpsr-intensity(type="range" min="0.1" max="1" step="0.05" value="1")
+							output#midi-cmpsr-intensity-value(for="midi-cmpsr-intensity") 100%
+					.control-settings-field.midi-field
+						label(for="midi-cmpsr-velocity-floor") Minimum note velocity
+						.midi-range-row
+							input#midi-cmpsr-velocity-floor(type="range" min="0" max="0.85" step="0.05" value="0.35")
+							output#midi-cmpsr-velocity-floor-value(for="midi-cmpsr-velocity-floor") 35%
+				.midi-cmpsr-telemetry(aria-live="off")
+					span#midi-cmpsr-live-direction Direction: Centre
+					span#midi-cmpsr-live-sustain Sustain: Off
+					span#midi-cmpsr-live-cc Last CC: —
+				section.midi-cmpsr-buttons-section(aria-labelledby="midi-cmpsr-buttons-title")
+					h4#midi-cmpsr-buttons-title Button CC controls
+					p.midi-field-hint Assign CMPSR button CCs (such as Pads 1 and 2) to control PhotoSYNTH. Press Learn, then press the pad on your CMPSR.
+					p#midi-cmpsr-learn-status.midi-field-hint(role="status" aria-live="polite")
+					#midi-cmpsr-bindings.midi-cmpsr-bindings
+					.midi-cc-actions
+						button#midi-cmpsr-add-binding.midi-button.midi-button-secondary(type="button") Add button
+						button#midi-cmpsr-reset.midi-button.midi-button-ghost(type="button") Reset DIGIT CMPSR defaults
+				details.midi-cmpsr-yellow-details
+					summary Yellow mode CC learn (optional)
+					p.midi-field-hint Yellow mode sends two CCs centred at 64. Learn them here if you use Yellow mode on your CMPSR.
+					.midi-fields-grid
+						.control-settings-field.midi-field
+							label(for="midi-cmpsr-yellow-x") Yellow X-axis CC
+							.midi-cmpsr-cc-learn-row
+								input#midi-cmpsr-yellow-x(type="number" min="0" max="119" placeholder="Auto" inputmode="numeric")
+								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowXCC" data-cmpsr-learn-label="Yellow X-axis") Learn
+						.control-settings-field.midi-field
+							label(for="midi-cmpsr-yellow-y") Yellow Y-axis CC
+							.midi-cmpsr-cc-learn-row
+								input#midi-cmpsr-yellow-y(type="number" min="0" max="119" placeholder="Auto" inputmode="numeric")
+								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowYCC" data-cmpsr-learn-label="Yellow Y-axis") Learn
+
 		//- If there are no devices show this item instead (legacy hidden hooks)
 		fieldset#no-midi-devices(hidden)
 			p#no-midi-inputs.warning(hidden) No MIDI Input Devices were located!

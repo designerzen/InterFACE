@@ -2,8 +2,33 @@ import { getMIDIInputs, getMIDIOutputs } from "./audio/midi/midi-ports.js"
 import { forgetMIDIInputNotes, isMIDIDebugEnabled, isRecentMIDIOutputEcho, logMIDIDebug, recordMIDIInputNote, sendGuardedMIDIOutput } from "./audio/midi/midi-echo-guard.js"
 import { getMusicalDetailsFromEmoji } from "./models/emoji-to-music.js"
 import { EVENT_EMOTION_CHANGED } from "./people/person-event.js"
-import { getMIDIPortDisplayName, isDigitCMPSRPort } from "./hardware/digit/cmpsr.js"
-import { getMIDIDeviceIntegration, getMIDIDeviceIntegrationPeople, INTEGRATION_HARMONISE, INTEGRATION_MONITOR, INTEGRATION_ROOT, isSameMIDIDevice, onMIDIDeviceIntegrationChanged } from "./audio/midi/midi-device-integration.js"
+import {
+	applyCMPSRModulationToPerson,
+	CMPSR_SMART_SUSTAIN_CC,
+	consumeCMPSRMIDILearn,
+	createCMPSRJoystickState,
+	describeDigitCMPSRCC,
+	dispatchCMPSRActivity,
+	getCMPSRSettings,
+	getMIDIPortDisplayName,
+	isDigitCMPSRPort,
+	onCMPSRSettingsChanged,
+	resetCMPSRModulationForPerson,
+	shapeCMPSRVelocity,
+	triggerCMPSRButtonAction,
+} from "./hardware/digit/cmpsr.js"
+import {
+	getMIDIDeviceIntegration,
+	getMIDIDeviceIntegrationPeople,
+	INTEGRATION_HARMONISE,
+	INTEGRATION_MONITOR,
+	INTEGRATION_NOTES,
+	INTEGRATION_ROOT,
+	isMIDIDeviceConfigured,
+	isSameMIDIDevice,
+	onMIDIDeviceIntegrationChanged,
+	setMIDIDeviceIntegration,
+} from "./audio/midi/midi-device-integration.js"
 
 const midiInputCleanupCallbacks = new Set()
 const midiInputObservers = new Map()
@@ -290,6 +315,9 @@ const releaseMIDIInputObserver = (statusId, statusAPI = null) => {
 	observer.input.removeListener("midimessage", observer.onMIDIMessage)
 	observer.input.removeListener("noteon", observer.onNoteOn)
 	observer.input.removeListener("noteoff", observer.onNoteOff)
+	observer.input.removeListener("controlchange", observer.onControlChange)
+	observer.unsubscribeCMPSR?.()
+	observer.resetModulation?.()
 	observer.stopAllNotes()
 	forgetMIDIInputNotes(observer.input)
 	midiInputCleanupCallbacks.delete(observer.stopNotesForPerson)
@@ -380,8 +408,20 @@ export const observeMIDIInputs = ({
 			releaseMIDIInputObserver(statusId)
 		}
 
+		const isCMPSR = isDigitCMPSRPort(input)
+		// Auto-configure DIGIT CMPSR on first sight so it plays straight away
+		// while preserving any manual mode the user chooses later.
+		if (isCMPSR && !isMIDIDeviceConfigured(input))
+		{
+			setMIDIDeviceIntegration(input, { mode: INTEGRATION_NOTES })
+		}
+
 		const playingMIDINotes = new Map()
 		const activeOutputNotes = new Map()
+		const cmpsrJoystick = isCMPSR ? createCMPSRJoystickState() : null
+		const cmpsrButtonStates = new Map()
+		const cmpsrModulatedPeople = new Set()
+		let sustainHeld = false
 		let lastClockStatusAt = 0
 
 		setMIDIInputStatus(statusAPI, input, statusId, 'Ready')
@@ -530,6 +570,7 @@ export const observeMIDIInputs = ({
 				person,
 				setsRootOverride,
 				started: false,
+				sustained: false,
 				velocity
 			}
 
@@ -585,15 +626,39 @@ export const observeMIDIInputs = ({
 		}
 
 		// One device note can be playing for several people at once
-		const playMIDINoteOff = (noteNumber) => {
+		const playMIDINoteOff = (noteNumber, { deferIfSustained = false } = {}) => {
 			let stopped = false
 			Array.from(playingMIDINotes.values()).forEach(playingEntry => {
 				if (playingEntry.noteNumber === noteNumber)
 				{
+					if (deferIfSustained && playingEntry.started)
+					{
+						playingEntry.sustained = true
+						return
+					}
 					stopped = playMIDINoteOffEntry(playingEntry) || stopped
 				}
 			})
 			return stopped
+		}
+
+		const releaseSustainedNotes = () => {
+			let stopped = false
+			Array.from(playingMIDINotes.values()).forEach(playingEntry => {
+				if (playingEntry.sustained)
+				{
+					playingEntry.sustained = false
+					stopped = playMIDINoteOffEntry(playingEntry) || stopped
+				}
+			})
+			return stopped
+		}
+
+		const resetModulation = () => {
+			if (!isCMPSR) return
+			cmpsrJoystick?.reset()
+			cmpsrModulatedPeople.forEach(person => resetCMPSRModulationForPerson(person))
+			cmpsrModulatedPeople.clear()
 		}
 
 		const stopNotesForPerson = (person) => {
@@ -720,17 +785,33 @@ export const observeMIDIInputs = ({
 				return
 			}
 
+			const rawVelocity = event.value ?? event.velocity ?? 1
+			const shapedVelocity = isCMPSR
+				? shapeCMPSRVelocity(rawVelocity, getCMPSRSettings().velocityFloor)
+				: rawVelocity
+
 			people.forEach(person => {
 				// A repeated note-on retriggers the note
 				playMIDINoteOffEntry(playingMIDINotes.get(getPlayingEntryKey(person, noteNumber)))
 				playMIDINoteOn(
 					person,
 					noteNumber,
-					event.value ?? event.velocity ?? 1,
+					shapedVelocity,
 					event.timestamp,
 					effectiveMode
 				)
 			})
+
+			if (isCMPSR)
+			{
+				dispatchCMPSRActivity({
+					kind: 'noteon',
+					note: noteNumber,
+					label: getMIDINoteLabel(event),
+					velocity: Math.round(shapedVelocity * 127),
+					port: input.name ?? input.id,
+				})
+			}
 
 			setMIDIInputStatus(statusAPI, input, statusId, `${getMIDINoteLabel(event)} on`, true)
 		}
@@ -759,23 +840,165 @@ export const observeMIDIInputs = ({
 			}
 
 			recordMIDIInputNote(input, noteNumber, false)
-			setMIDIInputStatus(statusAPI, input, statusId, `${getMIDINoteLabel(event)} off`, true)
-			playMIDINoteOff(noteNumber)
+			const deferIfSustained = sustainHeld && (!isCMPSR || getCMPSRSettings().smartSustain)
+			setMIDIInputStatus(statusAPI, input, statusId, `${getMIDINoteLabel(event)} ${deferIfSustained ? 'sustained' : 'off'}`, true)
+			playMIDINoteOff(noteNumber, { deferIfSustained })
+			if (isCMPSR)
+			{
+				dispatchCMPSRActivity({
+					kind: 'noteoff',
+					note: noteNumber,
+					sustained: deferIfSustained,
+					port: input.name ?? input.id,
+				})
+			}
+		}
+
+		const onControlChange = event => {
+			const cc = event.controller?.number ?? event.message?.dataBytes?.[0]
+			const rawValue = event.rawValue ?? event.message?.dataBytes?.[1]
+			if (!Number.isInteger(cc) || !Number.isInteger(rawValue))
+			{
+				return
+			}
+			const integration = getMIDIDeviceIntegration(input)
+			if (!matchesInputChannel(integration, event))
+			{
+				return
+			}
+
+			const cmpsrSettings = isCMPSR ? getCMPSRSettings() : null
+
+			// MIDI Learn in the MIDI panel captures the next CMPSR button/Yellow CC
+			if (isCMPSR && consumeCMPSRMIDILearn(cc, rawValue))
+			{
+				dispatchCMPSRActivity({
+					kind: 'learned',
+					cc,
+					value: rawValue,
+					description: describeDigitCMPSRCC(cc, rawValue),
+					port: input.name ?? input.id,
+				})
+				setMIDIInputStatus(statusAPI, input, statusId, `Learned CC ${cc}`, true)
+				return
+			}
+
+			// Sustain pedal / CMPSR Smart Sustain (CC 64)
+			if (cc === CMPSR_SMART_SUSTAIN_CC)
+			{
+				const useSustain = !isCMPSR || cmpsrSettings.smartSustain
+				const nextHeld = useSustain && rawValue >= 64
+				if (!nextHeld)
+				{
+					sustainHeld = false
+					releaseSustainedNotes()
+				} else {
+					sustainHeld = true
+				}
+				if (isCMPSR)
+				{
+					dispatchCMPSRActivity({
+						kind: 'sustain',
+						cc,
+						value: rawValue,
+						sustained: nextHeld,
+						description: describeDigitCMPSRCC(cc, rawValue),
+						port: input.name ?? input.id,
+					})
+					setMIDIInputStatus(statusAPI, input, statusId, nextHeld ? 'Smart sustain on' : 'Smart sustain release', true)
+				}
+				return
+			}
+
+			if (!isCMPSR)
+			{
+				return
+			}
+
+			// Joystick expression CCs (Blue 102, Red/Purple/Green 111–118, optional Yellow)
+			const joystick = cmpsrJoystick.update(cc, rawValue, cmpsrSettings)
+			if (joystick.handled)
+			{
+				const people = integration.mode === INTEGRATION_MONITOR
+					? []
+					: getMIDIDeviceIntegrationPeople(integration, personManager)
+				people.forEach(person => {
+					cmpsrModulatedPeople.add(person)
+					applyCMPSRModulationToPerson(person, joystick, cmpsrSettings)
+				})
+				dispatchCMPSRActivity({
+					kind: 'joystick',
+					cc,
+					value: rawValue,
+					joystick,
+					description: describeDigitCMPSRCC(cc, rawValue),
+					port: input.name ?? input.id,
+				})
+				return
+			}
+
+			// Configurable button CCs → PhotoSYNTH software controls (rising edge)
+			const wasPressed = Boolean(cmpsrButtonStates.get(cc))
+			const isPressed = rawValue >= 64
+			cmpsrButtonStates.set(cc, isPressed)
+			let triggeredAction = null
+			if (isPressed && !wasPressed)
+			{
+				const people = getMIDIDeviceIntegrationPeople(integration, personManager)
+				for (const binding of cmpsrSettings.buttonBindings)
+				{
+					if (binding.cc === cc && binding.action && binding.action !== 'none')
+					{
+						triggeredAction = triggerCMPSRButtonAction(binding.action, { port: input, people })
+					}
+				}
+			}
+
+			dispatchCMPSRActivity({
+				kind: 'cc',
+				cc,
+				value: rawValue,
+				triggeredAction,
+				description: triggeredAction ? `${describeDigitCMPSRCC(cc, rawValue)} → ${triggeredAction}` : describeDigitCMPSRCC(cc, rawValue),
+				port: input.name ?? input.id,
+			})
+			if (triggeredAction)
+			{
+				setMIDIInputStatus(statusAPI, input, statusId, `CC ${cc} · ${triggeredAction}`, true)
+			}
 		}
 
 		const stopAllNotes = () => {
+			sustainHeld = false
 			Array.from(playingMIDINotes.values()).forEach(playMIDINoteOffEntry)
+			resetModulation()
 		}
+
+		const unsubscribeCMPSR = isCMPSR ? onCMPSRSettingsChanged(nextSettings => {
+			if (!nextSettings.smartSustain && sustainHeld)
+			{
+				sustainHeld = false
+				releaseSustainedNotes()
+			}
+			if (nextSettings.joystickTarget === 'off' && (nextSettings.joystickXTarget === 'off' || nextSettings.joystickXTarget === 'same'))
+			{
+				resetModulation()
+			}
+		}) : null
 
 		input.addListener("midimessage", onMIDIMessage)
 		input.addListener("noteon", onNoteOn)
 		input.addListener("noteoff", onNoteOff)
+		input.addListener("controlchange", onControlChange)
 
 		midiInputObservers.set(statusId, {
 			input,
 			onMIDIMessage,
 			onNoteOn,
 			onNoteOff,
+			onControlChange,
+			unsubscribeCMPSR,
+			resetModulation,
 			stopAllNotes,
 			stopNotesForPerson
 		})

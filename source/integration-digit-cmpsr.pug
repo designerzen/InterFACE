@@ -1,0 +1,50 @@
+extends _integration-guide.pug
+
+block title
+	+title("DIGIT CMPSR")
+
+block guide
+	+integrationGuide("digit-cmpsr")
+		p Play and modulate PhotoSYNTH with the #[a(href="https://www.digitmusic.co.uk/cmpsr/" rel="noopener noreferrer" target="_blank") DIGIT CMPSR] from #[a(href="https://www.digitmusic.co.uk/" rel="noopener noreferrer" target="_blank") Digit Music]. Flick the centre-weighted joystick in any of its eight directions to play notes and chords, push further to bend pitch or sweep effects, and map its pads to control PhotoSYNTH.
+		h4 What you need
+		ul
+			li A #[a(href="https://www.digitmusic.co.uk/cmpsr/" rel="noopener noreferrer" target="_blank") DIGIT CMPSR] and a USB-C cable (or Bluetooth LE pairing on macOS, Windows, iOS or Android).
+			li A browser with Web MIDI support, such as Chrome or Edge, or the PhotoSYNTH desktop app. Safari does not support Web MIDI.
+		figure.integration-diagram
+			img(src="./assets/hardware/device-connection.svg" width="640" height="200" loading="lazy" decoding="async" alt="Diagram: a device connects to the computer by USB cable, and PhotoSYNTH runs in the computer's browser")
+			figcaption CMPSR connects over USB-C (or Bluetooth LE MIDI) and appears as a MIDI device in the browser.
+		h4 Connect & play
+		ol
+			li Connect CMPSR by USB-C (or pair it via Bluetooth LE) and press its underside power button to wake it up. You can connect it before or after starting PhotoSYNTH.
+			li Allow the browser’s MIDI permission request. PhotoSYNTH recognises CMPSR automatically and configures it to Play its notes straight away.
+			li Move the joystick in any of the eight compass directions to play notes or chords. Movement speed controls velocity; PhotoSYNTH applies an adjustable minimum velocity floor so gentle gestures stay clearly audible.
+			li Open #[strong MIDI → Expression &amp; CC] in PhotoSYNTH to choose what the joystick modulates (Pitch bend by default, plus Filter brightness, Expression, Stereo pan, Reverb, Delay or Aftertouch) and to learn button CCs for Pads 1 and 2.
+		h4 Joystick CC modes &amp; Smart Sustain
+		p Press #[strong Pad 3] for Smart Sustain (#[code CC 64]): PhotoSYNTH holds each chord cleanly until the next chord arrives, and ignores CMPSR’s #[code CC 64] on the global Mute control so chords never mute the app.
+		p Hold #[strong Pad 1] for three seconds and press #[strong Pad 2] to switch joystick CC modes on the hardware:
+		ul
+			li #[strong Blue mode] (#[code CC 102]): smooth expression across all eight directions — bends pitch up (or sweeps your chosen modulation target) as you push out and returns to centre on release.
+			li #[strong Red mode] (#[code CC 111–118]): a separate CC for each compass direction, converted into smooth X/Y pitch bend and stereo pan (or filter).
+			li #[strong Purple mode] (#[code CC 102] + #[code CC 111–118]): combined radial expression and directional X/Y modulation.
+			li #[strong Green mode] (#[code CC 111, 113, 115, 117]): nested four-way X/Y control (Up, Right, Down, Left).
+			li #[strong Yellow mode]: two centred CCs — use #[strong Yellow mode CC learn] inside the MIDI panel if you play in Yellow mode.
+		p You can also mute notes on CMPSR to use the joystick purely as an expressive modulator while playing notes with your face.
+		h4 Controlling PhotoSYNTH with CMPSR pads
+		p #[strong Pads 1 &amp; 2] can send mappable MIDI CC messages (configured in Digit Music’s CMPSR Companion software). In PhotoSYNTH’s #[strong MIDI → Expression &amp; CC] tab under #[strong DIGIT CMPSR], press #[strong Learn] beside a button slot and press the pad on your CMPSR to bind it to Beats, Quantise, Metronome, Mute, Next/Previous instrument, Play mode, Tempo, MTV effects or Audio visualiser.
+		figure.integration-diagram
+			img(src="./assets/hardware/digit-cmpsr-panel.svg" width="530" height="1040" loading="lazy" decoding="async" alt="DIGIT CMPSR top panel: eight-direction expressive joystick at the top and eight numbered performance pads below")
+			figcaption DIGIT CMPSR controls. Diagram from the #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices] catalogue.
+		h4 Troubleshooting
+		ul
+			li PhotoSYNTH does not see CMPSR: check it is switched on (green light), plugged in by USB-C or paired over Bluetooth LE, allow browser MIDI permission and reload.
+			li Chords stop when the joystick returns to centre: enable Smart Sustain on Pad 3 and check that #[strong Smart sustain (CC 64)] is turned on in #[strong MIDI → Expression &amp; CC].
+			li Gentle flicks sound quiet: raise #[strong Minimum note velocity] under #[strong DIGIT CMPSR] in the MIDI panel, or lock velocity on the CMPSR itself.
+			li Pad 1 or Pad 2 does not trigger a PhotoSYNTH control: use #[strong Learn] in #[strong MIDI → Expression &amp; CC] to capture the exact CC number your CMPSR sends.
+		h4 Learn more
+		ul
+			li #[a(href="https://www.digitmusic.co.uk/" rel="noopener noreferrer" target="_blank") Digit Music] official website.
+			li #[a(href="https://www.digitmusic.co.uk/cmpsr/" rel="noopener noreferrer" target="_blank") DIGIT CMPSR product page] at Digit Music.
+			li #[a(href="https://www.digitmusic.co.uk/wp-content/uploads/2025/07/CMPSR-Owners-Manual_V2.pdf" rel="noopener noreferrer" target="_blank") CMPSR Owner’s Manual (PDF)].
+			li #[a(href="https://www.digitmusic.co.uk/wp-content/uploads/2025/07/CMPSR-Cheat-Sheet.pdf" rel="noopener noreferrer" target="_blank") CMPSR CC Chart &amp; Cheat Sheet (PDF)].
+			li #[a(href="https://designerzen.github.io/midi-devices/" rel="noopener noreferrer" target="_blank") midi-devices catalogue] of device diagrams.
+			li #[a(href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" rel="noopener noreferrer" target="_blank") Web MIDI API on MDN].

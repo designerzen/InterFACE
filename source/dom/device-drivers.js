@@ -10,6 +10,8 @@
  *   describeError(error) friendly text for a failed connect
  */
 
+import { describeDigitCMPSRCC, isDigitCMPSRPort } from '../hardware/digit/cmpsr.js'
+
 // ---------------------------------------------------------------- helpers
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
@@ -81,7 +83,7 @@ const describeMIDIError = error => error?.name === 'SecurityError' || error?.nam
 	: `MIDI could not start: ${error?.message ?? error}`
 
 /** Listen to MIDI inputs, optionally only those whose name matches */
-const createMIDIInputDriver = (connection, { matches = () => true, missing, found }) => {
+const createMIDIInputDriver = (connection, { matches = () => true, describe = describeMIDIMessage, missing, found }) => {
 	const unsupported = midiUnsupported(connection)
 	const ports = el('ul', { className: 'device-connection-ports' })
 	connection.gadgets?.prepend(el('p', { className: 'device-connection-label', textContent: 'MIDI inputs' }), ports)
@@ -90,7 +92,7 @@ const createMIDIInputDriver = (connection, { matches = () => true, missing, foun
 
 	const inputs = () => [...(access?.inputs.values() ?? [])].filter(port => port.state !== 'disconnected')
 	const onMessage = event => {
-		const description = describeMIDIMessage(event.data)
+		const description = describe(event.data)
 		if (description) connection.report(`${event.target.name}: ${description}`)
 	}
 	const refresh = () => {
@@ -569,6 +571,20 @@ export const DEVICE_DRIVERS = Object.freeze({
 		missing: all => all.length
 			? `No Strum found among ${all.map(port => port.name).join(', ')}. Switch it on and connect it by USB.`
 			: 'No Strum found. Switch it on and connect it by USB.',
+	}),
+	cmpsr: connection => createMIDIInputDriver(connection, {
+		matches: port => isDigitCMPSRPort(port),
+		describe: data => {
+			const [status = 0, data1 = 0, data2 = 0] = data
+			if ((status & 0xf0) === 0xb0) {
+				return `${describeDigitCMPSRCC(data1, data2)}, channel ${(status & 0x0f) + 1}`
+			}
+			return describeMIDIMessage(data)
+		},
+		found: inputs => `${inputs[0].name} found. Move the joystick or press a pad.`,
+		missing: all => all.length
+			? `No DIGIT CMPSR found among ${all.map(port => port.name).join(', ')}. Switch it on and connect it by USB-C or Bluetooth LE.`
+			: 'No DIGIT CMPSR found. Switch it on and connect it by USB-C or Bluetooth LE.',
 	}),
 	'midi-out': createMIDIOutputDriver,
 	gamepad: createGamepadDriver,

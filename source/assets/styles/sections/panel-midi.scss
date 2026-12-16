@@ -1441,8 +1441,93 @@ dialog#midi-cc-dialog {
 	td:last-child { overflow-wrap: anywhere; }
 }
 
+// DIGIT CMPSR settings inside MIDI panel ---------------------------------------
+#midi-cmpsr-settings {
+	.midi-section-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: calc(var(--midi-gap) * .5);
+	}
+	.midi-range-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: calc(var(--midi-gap) * .6);
+
+		output {
+			min-inline-size: 3.25ch;
+			text-align: end;
+			font-variant-numeric: tabular-nums;
+			color: var(--midi-accent);
+			font-weight: 700;
+		}
+	}
+	.midi-cmpsr-telemetry {
+		display: flex;
+		flex-wrap: wrap;
+		gap: calc(var(--midi-gap) * .5) calc(var(--midi-gap) * 1.1);
+		padding: calc(var(--midi-gap) * .55) calc(var(--midi-gap) * .8);
+		border: var(--midi-stroke) solid var(--midi-rule);
+		border-radius: calc(var(--midi-curve) * .5);
+		background: var(--midi-field);
+		color: var(--midi-ink);
+		font-size: var(--midi-text-small);
+		font-variant-numeric: tabular-nums;
+	}
+	.midi-cmpsr-buttons-section {
+		display: grid;
+		gap: calc(var(--midi-gap) * .6);
+		padding-block-start: calc(var(--midi-gap) * .5);
+		border-block-start: var(--midi-stroke) solid var(--midi-rule);
+
+		h4 {
+			margin: 0;
+			font-size: 1rem;
+		}
+	}
+	.midi-cmpsr-bindings {
+		display: grid;
+		gap: calc(var(--midi-gap) * .6);
+	}
+	.midi-cmpsr-binding-row {
+		display: grid;
+		grid-template-columns: minmax(4.5rem, auto) minmax(5rem, 6.5rem) auto minmax(10rem, 1fr) auto;
+		align-items: end;
+		gap: calc(var(--midi-gap) * .6);
+		padding: calc(var(--midi-gap) * .65);
+		border: var(--midi-stroke) solid var(--midi-rule);
+		border-radius: calc(var(--midi-curve) * .5);
+		background: var(--midi-field);
+	}
+	.midi-cmpsr-binding-label {
+		align-self: center;
+		font-weight: 700;
+		color: var(--midi-ink);
+	}
+	.midi-cmpsr-cc-learn-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: calc(var(--midi-gap) * .5);
+		align-items: center;
+	}
+	.midi-cmpsr-yellow-details {
+		border-block-start: var(--midi-stroke) solid var(--midi-rule);
+		padding-block-start: calc(var(--midi-gap) * .6);
+
+		summary {
+			cursor: pointer;
+			font-weight: 700;
+			color: var(--midi-ink);
+		}
+	}
+}
+
 // Responsive adjustments -------------------------------------------------------
 @media (max-width: 38rem) {
+	#midi-cmpsr-settings .midi-cmpsr-binding-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
 	.midi-panel-header {
 		grid-template-columns: minmax(0, 1fr) auto;
 		padding-inline: var(--midi-gap);

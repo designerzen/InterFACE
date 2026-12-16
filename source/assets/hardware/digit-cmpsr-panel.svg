@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 1040" role="group" aria-labelledby="digit-cmpsr-panel--title" aria-describedby="digit-cmpsr-panel--description" data-device="digit-cmpsr" data-diagram-style="wireframe" style="background: #fff; color: #000;">
+<title id="digit-cmpsr-panel--title">DIGIT CMPSR overhead hardware diagram</title><desc id="digit-cmpsr-panel--description">Original simplified top-down line drawing; positions are illustrative, not mechanical dimensions. Each physical control has a stable device-prefixed ID and data-part name; standalone buttons are disabled until a host adds input handlers. Transparent regions marked data-surface-control are the profile&#x27;s MIDI hit areas, and several can share one context-dependent control.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif}[data-part]:focus-visible{outline:3px solid currentColor}</style>
+<g id="digit-cmpsr-panel--chassis" aria-hidden="true">
+<path d="M80 9H450Q520 9 515 90L470 970Q465 1031 410 1031H120Q65 1031 60 970L15 90Q10 9 80 9Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/>
+<text x="25" y="37" fill="currentColor" stroke="none" font-size="19" text-anchor="start" font-weight="bold">DIGIT CMPSR</text>
+<text x="505" y="37" fill="currentColor" stroke="none" font-size="11" text-anchor="end">TOP VIEW</text>
+<rect x="85" y="85" width="360" height="310" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+<rect x="85" y="420" width="360" height="555" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--joystick-expressive-joystick" data-part="joystick-expressive-joystick" data-kind="joystick" role="group" aria-roledescription="joystick" aria-label="JOYSTICK: Expressive joystick"><title>JOYSTICK: Expressive joystick</title><g aria-hidden="true">
+<rect x="158.083" y="136.868" width="213.834" height="213.834" rx="9" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+<path d="M200.85 243.785L329.15 243.785" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1"/>
+<path d="M265 179.635L265 307.935" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1"/>
+<circle cx="265" cy="243.785" r="40.629" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+<circle cx="265" cy="243.785" r="68.427" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--expression" data-surface-control="expression" aria-hidden="true"><rect x="207" y="206.6667" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--up" data-surface-control="up" aria-hidden="true"><rect x="207" y="115" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--up-right" data-surface-control="up-right" aria-hidden="true"><rect x="323" y="115" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--right" data-surface-control="right" aria-hidden="true"><rect x="323" y="206.6667" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--down-right" data-surface-control="down-right" aria-hidden="true"><rect x="323" y="298.3333" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--down" data-surface-control="down" aria-hidden="true"><rect x="207" y="298.3333" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--down-left" data-surface-control="down-left" aria-hidden="true"><rect x="91" y="298.3333" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--left" data-surface-control="left" aria-hidden="true"><rect x="91" y="206.6667" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="digit-cmpsr-panel--surface--up-left" data-surface-control="up-left" aria-hidden="true"><rect x="91" y="115" width="116" height="91.6667" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-1-settings" data-part="buttons-1-settings" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 1 Settings"><title>BUTTONS: 1 Settings</title><g aria-hidden="true">
+<rect x="126.715" y="455" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-1-settings" data-surface-control="buttons-1-settings" aria-hidden="true"><rect x="91" y="450" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-2-midi-cc" data-part="buttons-2-midi-cc" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 2 MIDI CC"><title>BUTTONS: 2 MIDI CC</title><g aria-hidden="true">
+<rect x="300.715" y="455" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-2-midi-cc" data-surface-control="buttons-2-midi-cc" aria-hidden="true"><rect x="265" y="450" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-3-smart-sustain" data-part="buttons-3-smart-sustain" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 3 Smart sustain"><title>BUTTONS: 3 Smart sustain</title><g aria-hidden="true">
+<rect x="126.715" y="585" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-3-smart-sustain" data-surface-control="buttons-3-smart-sustain" aria-hidden="true"><rect x="91" y="580" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-4-chords" data-part="buttons-4-chords" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 4 Chords"><title>BUTTONS: 4 Chords</title><g aria-hidden="true">
+<rect x="300.715" y="585" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-4-chords" data-surface-control="buttons-4-chords" aria-hidden="true"><rect x="265" y="580" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-5-chord-extensions" data-part="buttons-5-chord-extensions" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 5 Chord extensions"><title>BUTTONS: 5 Chord extensions</title><g aria-hidden="true">
+<rect x="126.715" y="715" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-5-chord-extensions" data-surface-control="buttons-5-chord-extensions" aria-hidden="true"><rect x="91" y="710" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-6-inversions" data-part="buttons-6-inversions" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 6 Inversions"><title>BUTTONS: 6 Inversions</title><g aria-hidden="true">
+<rect x="300.715" y="715" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-6-inversions" data-surface-control="buttons-6-inversions" aria-hidden="true"><rect x="265" y="710" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-7-octave" data-part="buttons-7-octave" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 7 Octave -"><title>BUTTONS: 7 Octave -</title><g aria-hidden="true">
+<rect x="126.715" y="845" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-7-octave" data-surface-control="buttons-7-octave" aria-hidden="true"><rect x="91" y="840" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+<g id="digit-cmpsr-panel--buttons-8-octave" data-part="buttons-8-octave" data-kind="pad" role="button" aria-disabled="true" tabindex="-1" aria-label="BUTTONS: 8 Octave +"><title>BUTTONS: 8 Octave +</title><g aria-hidden="true">
+<rect x="300.715" y="845" width="102.57" height="102.57" rx="3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/>
+</g>
+<g id="digit-cmpsr-panel--surface--buttons-8-octave" data-surface-control="buttons-8-octave" aria-hidden="true"><rect x="265" y="840" width="174" height="130" stroke-opacity="0" pointer-events="all" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g>
+</svg>

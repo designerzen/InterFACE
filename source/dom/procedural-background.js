@@ -62,7 +62,8 @@ export const createProceduralBackground = ({ root = document.documentElement, ap
 		const loading = root.classList.contains('loading') && !selection
 		const active = loading || selection
 		if (root.classList.contains('procedural-background') !== active) root.classList.toggle('procedural-background', active)
-		if (sensitive() || motion.matches) stop()
+		// stop() re-adds a class on root, which re-runs this observer: only stop once
+		if (!stopped && (sensitive() || motion.matches)) stop()
 		if (videoStarted && !selection) { release(); return }
 		if (stopped) return
 		if (!active) { release(); return }

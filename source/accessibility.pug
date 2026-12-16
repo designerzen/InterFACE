@@ -30,7 +30,7 @@ block main
 					p Play without a camera using App shortcuts, Notes, Notes (high), Chords, Percussion or Samples. Switch modes with #[kbd F1]–#[kbd F6] or #[kbd Page Up] / #[kbd Page Down], and press #[kbd Space] to open the on-screen keyboard guide.
 				li
 					h5 Assistive & external hardware
-					p Connect MIDI instruments, game controllers, Elgato Stream Deck, Cosmo Dots and other accessible inputs. See the #[a(href="./integrations.pug") hardware and software setup guides] for step-by-step setup and connection tests.
+					p Connect DIGIT CMPSR, Arcana Strum, MIDI instruments, adaptive game controllers, Elgato Stream Deck, Cosmo Dots and other accessible inputs. See the #[a(href="#accessible-hardware") accessible hardware list below] or the #[a(href="./integrations.pug") hardware and software setup guides] for step-by-step setup and connection tests.
 				li
 					h5 High Contrast theme
 					p Switch to High Contrast from the Theme menu in Options for stronger contrast across controls and panels.
@@ -43,6 +43,37 @@ block main
 				li
 					h5 Skip link & dialog-safe shortcuts
 					p The first #[kbd Tab] press on the instrument page reveals “Skip to instrument”, and app keyboard shortcuts pause automatically while a dialog is open or while typing in a text field.
+
+			h4#accessible-hardware Accessible hardware
+			p PhotoSYNTH works alongside dedicated accessible musical instruments and assistive controllers over Web MIDI, USB and Bluetooth.
+			ul.accessibility-support-list.accessibility-hardware-list(role="list")
+				li
+					h5 DIGIT CMPSR
+					p An accessible eight-direction joystick MIDI instrument with haptic feedback, Smart Sustain, directional CC expression and eight tactile pads. Auto-configures in PhotoSYNTH with joystick pitch bend and learnable pad controls.
+					ul.accessibility-hardware-links(role="list")
+						li: a(href="https://www.digitmusic.co.uk/" rel="noopener noreferrer" target="_blank") Digit Music
+						li: a(href="https://www.digitmusic.co.uk/cmpsr/" rel="noopener noreferrer" target="_blank") DIGIT CMPSR product page
+						li: a(href="./integration-digit-cmpsr.pug") DIGIT CMPSR setup guide
+				li
+					h5 Arcana Strum
+					p An adaptive guitar controller with a strum handle and three-key or five-key chord and melody layouts over USB MIDI.
+					ul.accessibility-hardware-links(role="list")
+						li: a(href="https://arcanainstruments.com/" rel="noopener noreferrer" target="_blank") Arcana Instruments
+						li: a(href="https://arcanainstruments.com/product/arcana-instrument/" rel="noopener noreferrer" target="_blank") Arcana Strum product page
+						li: a(href="./integration-arcana-strum.pug") Arcana Strum setup guide
+				li
+					h5 Cosmo Dots
+					p Illuminated wireless assistive switches that pair as keyboard numbers 1–9 to trigger notes, chords, percussion or samples.
+					ul.accessibility-hardware-links(role="list")
+						li: a(href="https://www.explorecosmo.com/" rel="noopener noreferrer" target="_blank") Explore Cosmo
+						li: a(href="https://www.explorecosmo.com/cosmo-dot/" rel="noopener noreferrer" target="_blank") Cosmo Dot product page
+						li: a(href="./integration-cosmo-dots.pug") Cosmo Dots setup guide
+				li
+					h5 Adaptive &amp; standard gamepads
+					p Play notes, chords and percussion using USB or Bluetooth gamepads, arcade sticks and adaptive switch hubs.
+					ul.accessibility-hardware-links(role="list")
+						li: a(href="./integration-gamepads.pug") Gamepads setup guide
+						li: a(href="./integrations.pug") All hardware setup guides
 
 			h4 Honesty about current status & known limitations
 			p PhotoSYNTH has not yet adopted a formal conformance target such as WCAG 2.2 AA and has not been formally evaluated with disabled musicians using screen readers (NVDA, JAWS, VoiceOver, TalkBack), voice control or switch-access setups. Automated checks currently cover parts of the interface only.
@@ -60,7 +91,7 @@ block main
 			h4 Report an accessibility barrier or request support
 			p If something stops you from setting up or playing PhotoSYNTH, or if a specific feature would help you play, please let us know. It helps to share what you were trying to do, what got in the way, and your device, browser, input method or assistive technology.
 			p.accessibility-privacy-note GitHub issues are public, so please do not include personal health details, camera recordings of people or passwords.
-			.accessibility-actions
-				a.button.button-push.text-always(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report a barrier on GitHub
-				a.accessibility-secondary-link(href="mailto:radio@awesomething.co.uk") Email radio@awesomething.co.uk
-				a.accessibility-secondary-link(href="https://designerzen.com/" rel="noopener noreferrer" target="_blank") Contact via designerzen.com
+			ul.accessibility-links(role="list")
+				li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report a barrier on GitHub
+				li: a(href="mailto:radio@awesomething.co.uk") Email radio@awesomething.co.uk
+				li: a(href="https://designerzen.com/" rel="noopener noreferrer" target="_blank") Contact via designerzen.com

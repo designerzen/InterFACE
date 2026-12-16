@@ -29,9 +29,6 @@ block scripts
 
 block main
 
-	//- Accessibility options
-	include partials/a11y.pug
-		
 	main#app(tabindex="-1" aria-describedby="progress-bar")
 		
 		h3(screenreader-only)#title Emotionally Controlled Synthesizer
@@ -110,11 +107,24 @@ block main
 
 	section#accessibility-inclusion.connections.mixed-content(aria-labelledby="accessibility-inclusion-title")
 		h3#accessibility-inclusion-title Accessibility & inclusion
-		p PhotoSYNTH was created with disabled musicians and technologists through Drake Music (#DMLab) so more people can make music on their own terms—using facial expressions, six keyboard modes, MIDI, gamepads, Stream Deck or Cosmo Dots, alongside High Contrast, reduced motion and photosensitive-safe modes.
-		.accessibility-actions
-			a.button.button-push.text-always(href="./accessibility.pug") Accessibility & inclusion guide
-			a.accessibility-secondary-link(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report an accessibility barrier
-			a.accessibility-secondary-link(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank") Technical accessibility statement
+		p PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with Drake Music (#DMLab), RIX Inclusive Research and the MIDI Association's Music Accessibility Standards group (MASSIG), where disabled musicians and technologists build instruments together.
+		p Accessibility problems work against that purpose, so we treat them as bugs, not extras.
+		h4 Make it work for you
+		p Play hands-free with your face, or without a camera using six keyboard modes, #[a(href="#integration") DIGIT CMPSR, Arcana Strum, MIDI, gamepads, Stream Deck or Cosmo Dots].
+		//- The modifier becomes Cmd on Apple devices (dom/ui.player-selection.js)
+		p While playing, press #[kbd#settings-shortcut-modifier Ctrl] + #[kbd ,] to search every setting.
+		//- Wired in dom/ui.player-selection.js to the app's own theme and photoSensitive state
+		.accessibility-toggles
+			label(for="toggle-high-contrast") High contrast colours
+			input#toggle-high-contrast.switch(type="checkbox" role="switch")
+			label(for="toggle-photo-sensitive") Photosensitive-safe: no flashing, strobing or colour cycling
+			input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
+		//- Full accessibility settings: hidden until finished (index.scss)
+		include partials/a11y.pug
+		ul.accessibility-links(role="list")
+			li: a(href="./accessibility.pug") Read the accessibility & inclusion guide
+			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report an accessibility barrier
+			li: a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank") Technical accessibility statement
 
 	section#supported-by.connections
 		block supported
