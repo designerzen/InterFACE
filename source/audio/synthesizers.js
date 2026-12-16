@@ -40,8 +40,11 @@ export const chokeGains = (audioContext, gains, duration = 0.005, chokeAt = audi
 
 	gains.forEach(gain => {
 		if (!gain) return
-		gain.cancelScheduledValues(time)
-		gain.setValueAtTime(Math.max(gain.value, ZERO), time)
+		if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(time)
+		else {
+			gain.cancelScheduledValues(time)
+			gain.setValueAtTime(Math.max(gain.value, ZERO), time)
+		}
 		gain.exponentialRampToValueAtTime(ZERO, time + release)
 	})
 }

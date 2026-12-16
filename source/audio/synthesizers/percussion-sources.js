@@ -15,7 +15,9 @@ export const createPercussionSources = (context, initialNodes, destinations, off
 	}
 	watch(current)
 	const stop = (duration=0, at=context.currentTime) => {
-		const endAt = Math.max(context.currentTime, at) + Math.max(0, duration)
+		const safeAt = Number.isFinite(at) ? at : context.currentTime
+		const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 0
+		const endAt = Math.max(context.currentTime, safeAt) + safeDuration
 		for (const group of groups) {
 			if (endAt >= group.endAt) continue
 			group.endAt = endAt
@@ -24,11 +26,13 @@ export const createPercussionSources = (context, initialNodes, destinations, off
 	}
 	return {
 		start(time, endAt) {
+			const safeTime = Number.isFinite(time) ? Math.max(context.currentTime, time) : context.currentTime
+			const safeEndAt = Number.isFinite(endAt) ? Math.max(safeTime, endAt) : safeTime
 			// An immediate strike can arrive after a lookahead strike was queued.
 			// Its envelope replaces that automation, so retire the queued sources
 			// and start replacements now instead of waiting for their future start.
-			if (current.started && time < current.startAt) stop(0, time)
-			if (current.started && time >= current.endAt) {
+			if (current.started && safeTime < current.startAt) stop(0, safeTime)
+			if (current.started && safeTime >= current.endAt) {
 				const nodes = current.nodes.map((previous, index) => {
 					const node = previous.frequency ? context.createOscillator() : context.createBufferSource()
 					if (previous.frequency) node.type = previous.type
@@ -40,17 +44,17 @@ export const createPercussionSources = (context, initialNodes, destinations, off
 				watch(current)
 			}
 			if (!current.started) {
-				current.startAt = time
+				current.startAt = safeTime
 				for (let index=0; index<current.nodes.length; index++) {
 					const offset = offsets[index]
-					if (offset) current.nodes[index].start(time, offset())
-					else current.nodes[index].start(time)
+					if (offset) current.nodes[index].start(safeTime, offset())
+					else current.nodes[index].start(safeTime)
 				}
 				current.started = true
 				groups.add(current)
 			}
-			current.endAt = endAt
-			for (const node of current.nodes) node.stop(endAt)
+			current.endAt = safeEndAt
+			for (const node of current.nodes) node.stop(safeEndAt)
 			return current.nodes
 		},
 		stop,

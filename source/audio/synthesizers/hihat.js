@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
@@ -168,18 +169,18 @@ const createLiveHihat = (audioContext, output) => {
 
 		oscillators = sources.start(time, time + options.length)
 		
-		bandpassFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpassFilter.frequency, time)
 		bandpassFilter.frequency.setValueAtTime(safeFrequency(options.bandpass), time)
-		bandpassFilter.Q.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpassFilter.Q, time)
 		bandpassFilter.Q.setValueAtTime(options.bandpassQ, time)
 
 		// high pass filter
-		highpassFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(highpassFilter.frequency, time)
 		highpassFilter.frequency.setValueAtTime(safeFrequency(options.highpass), time)
 
 		// Remove the brittle top octave while retaining the metallic band.
 		const safeLowpass = safeFrequency(options.lowpass)
-		lowpassFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(lowpassFilter.frequency, time)
 		lowpassFilter.frequency.setValueAtTime(safeLowpass, time)
 		if (options.lowpassEnd) lowpassFilter.frequency.exponentialRampToValueAtTime(safeFrequency(options.lowpassEnd), time + options.length)
 	
@@ -187,14 +188,14 @@ const createLiveHihat = (audioContext, output) => {
 		oscillators.forEach((oscillator, i) => {
 			const ratio = options.ratios[i] ?? DEFAULT_CLOSED_HIHAT.ratios[i]
 			oscillator.type = options.type
-			oscillator.frequency.cancelScheduledValues(time)
+			cancelPercussionAutomation(oscillator.frequency, time)
 			oscillator.frequency.setValueAtTime(options.fundamental * ratio, time)
 		})
 			// console.info("hat", {isRunning, options, time, oscillators})
 	
 		// set new ADSR envelopes
 		const levels = getVelocityEnvelopeLevels(options, SATURATE * options.metallicGain)
-		gainNode.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(gainNode.gain, time)
 		gainNode.gain.setValueAtTime( ZERO, time)
 		const endAt = time + options.length
 		const attackAt = Math.min(endAt, time + options.attack)
@@ -222,7 +223,7 @@ const createLiveHihat = (audioContext, output) => {
 			noiseLowpass.frequency.setValueAtTime(
 				safeFrequency(options.noiseLowpass), time
 			)
-			noiseGain.gain.cancelScheduledValues(time)
+			cancelPercussionAutomation(noiseGain.gain, time)
 			noiseGain.gain.setValueAtTime(ZERO, time)
 			noiseGain.gain.linearRampToValueAtTime(noisePeak, noiseAttackEnd)
 			noiseGain.gain.linearRampToValueAtTime(noiseSustain, noiseDecayEnd)

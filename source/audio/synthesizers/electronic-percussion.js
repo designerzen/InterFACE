@@ -1,4 +1,4 @@
-import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
+import { cancelPercussionAutomation, schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
 import { getShortNoiseBuffer } from './percussion-noise.js';
@@ -38,7 +38,7 @@ export const createElectronicPercussion = (context, output) => {
 		overtone.type = o.overtoneType ?? o.waveform;
 		[main, overtone, noise] = sources.start(time, end);
 		for (const [osc, ratio] of [[main, 1], [overtone, o.overtoneRatio]]) {
-			osc.frequency.cancelScheduledValues(time);
+			cancelPercussionAutomation(osc.frequency, time);
 			osc.frequency.setValueAtTime(Math.max(20, o.startFrequency * ratio), time);
 			osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.endFrequency * ratio), Math.min(end, time + (o.pitchDecay ?? o.length)));
 		}
@@ -47,7 +47,7 @@ export const createElectronicPercussion = (context, output) => {
 		filter.frequency.setValueAtTime(o.noiseFrequency, time);
 		filter.Q.setValueAtTime(1.3, time);
 		for (const [gain, level] of [[mainGain.gain, 1], [overtoneGain.gain, o.overtoneLevel]]) {
-			gain.cancelScheduledValues(time);
+			cancelPercussionAutomation(gain, time);
 			gain.setValueAtTime(ZERO, time);
 			gain.exponentialRampToValueAtTime(Math.max(ZERO, peak * level), attack);
 			gain.exponentialRampToValueAtTime(ZERO, gain === overtoneGain.gain ? Math.max(attack, time + (end - time) * (o.overtoneDecay ?? 1)) : end);

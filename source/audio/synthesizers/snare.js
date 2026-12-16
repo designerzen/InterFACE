@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { createQueue } from '../synthesizers'
@@ -191,10 +192,10 @@ export const createSnare = ( audioContext, output ) => {
 			[crunchGain.gain, mix],
 			[outputGain.gain, level],
 		]) {
-			parameter.cancelScheduledValues(time)
+			cancelPercussionAutomation(parameter, time)
 			parameter.setValueAtTime(value, time)
 		}
-		crunchTone.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(crunchTone.frequency, time)
 		crunchTone.frequency.setValueAtTime(tone, time)
 
 		const attack = Math.min(0.001, Math.max(0.0004, Number(options.attack) * 0.35 || 0.0007))
@@ -207,22 +208,22 @@ export const createSnare = ( audioContext, output ) => {
 			index === 0 ? (options.wireAttack ?? attack) : attack, audioContext.currentTime
 		))
 		crackFilter.Q.setValueAtTime(options.crackQ, time)
-		crackFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(crackFilter.frequency, time)
 		crackFilter.frequency.setValueAtTime(options.crackFrequency * brightness, time)
 		crackFilter.frequency.exponentialRampToValueAtTime(options.crackEnd * brightness, Math.min(endAt, time + options.crackLength))
 
 		// bandpassing
 		const geometricMean = Math.sqrt( options.bandpassStart * options.bandpassEnd )
-		bandpass.Q.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpass.Q, time)
 		bandpass.Q.setValueAtTime(geometricMean / Math.max(1, Math.abs(options.bandpassEnd - options.bandpassStart)), time)
-		bandpass.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpass.frequency, time)
 		bandpass.frequency.setValueAtTime(options.bandpassStart * brightness, time)
 		bandpass.frequency.exponentialRampToValueAtTime(geometricMean * brightness, Math.min(endAt, time + options.attack))
 		bandpass.frequency.linearRampToValueAtTime(options.bandpassEnd * brightness, endAt)
 
 		// modulate and filter freqs
 		oscillator.type = options.type
-		oscillator.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(oscillator.frequency, time)
 		// Harder strikes tighten the head slightly, as on an acoustic drum.
 		const pitchResponse = 0.94 + Math.min(1.25, options.velocity) * 0.1
 		oscillator.frequency.setValueAtTime(options.triStart * pitchResponse * dynamics.pitchAttack, time)
@@ -231,14 +232,14 @@ export const createSnare = ( audioContext, output ) => {
 			Math.min(endAt, time + (options.bodyPitchDecay ?? 0.09))
 		)
 		shellOscillator.type = options.shellType
-		shellOscillator.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(shellOscillator.frequency, time)
 		shellOscillator.frequency.setValueAtTime(options.triStart * options.shellRatio * pitchResponse * dynamics.pitchAttack, time)
 		shellOscillator.frequency.exponentialRampToValueAtTime(
 			Math.max(20, options.triEnd * options.shellRatio * pitchResponse),
 			Math.min(endAt, time + options.shellLength)
 		)
 
-		highpass.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(highpass.frequency, time)
 		highpass.frequency.setValueAtTime(options.highpassStart * brightness, time)
 		highpass.frequency.linearRampToValueAtTime(options.highpassEnd * brightness, endAt)
 		return options

@@ -1,4 +1,4 @@
-import { partialDecay, percussionFrequency } from './percussion-articulation.js'
+import { cancelPercussionAutomation, partialDecay, percussionFrequency } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
 import { getShortNoiseBuffer } from './percussion-noise.js';
@@ -45,19 +45,20 @@ export const createJingle = (context, output) => {
 			osc.frequency.setValueAtTime(percussionFrequency(context, o.frequencies[i] ?? o.frequencies[0]), time);
 			const gain = oscGains[i].gain,
 				level = o.levels[i] ?? 0;
-			gain.cancelScheduledValues(time);
+			cancelPercussionAutomation(gain, time);
 			gain.setValueAtTime(ZERO, time);
 			const modeEnd = time + (end - time) * partialDecay(o, i, 1 - i * .03);
 			// Repeated collisions re-excite the plates; the shell mode dies sooner.
 			const offsets = o.collisionOffsets ?? [0];
 			for (let collision=0; collision<offsets.length; collision++) {
 				const at = Math.min(modeEnd, time + offsets[collision]);
+				if (at >= modeEnd) break;
 				const next = Math.min(modeEnd, time + (offsets[collision + 1] ?? o.length));
 				gain.setValueAtTime(Math.max(ZERO, peak * level * (1 - collision / (offsets.length + 1))), at);
 				gain.exponentialRampToValueAtTime(ZERO, next);
 			}
 		});
-		noiseGain.gain.cancelScheduledValues(time);
+		cancelPercussionAutomation(noiseGain.gain, time);
 		noiseGain.gain.setValueAtTime(Math.max(ZERO, peak * o.noiseLevel), time);
 		noiseGain.gain.exponentialRampToValueAtTime(ZERO, time + (end - time) * (o.noiseLengthRatio ?? 1));
 		return o;

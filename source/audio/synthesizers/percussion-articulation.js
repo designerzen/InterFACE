@@ -10,11 +10,20 @@ export const percussionFrequency = (context, value) => Math.min((context.sampleR
 export const partialDecay = (options, index, fallback=1) =>
 	Math.min(1, Math.max(0.03, Number(options.partialDecayRatios?.[index] ?? fallback)))
 
+// Hold the active decay curve up to `time` instead of deleting it: lookahead
+// scheduling cancels future events while the previous strike is still ringing,
+// and bare cancelScheduledValues snaps the gain back up to its previous peak.
+export const cancelPercussionAutomation = (parameter, time) => {
+	if (!parameter) return
+	if (typeof parameter.cancelAndHoldAtTime === 'function') parameter.cancelAndHoldAtTime(time)
+	else parameter.cancelScheduledValues(time)
+}
+
 // Detune automation gives breath/friction movement without allocating an LFO
 // or keeping one running after the instrument has fallen silent.
 export const schedulePercussionVibrato = (parameter, options, time, endAt) => {
 	if (!parameter) return
-	parameter.cancelScheduledValues(time)
+	cancelPercussionAutomation(parameter, time)
 	parameter.setValueAtTime(0, time)
 	const depth = Math.min(80, Math.max(0, Number(options.vibratoDepth) || 0))
 	if (!depth) return
@@ -30,7 +39,7 @@ export const schedulePercussionVibrato = (parameter, options, time, endAt) => {
 }
 
 export const schedulePercussionNoise = (parameter, peak, time, endAt, attack=0.001) => {
-	parameter.cancelScheduledValues(time)
+	cancelPercussionAutomation(parameter, time)
 	parameter.setValueAtTime(ZERO, time)
 	const attackAt = Math.min(endAt, time + Math.max(0.0002, attack))
 	parameter.exponentialRampToValueAtTime(Math.max(ZERO, peak), attackAt)

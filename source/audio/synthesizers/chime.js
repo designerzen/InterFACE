@@ -1,4 +1,4 @@
-import { partialDecay, percussionFrequency } from './percussion-articulation.js'
+import { cancelPercussionAutomation, partialDecay, percussionFrequency } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
 import { chokeGains } from '../synthesizers';
@@ -36,7 +36,7 @@ export const createChime = (context, output, random = Math.random) => {
 				end = start + Math.max(o.partialDecayRatios ? .02 : .08, o.length * partialDecay(o, i, 1 - i * .09)),
 				gain = gains[i].gain;
 			osc.frequency.setValueAtTime(percussionFrequency(context, o.frequency * ratio), start);
-			gain.cancelScheduledValues(time);
+			cancelPercussionAutomation(gain, time);
 			gain.setValueAtTime(ZERO, time);
 			gain.setValueAtTime(ZERO, start);
 			gain.exponentialRampToValueAtTime(Math.max(ZERO, peak * (o.frequency * ratio >= context.sampleRate * 0.45 ? 0 : (o.partialLevels[i] ?? 0))), Math.min(end, start + o.attack));

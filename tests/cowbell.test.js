@@ -1,4 +1,4 @@
-import { DEFAULT_COWBELL_OPTIONS, PRESET_COWBELLS, getCowbellEnvelopeLevels, getCowbellPresetForStyle, resolveCowbellHitOptions } from '../source/audio/synthesizers/cowbell-presets.js'
+import { DEFAULT_COWBELL_OPTIONS, PRESET_COWBELLS, PRESET_COWBELLS_LOOP, getCowbellEnvelopeLevels, getCowbellPresetForStyle, resolveCowbellHitOptions } from '../source/audio/synthesizers/cowbell-presets.js'
 
 describe('cowbell variation', () => {
 	test('varies pitch and length within preset bounds', () => {
@@ -28,5 +28,14 @@ describe('cowbell variation', () => {
 	test('selects deterministic contrasting voices for musical styles', () => {
 		expect(getCowbellPresetForStyle('Jazz', 'same')).toBe(getCowbellPresetForStyle('Jazz', 'same'))
 		expect(getCowbellPresetForStyle('Jazz', 'same').name).not.toBe(getCowbellPresetForStyle('Heavy', 'same').name)
+	})
+
+	test('excludes long high-Q ringing bells from the random loop pool', () => {
+		expect(PRESET_COWBELLS_LOOP.length).toBeGreaterThan(0)
+		expect(PRESET_COWBELLS_LOOP.length).toBeLessThan(PRESET_COWBELLS.length)
+		for (const preset of PRESET_COWBELLS_LOOP) {
+			expect(preset.length).toBeLessThanOrEqual(0.7)
+			expect(preset.q).toBeLessThan(7)
+		}
 	})
 })

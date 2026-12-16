@@ -1,4 +1,4 @@
-import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
+import { cancelPercussionAutomation, schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { getShortNoiseBuffer } from './percussion-noise.js'
@@ -20,12 +20,12 @@ export const createFrictionDrum = (context, output) => {
 		const time=Math.max(context.currentTime, options.triggerAt>0?options.triggerAt:context.currentTime+ZERO)
 		const endAt=time+Math.max(0.05,options.length), attackAt=Math.min(endAt,time+options.attack), peak=Math.max(ZERO,options.velocity*options.outputGain)
 		;[body, overtone, noise] = sources.start(time, endAt);
-		body.frequency.cancelScheduledValues(time); body.frequency.setValueAtTime(Math.max(30,options.startFrequency),time); body.frequency.exponentialRampToValueAtTime(Math.max(30,options.endFrequency),endAt)
-		overtone.frequency.cancelScheduledValues(time); overtone.frequency.setValueAtTime(Math.max(40,options.startFrequency*options.overtoneRatio),time); overtone.frequency.exponentialRampToValueAtTime(Math.max(40,options.endFrequency*options.overtoneRatio),endAt)
+		cancelPercussionAutomation(body.frequency, time); body.frequency.setValueAtTime(Math.max(30,options.startFrequency),time); body.frequency.exponentialRampToValueAtTime(Math.max(30,options.endFrequency),endAt)
+		cancelPercussionAutomation(overtone.frequency, time); overtone.frequency.setValueAtTime(Math.max(40,options.startFrequency*options.overtoneRatio),time); overtone.frequency.exponentialRampToValueAtTime(Math.max(40,options.endFrequency*options.overtoneRatio),endAt)
 		schedulePercussionVibrato(body.detune, options, time, endAt)
 		schedulePercussionVibrato(overtone.detune, options, time, endAt)
 		filter.frequency.setValueAtTime(Math.max(100,options.noiseFrequency),time); filter.Q.setValueAtTime(2.4,time)
-		for(const [gain,level] of [[bodyGain.gain,1],[overtoneGain.gain,options.overtoneLevel]]){gain.cancelScheduledValues(time);gain.setValueAtTime(ZERO,time);gain.exponentialRampToValueAtTime(Math.max(ZERO,peak*level),attackAt);gain.exponentialRampToValueAtTime(ZERO,endAt)}
+		for(const [gain,level] of [[bodyGain.gain,1],[overtoneGain.gain,options.overtoneLevel]]){cancelPercussionAutomation(gain, time);gain.setValueAtTime(ZERO,time);gain.exponentialRampToValueAtTime(Math.max(ZERO,peak*level),attackAt);gain.exponentialRampToValueAtTime(ZERO,endAt)}
 		schedulePercussionNoise(noiseGain.gain, peak*options.noiseLevel, time, time + (endAt-time) * (options.frictionLengthRatio ?? 0.55), options.attack)
 		return options
 	}

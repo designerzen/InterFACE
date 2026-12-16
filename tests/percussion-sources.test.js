@@ -102,3 +102,10 @@ test('an immediate strike replaces a source queued to start later', () => {
 	expect(immediate[0]).not.toBe(oscillator)
 	expect(immediate[0].start).toHaveBeenCalledWith(1.01)
 })
+
+test('non-finite stop times fall back to start time so sources cannot ring forever', () => {
+	const { oscillator, sources } = setup()
+	sources.start(1.1, Number.NaN)
+	expect(oscillator.start).toHaveBeenCalledWith(1.1)
+	expect(oscillator.stop).toHaveBeenCalledWith(1.1)
+})

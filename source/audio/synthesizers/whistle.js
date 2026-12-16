@@ -1,4 +1,4 @@
-import { schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
+import { cancelPercussionAutomation, schedulePercussionVibrato, schedulePercussionNoise } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js';
 import { ZERO } from '../audio-constants.js';
 import { getShortNoiseBuffer } from './percussion-noise.js';
@@ -39,7 +39,7 @@ export const createWhistle = (context, output) => {
 			peak = Math.max(ZERO, o.velocity * o.outputGain);
 		[pipe, beat, noise] = sources.start(time, end);
 		for (const [osc, ratio] of [[pipe, 1], [beat, o.secondRatio]]) {
-			osc.frequency.cancelScheduledValues(time);
+			cancelPercussionAutomation(osc.frequency, time);
 			osc.frequency.setValueAtTime(Math.max(80, o.startFrequency * ratio), time);
 			osc.frequency.exponentialRampToValueAtTime(Math.max(80, o.endFrequency * ratio), end);
 		}
@@ -48,7 +48,7 @@ export const createWhistle = (context, output) => {
 		filter.frequency.setValueAtTime(o.breathFrequency, time);
 		filter.Q.setValueAtTime(.7, time);
 		for (const [gain, level] of [[pipeGain.gain, 1], [beatGain.gain, .34]]) {
-			gain.cancelScheduledValues(time);
+			cancelPercussionAutomation(gain, time);
 			gain.setValueAtTime(ZERO, time);
 			gain.exponentialRampToValueAtTime(Math.max(ZERO, peak * level), attack);
 			gain.exponentialRampToValueAtTime(Math.max(ZERO, peak * level * .72), Math.min(end, attack + o.decay));

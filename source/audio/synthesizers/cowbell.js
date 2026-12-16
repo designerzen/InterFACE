@@ -1,4 +1,4 @@
-import { partialDecay } from './percussion-articulation.js'
+import { cancelPercussionAutomation, partialDecay } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
@@ -58,6 +58,7 @@ export {
 	PRESET_INDUSTRIAL_PLATE,
 	PRESET_ACOUSTIC_SMALL_COWBELL,
 	PRESET_COWBELLS,
+	PRESET_COWBELLS_LOOP,
 	getCowbellEnvelopeLevels,
 	getCowbellPresetForStyle,
 	getRandomCowbellPreset,
@@ -112,7 +113,7 @@ export const createCowbell = (audioContext, output ) => {
 			: audioContext.currentTime + ZERO
 		
 		oscillators = sources.start(time, time + options.length)
-		bandpass.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpass.frequency, time)
 		bandpass.frequency.setValueAtTime(options.bandpass, time)
 		bandpass.frequency.exponentialRampToValueAtTime(Math.max(40, options.bandpass * options.filterSweep), time + Math.min(options.length, options.filterSweepTime))
 		bandpass.Q.setValueAtTime(options.q, time)
@@ -122,16 +123,16 @@ export const createCowbell = (audioContext, output ) => {
 			const ratio = options.ratios[i] !== undefined ? options.ratios[i] : DEFAULT_COWBELL_OPTIONS.ratios[i]
 			const endFrequency = options.fundamental * ratio
 			oscillator.type = options.waveforms[i] ?? DEFAULT_COWBELL_OPTIONS.waveforms[i] ?? "square"
-			partialGains[i].gain.cancelScheduledValues(time)
+			cancelPercussionAutomation(partialGains[i].gain, time)
 			partialGains[i].gain.setValueAtTime(Math.max(ZERO, options.partialLevels[i] ?? 1), time)
 			partialGains[i].gain.exponentialRampToValueAtTime(ZERO, time + options.length * partialDecay(options, i, i ? 0.62 : 1))
-			oscillator.frequency.cancelScheduledValues(time) 
+			cancelPercussionAutomation(oscillator.frequency, time) 
 			oscillator.frequency.setValueAtTime(endFrequency * centsRatio(options.pitchSweep), time)
 			oscillator.frequency.exponentialRampToValueAtTime(endFrequency, time + Math.min(options.pitchSweepTime, options.length * 0.35))
 		})
 		
 		// set new envelopes
-		cowbellGainNode.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(cowbellGainNode.gain, time)
 		cowbellGainNode.gain.setValueAtTime( ZERO, time)
 		const levels = getCowbellEnvelopeLevels(options)
 		cowbellGainNode.gain.exponentialRampToValueAtTime(levels.peak, time + options.attack)

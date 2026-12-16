@@ -183,7 +183,7 @@ import {
 } from './audio/synthesizers/hihat.js'
 import { getRandomSnarePreset, PRESET_SNARES } from './audio/synthesizers/snare.js'
 import { getRandomKickPreset, getKickPresets, PRESETS_KICKS } from './audio/synthesizers/kick.js'
-import { getCowbellPresetForStyle, getRandomCowbellPreset, PRESET_COWBELLS, PRESET_727_HIGH_AGOGO, PRESET_727_LOW_AGOGO } from './audio/synthesizers/cowbell-presets.js'
+import { getCowbellPresetForStyle, getRandomCowbellPreset, PRESET_COWBELLS, PRESET_COWBELLS_LOOP, PRESET_727_HIGH_AGOGO, PRESET_727_LOW_AGOGO } from './audio/synthesizers/cowbell-presets.js'
 import {
 	PRESET_BONGOS, PRESET_CONGAS,
 	PRESET_LOW_BONGOS, PRESET_HIGH_BONGOS,
@@ -1289,8 +1289,13 @@ export const createInterface = (
 		maracasTimbreOptions = randomPreset(PRESET_MARACAS)
 		triangleMuteTimbreOptions = randomPreset(PRESET_MUTED_TRIANGLES)
 		triangleOpenTimbreOptions = randomPreset(PRESET_OPEN_TRIANGLES)
+		const randomExtendedPools = {
+			rideBell:[PRESET_RIDE_BELL, ...PRESET_COWBELLS_LOOP],
+			agogoHigh:PRESET_COWBELLS_LOOP,
+			agogoLow:PRESET_COWBELLS_LOOP,
+		}
 		for (const [part, presets] of Object.entries(EXTENDED_PERCUSSION_PRESET_COLLECTIONS)) {
-			extendedPercussionTimbreOptions[part] = randomPreset(presets)
+			extendedPercussionTimbreOptions[part] = randomPreset(randomExtendedPools[part] ?? presets)
 		}
 		// console.info("Setting drum timbres!", 
 		// 	{

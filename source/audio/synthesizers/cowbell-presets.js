@@ -640,9 +640,13 @@ export const PRESET_COWBELLS = [
 	...RESEARCH_COWBELLS,
 ]
 
+// Loop-friendly cowbells: exclude long, high-Q ringing bells from random loops
+// while keeping them available via PRESET_COWBELLS for manual selection.
+export const PRESET_COWBELLS_LOOP = PRESET_COWBELLS.filter(preset => preset.length <= 0.7 && preset.q < 7)
+
 export const getRandomCowbellPreset = () => {
-	const i = Math.floor(Math.random() * PRESET_COWBELLS.length)
-	return PRESET_COWBELLS[i]
+	const i = Math.floor(Math.random() * PRESET_COWBELLS_LOOP.length)
+	return PRESET_COWBELLS_LOOP[i]
 }
 
 export const getCowbellPresets = () => PRESET_COWBELLS.slice()

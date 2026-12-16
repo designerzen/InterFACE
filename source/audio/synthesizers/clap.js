@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
@@ -83,11 +84,11 @@ export const createClap = ( audioContext, output ) => {
 		// Preserve those presets with a musically useful cutoff instead.
 		const highpass = options.highpass > 20 ? options.highpass : DEFAULT_CLAP_OPTIONS.highpass
 		const brightness = getVelocityTone(options, 0.3)
-		highpassFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(highpassFilter.frequency, time)
 		highpassFilter.frequency.setValueAtTime(highpass * brightness, time)
-		bandpassFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpassFilter.frequency, time)
 		bandpassFilter.frequency.setValueAtTime(options.bandpass * brightness, time)
-		bandpassFilter.Q.cancelScheduledValues(time)
+		cancelPercussionAutomation(bandpassFilter.Q, time)
 		bandpassFilter.Q.setValueAtTime(options.bandpassQ, time)
 		tailFilter.frequency.setValueAtTime((options.tailBandpass ?? options.bandpass * 0.82) * brightness, time)
 
@@ -97,7 +98,7 @@ export const createClap = ( audioContext, output ) => {
 		const lastBurstAt = time + burstOffsets[burstOffsets.length - 1]
 		const tailAt = Math.min(endAt, lastBurstAt + options.burstDecay)
 
-		noiseGain.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(noiseGain.gain, time)
 		noiseGain.gain.setValueAtTime(ZERO, time)
 		burstOffsets.forEach(offset => {
 			const burstAt = Math.min(endAt, time + offset)
@@ -109,7 +110,7 @@ export const createClap = ( audioContext, output ) => {
 		// Roland's clap block has separate burst and tail VCAs. The filtered
 		// diffuse tail overlaps the individual claps instead of replacing them.
 		const tailStart = Math.min(endAt, time + (options.tailDelay ?? 0.018))
-		tailGain.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(tailGain.gain, time)
 		tailGain.gain.setValueAtTime(ZERO, time)
 		tailGain.gain.setValueAtTime(Math.max(ZERO, peak * options.tailLevel), tailStart)
 		tailGain.gain.exponentialRampToValueAtTime(ZERO, endAt)

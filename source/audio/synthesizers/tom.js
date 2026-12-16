@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
@@ -87,11 +88,11 @@ export const createTom = (audioContext, output ) => {
 		triangleOscillator.type = options.ringType
 		sineOscillator.type = options.bodyType
 		// clear anything from previous plays
-		gainTriangle.gain.cancelScheduledValues(time)
-		gainSine.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(gainTriangle.gain, time)
+		cancelPercussionAutomation(gainSine.gain, time)
 		
-		triangleOscillator.frequency.cancelScheduledValues(time)
-		sineOscillator.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(triangleOscillator.frequency, time)
+		cancelPercussionAutomation(sineOscillator.frequency, time)
 
 		// set new envelopes
 		const levels = getVelocityEnvelopeLevels(options, options.outputGain)

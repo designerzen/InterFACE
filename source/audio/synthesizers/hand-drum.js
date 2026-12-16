@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { getVelocityTone } from './percussion-envelope.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
@@ -48,14 +49,14 @@ export const createHandDrum = (audioContext, output) => {
 		const levels = getVelocityEnvelopeLevels(options, options.outputGain)
 
 		;[body, overtone, transient] = sources.start(time, endAt)
-		body.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(body.frequency, time)
 		body.frequency.setValueAtTime(frequency * Math.max(1, options.pitchBend) * tension, time)
 		body.frequency.exponentialRampToValueAtTime(frequency, bendAt)
-		overtone.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(overtone.frequency, time)
 		overtone.frequency.setValueAtTime(frequency * options.overtoneRatio * Math.max(1, options.pitchBend * 0.92) * tension, time)
 		overtone.frequency.exponentialRampToValueAtTime(frequency * options.overtoneRatio, bendAt)
 
-		transientFilter.frequency.cancelScheduledValues(time)
+		cancelPercussionAutomation(transientFilter.frequency, time)
 		transientFilter.frequency.setValueAtTime(Math.max(80, options.noiseFrequency * brightness), time)
 		transientFilter.Q.setValueAtTime(Math.max(0.0001, options.noiseQ), time)
 
@@ -63,7 +64,7 @@ export const createHandDrum = (audioContext, output) => {
 			[bodyGain.gain, levels.peak],
 			[overtoneGain.gain, levels.peak * options.overtoneLevel],
 		]) {
-			parameter.cancelScheduledValues(time)
+			cancelPercussionAutomation(parameter, time)
 			parameter.setValueAtTime(ZERO, time)
 			parameter.exponentialRampToValueAtTime(Math.max(ZERO, peak), attackAt)
 			parameter.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain * (peak / levels.peak || 0)), decayAt)
@@ -71,7 +72,7 @@ export const createHandDrum = (audioContext, output) => {
 		}
 
 		const transientEnd = Math.min(endAt, time + (options.noiseDecay ?? 0.035))
-		transientGain.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(transientGain.gain, time)
 		transientGain.gain.setValueAtTime(Math.max(ZERO, levels.peak * options.noiseLevel), time)
 		transientGain.gain.exponentialRampToValueAtTime(ZERO, transientEnd)
 		return options

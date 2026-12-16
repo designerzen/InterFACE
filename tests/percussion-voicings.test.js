@@ -3,7 +3,7 @@ import { PERCUSSION_RESEARCH_KITS, getPercussionPreset, PERCUSSION_SOUND_PRESET_
 import { DRUM_LAB_INSTRUMENTS } from '../source/tests/drum-preset-lab.js'
 import { getHihatPair, RESEARCH_HIHATS_CLOSED } from '../source/audio/synthesizers/hihat-presets.js'
 import { schedulePercussionPitchEnvelope, resolvePercussionPitchEnvelope } from '../source/audio/synthesizers/percussion-pitch-envelope.js'
-import { schedulePercussionVibrato, partialDecay } from '../source/audio/synthesizers/percussion-articulation.js'
+import { cancelPercussionAutomation, schedulePercussionVibrato, partialDecay } from '../source/audio/synthesizers/percussion-articulation.js'
 
 test('all 82 new voicings are reachable in the lab, with distinct parameter sets', () => {
 	const available = new Set(DRUM_LAB_INSTRUMENTS.flatMap(instrument => instrument.presets.map(preset => preset.value.name)))
@@ -63,4 +63,15 @@ test('breath vibrato has bounded automation and returns to neutral at release', 
 	}
 	expect(parameter.linearRampToValueAtTime).toHaveBeenLastCalledWith(0,10)
 	expect(partialDecay({ partialDecayRatios:[0.8,0.4] },1)).toBe(0.4)
+})
+
+test('cancelPercussionAutomation holds active decay ramps when supported', () => {
+	const modern = { cancelAndHoldAtTime:jest.fn(), cancelScheduledValues:jest.fn() }
+	cancelPercussionAutomation(modern, 1.25)
+	expect(modern.cancelAndHoldAtTime).toHaveBeenCalledWith(1.25)
+	expect(modern.cancelScheduledValues).not.toHaveBeenCalled()
+
+	const legacy = { cancelScheduledValues:jest.fn() }
+	cancelPercussionAutomation(legacy, 1.5)
+	expect(legacy.cancelScheduledValues).toHaveBeenCalledWith(1.5)
 })

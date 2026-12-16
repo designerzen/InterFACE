@@ -1,4 +1,4 @@
-import { partialDecay, percussionFrequency } from './percussion-articulation.js'
+import { cancelPercussionAutomation, partialDecay, percussionFrequency } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import {createQueue, chokeGains} from '../synthesizers'
@@ -78,7 +78,7 @@ export const createClack = (audioContext, output ) => {
 			: audioContext.currentTime + ZERO
 			
 		oscillators = sources.start(time, time + options.length)
-		gainNode.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(gainNode.gain, time)
 		gainNode.gain.setValueAtTime(getClackOutputLevel(options), time)
 		// honour bandpass / highpass tweaks if present
 		if (options.bandpass !== undefined) bandpass.frequency.setValueAtTime(percussionFrequency(audioContext, options.bandpass), time)
@@ -89,11 +89,11 @@ export const createClack = (audioContext, output ) => {
 		const ratios = options.ratios || baseRatios
 		oscillators.forEach( (oscillator,i) =>{ 
 			const ratio = ratios[i] !== undefined ? ratios[i] : baseRatios[i]
-			oscillator.frequency.cancelScheduledValues(time) 
+			cancelPercussionAutomation(oscillator.frequency, time) 
 			oscillator.type = options.waveform ?? 'triangle'
 			oscillator.frequency.setValueAtTime(percussionFrequency(audioContext, (options.octave || 1) * ratio), time)
 			const gain = partialGains[i].gain
-			gain.cancelScheduledValues(time)
+			cancelPercussionAutomation(gain, time)
 			gain.setValueAtTime(Math.max(ZERO, options.partialLevels?.[i] ?? 1), time)
 			if (options.partialDecayRatios) gain.exponentialRampToValueAtTime(ZERO, time + options.length * partialDecay(options, i))
 		})

@@ -1,3 +1,4 @@
+import { cancelPercussionAutomation } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { chokeGains } from '../synthesizers'
@@ -53,7 +54,7 @@ export const createScrape = (context, output) => {
 		highpass.frequency.setValueAtTime(Math.max(20, options.highpass), time)
 		body.type = options.bodyType ?? "triangle"
 		body.frequency.setValueAtTime(Math.max(40, options.bodyFrequency), time)
-		scrapeGain.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(scrapeGain.gain, time)
 		scrapeGain.gain.setValueAtTime(ZERO, time)
 		const strokes = Math.min(48, Math.max(1, Math.round(options.strokes)))
 		for (let index=0; index<strokes; index++) {
@@ -64,7 +65,7 @@ export const createScrape = (context, output) => {
 			scrapeGain.gain.setValueAtTime(peak * (1 - index / (strokes * 1.45)), strokeAt)
 			scrapeGain.gain.exponentialRampToValueAtTime(ZERO, Math.min(endAt, strokeAt + (options.strokeDecay ?? 0.012)))
 		}
-		bodyGain.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(bodyGain.gain, time)
 		bodyGain.gain.setValueAtTime(peak * options.bodyLevel, time)
 		bodyGain.gain.exponentialRampToValueAtTime(ZERO, endAt)
 		return options

@@ -1,4 +1,4 @@
-import { partialDecay, percussionFrequency } from './percussion-articulation.js'
+import { cancelPercussionAutomation, partialDecay, percussionFrequency } from './percussion-articulation.js'
 import { createPercussionSources } from './percussion-sources.js'
 import { ZERO } from '../audio-constants.js'
 import { chokeGains } from '../synthesizers'
@@ -89,13 +89,13 @@ export const createTriangle = (audioContext, output, random=Math.random) => {
 			oscillator.frequency.setValueAtTime(percussionFrequency(audioContext, frequency * variedRatio), time)
 			const partialGain = partialGains[index].gain
 			const partialEndAt = time + length * partialDecay(options, index, Math.max(0.45, 0.86 - index * 0.09))
-			partialGain.cancelScheduledValues(time)
+			cancelPercussionAutomation(partialGain, time)
 			partialGain.setValueAtTime(Math.max(ZERO, level), time)
 			partialGain.exponentialRampToValueAtTime(ZERO, partialEndAt)
 		})
 		highpass.frequency.setValueAtTime(Math.max(20, options.highpass), time)
 		reverbSend.gain.setValueAtTime(Math.max(0, Math.min(0.5, options.reverb)), time)
-		envelope.gain.cancelScheduledValues(time)
+		cancelPercussionAutomation(envelope.gain, time)
 		envelope.gain.setValueAtTime(ZERO, time)
 		envelope.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.peak), attackAt)
 		envelope.gain.exponentialRampToValueAtTime(Math.max(ZERO, levels.sustain), decayAt)
