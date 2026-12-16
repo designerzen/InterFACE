@@ -1,0 +1,33 @@
+{
+	"basic": {
+		"default": [
+			"🎃 Happy Halloween! Your face makes music!",
+			"🔊 Turn your sound up... if you dare!",
+			"📷 Sit where the camera can see you.",
+			"😮 Open your mouth to howl!",
+			"😱 SCREAM to make it LOUD!",
+			"↕️ Move your head to find spooky new notes!",
+			"👻 Watch pumpkins and ghosts fly out of your mouth!",
+			"👨‍👩‍👧‍👦 Up to four monsters can play together!",
+			"⭐ Copy the face on screen to win points!"
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			"🎃 Happy Halloween! Your face makes music!",
+			"🔊 Turn your sound up... if you dare!",
+			"📷 Sit where the camera can see you.",
+			"😮 Open your mouth to howl!",
+			"😱 SCREAM to make it LOUD!",
+			"↕️ Move your head to find spooky new notes!",
+			"👻 Watch pumpkins and ghosts fly out of your mouth!",
+			"🦇 Up to four monsters: organ, ghost choir, goblins and double bass",
+			"💀 Open Ensembles to rattle bones in the Skeleton Shuffle",
+			"⌨️ Press F6 on a keyboard for spells, coffin lids and tolling bells",
+			"⭐ Copy the face on screen to win points!",
+			"🍬 Each face wins points once. Collect them all!"
+		],
+		"blocks": []
+	}
+}

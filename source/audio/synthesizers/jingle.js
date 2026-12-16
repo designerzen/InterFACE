@@ -34,7 +34,6 @@ export const createJingle = (context, output) => {
 			},
 			time = Math.max(context.currentTime, o.triggerAt > 0 ? o.triggerAt : context.currentTime + ZERO),
 			end = time + Math.max(.04, o.length),
-			attack = Math.min(end, time + o.attack),
 			peak = Math.max(ZERO, o.velocity * o.outputGain);
 		const nodes = sources.start(time, end);
 		filter.frequency.setValueAtTime(o.bandpass, time);
@@ -42,6 +41,7 @@ export const createJingle = (context, output) => {
 		highpass.frequency.setValueAtTime(o.highpass, time);
 		nodes.forEach((osc, i) => {
 			if (i >= oscGains.length) return;
+			osc.type = o.waveforms?.[i] ?? o.waveform ?? (i % 2 ? 'square' : 'triangle');
 			osc.frequency.setValueAtTime(percussionFrequency(context, o.frequencies[i] ?? o.frequencies[0]), time);
 			const gain = oscGains[i].gain,
 				level = o.levels[i] ?? 0;
@@ -54,13 +54,29 @@ export const createJingle = (context, output) => {
 				const at = Math.min(modeEnd, time + offsets[collision]);
 				if (at >= modeEnd) break;
 				const next = Math.min(modeEnd, time + (offsets[collision + 1] ?? o.length));
-				gain.setValueAtTime(Math.max(ZERO, peak * level * (1 - collision / (offsets.length + 1))), at);
+				if (next <= at) continue;
+				const hitPeak = Math.max(ZERO, peak * level * (1 - collision / (offsets.length + 1)));
+				const hitAttack = Math.min((next - at) * .35, Math.max(0, o.attack ?? 0));
+				if (collision === 0 && at > time) gain.setValueAtTime(ZERO, at);
+				if (hitAttack > .0005) {
+					gain.exponentialRampToValueAtTime(hitPeak, at + hitAttack);
+				} else {
+					gain.setValueAtTime(hitPeak, at);
+				}
 				gain.exponentialRampToValueAtTime(ZERO, next);
 			}
 		});
+		const noiseEnd = time + (end - time) * (o.noiseLengthRatio ?? 1);
+		const noisePeak = Math.max(ZERO, peak * o.noiseLevel);
+		const noiseAttack = Math.min((noiseEnd - time) * .35, Math.max(0, o.attack ?? 0));
 		cancelPercussionAutomation(noiseGain.gain, time);
-		noiseGain.gain.setValueAtTime(Math.max(ZERO, peak * o.noiseLevel), time);
-		noiseGain.gain.exponentialRampToValueAtTime(ZERO, time + (end - time) * (o.noiseLengthRatio ?? 1));
+		noiseGain.gain.setValueAtTime(ZERO, time);
+		if (noiseAttack > .0005) {
+			noiseGain.gain.exponentialRampToValueAtTime(noisePeak, time + noiseAttack);
+		} else {
+			noiseGain.gain.setValueAtTime(noisePeak, time);
+		}
+		noiseGain.gain.exponentialRampToValueAtTime(ZERO, noiseEnd);
 		return o;
 	};
 	voice.cancel = () => {

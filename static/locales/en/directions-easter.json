@@ -1,0 +1,194 @@
+{
+	"groups": {
+		"sunny": [
+			{
+				"emoji": "🙂",
+				"points": 6,
+				"congratulation": "Spring is here!"
+			},
+			{
+				"emoji": "😊",
+				"points": 10,
+				"congratulation": "Warm as spring sunshine!"
+			},
+			{
+				"emoji": "😀",
+				"points": 12,
+				"congratulation": "A sunny smile!"
+			},
+			{
+				"emoji": "😄",
+				"points": 14,
+				"congratulation": "Hoppy happy!"
+			},
+			{
+				"emoji": "😁",
+				"points": 18,
+				"congratulation": "Bunny teeth!"
+			}
+		],
+		"found": [
+			{
+				"emoji": "😮",
+				"points": 10,
+				"congratulation": "Ooh, an egg!"
+			},
+			{
+				"emoji": "😲",
+				"points": 16,
+				"congratulation": "A golden egg!"
+			},
+			{
+				"emoji": "🤩",
+				"points": 20,
+				"congratulation": "The biggest chocolate egg ever!"
+			}
+		],
+		"chocolate": [
+			{
+				"emoji": "😋",
+				"points": 16,
+				"congratulation": "Yummy chocolate!"
+			},
+			{
+				"emoji": "🤤",
+				"points": 18,
+				"congratulation": "Drooling over the chocolate!"
+			},
+			{
+				"emoji": "🥴",
+				"points": 14,
+				"congratulation": "Too much chocolate!"
+			}
+		],
+		"hatching": [
+			{
+				"emoji": "😯",
+				"points": 10,
+				"congratulation": "Peep peep!"
+			},
+			{
+				"emoji": "🫢",
+				"points": 16,
+				"congratulation": "Something's hatching!"
+			},
+			{
+				"emoji": "🥹",
+				"points": 18,
+				"congratulation": "A brand new chick!"
+			}
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "🐣 You did ALL the Easter faces! Happy Easter! 🌷"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "easter-sunny",
+				"title": "😀 Sunny smile!",
+				"message": "Your turn! 👉 Give a big spring smile!",
+				"hint": "Smile like the sun just came out 🌞",
+				"encouragement": "Even a little smile counts! 🙂",
+				"congratulation": "😀 Hoppy happy!",
+				"points": 10,
+				"retryMessage": "🐰 Let's hop to another face!",
+				"expects": {
+					"type": "expression",
+					"group": "sunny"
+				}
+			},
+			{
+				"id": "easter-found",
+				"title": "😲 Found an egg!",
+				"message": "Your turn! 👉 Look amazed, you found an Easter egg!",
+				"hint": "Open your eyes and mouth wide 🥚",
+				"encouragement": "Surprise! Look over there!",
+				"congratulation": "😲 Egg-cellent find!",
+				"points": 14,
+				"retryMessage": "🥚 Let's hunt for another face!",
+				"expects": {
+					"type": "expression",
+					"group": "found"
+				}
+			},
+			{
+				"id": "easter-chocolate",
+				"title": "😋 Yummy chocolate!",
+				"message": "Your turn! 👉 Make your yummiest chocolate face!",
+				"hint": "Lick your lips like you just ate a chocolate egg 🍫",
+				"encouragement": "Mmmm! 😋",
+				"congratulation": "😋 Delicious!",
+				"points": 16,
+				"retryMessage": "🍫 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "chocolate"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "easter-sunny",
+				"title": "😀 Sunny smile!",
+				"message": "Your turn! 👉 Give a big spring smile!",
+				"hint": "Smile like the sun just came out 🌞",
+				"encouragement": "Even a little smile counts! 🙂",
+				"congratulation": "😀 Hoppy happy!",
+				"points": 10,
+				"retryMessage": "🐰 Let's hop to another face!",
+				"expects": {
+					"type": "expression",
+					"group": "sunny"
+				}
+			},
+			{
+				"id": "easter-found",
+				"title": "😲 Found an egg!",
+				"message": "Your turn! 👉 Look amazed, you found an Easter egg!",
+				"hint": "Open your eyes and mouth wide 🥚",
+				"encouragement": "Surprise! Look over there!",
+				"congratulation": "😲 Egg-cellent find!",
+				"points": 14,
+				"retryMessage": "🥚 Let's hunt for another face!",
+				"expects": {
+					"type": "expression",
+					"group": "found"
+				}
+			},
+			{
+				"id": "easter-chocolate",
+				"title": "😋 Yummy chocolate!",
+				"message": "Your turn! 👉 Make your yummiest chocolate face!",
+				"hint": "Lick your lips like you just ate a chocolate egg 🍫",
+				"encouragement": "Mmmm! 😋",
+				"congratulation": "😋 Delicious!",
+				"points": 16,
+				"retryMessage": "🍫 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "chocolate"
+				}
+			},
+			{
+				"id": "easter-hatching",
+				"title": "🫢 Hatching chick!",
+				"message": "Your turn! 👉 Look amazed as a chick hatches!",
+				"hint": "Cover your mouth, a tiny chick is peeping out 🐣",
+				"encouragement": "Gently does it",
+				"congratulation": "🫢 Peep peep! A new chick!",
+				"points": 18,
+				"retryMessage": "🌷 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "hatching"
+				}
+			}
+		],
+		"blocks": []
+	}
+}

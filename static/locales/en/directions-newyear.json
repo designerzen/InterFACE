@@ -1,0 +1,184 @@
+{
+	"groups": {
+		"party": [
+			{
+				"emoji": "🥳",
+				"points": 22,
+				"congratulation": "Party time!"
+			},
+			{
+				"emoji": "🎉",
+				"points": 26,
+				"congratulation": "Confetti cannon!"
+			},
+			{
+				"emoji": "🎊",
+				"points": 26,
+				"congratulation": "Streamers everywhere!"
+			}
+		],
+		"countdown": [
+			{
+				"emoji": "😮",
+				"points": 10,
+				"congratulation": "Ten, nine, eight..."
+			},
+			{
+				"emoji": "😲",
+				"points": 14,
+				"congratulation": "Three, two, one..."
+			},
+			{
+				"emoji": "😱",
+				"points": 18,
+				"congratulation": "HAPPY NEW YEAR!"
+			}
+		],
+		"dazzled": [
+			{
+				"emoji": "🤩",
+				"points": 20,
+				"congratulation": "Dazzled by the fireworks!"
+			},
+			{
+				"emoji": "😍",
+				"points": 16,
+				"congratulation": "What a show!"
+			},
+			{
+				"emoji": "😎",
+				"points": 18,
+				"congratulation": "Cool new year, cool new you!"
+			}
+		],
+		"sleepy": [
+			{
+				"emoji": "🥱",
+				"points": 16,
+				"congratulation": "Up past midnight!"
+			},
+			{
+				"emoji": "😪",
+				"points": 18,
+				"congratulation": "Nearly asleep..."
+			},
+			{
+				"emoji": "😴",
+				"points": 22,
+				"congratulation": "Asleep before the bells!"
+			}
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "🎆 You did ALL the New Year faces! Happy New Year! 🥂"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "newyear-countdown",
+				"title": "😲 Countdown!",
+				"message": "Your turn! 👉 Look amazed for the countdown!",
+				"hint": "Three... two... one... open wide! 🕛",
+				"encouragement": "Get ready to cheer!",
+				"congratulation": "😱 HAPPY NEW YEAR!",
+				"points": 14,
+				"retryMessage": "🎇 Let's try another face!",
+				"expects": {
+					"type": "expression",
+					"group": "countdown"
+				}
+			},
+			{
+				"id": "newyear-party",
+				"title": "🥳 Party face!",
+				"message": "Your turn! 👉 Pull your best party face!",
+				"hint": "Imagine a party hat and a big blower 🎉",
+				"encouragement": "Celebrate! 🥳",
+				"congratulation": "🥳 Let's party!",
+				"points": 18,
+				"retryMessage": "🎊 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "party"
+				}
+			},
+			{
+				"id": "newyear-fireworks",
+				"title": "🤩 Fireworks!",
+				"message": "Your turn! 👉 Look dazzled by the fireworks!",
+				"hint": "Big starry eyes for the big bangs 🎆",
+				"encouragement": "Ooh! Aah!",
+				"congratulation": "🤩 Ooh! Aah! Dazzling!",
+				"points": 16,
+				"retryMessage": "✨ Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "dazzled"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "newyear-countdown",
+				"title": "😲 Countdown!",
+				"message": "Your turn! 👉 Look amazed for the countdown!",
+				"hint": "Three... two... one... open wide! 🕛",
+				"encouragement": "Get ready to cheer!",
+				"congratulation": "😱 HAPPY NEW YEAR!",
+				"points": 14,
+				"retryMessage": "🎇 Let's try another face!",
+				"expects": {
+					"type": "expression",
+					"group": "countdown"
+				}
+			},
+			{
+				"id": "newyear-party",
+				"title": "🥳 Party face!",
+				"message": "Your turn! 👉 Pull your best party face!",
+				"hint": "Imagine a party hat and a big blower 🎉",
+				"encouragement": "Celebrate! 🥳",
+				"congratulation": "🥳 Let's party!",
+				"points": 18,
+				"retryMessage": "🎊 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "party"
+				}
+			},
+			{
+				"id": "newyear-fireworks",
+				"title": "🤩 Fireworks!",
+				"message": "Your turn! 👉 Look dazzled by the fireworks!",
+				"hint": "Big starry eyes for the big bangs 🎆",
+				"encouragement": "Ooh! Aah!",
+				"congratulation": "🤩 Ooh! Aah! Dazzling!",
+				"points": 16,
+				"retryMessage": "✨ Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "dazzled"
+				}
+			},
+			{
+				"id": "newyear-sleepy",
+				"title": "🥱 Past bedtime!",
+				"message": "Your turn! 👉 Do a big midnight yawn!",
+				"hint": "Stretch your mouth wide like you're very sleepy 😴",
+				"encouragement": "Yaaawn...",
+				"congratulation": "🥱 Up past midnight!",
+				"points": 16,
+				"retryMessage": "🥂 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "sleepy"
+				}
+			}
+		],
+		"blocks": []
+	}
+}

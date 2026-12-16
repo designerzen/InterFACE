@@ -15,6 +15,7 @@ import { DRUM_GROOVES } from '../source/timing/drum-patterns.js'
 import { KEYBOARD_SAMPLE_ASSIGNMENTS } from '../source/hardware/keyboard/keyboard-performance.js'
 import { NOTE_PARTICLE_GRAPHIC_OPTIONS } from '../source/settings/options.people.js'
 import { presets } from '../static/assets/ensemble-presets.json'
+import * as EMOJI from '../source/models/emoji.js'
 
 const ROOT = join(__dirname, '..')
 const instruments = new Set(require('../source/audio/general-midi-instruments.json').map(instrument => instrument.location.replace(/-mp3$/, '')))
@@ -84,6 +85,23 @@ describe.each(Object.values(CELEBRATIONS).map(celebration => [celebration.id, ce
 			}
 			const pattern = getPercussionPreset(preset.percussion?.pattern)
 			if (preset.percussion?.pattern) expect(DRUM_GROOVES[pattern.groove]).toBeDefined()
+		}
+	})
+
+	test('has its own instructions and face challenges, using faces the camera can find', () => {
+		const detectable = new Set(Object.values(EMOJI).filter(value => typeof value === 'string'))
+		const instructions = JSON.parse(read(`static/locales/en/instructions-${id}.json`))
+		const directions = JSON.parse(read(`static/locales/en/directions-${id}.json`))
+		for (const advanced of [false, true]) {
+			const lines = instructions[advanced ? 'advanced' : 'basic'].default
+			expect(lines.length).toBeGreaterThan(5)
+			for (const line of lines) expect(line).toEqual(expect.any(String))
+			const challenges = directions[advanced ? 'advanced' : 'basic'].default
+			expect(challenges.length).toBeGreaterThan(2)
+			for (const challenge of challenges) expect(Object.keys(directions.groups)).toContain(challenge.expects.group)
+		}
+		for (const entries of Object.values(directions.groups)) {
+			for (const { emoji } of entries) expect([...detectable]).toContain(emoji)
 		}
 	})
 

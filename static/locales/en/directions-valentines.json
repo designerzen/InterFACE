@@ -1,0 +1,199 @@
+{
+	"groups": {
+		"smitten": [
+			{
+				"emoji": "🙂",
+				"points": 6,
+				"congratulation": "A shy little smile!"
+			},
+			{
+				"emoji": "😊",
+				"points": 10,
+				"congratulation": "Blushing already!"
+			},
+			{
+				"emoji": "😍",
+				"points": 18,
+				"congratulation": "Heart eyes!"
+			},
+			{
+				"emoji": "🥰",
+				"points": 20,
+				"congratulation": "Head over heels!"
+			},
+			{
+				"emoji": "😻",
+				"points": 22,
+				"congratulation": "Cat-astrophically in love!"
+			}
+		],
+		"kisses": [
+			{
+				"emoji": "😗",
+				"points": 10,
+				"congratulation": "A sweet little kiss!"
+			},
+			{
+				"emoji": "😘",
+				"points": 18,
+				"congratulation": "Kiss blown!"
+			},
+			{
+				"emoji": "😙",
+				"points": 20,
+				"congratulation": "A smiling smooch!"
+			},
+			{
+				"emoji": "😚",
+				"points": 22,
+				"congratulation": "Kiss with your eyes closed!"
+			}
+		],
+		"shy": [
+			{
+				"emoji": "😳",
+				"points": 14,
+				"congratulation": "Bright red cheeks!"
+			},
+			{
+				"emoji": "🫣",
+				"points": 18,
+				"congratulation": "Peeking through your fingers!"
+			},
+			{
+				"emoji": "🤭",
+				"points": 16,
+				"congratulation": "Giggling behind your hand!"
+			}
+		],
+		"heartbreak": [
+			{
+				"emoji": "🥺",
+				"points": 16,
+				"congratulation": "Puppy dog eyes!"
+			},
+			{
+				"emoji": "🥲",
+				"points": 16,
+				"congratulation": "Smiling through the tears..."
+			},
+			{
+				"emoji": "😭",
+				"points": 18,
+				"congratulation": "Heartbroken!"
+			}
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "💘 You did ALL the Valentine faces! Love is in the air! 💖"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "valentines-smitten",
+				"title": "😍 Heart eyes!",
+				"message": "Your turn! 👉 Look at someone with heart eyes!",
+				"hint": "Think of someone, or something, you love 💖",
+				"encouragement": "A little smile is a start 🙂",
+				"congratulation": "😍 Swoon! Heart eyes!",
+				"points": 14,
+				"retryMessage": "💌 Let's try another face!",
+				"expects": {
+					"type": "expression",
+					"group": "smitten"
+				}
+			},
+			{
+				"id": "valentines-kiss",
+				"title": "😘 Blow a kiss!",
+				"message": "Your turn! 👉 Blow a kiss to the camera!",
+				"hint": "Pucker up and push your lips out 💋",
+				"encouragement": "Mwah! You can do it 😗",
+				"congratulation": "😘 Kiss delivered!",
+				"points": 14,
+				"retryMessage": "🌹 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "kisses"
+				}
+			},
+			{
+				"id": "valentines-shy",
+				"title": "😳 Bashful blush!",
+				"message": "Your turn! 👉 Look shy and bashful!",
+				"hint": "Pretend someone just gave you a valentine card 💌",
+				"encouragement": "Wide eyes and a little blush 😳",
+				"congratulation": "😳 So shy! So sweet!",
+				"points": 16,
+				"retryMessage": "💕 Let's try a different one!",
+				"expects": {
+					"type": "expression",
+					"group": "shy"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "valentines-smitten",
+				"title": "😍 Heart eyes!",
+				"message": "Your turn! 👉 Look at someone with heart eyes!",
+				"hint": "Think of someone, or something, you love 💖",
+				"encouragement": "A little smile is a start 🙂",
+				"congratulation": "😍 Swoon! Heart eyes!",
+				"points": 14,
+				"retryMessage": "💌 Let's try another face!",
+				"expects": {
+					"type": "expression",
+					"group": "smitten"
+				}
+			},
+			{
+				"id": "valentines-kiss",
+				"title": "😘 Blow a kiss!",
+				"message": "Your turn! 👉 Blow a kiss to the camera!",
+				"hint": "Pucker up and push your lips out 💋",
+				"encouragement": "Mwah! You can do it 😗",
+				"congratulation": "😘 Kiss delivered!",
+				"points": 14,
+				"retryMessage": "🌹 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "kisses"
+				}
+			},
+			{
+				"id": "valentines-shy",
+				"title": "😳 Bashful blush!",
+				"message": "Your turn! 👉 Look shy and bashful!",
+				"hint": "Pretend someone just gave you a valentine card 💌",
+				"encouragement": "Wide eyes and a little blush 😳",
+				"congratulation": "😳 So shy! So sweet!",
+				"points": 16,
+				"retryMessage": "💕 Let's try a different one!",
+				"expects": {
+					"type": "expression",
+					"group": "shy"
+				}
+			},
+			{
+				"id": "valentines-heartbreak",
+				"title": "🥺 Puppy eyes!",
+				"message": "Your turn! 👉 Make sad puppy dog eyes!",
+				"hint": "Pretend nobody sent you a card 🥺",
+				"encouragement": "Make your eyes big and wobbly",
+				"congratulation": "🥺 Aww! Someone give them a hug!",
+				"points": 18,
+				"retryMessage": "💘 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "heartbreak"
+				}
+			}
+		],
+		"blocks": []
+	}
+}

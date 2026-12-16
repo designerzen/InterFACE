@@ -1,0 +1,38 @@
+{
+	"basic": {
+		"default": [
+			"🎄 Merry Christmas! Your face makes music!",
+			"🔊 Turn your sound up!",
+			"📷 Sit where the camera can see you.",
+			"😮 Open your mouth to sing like a carol singer!",
+			"😱 Open it BIG to make it LOUD!",
+			"↕️ Move your head to find new notes!",
+			"❄️ Watch snowflakes and bells fly out of your mouth!",
+			"👨‍👩‍👧‍👦 Up to four people can sing together!",
+			"⭐ Copy the face on screen to win points!",
+			"🔔 Every note fits the carol, so you can't go wrong!"
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			"🎄 Merry Christmas! Your face makes music!",
+			"🔊 Turn your sound up!",
+			"📷 Sit where the camera can see you.",
+			"😮 Open your mouth to sing like a carol singer!",
+			"😱 Open it BIG to make it LOUD!",
+			"↕️ Move your head to find new notes!",
+			"❄️ Watch snowflakes and bells fly out of your mouth!",
+			"👨‍👩‍👧‍👦 Up to four people can sing together, each with their own part!",
+			"🎶 Choir, church organ, tubular bells and voices take a part each",
+			"🔔 Every note fits the carol, so you can't go wrong!",
+			"🛷 Open Ensembles for Sleigh Ride or the Snowfall Waltz",
+			"⌨️ Press F6 on a keyboard to shake sleigh bells and ring church bells",
+			"🎅 The sleigh bells keep time, so keep the beat!",
+			"⭐ Copy the face on screen to win points!",
+			"🎁 Each face wins points once. Collect them all!",
+			"🌨️ Too much snow? Choose Off under MTV in Options."
+		],
+		"blocks": []
+	}
+}

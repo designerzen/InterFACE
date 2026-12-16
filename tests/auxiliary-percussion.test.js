@@ -16,6 +16,7 @@ import { createShaker } from '../source/audio/synthesizers/shaker.js'
 import { PRESET_MUTED_TRIANGLE, PRESET_OPEN_TRIANGLE, PRESET_TRIANGLES } from '../source/audio/synthesizers/triangle-presets.js'
 import { createTriangle } from '../source/audio/synthesizers/triangle.js'
 import { createJingle, PRESET_707_TAMBOURINE } from '../source/audio/synthesizers/jingle.js'
+import { PRESET_JINGLE_BELL } from '../source/audio/synthesizers/general-midi-percussion-presets.js'
 import { createScrape, PRESET_LONG_GUIRO } from '../source/audio/synthesizers/scrape.js'
 import { createFrictionDrum, PRESET_OPEN_CUICA } from '../source/audio/synthesizers/friction-drum.js'
 import { createWhistle, PRESET_727_LONG_WHISTLE } from '../source/audio/synthesizers/whistle.js'
@@ -242,6 +243,21 @@ describe('auxiliary percussion voices', () => {
 		const count = context.oscillators.length
 		const expected = 1.1 + (count - 1) * 0.2 + 0.08
 		for (const node of context.oscillators) expect(node.stop.mock.calls.at(-1)[0]).toBeCloseTo(expected)
+	})
+
+	test('softens sleigh bells with sine partials and triplet accents in sleigh-ride', () => {
+		const context = createAudioContext()
+		const voice = createJingle(context, createNode())
+		voice({ ...PRESET_JINGLE_BELL, triggerAt:1.1, velocity:0.5 })
+		expect(context.oscillators.every(node => node.type === 'sine')).toBe(true)
+		expect(Math.min(...PRESET_JINGLE_BELL.frequencies)).toBeGreaterThanOrEqual(4000)
+		expect(PRESET_JINGLE_BELL.outputGain).toBeLessThanOrEqual(0.08)
+
+		const sleighRide = DRUM_GROOVES['sleigh-ride']
+		expect(sleighRide.stepsPerBar).toBe(12)
+		expect(sleighRide.meter).toEqual([4, 4])
+		expect(sleighRide.groups).toEqual([3, 3, 3, 3])
+		expect(Math.max(...sleighRide.jingleBell)).toBeLessThanOrEqual(90)
 	})
 
 	test('registers every expanded voice as an arranger lane and uses them in grooves', () => {

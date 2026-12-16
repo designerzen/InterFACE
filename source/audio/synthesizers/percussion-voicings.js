@@ -114,7 +114,7 @@ export const TRIANGLE_VOICE_VARIANTS = [
 export const JINGLE_VOICE_VARIANTS = [
 		{ name:'Double Row Tambourine', frequencies:[2300,5600,8100,10400], levels:[0.14,0.7,0.52,0.22], partialDecayRatios:[0.28,1,0.78,0.5], collisionOffsets:[0,0.014,0.033], noiseLengthRatio:0.5, length:0.34, highpass:1300, outputGain:0.13 },
 		{ name:'Dry Frame Tambourine', frequencies:[2100,4900,7200,9100], levels:[0.2,0.7,0.48,0.19], partialDecayRatios:[0.22,1,0.6,0.4], collisionOffsets:[0,0.009], noiseLengthRatio:0.4, length:0.17, noiseLevel:0.17, outputGain:0.14 },
-		{ name:'Sleigh Bell Cluster', frequencies:[2500,5300,6500,8300,9800], levels:[0.5,0.55,0.5,0.25,0.15], partialDecayRatios:[1,0.95,0.84,0.66,0.5], collisionOffsets:[0,0.019,0.042], length:0.52, highpass:1700, noiseLevel:0.06, outputGain:0.12 },
+		{ name:'Sleigh Bell Cluster', waveform:'sine', attack:0.006, frequencies:[4150,5650,6950,8600,10100], levels:[0.35,0.52,0.48,0.3,0.18], partialDecayRatios:[0.9,1,0.84,0.66,0.5], collisionOffsets:[0,0.019,0.042,0.064], length:0.28, highpass:3100, bandpass:7800, bandpassQ:1.3, noiseLevel:0.2, noiseLengthRatio:0.52, outputGain:0.065 },
 		{ name:'Beaded Gourd Chekere', frequencies:[1200,2400,3900,5700], levels:[0.18,0.23,0.16,0.1], partialDecayRatios:[0.5,0.7,0.55,0.35], collisionOffsets:[0,0.018,0.045,0.072], length:0.32, noiseLevel:0.65, noiseLengthRatio:0.9, highpass:600, bandpass:3400, outputGain:0.17 },
 	]
 

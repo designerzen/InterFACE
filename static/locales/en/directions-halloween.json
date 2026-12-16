@@ -1,0 +1,230 @@
+{
+	"groups": {
+		"scared": [
+			{
+				"emoji": "😨",
+				"points": 14,
+				"congratulation": "Spooked!"
+			},
+			{
+				"emoji": "😰",
+				"points": 16,
+				"congratulation": "Cold sweat!"
+			},
+			{
+				"emoji": "😱",
+				"points": 22,
+				"congratulation": "A blood-curdling scream!"
+			},
+			{
+				"emoji": "🙀",
+				"points": 22,
+				"congratulation": "Scaredy cat!"
+			}
+		],
+		"ghostly": [
+			{
+				"emoji": "👻",
+				"points": 26,
+				"congratulation": "Boo! A real ghost!"
+			},
+			{
+				"emoji": "🫥",
+				"points": 18,
+				"congratulation": "Fading away like a ghost..."
+			},
+			{
+				"emoji": "😶‍🌫︎",
+				"points": 20,
+				"congratulation": "Vanishing into the fog!"
+			}
+		],
+		"monster": [
+			{
+				"emoji": "😠",
+				"points": 14,
+				"congratulation": "Grumpy goblin!"
+			},
+			{
+				"emoji": "😾",
+				"points": 20,
+				"congratulation": "A hissing black cat!"
+			},
+			{
+				"emoji": "🤬",
+				"points": 22,
+				"congratulation": "A monster's roar!"
+			},
+			{
+				"emoji": "😤",
+				"points": 16,
+				"congratulation": "Dragon's breath!"
+			}
+		],
+		"zombie": [
+			{
+				"emoji": "🥴",
+				"points": 16,
+				"congratulation": "Shuffling zombie..."
+			},
+			{
+				"emoji": "🤢",
+				"points": 18,
+				"congratulation": "Witch's potion!"
+			},
+			{
+				"emoji": "😵",
+				"points": 20,
+				"congratulation": "Knocked out cold!"
+			},
+			{
+				"emoji": "🫥",
+				"points": 18,
+				"congratulation": "Turning invisible!"
+			}
+		],
+		"trickster": [
+			{
+				"emoji": "😜",
+				"points": 14,
+				"congratulation": "Trick or treat!"
+			},
+			{
+				"emoji": "🤪",
+				"points": 20,
+				"congratulation": "Wild and wicked!"
+			},
+			{
+				"emoji": "🤡",
+				"points": 24,
+				"congratulation": "A creepy clown!"
+			}
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "🎃 You did ALL the spooky faces! Happy Halloween! 👻"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "halloween-scream",
+				"title": "😱 Scream!",
+				"message": "Your turn! 👉 Pull your most scared face!",
+				"hint": "Pretend a ghost just jumped out of the cupboard 👻",
+				"encouragement": "Eyes wide, mouth open! 😨",
+				"congratulation": "😱 AAAAH! Terrifying!",
+				"points": 14,
+				"retryMessage": "🦇 Let's fly to another face!",
+				"expects": {
+					"type": "expression",
+					"group": "scared"
+				}
+			},
+			{
+				"id": "halloween-monster",
+				"title": "😡 Monster roar!",
+				"message": "Your turn! 👉 Make your scariest monster face!",
+				"hint": "Frown hard and show your teeth 👹",
+				"encouragement": "Grrrr! You can do it",
+				"congratulation": "😡 RAAAWR! Monstrous!",
+				"points": 16,
+				"retryMessage": "🎃 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "monster"
+				}
+			},
+			{
+				"id": "halloween-trick",
+				"title": "😜 Trick or treat!",
+				"message": "Your turn! 👉 Pull a cheeky trick or treat face!",
+				"hint": "Stick out your tongue and wink 😜",
+				"encouragement": "Be cheeky!",
+				"congratulation": "😜 Trick or treat!",
+				"points": 14,
+				"retryMessage": "🍬 Let's try another!",
+				"expects": {
+					"type": "expression",
+					"group": "trickster"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "halloween-scream",
+				"title": "😱 Scream!",
+				"message": "Your turn! 👉 Pull your most scared face!",
+				"hint": "Pretend a ghost just jumped out of the cupboard 👻",
+				"encouragement": "Eyes wide, mouth open! 😨",
+				"congratulation": "😱 AAAAH! Terrifying!",
+				"points": 14,
+				"retryMessage": "🦇 Let's fly to another face!",
+				"expects": {
+					"type": "expression",
+					"group": "scared"
+				}
+			},
+			{
+				"id": "halloween-monster",
+				"title": "😡 Monster roar!",
+				"message": "Your turn! 👉 Make your scariest monster face!",
+				"hint": "Frown hard and show your teeth 👹",
+				"encouragement": "Grrrr! You can do it",
+				"congratulation": "😡 RAAAWR! Monstrous!",
+				"points": 16,
+				"retryMessage": "🎃 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "monster"
+				}
+			},
+			{
+				"id": "halloween-trick",
+				"title": "😜 Trick or treat!",
+				"message": "Your turn! 👉 Pull a cheeky trick or treat face!",
+				"hint": "Stick out your tongue and wink 😜",
+				"encouragement": "Be cheeky!",
+				"congratulation": "😜 Trick or treat!",
+				"points": 14,
+				"retryMessage": "🍬 Let's try another!",
+				"expects": {
+					"type": "expression",
+					"group": "trickster"
+				}
+			},
+			{
+				"id": "halloween-zombie",
+				"title": "🥴 Zombie!",
+				"message": "Your turn! 👉 Be a dizzy zombie!",
+				"hint": "Let your face go floppy and woozy 🧟",
+				"encouragement": "Shuffle shuffle...",
+				"congratulation": "🥴 Braaains! Great zombie!",
+				"points": 18,
+				"retryMessage": "💀 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "zombie"
+				}
+			},
+			{
+				"id": "halloween-ghost",
+				"title": "😶 Silent ghost!",
+				"message": "Your turn! 👉 Make a silent, blank ghost face!",
+				"hint": "Close your mouth and stare into space 👻",
+				"encouragement": "Shhh...",
+				"congratulation": "👻 Spooooky!",
+				"points": 18,
+				"retryMessage": "🕸️ Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "ghostly"
+				}
+			}
+		],
+		"blocks": []
+	}
+}

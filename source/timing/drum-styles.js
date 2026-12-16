@@ -189,10 +189,11 @@ export const STYLE_DRUM_GROOVES = {
 		kick:[[0,225],[4,205],[5,135]],snare:[[2,230],[6,240]],
 		hat:[[0,150],[1,95],[2,140],[3,100],[4,155],[5,95],[6,145],[7,110]],
 	}),
-	// Celebrations: sleigh bells on every eighth over a light trot
-	'sleigh-ride':pattern(8,[4,4],[1,1,1,1],{
-		kick:[[0,150],[4,135]],crossStick:[[2,90],[6,100]],
-		jingleBell:[[0,140],[1,90],[2,120],[3,90],[4,140],[5,90],[6,120],[7,105]],
+	// Celebrations: soft triplet sleigh bells over a light clip-clop trot
+	'sleigh-ride':pattern(12,[4,4],[3,3,3,3],{
+		kick:[[0,145],[6,130]],
+		crossStick:[[3,85],[5,42],[9,92],[11,48]],
+		jingleBell:[[0,76],[2,44],[3,64],[4,38],[5,48],[6,74],[8,44],[9,66],[10,40],[11,52]],
 	}),
 	'hip-hop':pattern(16,[4,4],[1,1,1,1],{
 		kick:[[0,220],[7,135],[10,190]],snare:[[4,225],[12,235]],

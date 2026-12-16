@@ -1,0 +1,270 @@
+{
+	"groups": {
+		"jolly": [
+			{
+				"emoji": "🙂",
+				"points": 6,
+				"congratulation": "A little festive cheer!"
+			},
+			{
+				"emoji": "😊",
+				"points": 8,
+				"congratulation": "Warm as a mince pie!"
+			},
+			{
+				"emoji": "😀",
+				"points": 10,
+				"congratulation": "Ho ho ho!"
+			},
+			{
+				"emoji": "😃",
+				"points": 12,
+				"congratulation": "Jolly good!"
+			},
+			{
+				"emoji": "😄",
+				"points": 14,
+				"congratulation": "Full of Christmas spirit!"
+			},
+			{
+				"emoji": "😁",
+				"points": 18,
+				"congratulation": "A grin as bright as the tree lights!"
+			}
+		],
+		"frosty": [
+			{
+				"emoji": "🥶",
+				"points": 20,
+				"congratulation": "Brrr! Frostbitten fingers!"
+			},
+			{
+				"emoji": "😬",
+				"points": 12,
+				"congratulation": "Teeth chattering in the snow!"
+			},
+			{
+				"emoji": "🫨",
+				"points": 16,
+				"congratulation": "Shivering like a snowman in the wind!"
+			}
+		],
+		"starry": [
+			{
+				"emoji": "🤩",
+				"points": 20,
+				"congratulation": "Star on top of the tree!"
+			},
+			{
+				"emoji": "😍",
+				"points": 16,
+				"congratulation": "You love your present!"
+			},
+			{
+				"emoji": "🥰",
+				"points": 18,
+				"congratulation": "Snuggled up by the fire!"
+			}
+		],
+		"angels": [
+			{
+				"emoji": "😇",
+				"points": 22,
+				"congratulation": "An angel on top of the tree!"
+			},
+			{
+				"emoji": "🤗",
+				"points": 16,
+				"congratulation": "A big Christmas hug!"
+			}
+		],
+		"carols": [
+			{
+				"emoji": "😮",
+				"points": 10,
+				"congratulation": "Fa la la la la!"
+			},
+			{
+				"emoji": "😯",
+				"points": 8,
+				"congratulation": "Oooh, a gentle carol!"
+			},
+			{
+				"emoji": "😲",
+				"points": 14,
+				"congratulation": "Hark! The herald angels sing!"
+			}
+		],
+		"party": [
+			{
+				"emoji": "🥳",
+				"points": 22,
+				"congratulation": "Pull the cracker!"
+			},
+			{
+				"emoji": "😆",
+				"points": 16,
+				"congratulation": "Laughing at the cracker joke!"
+			},
+			{
+				"emoji": "🤪",
+				"points": 18,
+				"congratulation": "Silly hat on!"
+			}
+		]
+	},
+	"complete": {
+		"icon": "complete",
+		"message": "🎄 You did ALL the Christmas faces! Merry Christmas! 🎁"
+	},
+	"basic": {
+		"default": [
+			{
+				"id": "xmas-jolly",
+				"title": "😀 Jolly smile!",
+				"message": "Your turn! 👉 Give your jolliest Christmas smile!",
+				"hint": "Smile like you just saw a pile of presents 🎁",
+				"encouragement": "Even a little smile counts! 🙂",
+				"congratulation": "😀 Ho ho ho! Super smile!",
+				"points": 10,
+				"retryMessage": "No worries! Let's try another face 🎄",
+				"expects": {
+					"type": "expression",
+					"group": "jolly"
+				}
+			},
+			{
+				"id": "xmas-carol",
+				"title": "😮 Sing a carol!",
+				"message": "Your turn! 👉 Open your mouth round like a carol singer!",
+				"hint": "Sing Ooooh like the choir 🎶",
+				"encouragement": "Make your mouth into a little circle ⭕",
+				"congratulation": "😮 Fa la la! Beautiful singing!",
+				"points": 12,
+				"retryMessage": "🎲 Let's try a new face!",
+				"expects": {
+					"type": "expression",
+					"group": "carols"
+				}
+			},
+			{
+				"id": "xmas-frosty",
+				"title": "🥶 Frosty face!",
+				"message": "Your turn! 👉 Pull your coldest, frostiest face!",
+				"hint": "Pretend you're out in the snow with no gloves ❄️",
+				"encouragement": "Brrr! Show your teeth chattering 🥶",
+				"congratulation": "🥶 Brrr! You're frozen solid!",
+				"points": 18,
+				"retryMessage": "⛄ Too chilly? Next one!",
+				"expects": {
+					"type": "expression",
+					"group": "frosty"
+				}
+			},
+			{
+				"id": "xmas-starry",
+				"title": "🤩 Starry eyes!",
+				"message": "Your turn! 👉 Make starry eyes at the Christmas tree!",
+				"hint": "Look at the twinkling lights with a big happy face ✨",
+				"encouragement": "Think of your favourite present 🎁",
+				"congratulation": "🤩 Twinkle twinkle! Star eyes!",
+				"points": 16,
+				"retryMessage": "🌟 Let's look for another face!",
+				"expects": {
+					"type": "expression",
+					"group": "starry"
+				}
+			}
+		],
+		"blocks": []
+	},
+	"advanced": {
+		"default": [
+			{
+				"id": "xmas-jolly",
+				"title": "😀 Jolly smile!",
+				"message": "Your turn! 👉 Give your jolliest Christmas smile!",
+				"hint": "Smile like you just saw a pile of presents 🎁",
+				"encouragement": "Even a little smile counts! 🙂",
+				"congratulation": "😀 Ho ho ho! Super smile!",
+				"points": 10,
+				"retryMessage": "No worries! Let's try another face 🎄",
+				"expects": {
+					"type": "expression",
+					"group": "jolly"
+				}
+			},
+			{
+				"id": "xmas-carol",
+				"title": "😮 Sing a carol!",
+				"message": "Your turn! 👉 Open your mouth round like a carol singer!",
+				"hint": "Sing Ooooh like the choir 🎶",
+				"encouragement": "Make your mouth into a little circle ⭕",
+				"congratulation": "😮 Fa la la! Beautiful singing!",
+				"points": 12,
+				"retryMessage": "🎲 Let's try a new face!",
+				"expects": {
+					"type": "expression",
+					"group": "carols"
+				}
+			},
+			{
+				"id": "xmas-frosty",
+				"title": "🥶 Frosty face!",
+				"message": "Your turn! 👉 Pull your coldest, frostiest face!",
+				"hint": "Pretend you're out in the snow with no gloves ❄️",
+				"encouragement": "Brrr! Show your teeth chattering 🥶",
+				"congratulation": "🥶 Brrr! You're frozen solid!",
+				"points": 18,
+				"retryMessage": "⛄ Too chilly? Next one!",
+				"expects": {
+					"type": "expression",
+					"group": "frosty"
+				}
+			},
+			{
+				"id": "xmas-starry",
+				"title": "🤩 Starry eyes!",
+				"message": "Your turn! 👉 Make starry eyes at the Christmas tree!",
+				"hint": "Look at the twinkling lights with a big happy face ✨",
+				"encouragement": "Think of your favourite present 🎁",
+				"congratulation": "🤩 Twinkle twinkle! Star eyes!",
+				"points": 16,
+				"retryMessage": "🌟 Let's look for another face!",
+				"expects": {
+					"type": "expression",
+					"group": "starry"
+				}
+			},
+			{
+				"id": "xmas-angel",
+				"title": "😇 Angel face!",
+				"message": "Your turn! 👉 Make your sweetest angel face!",
+				"hint": "Close your eyes a little and smile gently 👼",
+				"encouragement": "Be as good as gold ✨",
+				"congratulation": "😇 A little angel! You're on the nice list!",
+				"points": 20,
+				"retryMessage": "🎄 Next face!",
+				"expects": {
+					"type": "expression",
+					"group": "angels"
+				}
+			},
+			{
+				"id": "xmas-cracker",
+				"title": "🥳 Cracker party!",
+				"message": "Your turn! 👉 Pull a party face for the Christmas cracker!",
+				"hint": "Pretend you just won the cracker pull 🎉",
+				"encouragement": "Big and silly! 🥳",
+				"congratulation": "🥳 BANG! Party time!",
+				"points": 20,
+				"retryMessage": "🎁 Let's try another!",
+				"expects": {
+					"type": "expression",
+					"group": "party"
+				}
+			}
+		],
+		"blocks": []
+	}
+}

@@ -147,9 +147,9 @@ PERCUSSION_PRESETS.push(
 
 // Celebration kits, featured by the matching celebration (settings/celebrations.js)
 PERCUSSION_PRESETS.push(
-	{ id:"sleigh-ride", group:"Celebrations", title:"Sleigh Ride", groove:"sleigh-ride", description:"Sleigh bells on every eighth over a light trot",
-		kit:{kick:"Pillow Kick",snare:"Brushed Snare",hat:"Tiny Closed Hihat",cowbell:false}, seed:"sleigh-ride",
-		intent:{energy:0.46,density:0.5,tension:0.16,fillChance:0.08,rollChance:0.04,chaos:0.03}, phraseBars:4, stepsPerBar:8 },
+	{ id:"sleigh-ride", group:"Celebrations", title:"Sleigh Ride", groove:"sleigh-ride", description:"Soft triplet sleigh bells over a light clip-clop trot",
+		kit:{kick:"Pillow Kick",snare:"Brushed Snare",hat:"Tiny Closed Hihat",jingleBell:"Jingle Bell",cowbell:false}, seed:"sleigh-ride",
+		intent:{energy:0.46,density:0.5,tension:0.16,fillChance:0.08,rollChance:0.04,chaos:0.03}, phraseBars:4, stepsPerBar:12 },
 )
 
 // Use the same lightweight voices for additional timing companions. Existing
