@@ -2,12 +2,14 @@ import { TAU } from '../maths/maths.js'
 
 export const FACE_BRUSH = 'disco'
 export const LIGHT_MY_FIRE = 'fire'
+export const LET_IT_SNOW = 'snow'
 
 // MTV effects that smear the canvas onto itself instead of using Butterchurn.
 // Face Brush Painting keeps the 'disco' id so saved choices still work.
 export const CANVAS_MTV_MODES = Object.freeze([
 	{ id:FACE_BRUSH, label:'Face Brush Painting', description:'Your eyes steer a scrolling canvas, so your face paints trails across it' },
 	{ id:LIGHT_MY_FIRE, label:'Light My Fire', description:'The picture rises like flames, swaying harder as the music gets louder' },
+	{ id:LET_IT_SNOW, label:'Let It Snow', description:'Gravity pulls the picture down like falling snow, drifting and dropping faster as the music gets louder' },
 // thumbnails are made by actions/render-mtv-thumbnails.mjs
 ].map(mode => Object.freeze({ ...mode, thumbnail:`./assets/images/mtv/${mode.id}.webp` })))
 
@@ -29,6 +31,14 @@ export const getCanvasMTVOffset = (effect, { frame, pan = { x:0, y:0 }, level = 
 		return {
 			offsetX:Math.sin(frame * 0.15) * level * 6,
 			offsetY:-(2 + level * 4)
+		}
+	}
+	if (effect === LET_IT_SNOW) {
+		// Gravity: always falling, dropping faster as the track gets louder,
+		// with a slow lazy drift that the music nudges. Eyes play no part.
+		return {
+			offsetX:Math.sin(frame * 0.05) * (0.6 + level * 2.5),
+			offsetY:2 + level * 4
 		}
 	}
 	const t = (frame * 0.01) % TAU

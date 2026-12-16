@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { MTV_MODES } from '../source/visual/visualiser-modes.js'
 import { MOOD_NEUTRAL, MOOD_PRESETS } from '../source/visual/mood-presets.js'
-import { CANVAS_MTV_MODES, LIGHT_MY_FIRE, getCanvasMTVOffset } from '../source/visual/canvas-mtv.js'
+import { CANVAS_MTV_MODES, LIGHT_MY_FIRE, LET_IT_SNOW, getCanvasMTVOffset } from '../source/visual/canvas-mtv.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUTPUT = join(ROOT, 'static', 'assets', 'images', 'mtv')
@@ -178,7 +178,7 @@ try {
 	for (const mode of modes) {
 		const moods = Object.entries(MOOD_PRESETS).filter(([mood]) => mood !== MOOD_NEUTRAL).map(([, preset]) => preset)
 		const data = !mode.renderer ?
-			await page.evaluate(({ offsets, hue }) => paintCanvasEffect(offsets, hue), { offsets:canvasOffsets(mode.id), hue:mode.id === LIGHT_MY_FIRE ? 25 : 190 }) :
+			await page.evaluate(({ offsets, hue }) => paintCanvasEffect(offsets, hue), { offsets:canvasOffsets(mode.id), hue:mode.id === LIGHT_MY_FIRE ? 25 : mode.id === LET_IT_SNOW ? 200 : 190 }) :
 			mode.mood ?
 			await page.evaluate(({ names, seconds }) => captureStrips(names, seconds), { names:moods, seconds:SECONDS }) :
 			await page.evaluate(({ name, seconds }) => capture(name, seconds), { name:mode.preset, seconds:SECONDS })

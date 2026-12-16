@@ -1,8 +1,8 @@
-import { CANVAS_MTV_MODES, FACE_BRUSH, LIGHT_MY_FIRE, getCanvasMTVOffset, isCanvasMTVMode } from '../source/visual/canvas-mtv.js'
+import { CANVAS_MTV_MODES, FACE_BRUSH, LIGHT_MY_FIRE, LET_IT_SNOW, getCanvasMTVOffset, isCanvasMTVMode } from '../source/visual/canvas-mtv.js'
 import { sampleAmplitude } from '../source/audio/audio-visual.js'
 
 test('Face Brush Painting keeps the saved disco id and Light My Fire sits beside it', () => {
-	expect(CANVAS_MTV_MODES.map(mode => [mode.id, mode.label])).toEqual([[FACE_BRUSH, 'Face Brush Painting'], [LIGHT_MY_FIRE, 'Light My Fire']])
+	expect(CANVAS_MTV_MODES.map(mode => [mode.id, mode.label])).toEqual([[FACE_BRUSH, 'Face Brush Painting'], [LIGHT_MY_FIRE, 'Light My Fire'], [LET_IT_SNOW, 'Let It Snow']])
 	expect(FACE_BRUSH).toBe('disco')
 	expect(isCanvasMTVMode('fire')).toBe(true)
 	expect(isCanvasMTVMode('butterchurn')).toBe(false)
@@ -26,6 +26,15 @@ test('the eyes do not steer Light My Fire, only the music does', () => {
 		const still = getCanvasMTVOffset(LIGHT_MY_FIRE, { frame, level:0.5, pan:{ x:0, y:0 } })
 		expect(getCanvasMTVOffset(LIGHT_MY_FIRE, { frame, level:0.5, pan:{ x:1, y:-1 } })).toEqual(still)
 	}
+})
+
+test('Let It Snow always falls, faster as the music gets louder, and ignores the eyes', () => {
+	for (const level of [0, 0.5, 1]) for (const frame of [0, 7, 42]) {
+		const offset = getCanvasMTVOffset(LET_IT_SNOW, { frame, level })
+		expect(offset.offsetY).toBeGreaterThan(0)
+		expect(getCanvasMTVOffset(LET_IT_SNOW, { frame, level, pan:{ x:1, y:-1 } })).toEqual(offset)
+	}
+	expect(getCanvasMTVOffset(LET_IT_SNOW, { frame:0, level:1 }).offsetY).toBeGreaterThan(getCanvasMTVOffset(LET_IT_SNOW, { frame:0, level:0 }).offsetY)
 })
 
 test('amplitude is silent without an analyser and rises with the signal', () => {

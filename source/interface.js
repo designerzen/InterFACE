@@ -137,7 +137,7 @@ import {
 	sampleAmplitude
 } from './audio/audio-visual.js'
 import { getVisualiserMode, getMTVMode, normaliseMTVStrength } from './visual/visualiser-modes.js'
-import { getCanvasMTVOffset, LIGHT_MY_FIRE } from './visual/canvas-mtv.js'
+import { getCanvasMTVOffset, LIGHT_MY_FIRE, LET_IT_SNOW } from './visual/canvas-mtv.js'
 import { setupVisualEffectsMenus } from './dom/ui.visual-effects.js'
 import { createVisualiserNotes } from './visual/visualiser-notes.js'
 import { createButterchurnVisualiser } from './visual/butterchurn-visualiser.js'
@@ -290,7 +290,7 @@ import { WebMidi } from 'webmidi'
 // THEME
 import { getThemeFromReferer, setTheme, setupThemeControls } from './theme/theme.js'
 import { getCelebrationKeyboardSamples, getCelebrationPersonOptions } from './settings/celebrations.js'
-import { setupCelebration } from './dom/ui.celebration-ambience.js'
+import { setupCelebration, setupMTVSnow } from './dom/ui.celebration-ambience.js'
 import { KEYBOARD_SAMPLE_ASSIGNMENTS } from './hardware/keyboard/keyboard-performance.js'
 import { fetchBrandColor as fetchBrandColour } from './settings/palette.js'
 
@@ -3354,7 +3354,7 @@ export const createInterface = (
 				// FUNKY DISCO MODE...
 				// Face Brush Painting follows the eyes, Light My Fire rises with the music
 				const effect = stateMachine.get('mtvEffect')
-				if (effect === LIGHT_MY_FIRE) fireLevel += (sampleAmplitude(analyser) - fireLevel) * 0.25
+				if (effect === LIGHT_MY_FIRE || effect === LET_IT_SNOW) fireLevel += (sampleAmplitude(analyser) - fireLevel) * 0.25
 				display.postProcess(getCanvasMTVOffset(effect, { frame:counter, pan:cameraPan, level:fireLevel }))
 		
 				// this will change the filter
@@ -5821,6 +5821,8 @@ export const createInterface = (
 		setTheme(theme)
 		// seasonal edition such as Christmas: body class and falling snow
 		setupCelebration(stateMachine.get("celebration"))
+		// Let It Snow also drops flakes over the picture
+		setupMTVSnow(stateMachine)
 		getAccessibilityControls()
 
 		colourBrand = fetchBrandColour()

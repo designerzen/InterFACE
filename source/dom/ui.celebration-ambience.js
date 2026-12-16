@@ -1,6 +1,9 @@
+import { LET_IT_SNOW } from "../visual/canvas-mtv.js"
 import { CELEBRATION_CLASS_PREFIX, getCelebration } from "../settings/celebrations.js"
 
 export const AMBIENCE_CLASS = "celebration-ambience"
+export const MTV_SNOW_CLASS = "mtv-snow"
+export const MTV_SNOW = { glyphs:["❄", "❅", "❆", "•"], quantity:42, label:"Falling snow" }
 
 /**
  * A decorative layer of glyphs drifting down the stage, such as snow.
@@ -74,7 +77,7 @@ export const setupCelebration = (id, { body=globalThis.document?.body, stage=glo
 			body.classList.remove(className)
 		}
 	}
-	stage?.querySelector(`:scope > .${AMBIENCE_CLASS}`)?.remove()
+	stage?.querySelector(`:scope > .${AMBIENCE_CLASS}:not(.${MTV_SNOW_CLASS})`)?.remove()
 
 	const celebration = getCelebration(id)
 	if (!celebration)
@@ -85,4 +88,33 @@ export const setupCelebration = (id, { body=globalThis.document?.body, stage=glo
 	body.classList.add(`${CELEBRATION_CLASS_PREFIX}${celebration.id}`)
 	const ambience = createCelebrationAmbience(celebration.ambience, stage, random)
 	return { celebration, ambience }
+}
+
+/**
+ * Falling snow over the stage while the Let It Snow MTV effect is chosen,
+ * the same layer Christmas uses. A celebration's own snow wins, so the two
+ * never double up.
+ *
+ * @param {Object} state state machine with get and addEventListener
+ * @returns {Function} sync, which redraws the layer to match the state
+ */
+export const setupMTVSnow = (state, { stage=globalThis.document?.getElementById("stage"), random=Math.random }={}) => {
+	let layer = null
+	const sync = () => {
+		const own = stage?.querySelector(`:scope > .${AMBIENCE_CLASS}:not(.${MTV_SNOW_CLASS})`)
+		const wanted = !!stage && !own && !!state.get("disco") && state.get("mtvEffect") === LET_IT_SNOW
+		if (wanted && !layer)
+		{
+			layer = createCelebrationAmbience(MTV_SNOW, stage, random)
+			layer?.element.classList.add(MTV_SNOW_CLASS)
+		}
+		else if (!wanted && layer)
+		{
+			layer.destroy()
+			layer = null
+		}
+	}
+	state.addEventListener(key => { if (["disco", "mtvEffect", "celebration"].includes(key)) sync() })
+	sync()
+	return sync
 }

@@ -138,3 +138,28 @@ describe('celebration ambience', () => {
 		expect(document.querySelector(`.${AMBIENCE_CLASS}`)).toBeNull()
 	})
 })
+
+describe('Let It Snow flakes', () => {
+	const { setupMTVSnow } = require('../source/dom/ui.celebration-ambience.js')
+	const fixture = values => {
+		document.body.innerHTML = '<div id="stage"></div>'
+		const listeners = []
+		const state = { get:key => values[key], addEventListener:fn => listeners.push(fn) }
+		const sync = setupMTVSnow(state)
+		return { values, sync, notify:key => listeners.forEach(fn => fn(key)), layers:() => document.querySelectorAll('#stage > .celebration-ambience').length }
+	}
+	test('flakes appear only while the effect is on', () => {
+		const f = fixture({ disco:false, mtvEffect:'snow' })
+		expect(f.layers()).toBe(0)
+		f.values.disco = true; f.notify('disco')
+		expect(f.layers()).toBe(1)
+		f.values.mtvEffect = 'fire'; f.notify('mtvEffect')
+		expect(f.layers()).toBe(0)
+	})
+	test('a celebration\'s own snow is not doubled', () => {
+		document.body.innerHTML = '<div id="stage"><div class="celebration-ambience"></div></div>'
+		const state = { get:key => ({ disco:true, mtvEffect:'snow' })[key], addEventListener:() => {} }
+		setupMTVSnow(state)
+		expect(document.querySelectorAll('#stage > .celebration-ambience').length).toBe(1)
+	})
+})

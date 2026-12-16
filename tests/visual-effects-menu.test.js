@@ -27,10 +27,10 @@ test('all named effects live in MTV and are absent from the VU menu', () => {
 	}
 })
 
-test('MTV lists Off, Light My Fire, Mood Ring and Face Brush Painting first', () => {
+test('MTV lists Off, Light My Fire, Let It Snow, Mood Ring and Face Brush Painting first', () => {
 	const { mtv } = fixture()
-	expect(Array.from(mtv.options).slice(0, 4).map(option => option.value)).toEqual(['off', 'fire', 'butterchurn-mood', 'disco'])
-	expect(mtv.options.length).toBe(MTV_MODES.length + 3)
+	expect(Array.from(mtv.options).slice(0, 5).map(option => option.value)).toEqual(['off', 'fire', 'snow', 'butterchurn-mood', 'disco'])
+	expect(mtv.options.length).toBe(MTV_MODES.length + 4)
 	const off = mtv.options[0]
 	expect(off.querySelector('.option-icon svg')).not.toBeNull()
 	expect(off.querySelector('.option-icon').getAttribute('aria-hidden')).toBe('true')
