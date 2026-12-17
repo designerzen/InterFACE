@@ -25,11 +25,18 @@ const COUNT_STEP_MS = 25
 // One hop of the loader lasts 2.4s at 0% (progress.scss --loader-hop) and this many
 // times faster at 100%: about 0.6s by 99%
 const HOP_SPEED_UP = 4
-const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderSquash']
+const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderSquash', 'LoaderLayer', 'LoaderPress']
 
 const progressMessage = doc.querySelector('label[for="progress-bar"]')
 const progressBar = doc.querySelector('#load-progress progress') ?? doc.querySelector('progress')
 const progressPanel = progressBar?.parentNode
+
+// How a long line thickens as it lands: "layer" (default) slides a copy inside
+// it, "draw" redraws the line thicker. Compare them with ?squash=draw
+const squashMode = new URLSearchParams(globalThis.location?.search ?? '').get('squash')
+if (progressPanel && (squashMode === 'draw' || squashMode === 'layer')) {
+	progressPanel.dataset.squash = squashMode
+}
 
 /**
  * The label holds the message and the big number in separate spans so the
@@ -119,8 +126,15 @@ const getLoaderMessage = (timeAsProgress) => {
 const setHopSpeed = progress => {
 	if (typeof progressBar?.getAnimations !== 'function') return
 	const rate = HOP_SPEED_UP ** progress
-	for (const animation of progressBar.getAnimations({ subtree: true })) {
-		if (!HOP_ANIMATIONS.includes(animation.animationName)) continue
+	const animations = progressBar.getAnimations({ subtree: true })
+		.filter(animation => HOP_ANIMATIONS.includes(animation.animationName))
+	// Keep every part of the hop on one timeline: an animation that starts
+	// later (when the squash option changes, say) joins in step with the line
+	const lead = animations.find(animation => animation.animationName === 'LoaderSwing' && animation.effect?.pseudoElement === '::after')
+	for (const animation of animations) {
+		if (lead && animation !== lead && lead.startTime !== null && animation.startTime !== null && animation.playbackRate === lead.playbackRate && Math.abs(animation.startTime - lead.startTime) > 1) {
+			animation.startTime = lead.startTime
+		}
 		if (Math.abs(animation.playbackRate - rate) < 0.001) continue
 		if (typeof animation.updatePlaybackRate === 'function') {
 			animation.updatePlaybackRate(rate)

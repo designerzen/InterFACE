@@ -1,3 +1,5 @@
+@use "sass:math";
+
 // Load progress ------------------------------
 //
 // A chubby line hops along the top of a half ring. It squashes flat and wide
@@ -220,7 +222,8 @@ progress:not(
 // The hopping line ------------------------------
 //
 // The element is the top half of a ring, --loader-size wide, standing on its floor
-// (the bottom edge). ::after is the line and ::before a faint echo of it.
+// (the bottom edge). ::after is the line. ::before is a faint echo of it on a
+// short line, and on a longer one a copy that thickens it when it lands.
 progress.donut{
 	--loader-size: min(15rem, 60vmin);
 	--loader-p: clamp(0, var(--progress, 0.5), 1);
@@ -232,11 +235,16 @@ progress.donut{
 	--loader-thickness: calc(var(--loader-size) * (0.2 - 0.09 * var(--loader-p)));
 	// from the centre of the ring to the middle of the line
 	--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
+	// 0 below 11%, rising to 1 by 71%: blends the short line's hop into the
+	// long line's, which spends longer pressed into the floor and less in the air
+	--loader-k: clamp(0, (var(--loader-p) - 0.11) / 0.6, 1);
+	// 0 below 20%, 1 from 40%: how much a landing thickens a longer line
+	--loader-thicken: clamp(0, (var(--loader-p) - 0.2) / 0.2, 1);
 	// how far it turns to get from one end to the other
 	--loader-travel: calc(180deg - var(--loader-arc));
 	// how far it keeps turning after it lands, pressing its end into the floor
-	--loader-dip: calc(3deg + 7deg * var(--loader-p));
-	// how much it flattens when it lands, less as it gets longer
+	// about 50deg of swing in all near 100%
+	--loader-dip: calc(3deg + 19deg * var(--loader-p));
 	// how much a short blob flattens when it lands; a longer line only turns,
 	// as stretching it would bend the whole arc
 	--loader-squash: calc(0.28 * clamp(0, 1 - 3 * var(--loader-p), 1));
@@ -300,19 +308,48 @@ progress.donut{
 		transform-origin: 50% 50%;
 		animation:
 			LoaderSwing var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
-			LoaderSquash var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			var(--loader-squash-animation) var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
 
-	// the echo trails a moment behind
+	// On a short line the echo trails a moment behind. From 11% to 25% it
+	// catches up, and on a longer line it becomes a copy hidden behind the line
+	// that slides inside it as it lands, so the two read as one fatter line
+	// (option A: only transform and opacity animate, so it never drops frames).
 	&::before{
-		--loader-delay: calc(var(--loader-hop) * -0.965);
-		// it fades away as the line grows, where it would read as a second line
-		opacity: calc(0.3 * (1 - var(--loader-p)));
+		--loader-delay: calc(var(--loader-hop) * (-1 + 0.035 * clamp(0, (0.25 - var(--loader-p)) / 0.14, 1)));
+		// how far the copy slides inside, about a third of the line's width
+		--loader-layer: calc(var(--loader-layer-on, 1) * var(--loader-thicken) * 0.7 * (0.2 - 0.09 * var(--loader-p)));
+		--loader-squash-animation: LoaderLayer;
+		opacity: max(calc(0.3 * (1 - var(--loader-p))), calc(var(--loader-layer-on, 1) * var(--loader-thicken)));
 	}
 
 	&::after{
 		--loader-delay: calc(var(--loader-hop) * -1);
+		--loader-squash-animation: LoaderSquash;
+	}
+}
+
+// Option B: the line itself grows thicker as it lands. Truer, but the browser
+// redraws it every frame, so it can stutter while the app is busy.
+@property --loader-press{
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0;
+}
+
+[data-squash="draw"] progress.donut{
+	--loader-layer-on: 0;
+
+	&::after{
+		// grows inwards, up to half as thick again
+		--loader-thickness: calc(var(--loader-size) * (0.2 - 0.09 * var(--loader-p)) * (1 + 0.5 * var(--loader-thicken) * var(--loader-press)));
+		--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
+		animation:
+			LoaderSwing var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderSquash var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderPress var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
 }
 
@@ -450,62 +487,115 @@ progress.donut[value="1"]{
 
 
 // One hop, from the left end to the right; it plays back again in reverse.
-// The ease into each landing is the reverse of the ease out of it, so both
-// directions look the same.
+//
+// The keyframes are sampled from the curves below every 2% of the hop and
+// played linearly between, because the time a line spends pressed into the
+// floor has to grow as it gets longer, and keyframe offsets cannot change
+// with progress. Each value is a blend of the short line's hop and the long
+// line's, weighted by --loader-k.
+
+// share of the hop pressed into the floor at each end: short line, long line
+$hop-ground-short: 0.06;
+$hop-ground-long: 0.3;
+$hop-samples: 50;
+
+// 0 to 1 over the flight, under gravity: it slows to the top and speeds down
+@function hop-flight($t, $ground){
+	@if $t <= $ground { @return 0; }
+	@if $t >= 1 - $ground { @return 1; }
+	$u: math.div($t - $ground, 1 - 2 * $ground);
+	@if $u < 0.5 { @return 0.5 * (1 - math.pow(1 - 2 * $u, 2)); }
+	@return 0.5 + 0.5 * math.pow(2 * $u - 1, 2);
+}
+
+// turn into the floor, -1 at the left end to 1 at the right: it springs out
+// from still and lands fast, slowing to a stop
+@function hop-dip($t, $ground){
+	@if $t < $ground { @return math.pow(math.div($t, $ground), 2) - 1; }
+	@if $t > 1 - $ground { @return 1 - math.pow(math.div(1 - $t, $ground), 2); }
+	@return 0;
+}
+
+// how hard it is pressed into the floor, 1 at either end
+@function hop-press($t, $ground){
+	@return math.abs(hop-dip($t, $ground));
+}
+
+// a short blob's squash: 1 flat and wide, -0.3 stretched tall, 0 in the air
+@function hop-ease($a, $b, $t){
+	$s: $t * $t * (3 - 2 * $t);
+	@return $a + ($b - $a) * $s;
+}
+@function hop-squash($t){
+	@if $t > 0.5 { @return hop-squash(1 - $t); }
+	@if $t < 0.11 { @return hop-ease(1, -0.3, math.div($t, 0.11)); }
+	@if $t < 0.3 { @return hop-ease(-0.3, 0, math.div($t - 0.11, 0.19)); }
+	@return 0;
+}
+
+@function hop-round($n){
+	@return math.div(math.round($n * 10000), 10000);
+}
+
+// a blend of the short line's value and the long line's
+@function hop-blend($short, $long){
+	@return "(#{hop-round($short)} + #{hop-round($long - $short)} * var(--loader-k))";
+}
+
 @keyframes LoaderSwing{
-	// pressed into the floor on the left, it turns back up out of it
-	0%{
-		transform: rotate(calc(-1 * var(--loader-dip)));
-		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-	}
-	// and takes off
-	6%{
-		transform: rotate(0deg);
-		animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
-	}
-	50%{
-		transform: rotate(calc(var(--loader-travel) / 2));
-		animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
-	}
-	// lands on the right
-	94%{
-		transform: rotate(var(--loader-travel));
-		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-	}
-	// and keeps turning into the floor
-	100%{
-		transform: rotate(calc(var(--loader-travel) + var(--loader-dip)));
+	@for $i from 0 through $hop-samples{
+		$t: math.div($i, $hop-samples);
+		#{math.percentage($t)}{
+			transform: rotate(calc(
+				var(--loader-travel) * #{hop-blend(hop-flight($t, $hop-ground-short), hop-flight($t, $hop-ground-long))} +
+				var(--loader-dip) * #{hop-blend(hop-dip($t, $hop-ground-short), hop-dip($t, $hop-ground-long))}
+			));
+		}
 	}
 }
 
-// Squashed wide and low on landing, stretched tall as it springs away.
-// Only a short blob does this (--loader-squash fades out as the line grows).
-// It squashes against the end it stands on, so translate moves the scale's
-// centre from the middle of the ring to that end: translate = (1 - scale) × end.
+// A short blob squashes wide and low on landing and stretches tall as it
+// springs away (--loader-squash fades out as the line grows, as stretching a
+// longer line would bend the whole arc). It squashes against the end it stands
+// on, so translate moves the scale's centre from the middle of the ring to that
+// end: translate = (1 - scale) × end.
 @keyframes LoaderSquash{
-	0%{
-		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
-		translate: calc(var(--loader-squash) * var(--loader-reach)) 0;
-		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	@for $i from 0 through $hop-samples{
+		$t: math.div($i, $hop-samples);
+		$q: hop-round(hop-squash($t));
+		// the end it stands on: left for the first half, right for the second
+		$side: 1;
+		@if $t < 0.5 { $side: -1; }
+		#{math.percentage($t)}{
+			scale: calc(1 + var(--loader-squash) * #{$q}) calc(1 - var(--loader-squash) * #{$q * 1.1});
+			translate: calc(#{-1 * $q * $side} * var(--loader-squash) * var(--loader-reach)) 0;
+		}
 	}
-	11%{
-		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
-		translate: calc(-0.3 * var(--loader-squash) * var(--loader-reach)) 0;
-		animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+}
+
+// The same squash for the copy behind the line, which also shrinks towards the
+// middle of the ring by --loader-layer as the line is pressed into the floor
+@keyframes LoaderLayer{
+	@for $i from 0 through $hop-samples{
+		$t: math.div($i, $hop-samples);
+		$q: hop-round(hop-squash($t));
+		$side: 1;
+		@if $t < 0.5 { $side: -1; }
+		$inside: "(1 - var(--loader-layer) * #{hop-blend(hop-press($t, $hop-ground-short), hop-press($t, $hop-ground-long))})";
+		#{math.percentage($t)}{
+			scale: calc(#{$inside} * (1 + var(--loader-squash) * #{$q})) calc(#{$inside} * (1 - var(--loader-squash) * #{$q * 1.1}));
+			translate: calc(#{$inside} * #{-1 * $q * $side} * var(--loader-squash) * var(--loader-reach)) 0;
+		}
 	}
-	30%, 70%{
-		scale: 1 1;
-		translate: 0 0;
-		animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
-	}
-	89%{
-		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
-		translate: calc(0.3 * var(--loader-squash) * var(--loader-reach)) 0;
-		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-	}
-	100%{
-		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
-		translate: calc(-1 * var(--loader-squash) * var(--loader-reach)) 0;
+}
+
+// Option B: how hard the line is pressed into the floor, which thickens it
+@keyframes LoaderPress{
+	@for $i from 0 through $hop-samples{
+		$t: math.div($i, $hop-samples);
+		#{math.percentage($t)}{
+			--loader-press: calc#{hop-blend(hop-press($t, $hop-ground-short), hop-press($t, $hop-ground-long))};
+		}
 	}
 }
 
