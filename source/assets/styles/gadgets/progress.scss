@@ -34,8 +34,9 @@ progress.donut{
 	// pretend screen; in the app they are the viewport.
 	--loader-room-x: 100svw;
 	--loader-room-y: 100svh;
-	// the message's text size, a share of the panel's width within limits
-	--loader-text: clamp(calc(1rem / var(--s2)), 5.2cqi, calc(1rem * var(--s1)));
+	// the message's text size, a share of the panel's width, never smaller
+	// than the app's small text so it stays readable on the smallest screens
+	--loader-text: clamp(calc(1rem / var(--s1)), 5.2cqi, calc(1rem * var(--s1)));
 
 	container: loader / inline-size;
 	box-sizing: border-box;
@@ -119,6 +120,18 @@ progress.donut{
 
 	.load-message{
 		display: block;
+
+		// Too small for the message at a readable size: show only the number
+		// and the line, and keep the message for screen readers. Its room stays
+		// so the panel keeps its shape and the smile its place.
+		@container loader (inline-size < 10rem){
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 
 	// The number sits inside the bowl of the ring, standing on its floor
@@ -127,7 +140,8 @@ progress.donut{
 		inset-inline: 0;
 		// the floor is the top of the label, just under the ring
 		bottom: calc(100% - 0.14em);
-		font-size: 15cqi;
+		// a share of the panel, but never below body text size
+		font-size: max(1rem, 15cqi);
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
 		text-align: center;
@@ -344,7 +358,7 @@ progress.donut{
 
 		transform-origin: 50% 50%;
 		animation:
-			LoaderSwing var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			var(--loader-swing-animation, LoaderSwing) var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			var(--loader-squash-animation) var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
@@ -383,11 +397,18 @@ progress.donut{
 		--loader-thickness: calc(var(--loader-size) * (0.2 - 0.09 * var(--loader-p)) * (1 + 0.5 * var(--loader-thicken) * var(--loader-press)));
 		--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
 		animation:
-			LoaderSwing var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			var(--loader-swing-animation, LoaderSwing) var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			LoaderSquash var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			LoaderPress var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
 			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
+}
+
+// How the line moves between the ends: "gravity" (default) flies up and
+// falls under gravity, "swing" swings over like a pendulum, fastest across the
+// top. Compare them with ?hop=swing
+[data-hop="swing"] progress.donut{
+	--loader-swing-animation: LoaderPendulum;
 }
 
 // Firefox has no pseudo elements inside progress, only its bar
@@ -406,7 +427,7 @@ progress.donut::-moz-progress-bar{
 	);
 	transform-origin: 50% 50%;
 	animation:
-		LoaderSwing var(--loader-hop) linear 0s infinite alternate both,
+		var(--loader-swing-animation, LoaderSwing) var(--loader-hop) linear 0s infinite alternate both,
 		LoaderColor calc(var(--loader-hop) * 7) linear 0s infinite both;
 }
 
@@ -526,7 +547,7 @@ progress.donut[value="1"]{
 	}
 
 	.load-percent{
-		font-size: 22cqi;
+		font-size: max(calc(1rem / var(--s1)), 22cqi);
 		color: var(--shade-brand);
 		opacity: 1;
 	}
@@ -569,6 +590,15 @@ $hop-samples: 50;
 	@return 0.5 + 0.5 * math.pow(2 * $u - 1, 2);
 }
 
+// 0 to 1 over the flight, swung: it eases out, is fastest over the top and
+// eases in, with no pause at the top
+@function hop-pendulum($t, $ground){
+	@if $t <= $ground { @return 0; }
+	@if $t >= 1 - $ground { @return 1; }
+	$u: math.div($t - $ground, 1 - 2 * $ground);
+	@return 0.5 - 0.5 * math.cos(math.$pi * $u);
+}
+
 // turn into the floor, -1 at the left end to 1 at the right: it springs out
 // from still and lands fast, slowing to a stop
 @function hop-dip($t, $ground){
@@ -609,6 +639,18 @@ $hop-samples: 50;
 		#{math.percentage($t)}{
 			transform: rotate(calc(
 				var(--loader-travel) * #{hop-blend(hop-flight($t, $hop-ground-short), hop-flight($t, $hop-ground-long))} +
+				var(--loader-dip) * #{hop-blend(hop-dip($t, $hop-ground-short), hop-dip($t, $hop-ground-long))}
+			));
+		}
+	}
+}
+
+@keyframes LoaderPendulum{
+	@for $i from 0 through $hop-samples{
+		$t: math.div($i, $hop-samples);
+		#{math.percentage($t)}{
+			transform: rotate(calc(
+				var(--loader-travel) * #{hop-blend(hop-pendulum($t, $hop-ground-short), hop-pendulum($t, $hop-ground-long))} +
 				var(--loader-dip) * #{hop-blend(hop-dip($t, $hop-ground-short), hop-dip($t, $hop-ground-long))}
 			));
 		}

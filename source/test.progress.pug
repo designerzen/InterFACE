@@ -17,31 +17,70 @@ block main
 				button.button-push(type="button" data-width=preset[1] data-height=preset[2])= preset[0]
 
 		fieldset.progress-test-controls
+			legend Motion
+			label
+				input(type="radio" name="progress-hop" value="gravity" checked)
+				|  Gravity
+			label
+				input(type="radio" name="progress-hop" value="swing")
+				|  Swing
+
+		fieldset.progress-test-controls
 			legend Progress
 			label(for="progress-scrub") Real progress
 			input#progress-scrub(type="range" min="0" max="100" value="1" step="1")
 			output#progress-scrub-value(for="progress-scrub") 1%
 			button#progress-simulate.button-push(type="button") Simulate a load
 			button#progress-complete.button-push(type="button") Complete
-			label
-				input#progress-mini(type="checkbox")
-				|  Small corner loader (player selection)
 
-		#progress-screen
-			#load-progress(data-loaded="false")
-				label(for="progress-bar")
-					span.load-message Please wait, this can take<br>up to 6 minutes to load!
-					span.load-percent(aria-hidden="true") 0%
-				progress#progress-bar.donut(max="1" value="0" role="progressbar" title="Load progress")
+		.progress-test-screens
+			figure.progress-test-screen
+				#progress-screen
+					#load-progress(data-loaded="false")
+						label(for="progress-bar")
+							span.load-message Please wait, this can take<br>up to 6 minutes to load!
+							span.load-percent(aria-hidden="true") 0%
+						progress#progress-bar.donut(max="1" value="0" role="progressbar" title="Load progress")
+				figcaption Loading screen
+
+			//- The same loader, as it waits in the corner of the player selection screen
+			figure.progress-test-screen
+				#progress-corner-screen
+				figcaption Corner loader (player selection)
+
+		template#progress-corner-template
+			.player-selection
+				#load-progress(data-loaded="false")
+					label(for="progress-bar")
+						span.load-message Loading
+						span.load-percent(aria-hidden="true") 0%
+					progress#progress-bar.donut(max="1" value="0" role="progressbar" title="Corner load progress")
 
 block scripts
 	script(type="module").
-		import { setLoadProgress } from './dom/load-progress.js'
+		import { setLoadProgress, syncLoadAnimations, createLoadProgress } from './dom/load-progress.js'
 
 		const screen = document.getElementById('progress-screen')
 		const scrub = document.getElementById('progress-scrub')
 		const scrubValue = document.getElementById('progress-scrub-value')
-		const mini = document.getElementById('progress-mini')
+		const panel = document.getElementById('load-progress')
+
+		// The corner loader lives in a shadow root, so it can keep the ids and
+		// classes the app's styles look for while the page's loader has them too
+		const cornerRoot = document.getElementById('progress-corner-screen').attachShadow({ mode: 'open' })
+		for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) {
+			cornerRoot.append(sheet.cloneNode())
+		}
+		const cornerStyle = document.createElement('style')
+		// it is fixed to the page in the app, keep it inside its screen instead
+		cornerStyle.textContent = `
+			.player-selection { position: relative; inline-size: 100%; block-size: 100%; }
+			.player-selection #load-progress { position: absolute; }
+		`
+		cornerRoot.append(cornerStyle, document.getElementById('progress-corner-template').content.cloneNode(true))
+		const corner = createLoadProgress(cornerRoot)
+		const cornerPanel = cornerRoot.getElementById('load-progress')
+		const hopModes = document.querySelectorAll('[name="progress-hop"]')
 
 		const MESSAGES = ['Loading Brains', 'Setting up display, camera & audio...', 'Loading instruments...', 'Starting playback']
 		let simulation = 0
@@ -49,7 +88,9 @@ block scripts
 		const show = (percent, complete = false) => {
 			scrub.value = percent
 			scrubValue.textContent = `${percent}%`
-			setLoadProgress(percent / 100, MESSAGES[Math.min(MESSAGES.length - 1, Math.floor(percent / 25))], complete)
+			const message = MESSAGES[Math.min(MESSAGES.length - 1, Math.floor(percent / 25))]
+			setLoadProgress(percent / 100, message, complete)
+			corner.setLoadProgress(percent / 100, message, complete)
 		}
 
 		const stopSimulation = () => {
@@ -93,9 +134,19 @@ block scripts
 			show(100, true)
 		})
 
-		mini.addEventListener('change', () => {
-			screen.classList.toggle('player-selection', mini.checked)
-		})
+		// Gravity flies up and falls, swing swings over like a pendulum. The new
+		// motion picks up where the old one was, so the line never jumps
+		const setHop = mode => {
+			panel.dataset.hop = mode
+			cornerPanel.dataset.hop = mode
+			for (const input of hopModes) input.checked = input.value === mode
+			syncLoadAnimations()
+			corner.syncLoadAnimations()
+		}
+		for (const input of hopModes) {
+			input.addEventListener('change', () => setHop(input.value))
+		}
+		setHop(panel.dataset.hop === 'swing' ? 'swing' : 'gravity')
 
 		show(1)
 
@@ -124,7 +175,18 @@ block styles
 			justify-content: center;
 			gap: var(--pad);
 			margin: 0;
+			color: var(--shade-white);
 		}
+
+		/* button icons */
+		[data-width="960"] { --bg: url(/source/assets/icons/tv.svg); }
+		[data-width="768"] { --bg: url(/source/assets/icons/portrait.svg); }
+		[data-width="360"] { --bg: url(/source/assets/icons/local_phone.svg); }
+		[data-width="640"] { --bg: url(/source/assets/icons/panorama.svg); }
+		[data-width="240"] { --bg: url(/source/assets/icons/zoom_in_map.svg); }
+		[data-width="160"] { --bg: url(/source/assets/icons/aspect_ratio.svg); }
+		#progress-simulate { --bg: url(/source/assets/icons/play_arrow.svg); }
+		#progress-complete { --bg: url(/source/assets/icons/emoji_emotions-24px.svg); }
 
 		/* A pretend screen: the loader sizes itself from this instead of the viewport */
 		#progress-screen {
@@ -156,7 +218,30 @@ block styles
 			transform: none;
 		}
 
-		/* the corner loader is fixed to the page, keep it inside the screen instead */
-		#progress-screen.player-selection #load-progress {
-			position: absolute;
+		.progress-test-screens {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-start;
+			justify-content: center;
+			gap: calc(2 * var(--pad));
+			max-width: 100%;
+		}
+
+		.progress-test-screen {
+			display: grid;
+			justify-items: center;
+			gap: calc(var(--pad) / 2);
+			margin: 0;
+			color: var(--shade-white);
+		}
+
+		/* the top left corner of a phone screen */
+		#progress-corner-screen {
+			box-sizing: border-box;
+			width: 200px;
+			height: 140px;
+			overflow: hidden;
+			border: var(--stroke) solid var(--shade-gray);
+			border-radius: var(--curve);
+			background: var(--shade-brown);
 		}
