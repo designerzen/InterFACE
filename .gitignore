@@ -27,6 +27,7 @@ app
 *.zip
 *.pnpm-store
  *.streamDeckProfile
+bbc-inside-science.wav
 
 *--*
 *~lock~
@@ -61,6 +62,11 @@ test-results/
 static/assets/audio/*
 !static/assets/audio/acoustics/*
 !static/assets/audio/*.json
+!static/assets/audio/podcasts/
+static/assets/audio/podcasts/*
+!static/assets/audio/podcasts/bbc-inside-science.mp3
+!static/assets/audio/podcasts/bbc-inside-science.ogg
+!static/assets/audio/podcasts/bbc-inside-science.opus
 /static/assets/audio/OpenGM24/
 /static/assets/audio/OpenGM24.json
 /static/assets/audio/OpenGM24.LICENSE.txt

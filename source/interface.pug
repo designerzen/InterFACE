@@ -238,6 +238,12 @@ block main
 						figcaption <small>Showcased at </small>MIT<br>Massachusetts Institute of Technology
 						img(src="./assets/logos/mit-logo.svg" alt="" aria-hidden="true")
 
+		p Listen to the BBC Inside Science recording: How do you turn facial expressions into music?
+		audio(controls preload="none")
+			source(src="../static/assets/audio/podcasts/bbc-inside-science.opus" type="audio/ogg; codecs=opus")
+			source(src="../static/assets/audio/podcasts/bbc-inside-science.ogg" type="audio/ogg")
+			source(src="../static/assets/audio/podcasts/bbc-inside-science.mp3" type="audio/mpeg")
+			a(href="../static/assets/audio/podcasts/bbc-inside-science.mp3") Download the recording (MP3)
 
 	small#attributions
 		block attributions
