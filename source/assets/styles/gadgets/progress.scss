@@ -1,116 +1,156 @@
-@use "../_ease";
+// Load progress ------------------------------
+//
+// A chubby line hops along the top of a half ring. It squashes flat and wide
+// each time it lands on one end, springs back up and flies over to the other.
+// --progress (0…1) sets its length and thickness: a short, fat blob at 1% that
+// stretches into the full half ring at 100%, where it turns into a smile.
+// One hop lasts --hop at 0%; load-progress.js speeds the animations up with
+// their playback rate, which keeps their place in the timeline.
+//
+// Everything inside #load-progress is sized from the panel's width so the
+// whole loader scales as one picture.
 
-// Faster when we get nearer loaded
+// Colours are chosen once here so app themes still apply
+#load-progress,
+progress.donut{
+	--loader-surface: var(--shade-white);
+	--loader-ink: var(--shade-dark);
+	--loader-muted: color-mix(in srgb, var(--shade-dark) 72%, var(--shade-white));
+	--loader-arc: var(--shade-green);
+	--loader-done: var(--shade-yellow);
+	--loader-eye: var(--shade-dark);
+}
+
 #load-progress{
+	// how long the panel takes to fade in and out
+	--loader-fade: calc(3 * var(--ease-s));
+	// how long the smile stays before the panel fades out
+	--loader-hold: 0s;
+
+	// The room the loader may fill. The progress test page points these at its
+	// pretend screen; in the app they are the viewport.
+	--loader-room-x: 100svw;
+	--loader-room-y: 100svh;
+
+	container: loader / inline-size;
+	box-sizing: border-box;
+	inline-size: min(
+		var(--loader-room-x) - 4 * var(--pad),
+		22rem,
+		(var(--loader-room-y) - 4 * var(--pad)) * 0.9
+	);
+	max-width: none;
+	margin: auto;
+	padding: 0;
 
 	display: grid;
-	gap:var(--pad);
+	grid-template-areas: "stage" "message" "action";
+	justify-items: center;
 	visibility: visible;
 
-	max-width: max-content;
-	margin:auto;
-	// margin:clamp( var(--pad), 25%, 25vmin ); //max-width:440px;	
-	
-	padding: calc(2 * var(--pad));// var(--pad)
-	padding-bottom: var(--pad);
+	border-radius: calc(2 * var(--curve));
+	background: var(--loader-surface);
+	color: var(--loader-ink);
+	box-shadow: var(--shadow);
 
-	border-radius:1.1rem;
-	// border-radius:min( 18px, calc( 999px * var(--progress,0) ) );
-
-	background-image:
-		linear-gradient(
-			rgba(255, 255, 255, 0.93), 
-			hsla(48, 63%, 97%, 0.96)
-		);
-
-	box-shadow:var(--shadow);
-
-	transition: opacity var(--ease-m) 0s,
-				transform var(--ease-m) 0s,
-				background-color var(--ease-m) 0s var(--ease-out-back),
-				border-radius var(--ease-m) 0s;
-	
 	position: relative;
 	z-index: 909;
 
-	label{
-		width: 100%;
-		grid-area: 1/1/-1/-1;
-		margin-top: 88%;
-		pointer-events: none;
+	opacity: 1;
+	scale: 1;
+	transition:
+		opacity var(--loader-fade) var(--ease-out) var(--loader-hold),
+		scale var(--loader-fade) var(--ease-out) var(--loader-hold),
+		background-color var(--loader-fade) var(--ease-out),
+		border-radius var(--loader-fade) var(--ease-out),
+		visibility 0s linear calc(var(--loader-hold) + var(--loader-fade)),
+		display 0s linear calc(var(--loader-hold) + var(--loader-fade));
+	transition-behavior: allow-discrete;
+
+	// fade in whenever the panel appears
+	@starting-style{
+		opacity: 0;
+		scale: 0.94;
 	}
 
-	progress{
-		// transform: translateY(12.5%);
-		grid-area: 1/1/-1/-1;
+	> progress.donut{
+		grid-area: stage;
+		// the ring fills 80% of the panel and leaves room above for the hop
+		--size: 80cqi;
+		margin-block-start: 10cqi;
+	}
+
+	label[for="progress-bar"]{
+		grid-area: message;
+		// the number is placed against the panel, not the label
+		position: static;
+		box-sizing: border-box;
+		inline-size: 100%;
+		margin: 0;
+		padding: 4cqi 7cqi 7cqi;
+		border: 0;
+		outline: none;
+		background: none;
+		color: var(--loader-muted);
+		font-size: clamp(calc(1rem / var(--s2)), 5.2cqi, calc(1rem * var(--s1)));
+		line-height: 1.3;
+		text-align: center;
+		text-wrap: balance;
+		pointer-events: none;
+
+		&:hover{
+			background-color: transparent;
+		}
+	}
+
+	.load-message{
+		display: block;
+	}
+
+	// The number sits inside the bowl of the ring, standing on its floor
+	.load-percent{
+		position: absolute;
+		inset-inline: 0;
+		// top of the ring + its radius = the floor
+		top: calc(10cqi + 40cqi - 0.86em);
+		font-size: 15cqi;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+		color: var(--loader-ink);
+		opacity: 0.85;
+		transition: opacity var(--loader-fade) var(--ease-out);
 	}
 
 	.load-waiting-action{
-		grid-row: 2;
+		grid-area: action;
 		justify-self: center;
+		margin-block-end: 7cqi;
 		pointer-events: auto;
 		position: relative;
 		z-index: 2;
 	}
-	
+
+	// Complete: the panel goes yellow and round and the line becomes a smile
 	&:has(progress[value="1"]){
-		border-radius:99px;
-		box-shadow:none;
-		background-image:none;
-		background-color: var(--shade-yellow);
+		--loader-hold: calc(0.9s + var(--loader-fade));
+		border-radius: 50cqi;
+		box-shadow: none;
+		background-color: var(--loader-done);
+
+		.load-percent,
+		label[for="progress-bar"]{
+			opacity: 0;
+		}
 	}
 
-	&[data-loaded="true"],
-	&[data-loaded=true]{
+	&[data-loaded="true"]{
 		opacity: 0;
+		scale: 0.94;
 		visibility: hidden;
 		display: none;
+		pointer-events: none;
 	}
-
-	&[data-loaded=true]:hover{
-		opacity: 1;
-		visibility: visible;
-		display: block;
-	}
-}
-
-label[for="progress-bar"]{
-	// position: sticky;
-	// // left:var(--pad);
-	// // right:var(--pad);
-	width:calc(100% - 2 * var(--pad) ) ;
-	// bottom:10%;
-	margin:auto;// auto 4rem auto;
-	// set the label colour...
-	color: var(--shade-gray);
-	outline: none;
-	border:0;
-	padding: 0;
-	flex-grow:1;
-	font-size:77%;
-
-	display: flex;
-	flex-direction: column;
-	// align-items: center;
-	text-align: center;
-    justify-content: flex-end;
-
-	&:hover{
-		background-color: transparent;
-	}
-}
-
-// percentage 100%
-.load-percent{
-	font-size:758%;
-	position: absolute;
-	bottom:calc( 100% );// + var(--pad));
-	left:0;
-	right:0;
-	text-align: center;
-	color:var(--shade-dark);
-	line-height: 1;
-	opacity: 0.8;
 }
 
 // for performance we physically hide the progress in an unopened folder
@@ -122,8 +162,6 @@ label[for="progress-bar"]{
 
 .folder-menu:is(:focus, :focus-within) .folder-content,
 .folder-content:is(:focus,:focus-within, :target),
-// .folder-content:target,
-// .folder-link:hover + .folder-content{
 .folder-link:is(:focus, :focus-visible, :active) + .folder-content
 {
 	progress:not([value]) {
@@ -134,15 +172,14 @@ label[for="progress-bar"]{
 
 progress{
 	transform-origin: center;
-    appearance: none;
-    box-sizing: border-box;
+	appearance: none;
+	box-sizing: border-box;
 	background: none;
 	border: none;
 }
 
 
 // indeterminate spinner rather than progress bar
-// that weirdly does a KITT
 progress:not(
 	[value],
 	.donut,
@@ -154,7 +191,7 @@ progress:not(
 
 	width:var(--size);
 	height:var(--size);
-	
+
 	display: inline-block;
 	vertical-align: middle;
 
@@ -165,405 +202,312 @@ progress:not(
 	cursor: progress;
 
 	border-radius: 999px;
-	border-top: var(--stroke) solid var(--shade-white, white);
+	border-top: var(--stroke) solid var(--shade-white);
 	border-right: var(--stroke) solid transparent;
-	
+
 	animation: Rotate 1s linear infinite;
 
 	&::-webkit-progress-bar {
-		background-color: rgba(0,0,0,0);
+		background-color: transparent;
 	}
 
 	&::-webkit-progress-value{
-		background-color: rgba(0,0,0,0);
-	}
-}
-
-// progress[value="0.1"]
-
-// gets faster as we get shorter
-// 10deg +
-progress.donut{
-	
-	--range:176deg;
-	// bounces less and grows longer so that at 100%
-	//  it is a full smile none moving
-    --angle:calc( ( var(--progress,1) ) * var(--range,160deg) );
-    --size:clamp(202px, 50vmin, 250px);
-    
-	// we start at this size
-	--scale:1;
-	// and at the apex overscale
-	--overscale:calc( 0.01 + ( 1 - var(--progress)) * 0.91  );//1.5;//.5;
-	// --overscale:calc(0.1 + (var(--progress)) * 0.9 );//1.5;//.5;
-
-	--direction:-1;
-    --duration:2s;
-    --stroke:clamp(50px, 7vmin, 70px);
-    --saturation:calc(var(--progress,1) * 100% );
-    --luminosity:70%;
-
-    --ease:#{ease.$authenticMotion};//ease-in-out;
-	
-	--full-scale:calc( var(--scale,1) + var(--overscale,0.5)); 
-
-	margin:auto;
-	color:inherit;
-
-	cursor: progress;
-
-    appearance: none;
-    box-sizing: border-box;
-    display: grid;
-    border-radius:999px;
-    // transition: border 900ms linear;
-    width:var(--size);
-    height:var(--size);
-    position:relative;
-    //height:calc(var(--size) * 0.5);
-    overflow: hidden;
-
-    clip-path: inset(0 0 50% 0);	
-	// animation: LoaderColor calc(var(--duration)*7) linear var(--delay, 0s) infinite both;
-
-    //background-image: conic-gradient(from 90deg, red, yellow, green);
-    // background-image:   radial-gradient(var(--_eye-r) circle at calc( 50% + var(--_eye-r) ) var(--_nose-y), #E71D36 50%, transparent 51%),
-    //                     radial-gradient(var(--_eye-r) circle at calc( 50% - var(--_eye-r) )  var(--_nose-y), #E71D36 50%, transparent 51%);
-
-    // we also have to rotate the innards
-    //animation: Loader calc(var(--duration)*1) linear infinite alternate-reverse;
-
-   //transform: rotate(180deg);
-    transform-origin: center;
-
-    &::before,
-    &::after{
-		--delay:0s;
-        content:"";
-        display: block;
-        grid-area: 1/-1;
-        width:calc( var(--size) - var(--stroke,10px) * 2 );
-    	height:calc( var(--size) - var(--stroke,10px) * 2 );
-        border-radius:999px;
-        border: var(--stroke,10px) solid var(--shade-green);
-        transform-origin: center;
-        box-sizing: content-box;
-        // now we mask the circle so it is just the top half
-        clip-path: inset(0 0 50% 0);
-        overflow: hidden;
-        animation:  LoaderLine  calc(var(--duration)*1) var(--ease) infinite var(--delay) alternate both,
-					LoaderColor calc(var(--duration)*7) linear var(--delay) infinite both;
-			
-//		LoaderLine  calc(var(--duration)*1) var(--ease) infinite var(--delay) alternate both paused,
-		// animation-composition: add;
-
-		// // speeds up too!
-		// @supports (animation-composition: add) {
-			
-		// 	animation:  LoaderLine calc(var(--progress,1) * var(--duration)) var(--ease) infinite var(--delay) alternate both,
-		// 	LoaderColor calc(var(--progress,1) * var(--duration)*7) linear var(--delay) infinite both;
-		// }
-    }
-    
-	// this trails behind
-    &::before{
-		//content:calc( 100 * var(--progress,1) ) "";
-        opacity: 0.5;
-		// animation-delay: calc( -0.5 * var(--duration) );
-		// animation-play-state: paused;
-    }
-
-    &::after{
-        --delay:calc( var(--duration, 1s) * -0.03 );
-		
-        // animation:  LoaderLine var(--duration) var(--ease) var(--delay) infinite alternate both,
-        //             LoaderColor calc(var(--duration)*7) linear infinite both;
-		// animation:  LoaderLine var(--duration) var(--ease) var(--delay) infinite alternate both,
-		// 			LoaderColor calc(var(--duration)*7) linear 0s infinite both;
-
-    }
-
-	// run the animations twice!?
-	&:hover{
-		animation-play-state: running;
-	}
-}
-
-// @media screen and (prefers-reduced-motion: no-preference){
-	
-
-// Fifefox ONLY (no pseudo elements inside progress but there is a secret extra element!)
-progress::-moz-progress-bar {
-	//--angle:calc(( var(--progress,1) )* var(--range,160deg) );
-	--overscale:1;
-	--full-scale:calc( var(--scale,1) + var(--overscale,1)); 
-	--stroke:20px;
-
-	// firefox doesn't do pseudo elemenys inside
-	background: 
-		radial-gradient(white 55%, transparent 56%),
-		conic-gradient( #fdd477 0% 25%, #65AAFF 25% 60%, #FA8A8A 60% 100%);
-
-	// now we mask the circle so it is just the top half	
-	background: radial-gradient(circle, transparent calc(var(--stroke)),  var(--shade-green) calc(var(--stroke))); //conic-gradient(#9c27b0 65%, #ff9800 0);
-	
-	clip-path: inset(0 0 50% 0);
-	overflow: hidden;
-
-	transform-origin:center center;
-	transform: rotate( calc(( 1 - var(--progress,1) ) * var(--range,160deg) ));
-
-	animation:  LoaderLine2 calc(var(--duration)*1) var(--ease) infinite var(--delay, 0s) alternate both,
-				LoaderColor calc(var(--duration)*7) linear var(--delay, 0s) infinite both;
-}
-
-progress:indeterminate::-moz-progress-bar {
-	// width: 0;
-}
-
-// COMPLETE!
-progress[value="1"]{
-	--overscale:0;
-	--range:180deg;
-	clip-path: none;
-	border-radius: 0;
-    animation: LoaderComplete 0.2s var(--ease) 1 alternate both;
-	animation-timing-function: var(--ease-out-back);
-	animation-timing-function: cubic-bezier(0.455, 0.03, 0.515, 0.955);
-	// background-image: conic-gradient(from 90deg, red, yellow, green);
-	
-	&::before,
-    &::after{
-		--size:250px;
-		--delay:0s;
-		--duration:0.5s;
-		--stroke:40px;
-		--scale:0.7;
-		--overscale:0;
-		--saturation:100%;
-		--luminosity:0%;
-		// animation: 	LoaderLineComplete var(--duration, 1s) 0s var(--ease, linear) 1 forwards,
-		// 			LoaderColor calc(var(--duration)*7) linear infinite both;
-		animation-play-state: paused;
-		transition:background 450ms linear;
-    }
-
-	&::after{
-		 
-		--_eye-r:calc( var(--size) * 0.2 );
-		--_nose-x:calc( var(--size) * 0.18 );
-		--_nose-y:66%;//calc( var(--size) * 0.5 );
-		--col-eye:hsl(360,var(--saturation,50%),var(--luminosity,50%));;
-
-		box-sizing: border-box;
-		clip-path: none;
-		width:100%;
-		height:100%;
-		padding: 0;
-		margin: 0;
-		transform:none;// scale( var(--scale) );
-		background-repeat: no-repeat;
-		animation: none;
-		border-color:transparent;
-		border-width:0;
-		//background-color: var(--shade-yellow);
-		//background-image:   radial-gradient( var(--_eye-r, 5px) circle at var(--nose-x) var(--_nose-y, 50%),var(--col-eye) 50%, transparent 51%);
-		background-image:   radial-gradient(var(--_eye-r, 5px) circle at calc( 50% + var(--_nose-x,0) ) var(--_nose-y, 50%), var(--col-eye) 50%, transparent 51%),
-							radial-gradient(var(--_eye-r, 5px ) circle at calc( 50% - var(--_nose-x,0) ) var(--_nose-y, 50% ), var(--col-eye) 50%, transparent 51%);
-
-						background-size:100% 100%;
-	}
-}
-
-progress[value="1"] + label{
-	display: none;
-}
-
-
-// on the player selection screen there is still
-// some background loading so we animate the smiler
-.player-selection #load-progress{
-
-	// top:-7px;//var(--pad);
-	// left:82px;
-	
-	position: fixed;
-	left: var(--pad);
-	top: var(--pad);
-	bottom:auto;
-
-	transform:none;
-	margin:0;
-	padding:0;
-	display: grid;
-	background-color: transparent;
-	background-image:none;
-	align-items: center;
-    justify-content: center;
-	flex-direction: row;
-	box-shadow: none;
-
-	pointer-events: none;
-
-	progress{
-		grid-area:1/-1;
-		margin:0;
-		--size:var(--loader-size-small, 59px); 
-		--stroke: 16px;
-		/* border: 1px solid red; */
-		// margin-top: 10px;
-		// make into mouth!
-		transform: rotate(0.5turn) scale(0.8);
-	}
-
-	progress[value="0.5"]{
-		opacity: 0;
-	}
-	progress[value="1"]{
-		opacity: 0;
-	}
-	
-	label[for="progress-bar"]{
-		grid-area:1/1/-1/-1;
-		font-size: 2px;
-		align-self:center;
-		// justify-self: flex-start;
-		justify-self: center;
-		margin:0;
-		color:transparent;
-		position: absolute;
-		top:auto;
-		left:0;
-		right:0;
-		z-index: -1;
-		display: block;
-		mix-blend-mode:hard-light;
-	}
-	.load-percent{
-		// margin: auto;
-		text-align: center;
-		font-size:20px;
-		// width: min-content;
-		// position: absolute;
-		color:var(--shade-brand);
-		// left:0;
-		// right:0;
-		// transform: translate(-50%, -50%);
-		// mix-blend-mode:hard-light;
-	}
-	&:has(progress[value="1"]){
 		background-color: transparent;
 	}
 }
 
 
+// The hopping line ------------------------------
+//
+// The element is the top half of a ring, --size wide, standing on its floor
+// (the bottom edge). ::after is the line and ::before a faint echo of it.
+progress.donut{
+	--size: min(15rem, 60vmin);
+	--p: clamp(0, var(--progress, 0.5), 1);
 
-.loader.wheel{    
-    &::after{
-        --delay:calc( var(--duration, 0s) * -0.015 );
-		
-        animation:  LoaderLine var(--duration) var(--ease) var(--delay) infinite alternate both,
-                    LoaderColor calc(var(--duration)*7) linear infinite both;
-    }
-}
+	// angle the line covers: smallest at 1%, the whole half ring at 100%
+	--arc: calc(16deg + 164deg * var(--p));
+	// chubby at the start, slimmer as it grows
+	--thickness: calc(var(--size) * (0.2 - 0.09 * var(--p)));
+	// from the centre of the ring to the middle of the line
+	--reach: calc(var(--size) / 2 - var(--thickness) / 2);
+	// how far it turns to get from one end to the other
+	--travel: calc(180deg - var(--arc));
+	// how much it flattens when it lands, less as it gets longer
+	--squash: calc(0.28 - 0.2 * var(--p));
+	// one hop at 0%
+	--hop: 2.4s;
 
-// rotates the opposite way to it's innards
-@keyframes Loader{
-    // 0%{
-    //     transform: rotate(var(--angle) );
-    // }
-    // 100%{
-    //     transform: rotate( calc( var(--direction,-1) *  (1turn + var(--angle) ) * -1 ));
-    // }
-}
+	display: block;
+	position: relative;
+	box-sizing: content-box;
+	inline-size: var(--size);
+	block-size: calc(var(--size) / 2);
+	margin: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	cursor: progress;
+	overflow: visible;
+	// the floor: nothing shows below where the line lands
+	clip-path: inset(-30% -16% 0 -16%);
 
-@keyframes LoaderComplete{
-    to{
-        transform: rotate( -0.5turn ) scale(var(--scale,1));
-    }
-}
-
-
-@keyframes LoaderLine{
-    0%{
-        transform: rotate( calc( -0.5turn + var(--angle) ) ) scale(var(--scale,1));
-    }
-    5%{
-        transform: rotate( calc( -0.25turn + var(--angle) ) ) scale( var(--scale,1) );
-    }
-   	25%{
-        transform: rotate( calc( -0.5turn + var(--angle) ) ) scale( calc( (var(--scale,1) + var(--full-scale)) * 0.5));
-    }
-	50%{
-		transform: rotate( 0turn ) scale(var(--full-scale,1.5));
+	&::-webkit-progress-bar,
+	&::-webkit-progress-value{
+		background: transparent;
 	}
-    75%{
-        transform: rotate( calc( 0.25turn - var(--angle) ) ) scale( calc( (var(--scale,1) + var(--full-scale)) * 0.5));
-    }
-    95%{
-        transform: rotate( calc( 0.5turn - var(--angle) ) ) scale( var(--scale,1) );
-    }
-    100%{
-        transform: rotate( calc( 0.5turn - var(--angle) ) ) scale(var(--scale,1));
-    }
+
+	&::before,
+	&::after{
+		content: "";
+		position: absolute;
+		inset-inline-start: 0;
+		top: 0;
+		inline-size: var(--size);
+		block-size: var(--size);
+		border-radius: 50%;
+		pointer-events: none;
+
+		// Its rounded ends, then the line itself, which starts on the left
+		// (270deg) and runs clockwise over --arc.
+		background:
+			radial-gradient(
+				circle at calc(50% - var(--reach) * cos(var(--arc))) calc(50% - var(--reach) * sin(var(--arc))),
+				var(--loader-arc) calc(var(--thickness) / 2 - 0.5px),
+				transparent calc(var(--thickness) / 2 + 0.5px)
+			),
+			radial-gradient(
+				circle at calc(50% - var(--reach)) 50%,
+				var(--loader-arc) calc(var(--thickness) / 2 - 0.5px),
+				transparent calc(var(--thickness) / 2 + 0.5px)
+			),
+			conic-gradient(from 270deg, var(--loader-arc) var(--arc), transparent 0);
+		// cut the ring out of the disc
+		mask: radial-gradient(
+			closest-side,
+			transparent calc(100% - var(--thickness) - 0.5px),
+			var(--loader-ink) calc(100% - var(--thickness) + 0.5px),
+			var(--loader-ink) calc(100% - 0.5px),
+			transparent 100%
+		);
+
+		transform-origin: 50% 50%;
+		animation:
+			LoaderSwing var(--hop) linear var(--delay, 0s) infinite alternate both,
+			LoaderSquash var(--hop) linear var(--delay, 0s) infinite alternate both,
+			LoaderColor calc(var(--hop) * 7) linear var(--delay, 0s) infinite both;
+	}
+
+	// the echo trails a moment behind
+	&::before{
+		--delay: calc(var(--hop) * -0.965);
+		opacity: 0.3;
+	}
+
+	&::after{
+		--delay: calc(var(--hop) * -1);
+	}
 }
 
-@keyframes LoaderLine2{
-    0%, 5%{
-        transform: rotate( calc( -0.5turn + var(--angle) ) ) scale(var(--scale,1));
-    }
-   50%{
-    	transform: rotate( 0turn ) scale(var(--full-scale,1.5));
-  	}
-    95%, 100%{
-        transform: rotate( calc( 0.5turn - var(--angle) ) ) scale(var(--scale,1));
-    }
+// Firefox has no pseudo elements inside progress, only its bar
+progress.donut::-moz-progress-bar{
+	inline-size: var(--size);
+	block-size: var(--size);
+	border-radius: 50%;
+	background:
+		conic-gradient(from 270deg, var(--loader-arc) var(--arc), transparent 0);
+	mask: radial-gradient(
+		closest-side,
+		transparent calc(100% - var(--thickness) - 0.5px),
+		var(--loader-ink) calc(100% - var(--thickness) + 0.5px),
+		var(--loader-ink) calc(100% - 0.5px),
+		transparent 100%
+	);
+	transform-origin: 50% 50%;
+	animation:
+		LoaderSwing var(--hop) linear 0s infinite alternate both,
+		LoaderColor calc(var(--hop) * 7) linear 0s infinite both;
 }
 
-// @keyframes LoaderLine2{
-//     0%{
-//         transform: rotate( calc( 0turn + var(--angle) ) ) scale(var(--scale,1));
-//     }
-//    50%{
-//     //    transform: rotate( 0.5turn ) scale(var(--full-scale,1.5));
-//   }
-//     100%{
-//         transform: rotate( calc( 1turn - var(--angle) ) ) scale(var(--scale,1));
-//     }
-// }
+// Complete: the half ring flips over into a smile, and the echo becomes its eyes
+progress.donut[value="1"]{
+	clip-path: none;
+	rotate: 0.5turn;
+	scale: 0.75;
+	// drop the face so its eyes stay inside the panel
+	translate: 0 18%;
+	transition:
+		rotate calc(4 * var(--ease-s)) var(--ease-out-back),
+		scale calc(4 * var(--ease-s)) var(--ease-out-back),
+		translate calc(4 * var(--ease-s)) var(--ease-out-back);
 
-@keyframes LoaderLineComplete{
+	&::after{
+		animation: none;
+	}
+
+	&::before{
+		opacity: 1;
+		// two eyes above the mouth (drawn upside down, as the face is turned over)
+		background:
+			radial-gradient(circle at 34% 70%, var(--loader-eye) calc(var(--size) * 0.07), transparent calc(var(--size) * 0.07 + 1px)),
+			radial-gradient(circle at 66% 70%, var(--loader-eye) calc(var(--size) * 0.07), transparent calc(var(--size) * 0.07 + 1px));
+		mask: none;
+		filter: none;
+		animation: LoaderEyes calc(3 * var(--ease-s)) var(--ease-out-back) calc(2 * var(--ease-s)) 1 both;
+	}
+}
+
+// Still pictures for anyone who asks for less motion
+@media (prefers-reduced-motion: reduce){
+	progress.donut{
+		&::before{
+			display: none;
+		}
+		&::after,
+		&::-moz-progress-bar{
+			animation: none;
+			rotate: calc(var(--travel) / 2);
+		}
+	}
+}
+
+:root:is(.a11y-reduce-motion, .a11y-photoSensitive) progress.donut{
+	&::before{
+		display: none;
+	}
+	&::after,
+	&::-moz-progress-bar{
+		animation: none;
+		rotate: calc(var(--travel) / 2);
+	}
+}
+
+// keep the line visible with Windows contrast themes
+@media (forced-colors: active){
+	#load-progress,
+	progress.donut{
+		--loader-arc: CanvasText;
+		--loader-eye: CanvasText;
+	}
+	progress.donut::before,
+	progress.donut::after{
+		forced-color-adjust: none;
+	}
+}
+
+
+// On the player selection screen some loading carries on in the background,
+// so a small loader waits in the corner
+.player-selection #load-progress{
+	position: fixed;
+	inset-inline-start: var(--pad);
+	top: var(--pad);
+	bottom: auto;
+	inline-size: var(--loader-size-small, 64px);
+	margin: 0;
+	transform: none;
+	background: none;
+	box-shadow: none;
+	pointer-events: none;
+
+	// hidden, but still read out as the progress bar's name
+	.load-message{
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	label[for="progress-bar"]{
+		padding: 0;
+	}
+
+	.load-percent{
+		font-size: 22cqi;
+		top: calc(10cqi + 40cqi - 0.86em);
+		color: var(--shade-brand);
+		opacity: 1;
+	}
+
+	progress[value="0.5"],
+	progress[value="1"]{
+		opacity: 0;
+	}
+
+	&:has(progress[value="1"]){
+		background: none;
+	}
+}
+
+
+// One hop, from the left end to the right; it plays back again in reverse.
+// The ease into each landing is the reverse of the ease out of it, so both
+// directions look the same.
+@keyframes LoaderSwing{
+	0%, 6%{
+		transform: rotate(0deg) scale(1);
+		animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
+	}
+	50%{
+		// at the top of the hop it lifts a little off the ring
+		transform: rotate(calc(var(--travel) / 2)) scale(1.06);
+		animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
+	}
+	94%, 100%{
+		transform: rotate(var(--travel)) scale(1);
+	}
+}
+
+// Squashed wide and low on landing, stretched tall as it springs away.
+// It squashes against the end it stands on, so translate moves the
+// scale's centre from the middle of the ring to that end:
+// translate = (1 - scale) × end.
+@keyframes LoaderSquash{
+	0%{
+		scale: calc(1 + var(--squash)) calc(1 - var(--squash));
+		translate: calc(var(--squash) * var(--reach)) 0;
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	11%{
+		scale: calc(1 - 0.3 * var(--squash)) calc(1 + 0.35 * var(--squash));
+		translate: calc(-0.3 * var(--squash) * var(--reach)) 0;
+		animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+	}
+	30%, 70%{
+		scale: 1 1;
+		translate: 0 0;
+		animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
+	}
+	89%{
+		scale: calc(1 - 0.3 * var(--squash)) calc(1 + 0.35 * var(--squash));
+		translate: calc(0.3 * var(--squash) * var(--reach)) 0;
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	100%{
+		scale: calc(1 + var(--squash)) calc(1 - var(--squash));
+		translate: calc(-1 * var(--squash) * var(--reach)) 0;
+	}
+}
+
+// the eyes pop open once the smile has turned over
+@keyframes LoaderEyes{
+	from{
+		scale: 0;
+	}
 	to{
-        transform:  rotate( 0.5turn );
-    }
+		scale: 1;
+	}
 }
-
 
 // change colour over a longer period
 @keyframes LoaderColor{
-    0%{
-		filter:hue-rotate(0);
-    }
-   
-    100%{
-        filter:hue-rotate(1turn);
-    }
+	0%{
+		filter: hue-rotate(0);
+	}
+	100%{
+		filter: hue-rotate(1turn);
+	}
 }
-
-
-
-
-// @keyframes LoaderColor{
-//     0%{
-//         border-color:hsl(0,var(--saturation,50%),var(--luminosity,50%));
-//     }
-//     50%{
-//         border-color:hsl(180,var(--saturation,50%),var(--luminosity,50%));
-//     }
-//     75%{
-//         border-color:hsl(270,var(--saturation,50%),var(--luminosity,50%));
-//     }
-//     100%{
-//         border-color:hsl(360,var(--saturation,50%),var(--luminosity,50%));
-//     }
-// }

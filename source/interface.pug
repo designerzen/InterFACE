@@ -9,8 +9,9 @@ block top
 //- 		label(for="progress-bar") Please wait <br>loading may take a very long time
 block above 
 	#load-progress
-		label(for="progress-bar") Please wait <br>loading may take a long time
-			span.load-percent 0%
+		label(for="progress-bar")
+			span.load-message Please wait <br>loading may take a long time
+			span.load-percent(aria-hidden="true") 0%
 		progress(max=1 role="progressbar" title="Load progress" value=0 )#progress-bar.donut
 		
 block nav

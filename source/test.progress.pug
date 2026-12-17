@@ -8,34 +8,96 @@ block nav
 
 block main
 	main#progress-test
-		h1 Progress bar responsiveness test
-		p Drag the bottom-right corner of the panel to resize the app progress bar.
+		h1 Loader test
+		p The loader scales to the screen around it. Pick a screen size or drag the screen's corner, then scrub or simulate a load.
 
-		#load-progress(data-loaded="false")
-			label(for="progress-bar") Loading responsiveness test
-				span.load-percent 0%
-			progress#progress-bar.donut(max="1" value="0" role="progressbar" aria-label="Test progress")
+		fieldset.progress-test-controls
+			legend Screen
+			each preset in [['Desktop', 960, 640], ['Tablet', 768, 1024], ['Phone', 360, 640], ['Phone landscape', 640, 320], ['Small', 240, 320], ['Tiny', 160, 160]]
+				button.button-push(type="button" data-width=preset[1] data-height=preset[2])= preset[0]
+
+		fieldset.progress-test-controls
+			legend Progress
+			label(for="progress-scrub") Real progress
+			input#progress-scrub(type="range" min="0" max="100" value="1" step="1")
+			output#progress-scrub-value(for="progress-scrub") 1%
+			button#progress-simulate.button-push(type="button") Simulate a load
+			button#progress-complete.button-push(type="button") Complete
+			label
+				input#progress-mini(type="checkbox")
+				|  Small corner loader (player selection)
+
+		#progress-screen
+			#load-progress(data-loaded="false")
+				label(for="progress-bar")
+					span.load-message Please wait, this can take<br>up to 6 minutes to load!
+					span.load-percent(aria-hidden="true") 0%
+				progress#progress-bar.donut(max="1" value="0" role="progressbar" title="Load progress")
 
 block scripts
 	script(type="module").
-		const progressBar = document.getElementById('progress-bar')
-		const progressPanel = document.getElementById('load-progress')
-		const percentage = progressPanel.querySelector('.load-percent')
-		const startedAt = performance.now()
-		const duration = 6000
+		import { setLoadProgress } from './dom/load-progress.js'
 
-		function animate(now) {
-			const progress = ((now - startedAt) % duration) / duration
-			const value = progress.toFixed(3)
+		const screen = document.getElementById('progress-screen')
+		const scrub = document.getElementById('progress-scrub')
+		const scrubValue = document.getElementById('progress-scrub-value')
+		const mini = document.getElementById('progress-mini')
 
-			progressBar.setAttribute('value', value)
-			progressPanel.setAttribute('style', `--progress: ${value}`)
-			percentage.textContent = `${Math.round(progress * 100)}%`
+		const MESSAGES = ['Loading Brains', 'Setting up display, camera & audio...', 'Loading instruments...', 'Starting playback']
+		let simulation = 0
 
-			requestAnimationFrame(animate)
+		const show = (percent, complete = false) => {
+			scrub.value = percent
+			scrubValue.textContent = `${percent}%`
+			setLoadProgress(percent / 100, MESSAGES[Math.min(MESSAGES.length - 1, Math.floor(percent / 25))], complete)
 		}
 
-		requestAnimationFrame(animate)
+		const stopSimulation = () => {
+			clearTimeout(simulation)
+			simulation = 0
+		}
+
+		// Uneven bursts and pauses, like a real load, ending in the smile
+		const simulate = () => {
+			stopSimulation()
+			let percent = 0
+			show(0)
+			const next = () => {
+				const burst = Math.random() < 0.25 ? 8 + Math.random() * 25 : Math.random() * 4
+				percent = Math.min(99, percent + Math.round(burst))
+				show(percent)
+				if (percent >= 99) {
+					simulation = setTimeout(() => show(100, true), 900)
+				} else {
+					simulation = setTimeout(next, 150 + Math.random() * (Math.random() < 0.2 ? 1500 : 400))
+				}
+			}
+			simulation = setTimeout(next, 600)
+		}
+
+		for (const button of document.querySelectorAll('[data-width]')) {
+			button.addEventListener('click', () => {
+				screen.style.width = `${button.dataset.width}px`
+				screen.style.height = `${button.dataset.height}px`
+			})
+		}
+
+		scrub.addEventListener('input', () => {
+			stopSimulation()
+			show(Number(scrub.value))
+		})
+
+		document.getElementById('progress-simulate').addEventListener('click', simulate)
+		document.getElementById('progress-complete').addEventListener('click', () => {
+			stopSimulation()
+			show(100, true)
+		})
+
+		mini.addEventListener('change', () => {
+			screen.classList.toggle('player-selection', mini.checked)
+		})
+
+		show(1)
 
 block styles
 	style.
@@ -55,25 +117,46 @@ block styles
 			text-align: center;
 		}
 
-		#load-progress {
-			container-type: inline-size;
-			width: 320px;
-			height: 360px;
-			min-width: 150px;
-			min-height: 190px;
-			max-width: min(80vw, 640px);
-			max-height: 70vh;
+		.progress-test-controls {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: var(--pad);
 			margin: 0;
-			overflow: auto;
-			resize: both;
+		}
+
+		/* A pretend screen: the loader sizes itself from this instead of the viewport */
+		#progress-screen {
+			container-type: size;
+			position: relative;
+			display: grid;
 			place-items: center;
+			box-sizing: border-box;
+			width: 360px;
+			height: 640px;
+			min-width: 80px;
+			min-height: 80px;
+			max-width: 96vw;
+			overflow: hidden;
+			resize: both;
+			border: var(--stroke) solid var(--shade-gray);
+			border-radius: var(--curve);
+			background: var(--shade-brown);
 		}
 
-		#load-progress progress.donut {
-			--size: min(70cqi, 250px);
-			--stroke: min(20cqi, 70px);
+		/* undo the app's page placement (sections/interface.scss) */
+		#progress-screen #load-progress {
+			--loader-room-x: 100cqw;
+			--loader-room-y: 100cqh;
+			grid-area: auto;
+			position: relative;
+			inset: auto;
+			margin: auto;
+			transform: none;
 		}
 
-		#load-progress label {
-			margin-top: min(62cqi, 220px);
+		/* the corner loader is fixed to the page, keep it inside the screen instead */
+		#progress-screen.player-selection #load-progress {
+			position: absolute;
 		}

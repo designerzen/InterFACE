@@ -271,6 +271,7 @@ Remove a limitation only after the fix has been released and checked.
 | 2026-12-16 | Added DIGIT CMPSR hardware integration (card, setup guide, `cmpsr` connection driver, regex port profile matching, auto-configuration, Smart Sustain CC 64, joystick pitch bend/modulation and MIDI Learn pad controls inside the MIDI panel) and an Accessible hardware section with manufacturer and product links on `source/accessibility.pug`; added its known limitation |
 | 2026-12-16 | Photosensitive-safe mode and reduced motion now hide the MTV (disco) effects control and its settings instead of showing a switch that cannot be turned on |
 | 2026-12-16 | Added a Blend style picker to the MTV panel: a group of radio buttons, each with a picture and a plain-language description, to choose how Butterchurn effects mix with the video. The pictures are decorative (empty alt text) and the radio's label text carries the name and description. It is not yet repeated in the full-screen Settings list, and has not been tested with a screen reader. Some blend styles (Blaze, Inside out) can make the video much brighter or flip its colours, and like the other MTV effects they are switched off in photosensitive-safe mode |
+| 2026-12-17 | The loading panel now scales with the screen, so its line and number no longer cover the message on small screens. The number counts up one step at a time and is hidden from screen readers, which read the progress bar's value instead; messages fade in, the panel fades in and out, and with reduce motion the line stands still |
 
 ## 13. References
 

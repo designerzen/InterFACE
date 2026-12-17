@@ -1,67 +1,182 @@
 
 const doc = document
 
-let loadDestination = 0
+// the number shown, which counts towards the real progress one step at a time
 let loadMeter = -1
-let loadMessageIndex = 0
+// the real progress, in whole percent
+let loadTarget = 0
+let loadComplete = false
 let loadStartedAt = -1
+let lastStepAt = 0
 
 const LOAD_MESSAGES = [
-	"Please wait, this can take<br>up to 6 minutes to load!", 
-	"Lots of data is required so this can take a long time", 
-	"Still Loading! Still may take a few minutes yet!", 
+	"Please wait, this can take<br>up to 6 minutes to load!",
+	"Lots of data is required so this can take a long time",
+	"Still Loading! Still may take a few minutes yet!",
 	"Almost done! Just hang on in there!"
-]
-
-const BE_PATIENT_MESSAGES = [
-	"Loading.",
-	"Loading..",
-	"Loading..."
 ]
 
 // give each message one second to display
 const TOTAL_LOAD_DURATION = LOAD_MESSAGES.length * 1000
 
-const progressMessage = doc.querySelector('label[for="progress-bar"]')
-const progressBar = doc.querySelector('progress')
+// The counter moves at most one step a frame and about 40 steps a second
+const COUNT_STEP_MS = 25
 
-let requestFrame 
+// One hop of the loader lasts 2.4s at 0% (progress.scss --hop) and this many
+// times faster at 100%: about 0.6s by 99%
+const HOP_SPEED_UP = 4
+const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderSquash']
+
+const progressMessage = doc.querySelector('label[for="progress-bar"]')
+const progressBar = doc.querySelector('#load-progress progress') ?? doc.querySelector('progress')
+const progressPanel = progressBar?.parentNode
+
+/**
+ * The label holds the message and the big number in separate spans so the
+ * number can count without rewriting (and re-announcing) the message
+ */
+const getLabelPart = className => {
+	let part = progressMessage?.querySelector(`.${className}`)
+	if (!part && progressMessage) {
+		part = doc.createElement('span')
+		part.className = className
+		progressMessage.appendChild(part)
+	}
+	return part
+}
+
+// Anything left in the label from the page markup becomes the first message
+const messagePart = (() => {
+	if (!progressMessage) return null
+	let part = progressMessage.querySelector('.load-message')
+	if (!part) {
+		part = doc.createElement('span')
+		part.className = 'load-message'
+		for (const node of [...progressMessage.childNodes]) {
+			if (!node.classList?.contains('load-percent')) part.appendChild(node)
+		}
+		progressMessage.prepend(part)
+	}
+	return part
+})()
+const percentPart = getLabelPart('load-percent')
+percentPart?.setAttribute('aria-hidden', 'true')
+
+const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+let requestFrame
 let currentMessage = ''
 let messageChangedAt = Date.now()
 let waitingMessage = ''
 let waitingActionButton = null
 
+/**
+ * Show a new message, fading it in
+ * @param {string} html
+ */
+const showMessage = html => {
+	if (!messagePart || messagePart.innerHTML === html) return
+	messagePart.innerHTML = html
+	if (typeof messagePart.animate === 'function' && !prefersReducedMotion()) {
+		messagePart.animate(
+			[{ opacity: 0, translate: '0 0.3em' }, { opacity: 1, translate: '0 0' }],
+			{ duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+		)
+	}
+}
+
 export const setLoadWaitingMessage = (message = '', action = null) => {
 	waitingMessage = message
 	if (message) {
 		progressMessage.setAttribute('role', 'status')
-		progressMessage.textContent = message
+		showMessage(message)
+		if (percentPart) percentPart.textContent = ''
 	}
 	if (waitingActionButton) {
 		waitingActionButton.remove()
 		waitingActionButton = null
 	}
-	if (message && action?.label && typeof action.onClick === 'function' && progressBar?.parentNode) {
+	if (message && action?.label && typeof action.onClick === 'function' && progressPanel) {
 		const button = doc.createElement('button')
 		button.type = 'button'
 		button.className = 'button button-push text-always load-waiting-action'
 		button.textContent = action.label
 		button.addEventListener('click', action.onClick)
-		progressBar.parentNode.appendChild(button)
+		progressPanel.appendChild(button)
 		waitingActionButton = button
 	}
 }
 
 const getLoaderMessage = (timeAsProgress) => {
-	return LOAD_MESSAGES[ Math.floor(timeAsProgress * (LOAD_MESSAGES.length-1)) ] || BE_PATIENT_MESSAGES[0]
+	return LOAD_MESSAGES[ Math.floor(timeAsProgress * (LOAD_MESSAGES.length-1)) ] || LOAD_MESSAGES[LOAD_MESSAGES.length - 1]
 }
 
+/**
+ * Speed the hop up as the line grows. Changing the playback rate keeps each
+ * animation where it is in its timeline, so the line never skips.
+ * @param {number} progress 0…1
+ */
+const setHopSpeed = progress => {
+	if (typeof progressBar?.getAnimations !== 'function') return
+	const rate = HOP_SPEED_UP ** progress
+	for (const animation of progressBar.getAnimations({ subtree: true })) {
+		if (!HOP_ANIMATIONS.includes(animation.animationName)) continue
+		if (Math.abs(animation.playbackRate - rate) < 0.001) continue
+		if (typeof animation.updatePlaybackRate === 'function') {
+			animation.updatePlaybackRate(rate)
+		} else {
+			animation.playbackRate = rate
+		}
+	}
+}
+
+/**
+ * Draw the counter, the line and the panel's state
+ */
+const render = () => {
+	const progress = loadMeter / 100
+	const isReady = loadComplete && loadTarget >= 100
+	const loaded = loadComplete && (isReady || loadMeter === loadTarget)
+
+	progressPanel?.style.setProperty('--progress', progress)
+	progressBar?.setAttribute('value', progress)
+	progressPanel?.setAttribute('data-loaded', loaded)
+
+	// 50% doubles as "waiting for the players" so it shows no number
+	if (percentPart && !waitingMessage) {
+		percentPart.textContent = loadTarget === 50 && loadMeter === 50 ? '' : `${loadMeter}%`
+	}
+
+	setHopSpeed(progress)
+}
+
+/**
+ * Count towards the target one step at a time, never more than one a frame
+ * @param {number} now
+ */
+const count = now => {
+	requestFrame = 0
+	if (loadMeter === loadTarget) return
+	if (now - lastStepAt >= COUNT_STEP_MS) {
+		loadMeter += 1
+		// keep an even pace without catching up in bursts after a slow frame
+		lastStepAt = Math.max(lastStepAt + COUNT_STEP_MS, now - COUNT_STEP_MS)
+		render()
+	}
+	if (loadMeter !== loadTarget) {
+		requestFrame = requestAnimationFrame(count)
+	}
+}
+
+/**
+ * @param {number} progress 0…1
+ * @param {string} message
+ * @param {boolean} complete hide the loader once the counter reaches progress
+ */
 export const setLoadProgress = (progress, message, complete=false) => {
 
-	const percentage = progress * 100
+	const percentage = Math.max(0, Math.min(1, progress)) * 100
 	const rounded = parseInt(percentage)
-	const hasProgressed = loadMeter !== rounded
-	const RATE = Math.max(1, Math.ceil(Math.abs(rounded - loadMeter) * 0.35))
 	const now = Date.now()
 	const isReady = complete && progress >= 1
 
@@ -75,53 +190,30 @@ export const setLoadProgress = (progress, message, complete=false) => {
 	const timeElapsed = now - loadStartedAt
 	const timeAsProgress = timeElapsed / TOTAL_LOAD_DURATION
 
-	if (isReady)
-	{
+	loadTarget = rounded
+	loadComplete = complete
+
+	// Start where we are told to, finish the moment the app is ready, and drop
+	// straight back if progress restarts; otherwise count up one by one
+	if (loadMeter < 0 || isReady || rounded < loadMeter) {
 		loadMeter = rounded
-	}else if (hasProgressed)
-	{
-		// animate this...
-		loadMeter = loadMeter < rounded ? 
-						loadMeter + RATE:
-						loadMeter > rounded ? 
-							loadMeter - RATE:
-							loadMeter
-	}else{
-		// complete so dont repeat
-		//loadMeter = rounded
 	}
-	
-	cancelAnimationFrame( requestFrame )
-	
+
 	const timeSinceTextChanged = now - messageChangedAt
-	const progressAsPercent = loadMeter * 0.01
-
-	progressBar.parentNode.style.setProperty("--progress", progressAsPercent )
-	progressBar.setAttribute("value", progressAsPercent )
-
-	if (complete && (!hasProgressed || isReady))
-	{
-		progressBar.parentNode.setAttribute("data-loaded", true )
-	}else{
-		progressBar.parentNode.setAttribute("data-loaded", false )
-	}
 
 	// check to see if the message has changed
 	if (rounded === 0 ) {
 
-		text = LOAD_MESSAGES[ 0 ]	
+		text = LOAD_MESSAGES[ 0 ]
 
 	} else if (message && message.length && currentMessage !== message && timeSinceTextChanged < 900 ) {
-		
-		// use message but break lines?
-		// append percentage
+
 		text = message
 		messageChangedAt = now
-		// console.log(timeSinceTextChanged, "Setting load message", {currentMessage, message} )
 
 	}else if (rounded === 100){
 
-		text = LOAD_MESSAGES[ LOAD_MESSAGES.length - 1 ]	
+		text = LOAD_MESSAGES[ LOAD_MESSAGES.length - 1 ]
 
 	}else{
 
@@ -130,35 +222,19 @@ export const setLoadProgress = (progress, message, complete=false) => {
 		messageChangedAt = now
 	}
 
-	if (!text){
-
-	}
-
-	// console.log("loading", {timeSinceTextChanged, timeAsProgress, loadMeter, percentage, rounded, progress, message, text} )
-	
-	text = waitingMessage || text + "<span class='load-percent'>" + (rounded === 50 ? '' : rounded + '%') + "</span>"
-	
-	// text += BE_PATIENT_MESSAGES[loadMessageIndex++%(BE_PATIENT_MESSAGES.length-1)]	
-	
-	if (progressMessage.innerHTML !== text)
-	{
-	// 	// only change label text not the input field too?
-	// 	progressMessage.innerHTML = text
-
-	// }else if (hasProgressed){
-
-		// add an extra message if it hasn't actually progressed?
-		progressMessage.innerHTML = text
+	if (!waitingMessage) {
+		showMessage(text)
 		currentMessage = text
 	}
 
+	render()
 
-
-	if (hasProgressed && !isReady)
-	{
-		requestFrame = requestAnimationFrame( ()=>{
-			setLoadProgress(progress, message, complete)
-		})
+	if (loadMeter !== loadTarget && !requestFrame) {
+		lastStepAt = performance.now()
+		requestFrame = requestAnimationFrame(count)
+	} else if (loadMeter === loadTarget && requestFrame) {
+		cancelAnimationFrame(requestFrame)
+		requestFrame = 0
 	}
 }
 
