@@ -17,7 +17,7 @@ const COUNT_STEP_MS = 25
 // One hop of the loader lasts 2.4s at 0% (progress.scss --loader-hop) and this many
 // times faster at 100%: about 0.6s by 99%
 const HOP_SPEED_UP = 4
-const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderPendulum', 'LoaderSquash', 'LoaderLayer', 'LoaderPress']
+const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderPendulum', 'LoaderTrail', 'LoaderTrailPendulum', 'LoaderSquash', 'LoaderLayer', 'LoaderPress']
 
 const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 

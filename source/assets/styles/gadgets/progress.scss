@@ -365,16 +365,28 @@ progress.donut{
 			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
 
-	// On a short line the echo trails a moment behind. From 11% to 25% it
-	// catches up, and on a longer line it becomes a copy hidden behind the line
-	// that slides inside it as it lands, so the two read as one fatter line
-	// (option A: only transform and opacity animate, so it never drops frames).
+	// On a short line the echo trails a moment behind. From 11% to 25% that
+	// delay gives way to a lag in flight: the copy is left behind as the line
+	// takes off, so the two read as one line stretched along the ring, fading
+	// a little at the top, and it catches up as the line presses into the floor.
+	// There, on a longer line, it slides inside the line so the two read as one
+	// fatter line (option A: only transform and opacity animate, so it never
+	// drops frames).
 	&::before{
 		--loader-delay: calc(var(--loader-hop) * (-1 + 0.035 * clamp(0, (0.25 - var(--loader-p)) / 0.14, 1)));
+		// 0 below 11%, 1 from 25%: how much it lags in flight
+		--loader-trail: clamp(0, (var(--loader-p) - 0.11) / 0.14, 1);
 		// how far the copy slides inside, about a third of the line's width
 		--loader-layer: calc(var(--loader-layer-on, 1) * var(--loader-thicken) * 0.7 * (0.2 - 0.09 * var(--loader-p)));
 		--loader-squash-animation: LoaderLayer;
-		opacity: max(calc(0.3 * (1 - var(--loader-p))), calc(var(--loader-layer-on, 1) * var(--loader-thicken)));
+		--loader-echo-opacity: max(calc(0.3 * (1 - var(--loader-p))), calc(var(--loader-layer-on, 1) * var(--loader-thicken)));
+		opacity: var(--loader-echo-opacity);
+		// one cycle is a hop there and back, as the lag trails whichever way
+		// the line flies, so it does not play in reverse like the others
+		animation:
+			var(--loader-trail-animation, LoaderTrail) calc(2 * var(--loader-hop)) linear var(--loader-delay, 0s) infinite both,
+			var(--loader-squash-animation) var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
 
 	&::after{
@@ -411,6 +423,7 @@ progress.donut{
 // top. Compare them with ?hop=swing
 [data-hop="swing"] progress.donut{
 	--loader-swing-animation: LoaderPendulum;
+	--loader-trail-animation: LoaderTrailPendulum;
 }
 
 // Firefox has no pseudo elements inside progress, only its bar
@@ -764,6 +777,56 @@ $hop-samples: 50;
 			));
 		}
 	}
+}
+
+// The copy behind the line, over a hop there and back. In flight it lags
+// behind the line by a share of a hop (weighted by --loader-trail), so it is
+// left behind at take-off and catches up while the line is pressed into the
+// floor, and it fades a little at the top of the flight. A longer line spends
+// longer on the floor, so it can lag further: short line, long line.
+$hop-trail-lag-short: 0.1;
+$hop-trail-lag-long: 0.25;
+
+@function hop-path($mode, $t, $ground){
+	@if $mode == "swing" { @return hop-pendulum($t, $ground); }
+	@return hop-flight($t, $ground);
+}
+
+@mixin hop-trail($mode){
+	@for $i from 0 through 2 * $hop-samples{
+		$c: math.div($i, 2 * $hop-samples);
+		// there (left to right), then back
+		$t: 2 * $c;
+		$side: 1;
+		@if $c > 0.5 {
+			$t: 2 - 2 * $c;
+			$side: -1;
+		}
+		$on-time: hop-blend(hop-path($mode, $t, $hop-ground-short), hop-path($mode, $t, $hop-ground-long));
+		$late: hop-blend(
+			hop-path($mode, $t - $side * $hop-trail-lag-short, $hop-ground-short),
+			hop-path($mode, $t - $side * $hop-trail-lag-long, $hop-ground-long)
+		);
+		// 0 on the floor, 1 at the top of the flight
+		$fs: hop-path($mode, $t, $hop-ground-short);
+		$fl: hop-path($mode, $t, $hop-ground-long);
+		$top: hop-blend(4 * $fs * (1 - $fs), 4 * $fl * (1 - $fl));
+		#{math.percentage($c)}{
+			transform: rotate(calc(
+				var(--loader-travel) * (#{$on-time} + (#{$late} - #{$on-time}) * var(--loader-trail)) +
+				var(--loader-dip) * #{hop-blend(hop-dip($t, $hop-ground-short), hop-dip($t, $hop-ground-long))}
+			));
+			opacity: calc(var(--loader-echo-opacity) * (1 - 0.45 * var(--loader-trail) * #{$top}));
+		}
+	}
+}
+
+@keyframes LoaderTrail{
+	@include hop-trail("gravity");
+}
+
+@keyframes LoaderTrailPendulum{
+	@include hop-trail("swing");
 }
 
 // A short blob squashes wide and low on landing and stretches tall as it
