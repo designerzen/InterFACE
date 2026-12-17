@@ -100,6 +100,11 @@ progress.donut{
 		color: var(--loader-muted);
 		font-size: clamp(calc(1rem / var(--s2)), 5.2cqi, calc(1rem * var(--s1)));
 		line-height: 1.3;
+		// room for three lines whatever the message, so the ring above never
+		// moves when a message wraps onto another line
+		display: grid;
+		align-content: center;
+		min-block-size: calc(3 * 1.3em + 11cqi);
 		text-align: center;
 		text-wrap: balance;
 		pointer-events: none;
@@ -471,6 +476,7 @@ progress.donut[value="1"]{
 
 	label[for="progress-bar"]{
 		padding: 0;
+		min-block-size: 0;
 	}
 
 	.load-percent{
