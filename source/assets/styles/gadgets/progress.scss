@@ -39,8 +39,11 @@ progress.donut{
 	inline-size: min(
 		var(--loader-room-x) - 4 * var(--pad),
 		22rem,
-		(var(--loader-room-y) - 4 * var(--pad)) * 0.9
+		var(--loader-room-y) - 4 * var(--pad)
 	);
+	// always square, with the space shared above and below the contents
+	// (a long message on a tiny screen makes it taller rather than overflow)
+	aspect-ratio: 1;
 	max-width: none;
 	margin: auto;
 	padding: 0;
@@ -48,6 +51,7 @@ progress.donut{
 	display: grid;
 	grid-template-areas: "stage" "message" "action";
 	justify-items: center;
+	align-content: center;
 	visibility: visible;
 
 	border-radius: calc(2 * var(--curve));
@@ -84,8 +88,8 @@ progress.donut{
 
 	label[for="progress-bar"]{
 		grid-area: message;
-		// the number is placed against the panel, not the label
-		position: static;
+		// the number stands on the ring's floor, which is the top of this label
+		position: relative;
 		box-sizing: border-box;
 		inline-size: 100%;
 		margin: 0;
@@ -113,8 +117,8 @@ progress.donut{
 	.load-percent{
 		position: absolute;
 		inset-inline: 0;
-		// top of the ring + its radius = the floor
-		top: calc(10cqi + 40cqi - 0.86em);
+		// the floor is the top of the label, just under the ring
+		bottom: calc(100% - 0.14em);
 		font-size: 15cqi;
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
@@ -136,7 +140,7 @@ progress.donut{
 	// Complete: the panel goes yellow and round and the line becomes a smile
 	&:has(progress[value="1"]){
 		--loader-hold: calc(0.9s + var(--loader-fade));
-		border-radius: 50cqi;
+		border-radius: 50%;
 		box-shadow: none;
 		background-color: var(--loader-done);
 
@@ -448,6 +452,7 @@ progress.donut[value="1"]{
 	top: var(--pad);
 	bottom: auto;
 	inline-size: var(--loader-size-small, 64px);
+	aspect-ratio: auto;
 	margin: 0;
 	transform: none;
 	background: none;
@@ -470,7 +475,6 @@ progress.donut[value="1"]{
 
 	.load-percent{
 		font-size: 22cqi;
-		top: calc(10cqi + 40cqi - 0.86em);
 		color: var(--shade-brand);
 		opacity: 1;
 	}
