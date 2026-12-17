@@ -22,7 +22,7 @@ const TOTAL_LOAD_DURATION = LOAD_MESSAGES.length * 1000
 // The counter moves at most one step a frame and about 40 steps a second
 const COUNT_STEP_MS = 25
 
-// One hop of the loader lasts 2.4s at 0% (progress.scss --hop) and this many
+// One hop of the loader lasts 2.4s at 0% (progress.scss --loader-hop) and this many
 // times faster at 100%: about 0.6s by 99%
 const HOP_SPEED_UP = 4
 const HOP_ANIMATIONS = ['LoaderSwing', 'LoaderSquash']

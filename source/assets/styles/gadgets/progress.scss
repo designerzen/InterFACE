@@ -4,7 +4,7 @@
 // each time it lands on one end, springs back up and flies over to the other.
 // --progress (0…1) sets its length and thickness: a short, fat blob at 1% that
 // stretches into the full half ring at 100%, where it turns into a smile.
-// One hop lasts --hop at 0%; load-progress.js speeds the animations up with
+// One hop lasts --loader-hop at 0%; load-progress.js speeds the animations up with
 // their playback rate, which keeps their place in the timeline.
 //
 // Everything inside #load-progress is sized from the panel's width so the
@@ -16,7 +16,7 @@ progress.donut{
 	--loader-surface: var(--shade-white);
 	--loader-ink: var(--shade-dark);
 	--loader-muted: color-mix(in srgb, var(--shade-dark) 72%, var(--shade-white));
-	--loader-arc: var(--shade-green);
+	--loader-line: var(--shade-green);
 	--loader-done: var(--shade-yellow);
 	--loader-eye: var(--shade-dark);
 }
@@ -76,7 +76,7 @@ progress.donut{
 	> progress.donut{
 		grid-area: stage;
 		// the ring fills 80% of the panel and leaves room above for the hop
-		--size: 80cqi;
+		--loader-size: 80cqi;
 		margin-block-start: 10cqi;
 	}
 
@@ -219,30 +219,38 @@ progress:not(
 
 // The hopping line ------------------------------
 //
-// The element is the top half of a ring, --size wide, standing on its floor
+// The element is the top half of a ring, --loader-size wide, standing on its floor
 // (the bottom edge). ::after is the line and ::before a faint echo of it.
 progress.donut{
-	--size: min(15rem, 60vmin);
-	--p: clamp(0, var(--progress, 0.5), 1);
+	--loader-size: min(15rem, 60vmin);
+	--loader-p: clamp(0, var(--progress, 0.5), 1);
 
 	// angle the line covers: smallest at 1%, the whole half ring at 100%
-	--arc: calc(16deg + 164deg * var(--p));
+	--loader-arc-degrees: calc(16 + 164 * var(--loader-p));
+	--loader-arc: calc(var(--loader-arc-degrees) * 1deg);
 	// chubby at the start, slimmer as it grows
-	--thickness: calc(var(--size) * (0.2 - 0.09 * var(--p)));
+	--loader-thickness: calc(var(--loader-size) * (0.2 - 0.09 * var(--loader-p)));
 	// from the centre of the ring to the middle of the line
-	--reach: calc(var(--size) / 2 - var(--thickness) / 2);
+	--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
 	// how far it turns to get from one end to the other
-	--travel: calc(180deg - var(--arc));
+	--loader-travel: calc(180deg - var(--loader-arc));
+	// how far the middle of the line sits from the middle of the ring while it
+	// stands on one end: the end itself for a short blob, the middle for a full
+	// half ring. It squashes about the floor beneath this point, so a long line
+	// flattens evenly instead of tipping over its end.
+	--loader-balance: calc(var(--loader-reach) * sin(var(--loader-arc)) / (var(--loader-arc-degrees) * pi / 180));
+	// how high it bounces off the floor, more as it grows and travels less
+	--loader-lift: calc(var(--loader-size) * (0.02 + 0.08 * var(--loader-p)));
 	// how much it flattens when it lands, less as it gets longer
-	--squash: calc(0.28 - 0.2 * var(--p));
+	--loader-squash: calc(0.28 - 0.2 * var(--loader-p));
 	// one hop at 0%
-	--hop: 2.4s;
+	--loader-hop: 2.4s;
 
 	display: block;
 	position: relative;
 	box-sizing: content-box;
-	inline-size: var(--size);
-	block-size: calc(var(--size) / 2);
+	inline-size: var(--loader-size);
+	block-size: calc(var(--loader-size) / 2);
 	margin: auto;
 	padding: 0;
 	border: 0;
@@ -264,70 +272,71 @@ progress.donut{
 		position: absolute;
 		inset-inline-start: 0;
 		top: 0;
-		inline-size: var(--size);
-		block-size: var(--size);
+		inline-size: var(--loader-size);
+		block-size: var(--loader-size);
 		border-radius: 50%;
 		pointer-events: none;
 
 		// Its rounded ends, then the line itself, which starts on the left
-		// (270deg) and runs clockwise over --arc.
+		// (270deg) and runs clockwise over --loader-arc.
 		background:
 			radial-gradient(
-				circle at calc(50% - var(--reach) * cos(var(--arc))) calc(50% - var(--reach) * sin(var(--arc))),
-				var(--loader-arc) calc(var(--thickness) / 2 - 0.5px),
-				transparent calc(var(--thickness) / 2 + 0.5px)
+				circle at calc(50% - var(--loader-reach) * cos(var(--loader-arc))) calc(50% - var(--loader-reach) * sin(var(--loader-arc))),
+				var(--loader-line) calc(var(--loader-thickness) / 2 - 0.5px),
+				transparent calc(var(--loader-thickness) / 2 + 0.5px)
 			),
 			radial-gradient(
-				circle at calc(50% - var(--reach)) 50%,
-				var(--loader-arc) calc(var(--thickness) / 2 - 0.5px),
-				transparent calc(var(--thickness) / 2 + 0.5px)
+				circle at calc(50% - var(--loader-reach)) 50%,
+				var(--loader-line) calc(var(--loader-thickness) / 2 - 0.5px),
+				transparent calc(var(--loader-thickness) / 2 + 0.5px)
 			),
-			conic-gradient(from 270deg, var(--loader-arc) var(--arc), transparent 0);
+			conic-gradient(from 270deg, var(--loader-line) var(--loader-arc), transparent 0);
 		// cut the ring out of the disc
 		mask: radial-gradient(
 			closest-side,
-			transparent calc(100% - var(--thickness) - 0.5px),
-			var(--loader-ink) calc(100% - var(--thickness) + 0.5px),
+			transparent calc(100% - var(--loader-thickness) - 0.5px),
+			var(--loader-ink) calc(100% - var(--loader-thickness) + 0.5px),
 			var(--loader-ink) calc(100% - 0.5px),
 			transparent 100%
 		);
 
 		transform-origin: 50% 50%;
 		animation:
-			LoaderSwing var(--hop) linear var(--delay, 0s) infinite alternate both,
-			LoaderSquash var(--hop) linear var(--delay, 0s) infinite alternate both,
-			LoaderColor calc(var(--hop) * 7) linear var(--delay, 0s) infinite both;
+			LoaderSwing var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderSquash var(--loader-hop) linear var(--loader-delay, 0s) infinite alternate both,
+			LoaderColor calc(var(--loader-hop) * 7) linear var(--loader-delay, 0s) infinite both;
 	}
 
 	// the echo trails a moment behind
 	&::before{
-		--delay: calc(var(--hop) * -0.965);
-		opacity: 0.3;
+		--loader-delay: calc(var(--loader-hop) * -0.965);
+		// it fades away as the line grows, where it would read as a second line
+		opacity: calc(0.3 * (1 - var(--loader-p)));
 	}
 
 	&::after{
-		--delay: calc(var(--hop) * -1);
+		--loader-delay: calc(var(--loader-hop) * -1);
 	}
 }
 
 // Firefox has no pseudo elements inside progress, only its bar
 progress.donut::-moz-progress-bar{
-	inline-size: var(--size);
-	block-size: var(--size);
+	inline-size: var(--loader-size);
+	block-size: var(--loader-size);
 	border-radius: 50%;
 	background:
-		conic-gradient(from 270deg, var(--loader-arc) var(--arc), transparent 0);
+		conic-gradient(from 270deg, var(--loader-line) var(--loader-arc), transparent 0);
 	mask: radial-gradient(
 		closest-side,
-		transparent calc(100% - var(--thickness) - 0.5px),
-		var(--loader-ink) calc(100% - var(--thickness) + 0.5px),
+		transparent calc(100% - var(--loader-thickness) - 0.5px),
+		var(--loader-ink) calc(100% - var(--loader-thickness) + 0.5px),
 		var(--loader-ink) calc(100% - 0.5px),
 		transparent 100%
 	);
 	transform-origin: 50% 50%;
 	animation:
-		LoaderSwing var(--hop) linear 0s infinite alternate both,
-		LoaderColor calc(var(--hop) * 7) linear 0s infinite both;
+		LoaderSwing var(--loader-hop) linear 0s infinite alternate both,
+		LoaderColor calc(var(--loader-hop) * 7) linear 0s infinite both;
 }
 
 // Complete: the half ring flips over into a smile, and the echo becomes its eyes
@@ -350,8 +359,8 @@ progress.donut[value="1"]{
 		opacity: 1;
 		// two eyes above the mouth (drawn upside down, as the face is turned over)
 		background:
-			radial-gradient(circle at 34% 70%, var(--loader-eye) calc(var(--size) * 0.07), transparent calc(var(--size) * 0.07 + 1px)),
-			radial-gradient(circle at 66% 70%, var(--loader-eye) calc(var(--size) * 0.07), transparent calc(var(--size) * 0.07 + 1px));
+			radial-gradient(circle at 34% 70%, var(--loader-eye) calc(var(--loader-size) * 0.07), transparent calc(var(--loader-size) * 0.07 + 1px)),
+			radial-gradient(circle at 66% 70%, var(--loader-eye) calc(var(--loader-size) * 0.07), transparent calc(var(--loader-size) * 0.07 + 1px));
 		mask: none;
 		filter: none;
 		animation: LoaderEyes calc(3 * var(--ease-s)) var(--ease-out-back) calc(2 * var(--ease-s)) 1 both;
@@ -367,7 +376,7 @@ progress.donut[value="1"]{
 		&::after,
 		&::-moz-progress-bar{
 			animation: none;
-			rotate: calc(var(--travel) / 2);
+			rotate: calc(var(--loader-travel) / 2);
 		}
 	}
 }
@@ -379,7 +388,7 @@ progress.donut[value="1"]{
 	&::after,
 	&::-moz-progress-bar{
 		animation: none;
-		rotate: calc(var(--travel) / 2);
+		rotate: calc(var(--loader-travel) / 2);
 	}
 }
 
@@ -387,7 +396,7 @@ progress.donut[value="1"]{
 @media (forced-colors: active){
 	#load-progress,
 	progress.donut{
-		--loader-arc: CanvasText;
+		--loader-line: CanvasText;
 		--loader-eye: CanvasText;
 	}
 	progress.donut::before,
@@ -448,32 +457,32 @@ progress.donut[value="1"]{
 // directions look the same.
 @keyframes LoaderSwing{
 	0%, 6%{
-		transform: rotate(0deg) scale(1);
+		transform: translateY(0) rotate(0deg);
 		animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
 	}
 	50%{
-		// at the top of the hop it lifts a little off the ring
-		transform: rotate(calc(var(--travel) / 2)) scale(1.06);
+		// at the top of the hop it is highest off the floor
+		transform: translateY(calc(-1 * var(--loader-lift))) rotate(calc(var(--loader-travel) / 2));
 		animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
 	}
 	94%, 100%{
-		transform: rotate(var(--travel)) scale(1);
+		transform: translateY(0) rotate(var(--loader-travel));
 	}
 }
 
 // Squashed wide and low on landing, stretched tall as it springs away.
-// It squashes against the end it stands on, so translate moves the
-// scale's centre from the middle of the ring to that end:
-// translate = (1 - scale) × end.
+// It squashes about the floor beneath its own middle (--loader-balance), so
+// translate moves the scale's centre from the middle of the ring there:
+// translate = (1 - scale) × balance.
 @keyframes LoaderSquash{
 	0%{
-		scale: calc(1 + var(--squash)) calc(1 - var(--squash));
-		translate: calc(var(--squash) * var(--reach)) 0;
+		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
+		translate: calc(var(--loader-squash) * var(--loader-balance)) 0;
 		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 	}
 	11%{
-		scale: calc(1 - 0.3 * var(--squash)) calc(1 + 0.35 * var(--squash));
-		translate: calc(-0.3 * var(--squash) * var(--reach)) 0;
+		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
+		translate: calc(-0.3 * var(--loader-squash) * var(--loader-balance)) 0;
 		animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
 	}
 	30%, 70%{
@@ -482,13 +491,13 @@ progress.donut[value="1"]{
 		animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
 	}
 	89%{
-		scale: calc(1 - 0.3 * var(--squash)) calc(1 + 0.35 * var(--squash));
-		translate: calc(0.3 * var(--squash) * var(--reach)) 0;
+		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
+		translate: calc(0.3 * var(--loader-squash) * var(--loader-balance)) 0;
 		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 	}
 	100%{
-		scale: calc(1 + var(--squash)) calc(1 - var(--squash));
-		translate: calc(-1 * var(--squash) * var(--reach)) 0;
+		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
+		translate: calc(-1 * var(--loader-squash) * var(--loader-balance)) 0;
 	}
 }
 
