@@ -234,15 +234,12 @@ progress.donut{
 	--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
 	// how far it turns to get from one end to the other
 	--loader-travel: calc(180deg - var(--loader-arc));
-	// how far the middle of the line sits from the middle of the ring while it
-	// stands on one end: the end itself for a short blob, the middle for a full
-	// half ring. It squashes about the floor beneath this point, so a long line
-	// flattens evenly instead of tipping over its end.
-	--loader-balance: calc(var(--loader-reach) * sin(var(--loader-arc)) / (var(--loader-arc-degrees) * pi / 180));
-	// how high it bounces off the floor, more as it grows and travels less
-	--loader-lift: calc(var(--loader-size) * (0.02 + 0.08 * var(--loader-p)));
+	// how far it keeps turning after it lands, pressing its end into the floor
+	--loader-dip: calc(3deg + 7deg * var(--loader-p));
 	// how much it flattens when it lands, less as it gets longer
-	--loader-squash: calc(0.28 - 0.2 * var(--loader-p));
+	// how much a short blob flattens when it lands; a longer line only turns,
+	// as stretching it would bend the whole arc
+	--loader-squash: calc(0.28 * clamp(0, 1 - 3 * var(--loader-p), 1));
 	// one hop at 0%
 	--loader-hop: 2.4s;
 
@@ -456,33 +453,44 @@ progress.donut[value="1"]{
 // The ease into each landing is the reverse of the ease out of it, so both
 // directions look the same.
 @keyframes LoaderSwing{
-	0%, 6%{
-		transform: translateY(0) rotate(0deg);
+	// pressed into the floor on the left, it turns back up out of it
+	0%{
+		transform: rotate(calc(-1 * var(--loader-dip)));
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	// and takes off
+	6%{
+		transform: rotate(0deg);
 		animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
 	}
 	50%{
-		// at the top of the hop it is highest off the floor
-		transform: translateY(calc(-1 * var(--loader-lift))) rotate(calc(var(--loader-travel) / 2));
+		transform: rotate(calc(var(--loader-travel) / 2));
 		animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
 	}
-	94%, 100%{
-		transform: translateY(0) rotate(var(--loader-travel));
+	// lands on the right
+	94%{
+		transform: rotate(var(--loader-travel));
+		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+	}
+	// and keeps turning into the floor
+	100%{
+		transform: rotate(calc(var(--loader-travel) + var(--loader-dip)));
 	}
 }
 
 // Squashed wide and low on landing, stretched tall as it springs away.
-// It squashes about the floor beneath its own middle (--loader-balance), so
-// translate moves the scale's centre from the middle of the ring there:
-// translate = (1 - scale) × balance.
+// Only a short blob does this (--loader-squash fades out as the line grows).
+// It squashes against the end it stands on, so translate moves the scale's
+// centre from the middle of the ring to that end: translate = (1 - scale) × end.
 @keyframes LoaderSquash{
 	0%{
 		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
-		translate: calc(var(--loader-squash) * var(--loader-balance)) 0;
+		translate: calc(var(--loader-squash) * var(--loader-reach)) 0;
 		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 	}
 	11%{
 		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
-		translate: calc(-0.3 * var(--loader-squash) * var(--loader-balance)) 0;
+		translate: calc(-0.3 * var(--loader-squash) * var(--loader-reach)) 0;
 		animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
 	}
 	30%, 70%{
@@ -492,12 +500,12 @@ progress.donut[value="1"]{
 	}
 	89%{
 		scale: calc(1 - 0.3 * var(--loader-squash)) calc(1 + 0.35 * var(--loader-squash));
-		translate: calc(0.3 * var(--loader-squash) * var(--loader-balance)) 0;
+		translate: calc(0.3 * var(--loader-squash) * var(--loader-reach)) 0;
 		animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
 	}
 	100%{
 		scale: calc(1 + var(--loader-squash)) calc(1 - var(--loader-squash));
-		translate: calc(-1 * var(--loader-squash) * var(--loader-balance)) 0;
+		translate: calc(-1 * var(--loader-squash) * var(--loader-reach)) 0;
 	}
 }
 
