@@ -34,6 +34,8 @@ progress.donut{
 	// pretend screen; in the app they are the viewport.
 	--loader-room-x: 100svw;
 	--loader-room-y: 100svh;
+	// the face's unit of measure: 1% of the square panel's width
+	--loader-u: 1cqi;
 	// the message's text size, a share of the panel's width, never smaller
 	// than the app's small text so it stays readable on the smallest screens
 	--loader-text: clamp(calc(1rem / var(--s1)), 5.2cqi, calc(1rem * var(--s1)));
@@ -449,7 +451,7 @@ progress.donut[value="1"]{
 	// a thin dark smile
 	&::after{
 		--loader-line: var(--loader-eye);
-		--loader-thickness: calc(2.6cqi / var(--loader-face));
+		--loader-thickness: calc(2.6 * var(--loader-u) / var(--loader-face));
 		--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
 		animation: none;
 		filter: none;
@@ -457,23 +459,28 @@ progress.donut[value="1"]{
 
 	// Two tall eyes above the mouth, drawn upside down and before the scale
 	// as the face is turned over: on the face they sit 37% and 63% across and
-	// 31% down. They open once the smile lands, and blink as the head nods.
+	// 31% down. They open once the smile lands, and one winks as the head nods.
 	// They are placed from the middle of the ring (the ends of the mouth), on a
 	// layer made taller so they are never cut off.
 	&::before{
-		--loader-eye-x: calc(13cqi / var(--loader-face));
-		--loader-eye-y: calc(var(--loader-size) / 2 + 21cqi / var(--loader-face));
+		--loader-eye-x: calc(13 * var(--loader-u) / var(--loader-face));
+		--loader-eye-y: calc(var(--loader-size) / 2 + 21 * var(--loader-u) / var(--loader-face));
 		block-size: calc(var(--loader-size) * 1.3);
 		border-radius: 0;
 		opacity: 1;
 		background:
-			radial-gradient(calc(5.5cqi / var(--loader-face)) calc(14.5cqi / var(--loader-face)) at calc(50% - var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%),
-			radial-gradient(calc(5.5cqi / var(--loader-face)) calc(14.5cqi / var(--loader-face)) at calc(50% + var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%);
+			// drawn upside down, so this is the eye on the right: the one that winks
+			radial-gradient(calc(5.5 * var(--loader-u) / var(--loader-face)) calc(14.5 * var(--loader-u) / var(--loader-face) * var(--loader-wink)) at calc(50% - var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%),
+			radial-gradient(calc(5.5 * var(--loader-u) / var(--loader-face)) calc(14.5 * var(--loader-u) / var(--loader-face)) at calc(50% + var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%);
 		mask: none;
 		filter: none;
 		transform: none;
 		transform-origin: 50% var(--loader-eye-y);
-		animation: LoaderEyes 1.6s linear calc(3 * var(--ease-s)) 1 both;
+		// they open only once the face has turned over: opened while it still
+		// turns, one eye sits higher than the other and it reads as a wink
+		animation:
+			LoaderEyes 1.6s linear calc(4 * var(--ease-s)) 1 both,
+			LoaderWink 1.6s linear calc(4 * var(--ease-s)) 1 both;
 	}
 }
 
@@ -512,6 +519,108 @@ progress.donut[value="1"]{
 	progress.donut::before,
 	progress.donut::after{
 		forced-color-adjust: none;
+	}
+}
+
+
+// The smallest screens (320px wide and below): rather than a square in the
+// middle, a panel slides down from the top with the line beside the message,
+// leaving the rest of the screen free, and slides back up once loaded
+@mixin loader-top-panel{
+	// the ring's width, and the face measured from it rather than the panel
+	--loader-ring: min(24cqi, 7rem);
+	--loader-u: calc(var(--loader-ring) / 80);
+	--loader-top: max(var(--pad), env(safe-area-inset-top));
+	--loader-text: clamp(calc(1rem / var(--s1)), 4cqi, 1rem);
+
+	position: fixed;
+	inset: 0 0 auto;
+	// full width, whatever alignment its parent asks for
+	place-self: start stretch;
+	grid-area: auto;
+	inline-size: auto;
+	aspect-ratio: auto;
+	margin: 0;
+	transform: none;
+	padding: var(--loader-top) calc(2 * var(--pad)) var(--pad);
+	grid-template-areas: "stage message" "action action";
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: calc(2 * var(--pad));
+	border-radius: 0 0 calc(2 * var(--curve)) calc(2 * var(--curve));
+
+	opacity: 1;
+	scale: 1;
+	translate: 0 0;
+	transition:
+		translate var(--loader-fade) var(--ease-out) var(--loader-hold),
+		background-color var(--loader-fade) var(--ease-out),
+		visibility 0s linear calc(var(--loader-hold) + var(--loader-fade)),
+		display 0s linear calc(var(--loader-hold) + var(--loader-fade));
+	transition-behavior: allow-discrete;
+
+	@starting-style{
+		opacity: 1;
+		scale: 1;
+		translate: 0 -100%;
+	}
+
+	> progress.donut{
+		--loader-size: var(--loader-ring);
+		align-self: start;
+		// room above for the hop and, once loaded, for the face
+		margin: calc(0.2 * var(--loader-ring)) 0;
+	}
+
+	label[for="progress-bar"]{
+		position: static;
+		padding: 0;
+		min-block-size: 0;
+		text-align: start;
+	}
+
+	// stands on the ring's floor, in the bowl
+	.load-percent{
+		inset-inline: calc(2 * var(--pad)) auto;
+		inline-size: var(--loader-ring);
+		top: calc(var(--loader-top) + 0.7 * var(--loader-ring));
+		bottom: auto;
+		translate: 0 calc(-100% + 0.14em);
+		font-size: max(1rem, 0.19 * var(--loader-ring));
+	}
+
+	// the panel turns yellow and the face appears where the ring was
+	&:has(progress[value="1"]){
+		border-radius: 0 0 calc(2 * var(--curve)) calc(2 * var(--curve));
+		animation: none;
+
+		&::before{
+			display: none;
+		}
+	}
+
+	> progress.donut[value="1"]{
+		translate: 0 calc(0.35 * var(--loader-ring));
+	}
+
+	&[data-loaded="true"]{
+		opacity: 1;
+		scale: 1;
+		translate: 0 -100%;
+	}
+}
+
+// In the app, while the camera and instruments start after Start
+@media (max-width: 320px){
+	.interface:not(.player-selection):has(#onboard.completed) #load-progress{
+		@include loader-top-panel;
+	}
+}
+
+// The progress test page's pretend screens are named loader-room
+@container loader-room (width <= 320px){
+	#load-progress:not(.player-selection *){
+		@include loader-top-panel;
 	}
 }
 
@@ -708,16 +817,29 @@ $hop-samples: 50;
 		scale: 1 0;
 		animation-timing-function: var(--ease-out-back);
 	}
-	22%, 62%{
+	22%, 100%{
 		scale: 1 1;
+	}
+}
+
+// how open the winking eye is: shut for a moment as the head nods
+@property --loader-wink{
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+
+@keyframes LoaderWink{
+	0%, 58%{
+		--loader-wink: 1;
 		animation-timing-function: var(--ease-in-out);
 	}
-	68%{
-		scale: 1 0.08;
+	64%, 72%{
+		--loader-wink: 0.06;
 		animation-timing-function: var(--ease-out);
 	}
-	76%, 100%{
-		scale: 1 1;
+	80%, 100%{
+		--loader-wink: 1;
 	}
 }
 

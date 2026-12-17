@@ -13,7 +13,7 @@ block main
 
 		fieldset.progress-test-controls
 			legend Screen
-			each preset in [['Desktop', 960, 640], ['Tablet', 768, 1024], ['Phone', 360, 640], ['Phone landscape', 640, 320], ['Small', 240, 320], ['Tiny', 160, 160]]
+			each preset in [['Desktop', 960, 640], ['Tablet', 768, 1024], ['Phone', 360, 640], ['Phone landscape', 640, 320], ['Small phone', 320, 568], ['Small', 240, 320], ['Tiny', 160, 160]]
 				button.button-push(type="button" data-width=preset[1] data-height=preset[2])= preset[0]
 
 		fieldset.progress-test-controls
@@ -183,14 +183,18 @@ block styles
 		[data-width="768"] { --bg: url(/source/assets/icons/portrait.svg); }
 		[data-width="360"] { --bg: url(/source/assets/icons/local_phone.svg); }
 		[data-width="640"] { --bg: url(/source/assets/icons/panorama.svg); }
+		[data-width="320"] { --bg: url(/source/assets/icons/swipe_down.svg); }
 		[data-width="240"] { --bg: url(/source/assets/icons/zoom_in_map.svg); }
 		[data-width="160"] { --bg: url(/source/assets/icons/aspect_ratio.svg); }
 		#progress-simulate { --bg: url(/source/assets/icons/play_arrow.svg); }
 		#progress-complete { --bg: url(/source/assets/icons/emoji_emotions-24px.svg); }
 
 		/* A pretend screen: the loader sizes itself from this instead of the viewport */
+		/* the loader's top panel for 320px and below looks for loader-room */
 		#progress-screen {
-			container-type: size;
+			container: loader-room / size;
+			/* hold fixed loaders (the top panel, the corner) inside, like a viewport */
+			contain: layout;
 			position: relative;
 			display: grid;
 			place-items: center;
@@ -208,7 +212,7 @@ block styles
 		}
 
 		/* undo the app's page placement (sections/interface.scss) */
-		#progress-screen #load-progress {
+		:where(#progress-screen) #load-progress {
 			--loader-room-x: 100cqw;
 			--loader-room-y: 100cqh;
 			grid-area: auto;
