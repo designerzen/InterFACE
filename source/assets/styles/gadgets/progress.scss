@@ -19,7 +19,8 @@ progress.donut{
 	--loader-ink: var(--shade-dark);
 	--loader-muted: color-mix(in srgb, var(--shade-dark) 72%, var(--shade-white));
 	--loader-line: var(--shade-green);
-	--loader-done: var(--shade-yellow);
+	// the finished face: the theme's yellow, made bright and a little lemony
+	--loader-done: hsl(calc(var(--hue-yellow) + 10) 95% 52%);
 	--loader-eye: var(--shade-dark);
 }
 
@@ -33,6 +34,8 @@ progress.donut{
 	// pretend screen; in the app they are the viewport.
 	--loader-room-x: 100svw;
 	--loader-room-y: 100svh;
+	// the message's text size, a share of the panel's width within limits
+	--loader-text: clamp(calc(1rem / var(--s2)), 5.2cqi, calc(1rem * var(--s1)));
 
 	container: loader / inline-size;
 	box-sizing: border-box;
@@ -98,7 +101,7 @@ progress.donut{
 		outline: none;
 		background: none;
 		color: var(--loader-muted);
-		font-size: clamp(calc(1rem / var(--s2)), 5.2cqi, calc(1rem * var(--s1)));
+		font-size: var(--loader-text);
 		line-height: 1.3;
 		// room for three lines whatever the message, so the ring above never
 		// moves when a message wraps onto another line
@@ -144,7 +147,8 @@ progress.donut{
 
 	// Complete: the panel goes yellow and round and the line becomes a smile
 	&:has(progress[value="1"]){
-		--loader-hold: calc(0.9s + var(--loader-fade));
+		// time to turn over, wobble, then fade
+		--loader-hold: calc(4 * var(--ease-s) + 1.4s);
 		border-radius: 50%;
 		box-shadow: none;
 		background-color: var(--loader-done);
@@ -152,6 +156,30 @@ progress.donut{
 		.load-percent,
 		label[for="progress-bar"]{
 			opacity: 0;
+		}
+	}
+
+	// The face's outline, drawn on the square panel where 1cqi is 1% of the
+	// face's width
+	&::before{
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		pointer-events: none;
+		display: none;
+	}
+
+	&:has(progress[value="1"]){
+		// nods side to side like a player's head, pivoting near its chin
+		transform-origin: 50% 85%;
+		animation: LoaderWobble 1.3s var(--ease-in-out) calc(4 * var(--ease-s)) 1 both;
+
+		// fades in as the smile lands
+		&::before{
+			display: block;
+			box-shadow: inset 0 0 0 1.2cqi var(--loader-eye);
+			animation: Fade calc(2 * var(--ease-s)) var(--ease-out) calc(3 * var(--ease-s)) 1 both;
 		}
 	}
 
@@ -384,29 +412,47 @@ progress.donut::-moz-progress-bar{
 
 // Complete: the half ring flips over into a smile, and the echo becomes its eyes
 progress.donut[value="1"]{
+	--loader-face: 0.89;
 	clip-path: none;
 	rotate: 0.5turn;
-	scale: 0.75;
-	// drop the face so its eyes stay inside the panel
-	translate: 0 18%;
+	scale: var(--loader-face);
+	// Move the turned-over line down so its ends sit just below the middle of
+	// the face (52%): from the middle of the ring as the panel lays it out
+	// (49.5cqi less half the message's room) to there, plus the scaled radius
+	translate: 0 calc(2.5cqi + 1.95 * var(--loader-text) + 20cqi * var(--loader-face));
 	transition:
 		rotate calc(4 * var(--ease-s)) var(--ease-out-back),
 		scale calc(4 * var(--ease-s)) var(--ease-out-back),
 		translate calc(4 * var(--ease-s)) var(--ease-out-back);
 
+	// a thin dark smile
 	&::after{
+		--loader-line: var(--loader-eye);
+		--loader-thickness: calc(2.6cqi / var(--loader-face));
+		--loader-reach: calc(var(--loader-size) / 2 - var(--loader-thickness) / 2);
 		animation: none;
+		filter: none;
 	}
 
+	// Two tall eyes above the mouth, drawn upside down and before the scale
+	// as the face is turned over: on the face they sit 37% and 63% across and
+	// 31% down. They open once the smile lands, and blink as the head nods.
+	// They are placed from the middle of the ring (the ends of the mouth), on a
+	// layer made taller so they are never cut off.
 	&::before{
+		--loader-eye-x: calc(13cqi / var(--loader-face));
+		--loader-eye-y: calc(var(--loader-size) / 2 + 21cqi / var(--loader-face));
+		block-size: calc(var(--loader-size) * 1.3);
+		border-radius: 0;
 		opacity: 1;
-		// two eyes above the mouth (drawn upside down, as the face is turned over)
 		background:
-			radial-gradient(circle at 34% 70%, var(--loader-eye) calc(var(--loader-size) * 0.07), transparent calc(var(--loader-size) * 0.07 + 1px)),
-			radial-gradient(circle at 66% 70%, var(--loader-eye) calc(var(--loader-size) * 0.07), transparent calc(var(--loader-size) * 0.07 + 1px));
+			radial-gradient(calc(5.5cqi / var(--loader-face)) calc(14.5cqi / var(--loader-face)) at calc(50% - var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%),
+			radial-gradient(calc(5.5cqi / var(--loader-face)) calc(14.5cqi / var(--loader-face)) at calc(50% + var(--loader-eye-x)) var(--loader-eye-y), var(--loader-eye) 97%, transparent 100%);
 		mask: none;
 		filter: none;
-		animation: LoaderEyes calc(3 * var(--ease-s)) var(--ease-out-back) calc(2 * var(--ease-s)) 1 both;
+		transform: none;
+		transform-origin: 50% var(--loader-eye-y);
+		animation: LoaderEyes 1.6s linear calc(3 * var(--ease-s)) 1 both;
 	}
 }
 
@@ -492,6 +538,11 @@ progress.donut[value="1"]{
 
 	&:has(progress[value="1"]){
 		background: none;
+		animation: none;
+
+		&::before{
+			display: none;
+		}
 	}
 }
 
@@ -611,11 +662,39 @@ $hop-samples: 50;
 
 // the eyes pop open once the smile has turned over
 @keyframes LoaderEyes{
-	from{
-		scale: 0;
+	0%{
+		scale: 1 0;
+		animation-timing-function: var(--ease-out-back);
 	}
-	to{
-		scale: 1;
+	22%, 62%{
+		scale: 1 1;
+		animation-timing-function: var(--ease-in-out);
+	}
+	68%{
+		scale: 1 0.08;
+		animation-timing-function: var(--ease-out);
+	}
+	76%, 100%{
+		scale: 1 1;
+	}
+}
+
+// a player's head nodding side to side, settling as it goes
+@keyframes LoaderWobble{
+	0%, 100%{
+		rotate: 0deg;
+	}
+	15%{
+		rotate: -10deg;
+	}
+	35%{
+		rotate: 8deg;
+	}
+	55%{
+		rotate: -5deg;
+	}
+	75%{
+		rotate: 2.5deg;
 	}
 }
 
