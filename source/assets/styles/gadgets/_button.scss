@@ -821,9 +821,13 @@
 
 // Stacked in a single column
 @mixin add-icon-text-stack{	
-	--icon-size:max( 2cap, 22px);
-	padding:var(--pad) 0;
+	--icon-size:max(1.4em, 22px);
+	padding:calc(var(--pad) * 0.5) calc(var(--pad) * 0.4) calc(var(--pad) * 0.9);
 	gap:calc( var( --icon-visible, 1) * var(--pad) * 0.5 ) 0;
+
+	&::before{
+		position: absolute;
+	}
 
 	grid-template-columns: auto;
 	
@@ -873,7 +877,7 @@
 @mixin add-icon-text-row{
 
 	// we *cannot* use cap for the icon as the icon size
-	--icon-size:max(2cap, var(--button-size, 33px));
+	--icon-size:max(1.4em, var(--button-size, 33px));
 	--pad:3px;
 
 	gap:
@@ -945,7 +949,7 @@
 // 2 icons both differenty colours
 @mixin button-with-dual-icon-style{
 
-	--icon-size:var( --button-size, max(2cap, 44px) ); 
+	--icon-size:var( --button-size, max(1.4em, 44px) ); 
 	
 	// kill background icon
 	background-image: none;
@@ -987,7 +991,7 @@
 			
 	@include button-style;
 	&{
-		--icon-size:max(2cap, 22px);
+		--icon-size:max(1.4em, 22px);
 		--fade-speed:var(--ease-q);
 
 		--duration: var(--ease-q);
@@ -1035,7 +1039,7 @@
 
 		// stack of vertical items
 		@media screen and (min-width:321px) {
-			font-size:50%;
+			font-size:calc(1rem / var(--s2));
 			@include add-icon-text-stack;
 		}
 

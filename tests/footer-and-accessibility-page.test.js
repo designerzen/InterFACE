@@ -30,6 +30,7 @@ describe('footer branding and layout', () => {
 		'magical-adventure.pug',
 		'massig.pug',
 		'purplestars.pug',
+		'rix.pug',
 	])('%s shows designerzen once, keeps accessibility report out of the footer and renders current version', filename => {
 		renderPage(filename)
 		const footer = document.getElementById('foot')

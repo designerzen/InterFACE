@@ -55,6 +55,10 @@
 	min-width:max-content;
 	max-width:calc(100% - var(--pad) * 2);
 	margin:0;
+	padding:calc(var(--pad) * 0.6) calc(var(--pad) * 2.2);
+	gap:calc(var(--pad) * 0.5);
+	font-size:calc(1rem / var(--s1));
+	background-image:none;
 	display:flex;
 	align-items:center;
 	justify-content:center;

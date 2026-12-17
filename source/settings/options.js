@@ -144,7 +144,7 @@ export const DEFAULT_OPTIONS = {
 	// this allows us to show some extra options if set to true...
 	advancedMode:true,
 	// initially show the settings panel
-	showSettings:true,
+	showSettings:false,
 	// scale the stage to cover the viewport and crop away black bars
 	flood:false,
 	// overlaid screen keyboard

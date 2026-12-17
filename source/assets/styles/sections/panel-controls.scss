@@ -374,12 +374,32 @@
 	}
 }
 
+#control-panel:not(.controls-list-open) > :is(#settings, #percussion-settings){
+	max-height: min(40dvh, 22rem);
+	align-content: start;
+	grid-auto-rows: max-content;
+	overflow-y: auto;
+	overflow-x: hidden;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+}
+
 @container control-panel (max-width: 840px){
+	#control-panel:not(.controls-list-open) > #shared-controls{
+		max-height: min(36dvh, 22rem);
+		align-content: start;
+		grid-auto-rows: max-content;
+		overflow-y: auto;
+		overflow-x: hidden;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+	}
+
 	#control-panel:not(.controls-list-open) > :is(#settings, #shared-controls, #percussion-settings){
 		> :is(label, button):not(.hide-text),
 		> .folder-menu > .folder-link:not(.hide-text){
 			@include button.add-icon-text-stack;
-			font-size: 50%;
+			font-size: calc(1rem / var(--s2));
 		}
 	}
 }

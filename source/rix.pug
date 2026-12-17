@@ -1,5 +1,13 @@
 extends index.pug
 
+include partials/page-nav.pug
+
+block title
+	+title('RIX Inclusive Research')
+
+block append header-tools
+	+pageNav()
+
 //- custom options go here
 //- We strongly encourage the use of blues, purples, and yellows in your project
 block options
@@ -17,14 +25,29 @@ block options
 		}
 
 block headline
-	| Rix
-	| Inclusive Research
+	| RIX Inclusive Research
 
 block summary
-	| It can be hard work playing a musical instrument...
-	| So, how about letting the musical instrument play you instead!
-	| Brought to you by the wonderful people at 
-	a(href="https://www.rixinclusiveresearch.org/about/" target="_blank") RIX Inclusive Research Institute
+	| Explore making music with your face, a keyboard or an accessible controller. This edition of PhotoSYNTH is set up for the RIX Hackathon 2026, with photosensitive-safe mode enabled.
+
+block community
+	section#rix(aria-labelledby="rix-title")
+		h4#rix-title Music and inclusive research
+		p RIX Inclusive Research is an institute at the University of East London. It works with disabled people, families and support teams to explore how digital technology can support communication, independence and participation.
+		p PhotoSYNTH offers different ways to make music so participants can explore the controls that work for them.
+		h5 Try PhotoSYNTH at your session
+		ol
+			li Choose a comfortable speaker or headphone volume before starting.
+			li Use the Play control to start. For face control, allow camera access when asked.
+			li Prefer another way to play? Use a keyboard, gamepad or MIDI controller; the setup guides explain each option.
+			li Explore at your own pace, and use the accessibility guide to find support and report barriers.
+		h5 Find out more
+		ul(role="list")
+			li: a(href="https://www.rixinclusiveresearch.org/about/") About RIX Inclusive Research
+			li: a(href="./purplestars.pug") Purple Stars — inclusive research and community music
+			li: a(href="./integrations.pug") Set up devices and music software
+			li: a(href="./accessibility.pug") Accessibility & inclusion
+			li: a(href="./index.pug") PhotoSYNTH home
 
 
 block tagline

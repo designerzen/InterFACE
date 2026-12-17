@@ -1,5 +1,13 @@
 extends index.pug
 
+include partials/page-nav.pug
+
+block title
+	+title('Purple Stars')
+
+block append header-tools
+	+pageNav()
+
 //- custom options go here
 //- We strongly encourage the use of blues, purples, and yellows in your project
 block options
@@ -18,12 +26,28 @@ block options
 
 block headline
 	| Purple Stars
-	| Music Community
 
 block summary
-	| It can be hard work playing a musical instrument...
-	| So, how about letting the musical instrument play you instead!
-	| Created for Purple Stars community music sessions.
+	| Make music together using your face, a keyboard or an accessible controller. This PhotoSYNTH edition is created for Purple Stars community music sessions, with photosensitive-safe mode enabled.
+
+block community
+	section#purple-stars(aria-labelledby="purple-stars-title")
+		h4#purple-stars-title Create and explore together
+		p Purple Stars (purpleSTARS) is an inclusive research team of people with and without disabilities and differences. The team uses art, sensory materials and technology to co-create experiences with museums and universities.
+		p Purple Stars is part of RIX Inclusive Research at the University of East London. In this PhotoSYNTH edition, participants can explore sounds and make music together in community sessions.
+		h5 Start a music session
+		ol
+			li Set a comfortable speaker or headphone volume together.
+			li Use the Play control to start. Allow camera access if you want to play with your face.
+			li Try a keyboard, gamepad or MIDI controller if you prefer. Follow the setup guides for your device.
+			li Take turns exploring sounds, or play together. Pause and adjust the controls whenever someone needs a change.
+		h5 Find out more
+		ul(role="list")
+			li: a(href="https://purplestars.org.uk/") Visit Purple Stars
+			li: a(href="./rix.pug") RIX Inclusive Research — research and hackathon edition
+			li: a(href="./integrations.pug") Set up devices and music software
+			li: a(href="./accessibility.pug") Accessibility & inclusion
+			li: a(href="./index.pug") PhotoSYNTH home
 
 block tagline
 	strong Purple Stars Community Sessions

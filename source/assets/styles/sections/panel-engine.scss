@@ -34,7 +34,7 @@ html:has(
 	#shared-controls .folder-menu:not([class*='-dismissed']):is(.open, .controls-list-folder-open, :focus-within) > .folder-content,
 	#shared-controls .folder-menu:not([class*='-dismissed']) > .folder-content:target
 ) {
-	#shared-controls { transform: none; animation: none; will-change: auto; z-index: 1400; }
+	#shared-controls { transform: none; animation: none; will-change: auto; overflow: visible; z-index: 1400; }
 	#settings { z-index: 707; }
 	#control-panel { z-index: 1400; }
 }
@@ -44,7 +44,7 @@ html:has(
 	#settings .folder-menu:not([class*='-dismissed']) > .settings-folder:target
 ) {
 	#feedback { visibility: hidden; }
-	#settings { transform: none; animation: none; will-change: auto; z-index: 1400; }
+	#settings { transform: none; animation: none; will-change: auto; overflow: visible; z-index: 1400; }
 	#shared-controls { z-index: 707; }
 	#control-panel { z-index: 1400; }
 }

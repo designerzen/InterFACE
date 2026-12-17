@@ -107,7 +107,9 @@ block main
 
 	section#accessibility-inclusion.connections.mixed-content(aria-labelledby="accessibility-inclusion-title")
 		h3#accessibility-inclusion-title Accessibility & inclusion
-		p PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with Drake Music (#DMLab), RIX Inclusive Research and the MIDI Association's Music Accessibility Standards group (MASSIG), where disabled musicians and technologists build instruments together.
+		block community
+		p PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with Drake Music (#DMLab), #[a(href="./rix.pug") RIX Inclusive Research] and the MIDI Association's Music Accessibility Standards group (MASSIG), where disabled musicians and technologists build instruments together.
+		p Explore the #[a(href="./rix.pug") RIX hackathon edition] or the #[a(href="./purplestars.pug") Purple Stars community music edition].
 		p Accessibility problems work against that purpose, so we treat them as bugs, not extras.
 		h4 Make it work for you
 		p Play hands-free with your face, or without a camera using six keyboard modes, #[a(href="#integration") DIGIT CMPSR, Arcana Strum, MIDI, gamepads, Stream Deck or Cosmo Dots].
@@ -130,10 +132,14 @@ block main
 		block supported
 			h3 Supported by
 			ul.connection-list
-				li: a(href="https://www.rixinclusiveresearch.org/" rel="noopener noreferrer" target="_blank")
+				li: a(href="./rix.pug")
 					figure
 						figcaption <small>Supported by </small>RIX
 						img(src="./assets/logos/rix.svg" alt="" aria-hidden="true")
+				li: a(href="./purplestars.pug")
+					figure
+						figcaption <small>Supported by </small>Purple Stars
+						img(src="./assets/logos/purple-stars.svg" alt="" aria-hidden="true")
 				
 				//- li: a(href="https://www.drakemusic.org/pages-that-are-currently-not-live-on-the-site/instrument-led-projects/photosynth-by-zenon-olenski/" rel="noopener noreferrer" target="_blank")
 				li: a(href="https://www.drakemusic.org/blog/nickevans/accessible-instrument-development-fund-blog-zen-olenski-and-the-_photosynth-4d_/" rel="noopener noreferrer" target="_blank")
@@ -170,6 +176,10 @@ block main
 		block affiliates
 			h3 Representation
 			ul.connection-list
+				li: a(href="https://www.bbc.co.uk/sounds/play/m002f9g1" rel="noopener noreferrer" target="_blank")
+					figure
+						figcaption <small>Featured on </small>BBC Radio 4 Inside Science — How do you turn facial expressions into music?
+						img(src="./assets/logos/bbc.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://accessiblemusicalinstrumentcollection.org/case_studies/photosynth/" rel="noopener noreferrer" target="_blank")
 					figure
@@ -226,6 +236,8 @@ block main
 					figure
 						figcaption <small>Showcased at </small>MIT<br>Massachusetts Institute of Technology
 						img(src="./assets/logos/mit-logo.svg" alt="" aria-hidden="true")
+
+		p: a(href="../static/assets/audio/podcasts/BBC_radio_four BBC Inside Science - How do you turn facial expressions into music.mp4") Listen to the BBC Inside Science recording: How do you turn facial expressions into music? (MP4)
 
 	small#attributions
 		block attributions
