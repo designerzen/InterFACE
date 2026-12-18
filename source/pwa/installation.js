@@ -49,18 +49,47 @@ window.addEventListener('appinstalled', () => {
 	dispatch('photosynth:installed')
 })
 
+// A network-first page can already be running the waiting worker's release.
+// Refresh its offline cache silently instead of offering that release forever.
+const getWaitingUpdate = async registration => {
+	const worker = registration?.waiting
+	if (!worker || !navigator.serviceWorker.controller) return null
+	const version = await new Promise(resolve => {
+		const channel = new MessageChannel()
+		const finish = version => {
+			clearTimeout(timeout)
+			channel.port1.close()
+			channel.port2.close()
+			resolve(version)
+		}
+		const timeout = setTimeout(() => finish(null), 1000)
+		channel.port1.onmessage = event => finish(event.data?.version)
+		worker.postMessage({ type: 'GET_VERSION' }, [channel.port2])
+	})
+	if (registration.waiting !== worker) return null
+	if (version === VERSION) {
+		worker.postMessage({ type: 'SKIP_WAITING' })
+		return null
+	}
+	// Older workers cannot report a version; keep their upgrade path available.
+	return worker
+}
+
 const watchForUpdate = registration => {
-	const announceWaitingWorker = worker => {
-		if (!worker || worker.state !== 'installed' || !navigator.serviceWorker.controller) return
+	const announced = new WeakSet()
+	const announceWaitingWorker = async () => {
+		const worker = await getWaitingUpdate(registration)
+		if (!worker || announced.has(worker)) return
+		announced.add(worker)
 		dispatch('photosynth:update-ready', { registration, worker })
 	}
-
-	if (registration.waiting) announceWaitingWorker(registration.waiting)
 
 	registration.addEventListener('updatefound', () => {
 		const worker = registration.installing
 		if (!worker) return
-		worker.addEventListener('statechange', () => announceWaitingWorker(worker))
+		worker.addEventListener('statechange', () => {
+			if (worker.state === 'installed') void announceWaitingWorker()
+		})
 	})
 
 	navigator.serviceWorker.ready.then(readyRegistration => {
@@ -111,11 +140,10 @@ const showInstallPrompt = async button => {
 	}
 }
 
-// Never leave the user stuck on a spinner if the new worker never takes control
+// Return control to the user if the new worker never takes control.
 const CONTROLLER_CHANGE_TIMEOUT = 4000
 
-// Always ends in a reload: with no waiting worker the reload still fetches the
-// latest pages, because navigations are network first.
+// Reload only after activation succeeds; a timeout must not restart the prompt.
 export const activateWaitingWorker = async (registration = activeRegistration) => {
 	registration ??= await navigator.serviceWorker?.getRegistration()
 	let waitingWorker = registration?.waiting
@@ -130,13 +158,17 @@ export const activateWaitingWorker = async (registration = activeRegistration) =
 	}
 
 	if (waitingWorker) {
-		await new Promise(resolve => {
+		await new Promise((resolve, reject) => {
 			const done = () => {
+				if (navigator.serviceWorker.controller !== waitingWorker) return
 				clearTimeout(timeout)
 				navigator.serviceWorker.removeEventListener('controllerchange', done)
 				resolve()
 			}
-			const timeout = setTimeout(done, CONTROLLER_CHANGE_TIMEOUT)
+			const timeout = setTimeout(() => {
+				navigator.serviceWorker.removeEventListener('controllerchange', done)
+				reject(new Error('The update has not taken control yet. Please try again.'))
+			}, CONTROLLER_CHANGE_TIMEOUT)
 			navigator.serviceWorker.addEventListener('controllerchange', done)
 			waitingWorker.postMessage({ type: 'SKIP_WAITING' })
 		})
@@ -173,7 +205,7 @@ export const showChangelog = async domElement => {
 export const installOrUpdate = async (debug = false) => {
 	const isFirstRun = isSupportingBrowser && SERVICE_WORKER_ENABLED && navigator.serviceWorker.controller === null
 	const registration = await registerServiceWorker()
-	const updatesAvailable = Boolean(registration?.waiting && navigator.serviceWorker.controller)
+	const updatesAvailable = Boolean(await getWaitingUpdate(registration))
 	const previousVersion = localStorage.getItem(INSTALLED_VERSION_KEY)
 
 	localStorage.setItem(INSTALLED_VERSION_KEY, VERSION)

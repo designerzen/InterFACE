@@ -72,6 +72,7 @@ const stopVideoObserver = backgroundVideo ? observeVideoStarted(backgroundVideo)
 window.addEventListener('pagehide', stopVideoObserver, { once: true })
 
 let installWaitingUpdate = null
+let upgradePromptShown = false
 
 const runUpgrade = async upgradeButtons => {
 	// swap the prompt for the loader, so nothing else can be pressed before the reload
@@ -84,13 +85,22 @@ const runUpgrade = async upgradeButtons => {
 	try {
 		await (installWaitingUpdate ?? activateWaitingWorker)()
 	} catch (error) {
-		console.warn('Unable to install the update, reloading instead', error)
-		window.location.reload()
+		console.warn('Unable to install the update', error)
+		document.getElementById("pwa-installing")?.close()
+		upgradeButtons.forEach(button => {
+			button.disabled = false
+			button.removeAttribute('aria-busy')
+		})
+		setToast('The update could not finish. You can keep playing and try again later.')
 	}
 }
 
 const showUpgradeDialog = updateAction => {
 	if (updateAction) installWaitingUpdate = updateAction
+	// Dismissing an automatic prompt lasts for this visit, even if the worker
+	// reports readiness again. Holding the version still opens it explicitly.
+	if (updateAction && upgradePromptShown) return
+	upgradePromptShown = true
 
 	const updateDialog = document.getElementById("pwa-updates")
 	const upgradeButtons = [
