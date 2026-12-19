@@ -116,6 +116,32 @@ test('concurrent preset loads for the same instrument share one in-flight fetch'
  assert.equal(SoundFont.pendingLoads.size,0)
 })
 
+test('background preloads load the pack descriptor once before resolving the preset',async()=>{
+ SoundFont.audioBuffers.clear()
+ SoundFont.pendingLoads.clear()
+ SoundFont.preloaderDescriptors.clear()
+ const previousContext=globalThis.OfflineAudioContext
+ globalThis.OfflineAudioContext=class{}
+ const font=Object.create(SoundFont.prototype)
+ font.audioBuffers=new Map()
+ // without a descriptor no preset can be resolved
+ font.getInstrumentData=()=>undefined
+ font.load=jest.fn(async({descriptor})=>{font.getInstrumentData=name=>({name,location:`${descriptor}/${name}`})})
+ SoundFont.preloaderFont=font
+ const buffers={C4:{length:4,numberOfChannels:1}}
+ loadInstrumentFromSoundFont.mockImplementation(async()=>buffers)
+ try{
+  const results=await Promise.all([SoundFont.preloadPreset('piano','OpenGM24'),SoundFont.preloadPreset('choir','OpenGM24')])
+  for (const result of results) assert.equal(result,buffers)
+  assert.equal(font.load.mock.callCount(),1)
+  assert.equal(font.load.mock.calls[0].arguments[0].descriptor,'OpenGM24')
+  assert.equal(SoundFont.getCachedBuffers('choir'),buffers)
+ }finally{
+  SoundFont.preloaderFont=null
+  globalThis.OfflineAudioContext=previousContext
+ }
+})
+
 const workerSource=readFileSync('source/audio/fetch.audio.worker.js','utf8').replace(/import[\s\S]*?from\s*["'][^"']+["']/g,'').replace('export const','const')
 const workerSetup=decode=>{
  const self={},messages=[]

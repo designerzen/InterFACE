@@ -37,6 +37,7 @@ export default class SoundFont{
 	static audioBuffers = new Map()
 	static pendingLoads = new Map()
 	static preloaderFont = null
+	static preloaderDescriptors = new Map()
 
 	static preloadPreset(preset, instrumentPack=INSTRUMENT_PACKS[0], options={}){
 		if (preset === undefined || preset === null || !instrumentPack)
@@ -53,12 +54,21 @@ export default class SoundFont{
 			const offlineContext = new OfflineContext(1, 1, 44100)
 			SoundFont.preloaderFont = new SoundFont(offlineContext, offlineContext)
 		}
-		return SoundFont.preloaderFont.loadPreset(preset, {
+		const font = SoundFont.preloaderFont
+		// the preset can only be resolved once this pack's descriptor is loaded
+		let descriptorLoading = SoundFont.preloaderDescriptors.get(instrumentPack)
+		if (!descriptorLoading)
+		{
+			descriptorLoading = font.load({ descriptor: instrumentPack, descriptorPath: './assets/audio/' })
+			descriptorLoading.catch(() => SoundFont.preloaderDescriptors.delete(instrumentPack))
+			SoundFont.preloaderDescriptors.set(instrumentPack, descriptorLoading)
+		}
+		return descriptorLoading.then(() => font.loadPreset(preset, {
 			soundfont: instrumentPack,
 			usingWorker: true,
 			loadAsOne: false,
 			...options
-		})
+		}))
 	}
 
 	// 4 FULL instruments in memory at one time

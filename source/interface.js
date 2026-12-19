@@ -4826,6 +4826,25 @@ export const createInterface = (
 			}
 		})()
 
+		// Create players and start loading their instruments as soon as audio is
+		// ready, rather than waiting for the display, camera and MIDI discovery
+		// (instrument classes & initial presets were preloaded in Part 1).
+		const peopleTask = audioTask.then(outcome => {
+			if (outcome?.failed) return []
+			stateMachine.preventAutoScrolling()
+			const quantityOfPlayers = stateMachine.get("players")
+			const peopleLoading = []
+			for (let i = 0; i < quantityOfPlayers; ++i)
+			{
+				const existingPerson = personManager.people[i]
+				const person = existingPerson?.ready ? existingPerson : createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
+				peopleLoading.push(person.ready)
+				// failures are reported by createPerson; startup may also stop before awaiting
+				person.ready?.catch?.(() => {})
+			}
+			return peopleLoading
+		})
+
 		const [, cameraOutcome, audioOutcome] = await Promise.all([
 			displayTask,
 			cameraTask,
@@ -4842,19 +4861,9 @@ export const createInterface = (
 			return
 		}
 
-		// Create players and finish loading their initial instruments while the main
-		// loader is still visible (instrument classes & Player 1 preset were preloaded in Part 1).
-		stateMachine.preventAutoScrolling()
-		const quantityOfPlayers = stateMachine.get("players")
-		const peopleLoading = []
-		for (let i = 0; i < quantityOfPlayers; ++i)
-		{
-			const existingPerson = personManager.people[i]
-			const person = existingPerson?.ready ? existingPerson : createPerson(i, EYE_COLOURS[i % EYE_COLOURS.length])
-			peopleLoading.push(person.ready)
-		}
+		// Finish loading the players' initial instruments while the main loader is still visible
 		progressCallback(loadIndex / loadTotal, "Loading instruments...")
-		await Promise.allSettled(peopleLoading)
+		await Promise.allSettled(await peopleTask)
 		advanceProgress("Instruments ready")
 
 		// Both display and video dimensions are now accurate
