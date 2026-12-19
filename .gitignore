@@ -18,6 +18,8 @@ app
 *.bak
 *.sf2
 *.mp4
+# test clips are small and credited in tests/media/CREDITS.txt
+!tests/media/*.mp4
 *.log
 *.zip
 *.backup*

@@ -1,0 +1,284 @@
+extends _base.pug
+
+block title
+	+title('Test:GNM landmarks')
+
+block nav
+	a(href="./tests.pug") All Tests
+
+block preload
+
+block main
+	main#gnm
+		section.gnm-controls(aria-labelledby="gnm-heading")
+			h2#gnm-heading GNM dense landmarks
+			p
+				| Runs Google's
+				a(href="https://google.github.io/GNM/" rel="noopener") GNM
+				|  landmark model (GLR v4 edge_xxs, 729 points with uncertainty) through LiteRT.js beside MediaPipe's 478-point face mesh.
+				|  The model (33 MB, Apache 2.0) downloads from Hugging Face on first start and is then cached.
+			p
+				| The GNM OpenXR head (34 MB) is then fitted through those points, and its 68 expression weights are the OpenXR blendshapes below.
+				|  The fit is far simpler than GNM's own and models no eye rotation, so gaze is read only from the eyelids.
+				|  When GLR loses the face (a cut, a hand, a crowd) its points spread out, and the page holds the last frame it was sure of instead.
+
+			.gnm-row
+				label(for="gnm-accelerator") Accelerator
+				select#gnm-accelerator
+					option(value="webgpu" selected) WebGPU
+					option(value="wasm") WebAssembly
+				label(for="gnm-roi") Crop from
+				select#gnm-roi
+					option(value="mediapipe" selected) MediaPipe face box
+					option(value="self") GLR's own last frame
+
+			.gnm-row
+				button#gnm-start(type="button") Start camera
+				label(for="gnm-file") or play a video of heads
+				input#gnm-file(type="file" accept="video/*")
+				button#gnm-snapshot(type="button" disabled) Log this frame
+
+			fieldset.gnm-row
+				legend Show
+				label
+					input#gnm-show-glr(type="checkbox" checked)
+					span.swatch.swatch-sure(aria-hidden="true")
+					|  GLR points
+				label
+					input#gnm-show-edges(type="checkbox" checked)
+					|  GLR edges
+				label
+					input#gnm-show-fit(type="checkbox" checked)
+					span.swatch.swatch-fit(aria-hidden="true")
+					|  GNM head fitted to GLR
+				label
+					input#gnm-show-mediapipe(type="checkbox")
+					span.swatch.swatch-mediapipe(aria-hidden="true")
+					|  MediaPipe mesh
+				label
+					input#gnm-hold(type="checkbox" checked)
+					|  The frame GLR read (live video runs ahead of the points)
+				label
+					input#gnm-show-crop(type="checkbox" checked)
+					span.swatch.swatch-crop(aria-hidden="true")
+					|  Crop box
+
+			fieldset.gnm-row
+				legend Tongue network
+				p.gnm-legend
+					| MediaPipe has no tongue blendshape. While GLR is sure of a frame, GNM's tongue out labels MediaPipe's mouth crop;
+					|  collect a minute or two of the tongue going in and out, then train a small network to read the crop alone.
+				canvas#gnm-mouth(width="48" height="48" role="img" aria-label="The mouth crop the tongue network reads")
+				label
+					input#gnm-collect(type="checkbox")
+					|  Collect mouth crops labelled by GNM
+				output#gnm-tongue-data(role="status" aria-live="polite") No crops yet.
+				button#gnm-train(type="button" disabled) Train
+				button#gnm-save-crops(type="button" disabled) Save crops
+				label(for="gnm-load-crops") Add crops from a file
+				input#gnm-load-crops(type="file" accept=".bin,application/octet-stream")
+				button#gnm-clear-crops(type="button" disabled) Clear crops
+				output#gnm-tongue-model(role="status" aria-live="polite") The tongue network loads with the other models.
+
+			p.gnm-legend
+				span.swatch.swatch-sure(aria-hidden="true")
+				|  confident
+				span.swatch.swatch-unsure(aria-hidden="true")
+				|  uncertain point (colour follows each point's predicted spread)
+
+			output#gnm-status(role="status" aria-live="polite") Press Start camera.
+			dl#gnm-stats
+			pre#gnm-details(tabindex="0" aria-label="Model and frame details") No data yet.
+
+		section.gnm-preview(aria-label="Camera with landmarks")
+			video#gnm-webcam(autoplay playsinline muted width="640" height="480")
+			canvas#gnm-overlay(width="640" height="480")
+
+		section#gnm-blendshapes(aria-label="Blendshapes")
+			p Blendshapes appear once the models have loaded.
+
+block styles
+	style.
+		#gnm {
+			--gnm-panel: color-mix(in srgb, var(--shade-dark) 85%, var(--shade-white));
+			--gnm-ink: var(--shade-white);
+			--gnm-sure: var(--shade-green);
+			--gnm-unsure: var(--shade-red);
+			--gnm-mediapipe: var(--shade-blue);
+			--gnm-crop: var(--shade-yellow);
+			--gnm-fit: var(--shade-purple);
+
+			/* the app makes main the full width, so its padding must fit inside that */
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: minmax(18rem, 28rem) minmax(18rem, 1fr);
+			gap: var(--pad);
+			align-items: start;
+			padding: var(--pad);
+			color: var(--gnm-ink);
+		}
+		body {
+			background-image: none;
+		}
+		.gnm-controls {
+			display: grid;
+			gap: var(--pad);
+			padding: var(--pad);
+			border: var(--stroke) solid var(--shade-grey);
+			border-radius: var(--curve);
+			background: var(--gnm-panel);
+		}
+		.gnm-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: calc(var(--pad) / 2) var(--pad);
+			margin: 0;
+			border: 0;
+			padding: 0;
+		}
+		.gnm-legend {
+			font-size: var(--s1);
+			margin: 0;
+		}
+		.swatch {
+			display: inline-block;
+			inline-size: 0.8em;
+			block-size: 0.8em;
+			border-radius: 50%;
+			background: currentColor;
+			vertical-align: middle;
+		}
+		.swatch-sure { color: var(--gnm-sure); }
+		.swatch-unsure { color: var(--gnm-unsure); }
+		.swatch-mediapipe { color: var(--gnm-mediapipe); }
+		.swatch-crop { color: var(--gnm-crop); }
+		.swatch-fit { color: var(--gnm-fit); }
+		#gnm-blendshapes {
+			grid-column: 1 / -1;
+			columns: 25rem;
+			column-gap: var(--pad);
+			font-size: var(--s1);
+		}
+		.gnm-blendshapes {
+			inline-size: 100%;
+			break-inside: avoid;
+			margin-block-end: var(--pad);
+			border-collapse: collapse;
+			border-radius: var(--curve);
+			background: var(--gnm-panel);
+		}
+		.gnm-blendshapes caption,
+		.gnm-blendshapes th {
+			/* the app's tables give these a light tab and header */
+			color: var(--shade-dark);
+			font-size: var(--s1);
+		}
+		.gnm-blendshapes caption {
+			/* the app shows captions inline, which would put them below the header row */
+			display: table-caption;
+		}
+		.gnm-blendshapes th,
+		.gnm-blendshapes td {
+			padding: calc(var(--pad) / 4) calc(var(--pad) / 2);
+			text-align: start;
+			font-weight: normal;
+			font-variant-numeric: tabular-nums;
+		}
+		.gnm-blendshapes {
+			table-layout: fixed;
+		}
+		.gnm-blendshapes thead th:first-child {
+			inline-size: 44%;
+		}
+		.gnm-blendshapes td {
+			white-space: nowrap;
+		}
+		.gnm-blendshapes meter {
+			--gnm-meter: var(--gnm-fit);
+			appearance: none;
+			inline-size: 3rem;
+			block-size: 0.6rem;
+			margin-inline-end: calc(var(--pad) / 4);
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+			vertical-align: middle;
+		}
+		.gnm-blendshapes td:nth-child(3) meter {
+			--gnm-meter: var(--gnm-mediapipe);
+		}
+		.gnm-blendshapes meter::-webkit-meter-bar {
+			border: 0;
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+		}
+		.gnm-blendshapes meter::-webkit-meter-optimum-value {
+			border-radius: var(--curve);
+			background: var(--gnm-meter);
+		}
+		.gnm-blendshapes meter::-moz-meter-bar {
+			border-radius: var(--curve);
+			background: var(--gnm-meter);
+		}
+		#gnm-mouth {
+			inline-size: 6rem;
+			block-size: 6rem;
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+			image-rendering: pixelated;
+		}
+		#gnm-stats {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: 0 var(--pad);
+			margin: 0;
+			font-size: var(--s1);
+		}
+		#gnm-stats dd {
+			margin: 0;
+			font-variant-numeric: tabular-nums;
+		}
+		#gnm-details {
+			overflow: auto;
+			max-block-size: 30svh;
+			margin: 0;
+			padding: var(--pad);
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+			font-size: var(--s0);
+			white-space: pre-wrap;
+		}
+		.gnm-preview {
+			position: relative;
+			overflow: hidden;
+			aspect-ratio: 4 / 3;
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+		}
+		.gnm-preview video,
+		.gnm-preview canvas {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+			object-fit: contain;
+		}
+		.gnm-preview.is-mirrored video,
+		.gnm-preview.is-mirrored canvas {
+			transform: scaleX(-1);
+		}
+		.gnm-preview video {
+			/* the app hides every video behind its own displays */
+			visibility: visible;
+		}
+		.gnm-preview canvas {
+			pointer-events: none;
+		}
+		@media (max-width: 820px) {
+			#gnm {
+				grid-template-columns: 1fr;
+			}
+		}
+
+block scripts
+	script(type="module" src="./tests/test.gnm.js")
