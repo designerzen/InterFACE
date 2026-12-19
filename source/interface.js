@@ -5981,11 +5981,19 @@ export const createInterface = (
 		// (the saved pattern and sound are reloaded below), so only the unsaved
 		// drum kit comes from the preset
 		const restorableEnsembleOptions = ({ id, percussion }) => ({ id, percussion:percussion?.kit && { kit:percussion.kit } })
+		// A page that starts on an ensemble, such as a celebration, has no saved room
+		// yet: until the engine settings have been changed the ensemble's room is used,
+		// so the church choir is not heard dry on the first visit
+		const hasSavedRoom = () => stateMachine.get("voiceEngineSettings") !== defaultOptions.voiceEngineSettings
 		try {
 			const ensemblePresetAPI = await setupEnsemblePresetPanel(personManager.people, {
 				celebration:stateMachine.get("celebration"),
 				applyOptions:async (preset, { restore }={}) => {
-					if (restore) return applyEnsemblePresetOptions(restorableEnsembleOptions(preset))
+					if (restore)
+					{
+						applyEnsemblePresetOptions(restorableEnsembleOptions(preset))
+						return hasSavedRoom() ? undefined : applyEnsembleRoom(preset)
+					}
 					applyEnsemblePresetOptions(preset)
 					await applyEnsembleRoom(preset)
 					musicFactory?.selectPreset(preset)

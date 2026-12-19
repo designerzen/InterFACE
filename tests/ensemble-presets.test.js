@@ -72,7 +72,7 @@ describe('ensemble presets', () => {
 		const genres=presets.filter(preset=>preset.style)
 		expect(genres.map(preset=>preset.style)).toEqual(DRUM_STYLES.map(style=>style.id))
 		expect(genres).toHaveLength(46)
-		expect(presets).toHaveLength(81)
+		expect(presets).toHaveLength(83)
 		expect(new Set(presets.map(preset=>preset.id)).size).toBe(presets.length)
 	})
 

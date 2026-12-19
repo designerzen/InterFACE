@@ -3667,6 +3667,97 @@
 			}
 		},
 		{
+			"id": "xmas-silent-night",
+			"title": "Silent Night",
+			"celebration": "xmas",
+			"icon": "🌙",
+			"description": "A slow lullaby for a still, snowy night: choir with a plucked harp and celesta, glowing in the church. No drums, so everyone can listen.",
+			"tempo": {
+				"bpm": 54,
+				"swing": 0
+			},
+			"harmony": {
+				"key": "Bb",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": false
+			},
+			"reverb": {
+				"space": "church",
+				"mix": 0.36
+			},
+			"voicings": {
+				"1": [
+					"choir_aahs"
+				],
+				"2": [
+					"choir_aahs",
+					"orchestral_harp"
+				],
+				"3": [
+					"choir_aahs",
+					"orchestral_harp",
+					"celesta"
+				],
+				"4": [
+					"choir_aahs",
+					"orchestral_harp",
+					"celesta",
+					"voice_oohs"
+				]
+			}
+		},
+		{
+			"id": "xmas-jingle-bell-rock",
+			"title": "Jingle Bell Rock",
+			"celebration": "xmas",
+			"icon": "🎸",
+			"description": "A bouncy rock and roll party: clean guitar, rock organ and tinkling bells over a driving bass, with the drums keeping the beat.",
+			"tempo": {
+				"bpm": 118,
+				"swing": 0.14
+			},
+			"harmony": {
+				"key": "C",
+				"scale": "MAJOR_SCALE"
+			},
+			"percussion": {
+				"enabled": true,
+				"pattern": "rock",
+				"sound": "acoustic-room",
+				"phraseBars": 4,
+				"meter": [
+					4,
+					4
+				]
+			},
+			"reverb": {
+				"space": "plate",
+				"mix": 0.2
+			},
+			"voicings": {
+				"1": [
+					"electric_guitar_clean"
+				],
+				"2": [
+					"electric_guitar_clean",
+					"rock_organ"
+				],
+				"3": [
+					"electric_guitar_clean",
+					"rock_organ",
+					"tinkle_bell"
+				],
+				"4": [
+					"electric_guitar_clean",
+					"rock_organ",
+					"tinkle_bell",
+					"electric_bass_pick"
+				]
+			}
+		},
+		{
 			"id": "valentines-slow-dance",
 			"title": "Slow Dance",
 			"celebration": "valentines",

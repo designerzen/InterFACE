@@ -21,7 +21,9 @@ const ROOT = join(__dirname, '..')
 const instruments = new Set(require('../source/audio/general-midi-instruments.json').map(instrument => instrument.location.replace(/-mp3$/, '')))
 const read = path => readFileSync(join(ROOT, path), 'utf8')
 // served paths start with ./assets and live in static/ or source/
-const isServed = src => ['static', 'source'].some(folder => existsSync(join(ROOT, folder, src)))
+// and the sound font is copied into ./assets/audio/OpenGM24 from the open-gm package
+const isServed = src => ['static', 'source'].some(folder => existsSync(join(ROOT, folder, src))) ||
+	existsSync(join(ROOT, 'node_modules/open-gm', src.replace('./assets/audio/', '')))
 
 describe('celebration options', () => {
 	const defaults = { theme:'theme-friendly', players:1, bpm:90, celebration:'' }

@@ -35,6 +35,20 @@ const SOLFEGE = Object.freeze([
 	['So', 3 / 2], ['La', 5 / 3], ['Ti', 15 / 8], ['High Do', 2]
 ])
 
+const SOUND_FONT = './assets/audio/OpenGM24/'
+const NOTE_NAMES = Object.freeze({ G:'G', A:'A', B:'B', C:'C', D:'D', E:'E', Gb:'F♯' })
+
+/**
+ * Pads that each play one recorded note of a General MIDI instrument,
+ * so the keyboard can ring real bells rather than pitch shifted ones
+ * @param {String} instrument folder name such as tubular_bells
+ * @param {Array<String>} notes file names without extension, such as Gb5
+ */
+const recordedPads = (instrument, label, notes) => notes.map((note, index) => sample(
+	`${instrument}-${index + 1}`, `${label} ${NOTE_NAMES[note.replace(/\d+$/, '')]}${note.match(/\d+$/)[0]}`,
+	`${NOTE_NAMES[note.replace(/\d+$/, '')]}${note.match(/\d+$/)[0]}`, `${SOUND_FONT}${instrument}-mp3/${note}.mp3`
+))
+
 /**
  * Eight pads playing one sound up a just major scale
  * @param {Number} baseRate playback rate of the lowest pad
@@ -100,11 +114,9 @@ export const CELEBRATIONS = Object.freeze({
 			sample('applause', 'Applause', 'CLAP', './assets/audio/fx/meme/applause-4.mp3'),
 			sample('twinkle', 'Twinkle', 'TWINKLE', './assets/audio/fx/spells/magical-twinkle-242245.mp3'),
 			sample('sparkle', 'Sparkle', 'SPARKLE', './assets/audio/fx/spells/magic-sparkle-190030.mp3'),
-			...SOLFEGE.map(([name, playbackRate], index) => sample(
-				`tubular-bell-${index + 1}`, `Tubular Bell ${name}`, name.toUpperCase(),
-				`${XMAS_SAMPLES}tubular-bell.wav`, { playbackRate }
-			)),
-			...tunedPads('church-bell', 'Church Bells', 'PEAL', `${XMAS_SAMPLES}church-bells-peal.wav`, 0.75)
+			// real recorded bells from the sound font, in G major to suit the carols
+			...recordedPads('tubular_bells', 'Tubular Bell', ['G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'Gb5', 'G5']),
+			...recordedPads('tinkle_bell', 'Tinkle Bell', ['G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'Gb6', 'G6'])
 		])
 	}),
 
