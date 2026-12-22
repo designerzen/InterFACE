@@ -282,7 +282,7 @@ importers:
         version: 3.12.0
       audiobus:
         specifier: github:designerzen/audiobus
-        version: https://codeload.github.com/designerzen/audiobus/tar.gz/def4bb7c3ee609690e09cfc3b76ebe412f5a2586(@tensorflow/tfjs-core@4.22.0)(@types/emscripten@1.41.6)
+        version: https://codeload.github.com/designerzen/audiobus/tar.gz/e01c477a6b3e51c5e9fd9eff01a302fee31bfd39(@tensorflow/tfjs-core@4.22.0)(@types/emscripten@1.41.6)
       audioworklet-polyfill:
         specifier: ^1.1.2
         version: 1.1.2
@@ -345,7 +345,7 @@ importers:
         version: 1.0.4
       netronome:
         specifier: github:designerzen/netronome
-        version: https://codeload.github.com/designerzen/netronome/tar.gz/8d45b0405be881615b8fd887b1db6870549eac1e(@types/emscripten@1.41.6)
+        version: https://codeload.github.com/designerzen/netronome/tar.gz/9dff2fa690a83817241209786bf2e187efacda1c(@types/emscripten@1.41.6)
       partysocket:
         specifier: ^1.3.0
         version: 1.3.0(react@19.3.1)
@@ -4463,6 +4463,9 @@ packages:
   '@mediapipe/tasks-vision@1.3.0':
     resolution: {integrity: sha512-o6WLaHNBATRfbPJxK/gtsE8qpl4FWyyXNnDBERwRWymZ7Ep+/IcDdvj9hq0OYxotTgW1g8c2HCPRJwkFRVD1qA==}
 
+  '@mediapipe/tasks-vision@1.4.0':
+    resolution: {integrity: sha512-XWynWyK9Zv9b7EjFt9gIRLe9GYUubpi0r7y8Tsr/4uoharaPxG1SpntU8l0XT47QenylzuvXnjQBzgnuAamc/g==}
+
   '@mischnic/json-sourcemap@0.1.1':
     resolution: {integrity: sha512-iA7+tyVqfrATAIsIRWQG+a7ZLLD0VaOCKV2Wd/v4mqIU3J9c4jx9p7S0nw1XH3gJCKNBOOwACOPYYSUu9pgT+w==}
     engines: {node: '>=12.0.0'}
@@ -6607,8 +6610,8 @@ packages:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd:
-    resolution: {gitHosted: true, integrity: sha512-IHjBbO8sVlXohUtOtFDMCGgg9ttW+i63MHYNEVWxtaYLcX8qgIG5HBNHzdA+32ls2vDmUFSIyY7c8HlbOUtVUA==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd}
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278:
+    resolution: {gitHosted: true, integrity: sha512-twu/lyyZzCJLufFhT+ExpEXeEe5WQU68ynn+O++Vm/cvOYvx/mY0rZJQ4CbBkMl45OJutBOvqXfHaH1clVzpaw==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278}
     version: 0.1.0
 
   acorn-walk@8.3.5:
@@ -6776,18 +6779,23 @@ packages:
     resolution: {integrity: sha512-11GuSvJedvhjc7/6JaCHVndKcapelof4jicOTcM6Sn6j+YyZBnd4+7YnQBEJgwAzJ5Ts4yIv8Vfdt8P7/XaNeQ==}
     engines: {node: '>=14'}
 
-  audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/16a3ce1d22bf537870dc734f0749bb722ae466dc:
-    resolution: {gitHosted: true, integrity: sha512-vfpwHYKqqhAe9mk6lmc8pUENU8hPDh0cLBdJG4TRzFQ1UncfcM0M9HX0Dcm1o2gBkS6LdZAgsIu3/GLYLsjsDw==, tarball: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/16a3ce1d22bf537870dc734f0749bb722ae466dc}
-    version: 0.3.0
+  audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab:
+    resolution: {gitHosted: true, integrity: sha512-SoBG7vG7rICY3e3Y+xeoeDkRvpNPsaGAqggH5W5FyYb9f/bdSGJdK2+O2y+BRNrIUlk51FxtOZNFHZEyEPRFKw==, tarball: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab}
+    version: 0.7.0
+    engines: {node: '>=22.12'}
+
+  audiobus-output-percussion@https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/a8c1aa9b09bb52e9eac9950b6cfb2b27f3d6d557:
+    resolution: {gitHosted: true, integrity: sha512-Civs69LKPCpRGolbeWC4ua7yae3QCGRdI0toA0FQI8Axrxd4Q4VerHna5U8ykVmBwVImJYsu+347gghz5qZMqA==, tarball: https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/a8c1aa9b09bb52e9eac9950b6cfb2b27f3d6d557}
+    version: 0.1.0
     engines: {node: '>=22.12'}
 
   audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc:
     resolution: {gitHosted: true, integrity: sha512-0RlXOUiik3sOUgjvSWLTjh0JkLxthRee7xJB1c0rS6WTt6OHBPwKgYMRCJM9QlGb+0wS6cuJMEGdK2Ym23k99w==, tarball: https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc}
     version: 0.3.0
 
-  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/def4bb7c3ee609690e09cfc3b76ebe412f5a2586:
-    resolution: {gitHosted: true, integrity: sha512-PwEeWh8Qa+fziJtOd99apTZu7pMxyKgTLaY7xtO/X3Nl9adm0ItMFw3s7ncoNA1RFrjEwVJbZqbDcytptrfaWg==, tarball: https://codeload.github.com/designerzen/audiobus/tar.gz/def4bb7c3ee609690e09cfc3b76ebe412f5a2586}
-    version: 3.2.1
+  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/e01c477a6b3e51c5e9fd9eff01a302fee31bfd39:
+    resolution: {gitHosted: true, integrity: sha512-XLMyMiTpAlbpDQQiNgdfXXpjkacexNwMEqftAF/DuZtJHy84wQ3K5E+w36f2sQSbB7FAud1lA4gy3OTrhqzSnQ==, tarball: https://codeload.github.com/designerzen/audiobus/tar.gz/e01c477a6b3e51c5e9fd9eff01a302fee31bfd39}
+    version: 3.2.2
 
   audioworklet-polyfill@1.1.2:
     resolution: {integrity: sha512-W6GpXVksUuT6/PTAFosLg98yU0wvCYBltNjgsAse3GCL8VFlZNnqTztvQ4Z0ZXg34olw/zHXjXnNX/0Q/kyapA==}
@@ -7321,8 +7329,8 @@ packages:
   constantinople@4.0.1:
     resolution: {integrity: sha512-vCrqcSIq4//Gx74TXXCGnHpulY1dskqLTFGDmhrGxzeXL8lF8kvXv6mpNWlJj1uD4DW23D4ljAqbY4RRaaUZIw==}
 
-  control-surface@https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/fc70bcf8bca8100bc89adeba2b9ec76d49ad16d4:
-    resolution: {gitHosted: true, integrity: sha512-uzQ1uctXGcGuoELm+2vW6zvPuQmAAPPg2oEmVreEULdgTvHckd1yBaFck0tzPkIyRQg8ogmG5SBAaCdcZLleWw==, tarball: https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/fc70bcf8bca8100bc89adeba2b9ec76d49ad16d4}
+  control-surface@https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/a9d2592175f122b872e51e77615366ca3d6c9889:
+    resolution: {gitHosted: true, integrity: sha512-peA099J7vaacoWVrNiFuMRA3h6gQEurW6WxcH9ctVqSvXwdRJ1JWMz7geAXI2+jg9AtASiSJ9k4TaTEMfoTKEg==, tarball: https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/a9d2592175f122b872e51e77615366ca3d6c9889}
     version: 0.1.0
 
   convert-source-map@2.0.0:
@@ -8099,9 +8107,6 @@ packages:
   fetch-h2@2.5.1:
     resolution: {integrity: sha512-U+LQ+fHwF6TMg82A88wjljC5L174eoJfrc+0g4e7JWqL7U0w0QAoOkPDCGkO9KGH9BY55s4n45gLGOtlTAoqmw==}
     engines: {node: '>=10.4'}
-
-  fflate@0.8.3:
-    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
   fflate@0.8.4:
     resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
@@ -9441,14 +9446,14 @@ packages:
   mdurl@2.1.0:
     resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
 
-  mediabunny@1.66.5:
-    resolution: {integrity: sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==}
+  mediabunny@1.66.8:
+    resolution: {integrity: sha512-/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==}
 
   merge-stream@2.0.0:
     resolution: {integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==}
 
-  midi-devices@https://codeload.github.com/designerzen/midi-devices/tar.gz/2290b35ff738866aa2c393905a36138abc5cb6c2:
-    resolution: {gitHosted: true, integrity: sha512-4vWQRyPu2IKeBZ1T3Zfa5quFy5KbLMIAi/Lvxyh/VXGgRb7Q3FP3OALklgQE7XmZzNH69xxO3Q/U3YqwpGOwlQ==, tarball: https://codeload.github.com/designerzen/midi-devices/tar.gz/2290b35ff738866aa2c393905a36138abc5cb6c2}
+  midi-devices@https://codeload.github.com/designerzen/midi-devices/tar.gz/3b2d367d7c6f3c1be6d3cb13d209194ac217e0b4:
+    resolution: {gitHosted: true, integrity: sha512-QeZk59gdIZ6mOmcl4F/7vKrvjXWX5IeD0kjRiaK3kLydYindDO44rfLfn/xF+isNZKNJNoAwxJFDTcuHay2PBw==, tarball: https://codeload.github.com/designerzen/midi-devices/tar.gz/3b2d367d7c6f3c1be6d3cb13d209194ac217e0b4}
     version: 1.1.0
     engines: {node: '>=22'}
 
@@ -9628,8 +9633,8 @@ packages:
   ndarray@1.1.1:
     resolution: {integrity: sha512-AsE8w/M2MS+0pD3nP5qbRRtJFeJJJaJ+qXZaZr0XjVGXhy6LIj2TERTlkpdK2AI3WufoOP+pwPk3q2ilAJcZ9g==}
 
-  netronome@https://codeload.github.com/designerzen/netronome/tar.gz/8d45b0405be881615b8fd887b1db6870549eac1e:
-    resolution: {gitHosted: true, integrity: sha512-t/mA/yWMXvhM5XsKj4inoRivmdMXQ/FtBZeYfyyxSntpBUCNmEuOv+58WDQd71axzfaraRyenQnu0Mat7/GVQw==, tarball: https://codeload.github.com/designerzen/netronome/tar.gz/8d45b0405be881615b8fd887b1db6870549eac1e}
+  netronome@https://codeload.github.com/designerzen/netronome/tar.gz/9dff2fa690a83817241209786bf2e187efacda1c:
+    resolution: {gitHosted: true, integrity: sha512-aYbZzw67A+YkdsvAMUQOBwtjDcoZCHUaWcSoEhnJmKQhjdbcrsJp8CrdZKRPsMXZu0MYsKiOgar+fViLlZ7Iug==, tarball: https://codeload.github.com/designerzen/netronome/tar.gz/9dff2fa690a83817241209786bf2e187efacda1c}
     version: 2.9.0
 
   node-abi@4.43.0:
@@ -11478,8 +11483,8 @@ packages:
   tone@14.9.17:
     resolution: {integrity: sha512-+Qb7M4NMua+tb5Z52+MEVmjye0fjJuIFBePx423pqr9E6/lHDqZAG+fUAvo+Ujm48q0s9bVLRAyT1ETJJglNtg==}
 
-  tone@15.1.22:
-    resolution: {integrity: sha512-TCScAGD4sLsama5DjvTUXlLDXSqPealhL64nsdV1hhr6frPWve0DeSo63AKnSJwgfg55fhvxj0iPPRwPN5o0ag==}
+  tone@15.5.87:
+    resolution: {integrity: sha512-SdDZ5879iyrbPEf1s9mBdTD8NaYlFgU5tSXIGX2gpfkrarh6Z2ODNGDOXmmacT90zT5mRot1Bq52p5HZdLqlWg==}
 
   tough-cookie@2.5.0:
     resolution: {integrity: sha512-nlLsUzgm1kfLXSXfRZMc1KLAugd4hqJHDTvc2hDIwS3mZAfMEuMbc03SujMF+GEcpaX/qboeycw6iO8JwVv2+g==}
@@ -12258,11 +12263,6 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
-
-  zxing-wasm@3.1.8:
-    resolution: {integrity: sha512-FpxLK7/lfZrlnmqoRUZd+4qpVlYabsuPx6tRxzN7V/E9IwijQ1dOJSlJGHoA2Yc62hkdvzDD8+qjRPGUx+5j+g==}
-    peerDependencies:
-      '@types/emscripten': '>=1.39.6'
 
   zxing-wasm@3.1.9:
     resolution: {integrity: sha512-JcAPYEebzxAg739eg3d3x9CQEFFDL/kjeFExjAT976w2ULqdOz5spxSZhi+QC/Ge8vF6Q8jGHhNsjGtoNSeu/Q==}
@@ -17162,6 +17162,8 @@ snapshots:
 
   '@mediapipe/tasks-vision@1.3.0': {}
 
+  '@mediapipe/tasks-vision@1.4.0': {}
+
   '@mischnic/json-sourcemap@0.1.1':
     dependencies:
       '@lezer/common': 1.5.7
@@ -19286,7 +19288,7 @@ snapshots:
     dependencies:
       event-target-shim: 5.0.1
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd:
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278:
     dependencies:
       '@ui-sdk/core': 0.1.0-beta.17
       '@ui-sdk/web': 0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)
@@ -19444,41 +19446,46 @@ snapshots:
 
   audio-type@2.8.0: {}
 
-  audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/16a3ce1d22bf537870dc734f0749bb722ae466dc: {}
+  audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab: {}
+
+  audiobus-output-percussion@https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/a8c1aa9b09bb52e9eac9950b6cfb2b27f3d6d557:
+    dependencies:
+      accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278
 
   audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc: {}
 
-  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/def4bb7c3ee609690e09cfc3b76ebe412f5a2586(@tensorflow/tfjs-core@4.22.0)(@types/emscripten@1.41.6):
+  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/e01c477a6b3e51c5e9fd9eff01a302fee31bfd39(@tensorflow/tfjs-core@4.22.0)(@types/emscripten@1.41.6):
     dependencies:
       '@coderline/alphatab': 1.9.0
       '@magenta/music': 1.23.1(@tensorflow/tfjs-core@4.22.0)
-      '@mediapipe/tasks-vision': 1.3.0
+      '@mediapipe/tasks-vision': 1.4.0
       '@msgpack/msgpack': 3.1.3
       '@spotify/basic-pitch': 1.0.1
       '@tonejs/midi': 2.0.28
       abcjs: 6.7.3
-      accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd
-      audiobus-input-composer: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/16a3ce1d22bf537870dc734f0749bb722ae466dc
+      accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278
+      audiobus-input-composer: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/e1043df69846b6cbd6df300b2ae02a5074eb50ab
+      audiobus-output-percussion: https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/a8c1aa9b09bb52e9eac9950b6cfb2b27f3d6d557
       audiobus-protocol: https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc
       butterchurn: 2.6.7
       butterchurn-presets: 2.4.7
       chiptune3: 0.8.10
       coi-serviceworker: 0.1.7
-      control-surface: https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/fc70bcf8bca8100bc89adeba2b9ec76d49ad16d4
+      control-surface: https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/a9d2592175f122b872e51e77615366ca3d6c9889
       essentia.js: 0.1.3
-      fflate: 0.8.3
+      fflate: 0.8.4
       kokoro-js: 1.2.1
       lz-string: 1.5.0
-      mediabunny: 1.66.5
-      midi-devices: https://codeload.github.com/designerzen/midi-devices/tar.gz/2290b35ff738866aa2c393905a36138abc5cb6c2
-      netronome: https://codeload.github.com/designerzen/netronome/tar.gz/8d45b0405be881615b8fd887b1db6870549eac1e(@types/emscripten@1.41.6)
+      mediabunny: 1.66.8
+      midi-devices: https://codeload.github.com/designerzen/midi-devices/tar.gz/3b2d367d7c6f3c1be6d3cb13d209194ac217e0b4
+      netronome: https://codeload.github.com/designerzen/netronome/tar.gz/9dff2fa690a83817241209786bf2e187efacda1c(@types/emscripten@1.41.6)
       pitfalls: https://codeload.github.com/designerzen/pitfalls/tar.gz/d44a0915982981542e4fdd00d48f5a5ce7ddd839
       sion: https://codeload.github.com/designerzen/SiON/tar.gz/d85a648b7afcedf290011c82ef94c7ba389e85ad
       standardized-audio-context: 25.3.77
       supersonic-scsynth: 0.103.1(patch_hash=94ed2fa57a81edc60c82b1e2810c3067bf3b27252bca42141fd08af4a90646b9)
       supersonic-scsynth-bundle: 0.103.1
       theremid: https://codeload.github.com/designerzen/Leap-Motion-Theremin/tar.gz/1a8cf6f762e90fb9e93f087b66fd33ca063b0218
-      tone: 15.1.22
+      tone: 15.5.87
       vexflow: 5.11.0
       webmidi: 3.3.1
       yaml: 2.9.1
@@ -20117,7 +20124,9 @@ snapshots:
       '@babel/parser': 7.29.17
       '@babel/types': 7.29.17
 
-  control-surface@https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/fc70bcf8bca8100bc89adeba2b9ec76d49ad16d4: {}
+  control-surface@https://codeload.github.com/designerzen/audiobus-control-surface/tar.gz/a9d2592175f122b872e51e77615366ca3d6c9889:
+    dependencies:
+      accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/f7543ccb0a1606c50dabe845ce2277c5dbb0e278
 
   convert-source-map@2.0.0: {}
 
@@ -20998,8 +21007,6 @@ snapshots:
       through2: 4.0.2
       to-arraybuffer: 1.0.1
       tough-cookie: 4.1.4
-
-  fflate@0.8.3: {}
 
   fflate@0.8.4: {}
 
@@ -22728,14 +22735,14 @@ snapshots:
 
   mdurl@2.1.0: {}
 
-  mediabunny@1.66.5:
+  mediabunny@1.66.8:
     dependencies:
       '@types/dom-mediacapture-transform': 0.1.12
       '@types/dom-webcodecs': 0.1.13
 
   merge-stream@2.0.0: {}
 
-  midi-devices@https://codeload.github.com/designerzen/midi-devices/tar.gz/2290b35ff738866aa2c393905a36138abc5cb6c2: {}
+  midi-devices@https://codeload.github.com/designerzen/midi-devices/tar.gz/3b2d367d7c6f3c1be6d3cb13d209194ac217e0b4: {}
 
   midi-file@1.2.4: {}
 
@@ -22935,11 +22942,11 @@ snapshots:
       iota-array: 1.0.0
       is-buffer: 1.1.6
 
-  netronome@https://codeload.github.com/designerzen/netronome/tar.gz/8d45b0405be881615b8fd887b1db6870549eac1e(@types/emscripten@1.41.6):
+  netronome@https://codeload.github.com/designerzen/netronome/tar.gz/9dff2fa690a83817241209786bf2e187efacda1c(@types/emscripten@1.41.6):
     dependencies:
       lz-string: 1.5.0
       qrcode: 1.5.4
-      zxing-wasm: 3.1.8(@types/emscripten@1.41.6)
+      zxing-wasm: 3.1.9(@types/emscripten@1.41.6)
     transitivePeerDependencies:
       - '@types/emscripten'
 
@@ -25025,7 +25032,7 @@ snapshots:
       standardized-audio-context: 25.3.77
       tslib: 2.9.1
 
-  tone@15.1.22:
+  tone@15.5.87:
     dependencies:
       standardized-audio-context: 25.3.77
       tslib: 2.9.1
@@ -25924,10 +25931,6 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.6.7: {}
-
-  zxing-wasm@3.1.8(@types/emscripten@1.41.6):
-    dependencies:
-      '@types/emscripten': 1.41.6
 
   zxing-wasm@3.1.9(@types/emscripten@1.41.6):
     dependencies:
