@@ -193,10 +193,10 @@
 
 	details.integration-card{
 		margin: .65rem 0 0;
-		border: 1px solid currentColor;
+		border: var(--stroke) solid var(--card-border);
 		border-radius: var(--curve);
-		background: var(--shade-white);
-		color: var(--shade-dark);
+		background: var(--surface-card);
+		color: var(--surface-card-ink);
 		min-width: 0;
 
 		> summary{
@@ -223,8 +223,8 @@
 				transform: rotate(45deg);
 			}
 
-			&:hover{ background: color-mix(in srgb, var(--shade-orange) 16%, var(--shade-white)); }
-			&:focus-visible{ outline: 3px solid currentColor; outline-offset: 3px; }
+			&:hover{ background: var(--card-tint); }
+			&:focus-visible{ outline: var(--focus-width, 3px) solid var(--focus-ring); outline-offset: var(--focus-offset, 2px); }
 		}
 
 		> summary.with-image{
@@ -244,8 +244,9 @@
 			object-fit: cover;
 			box-sizing: border-box;
 			padding: 0;
+			border: var(--stroke) solid var(--border-subtle);
 			border-radius: .65rem;
-			background: color-mix(in srgb, var(--shade-orange) 14%, #fff);
+			background: var(--shade-white);
 			filter: none;
 		}
 

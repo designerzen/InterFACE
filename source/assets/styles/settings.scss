@@ -41,6 +41,51 @@
 	--shade-brand:hsl( var(--hue-brand, #{palette.$hue-red}), var( --s-active, 58%), var( --l-active, 35%) );
 	--shade-active:hsl( var(--hue-active, #{palette.$hue-red}), var( --s-active, 58%), var( --l-active, 35%) );
 	--shade-selected:hsl( var(--hue-selected, #{palette.$hue-orange}), var( --s-selected, 58%), var( --l-selected, 35%) );
+
+	// Semantic surface, ink, border and focus tokens (overridden by themes without !important)
+	--surface-page: var(--shade-dark);
+	--surface-card: var(--shade-white);
+	--surface-card-ink: var(--shade-dark);
+	--surface-card-muted: color-mix(in srgb, var(--shade-dark) 78%, var(--shade-white));
+	--surface-panel: var(--shade-dark);
+	--surface-panel-card: color-mix(in srgb, var(--shade-white) 5%, var(--shade-dark));
+	--surface-panel-ink: var(--shade-white);
+	--surface-panel-muted: color-mix(in srgb, var(--shade-white) 76%, var(--shade-dark));
+	--surface-field: color-mix(in srgb, var(--shade-dark) 88%, var(--shade-white));
+	--surface-field-ink: var(--shade-white);
+	--surface-field-hover: color-mix(in srgb, var(--shade-white) 12%, var(--shade-dark));
+	--border-subtle: color-mix(in srgb, var(--shade-white) 18%, transparent);
+	--border-strong: color-mix(in srgb, var(--shade-white) 38%, transparent);
+	--card-border: color-mix(in srgb, var(--shade-brand) 22%, transparent);
+	--card-tint: color-mix(in srgb, var(--shade-brand) 6%, var(--surface-card));
+	--focus-ring: var(--shade-yellow);
+	--focus-ring-outer: var(--shade-dark);
+	--focus-width: 3px;
+	--focus-offset: 2px;
+	--link-ink: var(--shade-brand);
+	--on-brand: var(--shade-white);
+	--on-selected: var(--shade-dark);
+	--on-active: var(--shade-dark);
+	--on-status-ok: var(--shade-white);
+	--on-status-info: var(--shade-white);
+
+	// Switch control tokens
+	--switch-track: var(--shade-grey);
+	--switch-border: color-mix(in srgb, var(--shade-dark) 40%, var(--shade-white));
+	--switch-knob-top: var(--shade-brand);
+	--switch-knob-bottom: var(--shade-dark);
+	--switch-knob-ink: var(--on-brand);
+	--switch-track-ink: var(--shade-dark);
+
+	// Typography & reading tokens
+	--font-family-default: 'Oxanium', "windows fallback for Oxanium", "linux fallback for Oxanium", sans-serif;
+	--font-family-readex: 'ReadexPro', "fallback for ReadexPro", sans-serif;
+	--font-family-dyslexic: 'OpenDyslexic', sans-serif;
+	--font-family-system: system-ui, -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+	--font-family: var(--font-family-default);
+	--text-scale: 1;
+	--letter-spacing: normal;
+	--word-spacing: normal;
 		
 	// universal text drop shadow...
 	// needs to be set via the themes too
@@ -131,6 +176,72 @@
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+	}
+}
+
+// User-requested reading, target, focus and motion preferences (pure :root token overrides)
+html[data-font="readex"] { --font-family: var(--font-family-readex); }
+html[data-font="dyslexic"] { --font-family: var(--font-family-dyslexic); }
+html[data-font="system"] { --font-family: var(--font-family-system); }
+
+html[data-text-size="125"] { --text-scale: 1.25; }
+html[data-text-size="150"] { --text-scale: 1.5; }
+html[data-text-size="175"] { --text-scale: 1.75; }
+html[data-text-size="200"] { --text-scale: 2; }
+
+html.a11y-textSpacing {
+	--letter-spacing: 0.1em;
+	--word-spacing: 0.16em;
+	--line-height: 1.8;
+
+	p {
+		margin-bottom: 1.25em;
+	}
+}
+
+html.a11y-largeTargets {
+	--panel-target: 52px;
+	--min-size: 52px;
+
+	:is(button, .button, select, summary, input[type="checkbox"][role="switch"], input[type="checkbox"].switch) {
+		min-block-size: 48px;
+		min-inline-size: 48px;
+	}
+}
+
+html.a11y-underlineLinks a {
+	text-decoration-line: underline;
+	text-decoration-thickness: max(2px, var(--stroke));
+	text-underline-offset: 0.2em;
+}
+
+html.a11y-strongFocus {
+	--focus-width: 4px;
+	--focus-offset: 3px;
+
+	:focus-visible {
+		outline: var(--focus-width) solid var(--focus-ring) !important;
+		outline-offset: var(--focus-offset) !important;
+		box-shadow: 0 0 0 2px var(--focus-ring-outer), 0 0 0 6px var(--focus-ring) !important;
+		animation: none !important;
+	}
+}
+
+html.a11y-reduce-motion {
+	--ease-s: 0.01ms;
+	--ease-m: 0.01ms;
+	--ease-q: 0.01ms;
+	--duration-l: 0.01ms;
+	scroll-behavior: auto !important;
+
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	#procedural-background {
+		display: none !important;
 	}
 }
 

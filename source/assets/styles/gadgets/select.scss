@@ -89,12 +89,14 @@ select[data-native-select]:not([multiple]):not([size]) {
 
 	#{$rich-select} {
 		--gap: calc(var(--pad) * 0.5);
-		--select-surface-top: hsl(var(--hue-dark), 8%, 20%);
-		--select-surface-bottom: hsl(var(--hue-dark), 8%, 15%);
-		--select-surface-hover-top: hsl(var(--hue-dark), 10%, 24%);
-		--select-surface-hover-bottom: hsl(var(--hue-dark), 9%, 18%);
-		--select-panel-bg: hsl(var(--hue-dark), 7%, 18%);
-		--select-option-hover: hsl(var(--hue-dark), 8%, 24%);
+		--select-surface-top: var(--surface-field);
+		--select-surface-bottom: var(--surface-field);
+		--select-surface-hover-top: var(--surface-field-hover);
+		--select-surface-hover-bottom: var(--surface-field-hover);
+		--select-panel-bg: var(--surface-panel);
+		--select-panel-ink: var(--surface-panel-ink);
+		--select-panel-muted: var(--surface-panel-muted);
+		--select-option-hover: var(--surface-field-hover);
 
 		// The picker needs its own rule: Parcel's minifier drops a selector
 		// list that mixes ::picker(select) with a plain selector
@@ -103,56 +105,15 @@ select[data-native-select]:not([multiple]):not([size]) {
 		font-size: inherit;
 		color: inherit;
 
-
-
-		// Select button styling
-		// border: 1px solid var(--shade-grey);
-		// border-radius: var(--curve);
-		// background:
-		// 	linear-gradient(
-		// 		180deg,
-		// 		var(--select-surface-top),
-		// 		var(--select-surface-bottom)
-		// 	);
-		// box-shadow:
-		// 	inset 0 1px 0 rgba(255, 255, 255, 0.06),
-		// 	0 0 0 1px rgba(0, 0, 0, 0.15),
-		// 	var(--shadow);
-		// color: inherit;
-		// font: inherit;
-		// font-size: clamp(0.95rem, 1vw + 0.7rem, 1.05rem);
-		// min-block-size: calc(var(--pad) * 2.6);
-		// padding: calc(var(--pad) * 0.7) calc(var(--pad) * 0.9);
-		// cursor: pointer;
-		// transition:
-		// 	border-color var(--duration),
-		// 	background var(--duration),
-		// 	box-shadow var(--duration),
-		// 	transform var(--duration);
-
-		&:hover,
 		&:focus-visible {
-			// border-color: var(--shade-active);
-			// background:
-			// 	linear-gradient(
-			// 		180deg,
-			// 		var(--select-surface-hover-top),
-			// 		var(--select-surface-hover-bottom)
-			// 	);
-			// box-shadow:
-			// 	inset 0 1px 0 rgba(255, 255, 255, 0.08),
-			// 	0 0 0 1px color-mix(in srgb, var(--shade-active), transparent 55%),
-			// 	var(--shadow);
-		}
-
-		&:focus-visible {
-			outline: calc(var(--pad) * 0.15) solid color-mix(in srgb, var(--shade-active), white 25%);
-			outline-offset: calc(var(--pad) * 0.15);
+			outline: var(--focus-width, 3px) solid var(--focus-ring);
+			outline-offset: var(--focus-offset, 2px);
 		}
 
 		// Picker icon (dropdown arrow)
 		&::picker-icon {
-			color: var(--shade-grey);
+			color: currentColor;
+			opacity: 0.75;
 			margin-inline-start: auto;
 			transition: rotate var(--duration);
 		}
@@ -164,21 +125,15 @@ select[data-native-select]:not([multiple]):not([size]) {
 		// Dropdown picker panel
 		&::picker(select) {
 			appearance: base-select;
-			border: 1px solid var(--shade-grey);
+			border: max(var(--stroke), 1px) solid var(--border-strong);
 			border-radius: var(--curve);
-			background:
-				linear-gradient(
-					180deg,
-					color-mix(in srgb, var(--select-panel-bg), white 4%),
-					var(--select-panel-bg)
-				);
-			min-inline-size: max(anchor-size(width), 14rem);
+			background: var(--select-panel-bg);
+			color: var(--select-panel-ink);
+			min-inline-size: max(anchor-size(width), 16rem);
 			font-size: clamp(0.95rem, 1vw + 0.7rem, 1.05rem);
-			max-block-size: min(24rem, 60vh);
-			padding: calc(var(--pad) * 0.35);
-			box-shadow:
-				inset 0 1px 0 rgba(255, 255, 255, 0.05),
-				var(--shadow);
+			max-block-size: min(28rem, 65vh);
+			padding: calc(var(--pad) * 0.4);
+			box-shadow: var(--shadow);
 			opacity: 0;
 			transition: opacity var(--duration) allow-discrete;
 		}
@@ -187,9 +142,9 @@ select[data-native-select]:not([multiple]):not([size]) {
 			opacity: 1;
 		}
 
-		// Options with a description need room to read it
-		&:has(.option-description)::picker(select) {
-			min-inline-size: max(anchor-size(width), min(26rem, 90vw));
+		// Options with a description or preview card need room to read cleanly
+		&:has(.option-description, .option-thumbnail)::picker(select) {
+			min-inline-size: max(anchor-size(width), min(28rem, 92vw));
 		}
 
 		@starting-style {
@@ -205,19 +160,20 @@ select[data-native-select]:not([multiple]):not([size]) {
 			background: transparent;
 
 			& + optgroup {
-				margin-block-start: calc(var(--pad) * 0.35);
-				padding-block-start: calc(var(--pad) * 0.35);
-				border-block-start: 1px solid color-mix(in srgb, var(--shade-grey), transparent 50%);
+				margin-block-start: calc(var(--pad) * 0.45);
+				padding-block-start: calc(var(--pad) * 0.45);
+				border-block-start: var(--stroke) solid var(--border-subtle);
 			}
 
 			legend {
 				display: flex;
 				align-items: center;
 				gap: var(--gap);
-				padding: calc(var(--pad) * 0.5) calc(var(--pad) * 1);
-				color: var(--shade-grey);
-				font-size: 0.8em;
-				letter-spacing: 0.05em;
+				padding: calc(var(--pad) * 0.45) calc(var(--pad) * 0.85);
+				color: var(--select-panel-muted);
+				font-size: 0.82em;
+				font-weight: 700;
+				letter-spacing: 0.04em;
 			}
 		}
 
@@ -229,7 +185,7 @@ select[data-native-select]:not([multiple]):not([size]) {
 			border: 0;
 			background: none;
 			box-shadow: none;
-			border-block-start: 1px solid color-mix(in srgb, var(--shade-grey), transparent 50%);
+			border-block-start: var(--stroke) solid var(--border-subtle);
 		}
 
 		button{
@@ -239,6 +195,9 @@ select[data-native-select]:not([multiple]):not([size]) {
 			outline:none;
 			border-radius: 0;
 			box-shadow: none;
+			padding: 0;
+			min-width: 0;
+			min-height: 0;
 
 			&::before,&::after{
 				display: none;
@@ -261,15 +220,19 @@ select[data-native-select]:not([multiple]):not([size]) {
 
 		selectedcontent {
 			min-inline-size: 0;
-			justify-content: center;
-			padding-inline-start: 1em;
+			justify-content: flex-start;
+			text-align: start;
 
-			// Rich option icons/details belong in the open picker. In the
-			// compact control they crowd and overlap the tile label.
-			.option-icon,
-			.option-thumbnail,
-			.option-detail,
-			.option-description {
+			// Show a compact preview thumbnail on standalone selects (homepage & Settings),
+			// while hiding long descriptions so the trigger stays clean and single-row.
+			.option-thumbnail {
+				inline-size: 3rem;
+				aspect-ratio: 16 / 10;
+				border-radius: calc(var(--curve) * 0.35);
+			}
+
+			.option-description,
+			.option-detail {
 				display: none;
 			}
 		}
@@ -284,9 +247,10 @@ select[data-native-select]:not([multiple]):not([size]) {
 		}
 
 		.option-description {
-			font-size: 0.8em;
+			font-size: 0.82em;
 			font-weight: normal;
-			opacity: 0.75;
+			line-height: 1.35;
+			opacity: 0.85;
 			white-space: normal;
 		}
 
@@ -296,10 +260,11 @@ select[data-native-select]:not([multiple]):not([size]) {
 			place-items: center;
 			inline-size: 5.5rem;
 			block-size: auto;
-			aspect-ratio: 16 / 9;
-			border-radius: calc(var(--curve) * 0.5);
+			aspect-ratio: 16 / 10;
+			border-radius: calc(var(--curve) * 0.45);
+			border: var(--stroke) solid var(--border-subtle);
 			background: var(--select-panel-bg);
-			color: var(--shade-grey);
+			color: var(--select-panel-muted);
 
 			> svg {
 				inline-size: 1.75em;
@@ -307,37 +272,38 @@ select[data-native-select]:not([multiple]):not([size]) {
 			}
 		}
 
-		// A preview of what the option looks like
+		// A preview image of what the option looks like (inline SVG or bitmap)
 		.option-thumbnail {
 			flex-shrink: 0;
 			inline-size: 5.5rem;
-			aspect-ratio: 16 / 9;
+			aspect-ratio: 16 / 10;
 			object-fit: cover;
-			border-radius: calc(var(--curve) * 0.5);
+			border-radius: calc(var(--curve) * 0.45);
+			border: var(--stroke) solid var(--border-strong);
 			background: var(--select-panel-bg);
+			display: block;
 		}
 
 		.option-label {
 			flex: 1 1 auto;
 			min-inline-size: 0;
-			font-weight: 600;
+			font-weight: 700;
 		}
 
 		// Individual options
 		option {
-			--gap: 0.5em;
+			--gap: 0.65em;
 			display: flex;
 			align-items: center;
 			gap: var(--gap);
 			margin-block: calc(var(--pad) * 0.15);
 			min-block-size: calc(var(--pad) * 2.4);
-			padding: calc(var(--pad) * 0.6) calc(var(--pad) * 0.8);
+			padding: calc(var(--pad) * 0.55) calc(var(--pad) * 0.75);
 			cursor: pointer;
 			background: transparent;
-			// reserve a left edge for the "currently selected" indicator
-			// so the layout doesn't shift when selection changes
+			color: var(--select-panel-ink);
 			border-inline-start: 3px solid transparent;
-			border-radius: calc(var(--curve) * 0.75);
+			border-radius: calc(var(--curve) * 0.65);
 			transition:
 				background var(--ease-q),
 				color var(--ease-q),
@@ -347,7 +313,7 @@ select[data-native-select]:not([multiple]):not([size]) {
 			&:hover,
 			&:focus {
 				background: var(--select-option-hover);
-				color: var(--shade-white);
+				color: var(--select-panel-ink);
 			}
 
 			&:disabled {
@@ -355,36 +321,31 @@ select[data-native-select]:not([multiple]):not([size]) {
 				cursor: not-allowed;
 			}
 
-			// CURRENTLY SELECTED option — must be obviously more prominent
-			// than :hover so it remains identifiable while the user mouses
-			// over other options in the open picker.
+			// CURRENTLY SELECTED option — clearly distinct from :hover
 			&:checked {
-				background: color-mix(in srgb, var(--shade-selected), black 8%);
-				color: var(--shade-white);
+				background: var(--shade-selected);
+				color: var(--on-selected);
 				font-weight: 700;
 				border-inline-start-color: var(--shade-active);
 
-				// keep selected styling dominant even when hovered/focused
 				&:hover,
 				&:focus {
-					background: color-mix(in srgb, var(--shade-selected), white 8%);
+					background: color-mix(in srgb, var(--shade-selected) 88%, var(--select-panel-ink));
+					color: var(--on-selected);
 				}
 
-				.option-detail {
+				.option-detail,
+				.option-description {
 					opacity: 0.95;
 				}
 			}
 
-			// Visible checkmark glyph next to the selected option.
-			// `::checkmark` is only generated for :checked options inside
-			// a customizable <select>; setting `content` ensures something
-			// is actually rendered (browsers don't supply a default glyph).
 			&::checkmark {
 				content: "✓";
 				inline-size: 1em;
-				color: var(--shade-white);
+				color: currentColor;
 				font-weight: 700;
-				margin-inline-end: calc(var(--pad) * 0.25);
+				margin-inline-end: calc(var(--pad) * 0.2);
 			}
 		}
 

@@ -99,6 +99,15 @@ export const showError = (error, solution, fatal=false, details="", options={} )
 	setText('error-details-label', ERROR_INTERFACE.detailsLabel)
 
 	dialog.querySelector('.reload-app').onclick = () => window.location.reload()
+	const resetButton = dialog.querySelector('.reset-app')
+	if (resetButton) {
+		const canReset = Boolean(fatal || window.location.search)
+		resetButton.hidden = !canReset
+		resetButton.onclick = () => {
+			try { localStorage.removeItem('photosynth.appearance.v1') } catch {}
+			window.location.assign(window.location.origin + window.location.pathname)
+		}
+	}
 	const help = document.getElementById('error-help')
 	const helpButton = dialog.querySelector('.camera-help')
 	// camera advice is only relevant when the camera caused the problem

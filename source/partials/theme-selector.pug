@@ -1,15 +1,28 @@
-//- theme selector - changes colour palette and fonts
+//- theme selector - changes colour palette and fonts via :root tokens
+//- Rich preview cards and site-custom edition options are populated by theme/theme.js
 label.secondary.type-visual.group-theme(for="select-theme") <span class="hide-text">Choose </span>Theme<span class="hide-text"> and skin</span>
-	select#select-theme(aria-label="Change theme" name="select-theme") 
-		option(value="theme-high-contrast") High Contrast
-		option(value="theme-clash") Colour Clash
-		option(value="theme-neon") Neon
-		option(value="theme-pastel") Pastel
-		option(value="theme-friendly") Friendly
-		option(value="theme-mit") M.I.T
-		option(value="theme-xmas") Christmas
-		option(value="theme-valentines") Valentine's Day
-		option(value="theme-easter") Easter
-		option(value="theme-halloween") Halloween
-		option(value="theme-newyear") New Year
-		option(value="theme-default" selected) Default
+	select#select-theme(aria-label="Change theme" name="select-theme")
+		optgroup(label="Accessible & Reading")
+			option(value="theme-high-contrast") High Contrast Dark
+			option(value="theme-high-contrast-light") High Contrast Light
+			option(value="theme-sepia") Warm Sepia
+			option(value="theme-calm") Calm Low-Glare
+			option(value="theme-colour-blind") Colour-Blind Safe
+			option(value="theme-light") Light Paper
+			option(value="theme-dark") Midnight Dark
+		optgroup(label="Standard & Expressive")
+			option(value="theme-default" selected) Default
+			option(value="theme-friendly") Friendly
+			option(value="theme-clash") Colour Clash
+			option(value="theme-neon") Neon
+			option(value="theme-pastel") Pastel
+		optgroup(label="Seasonal Editions")
+			option(value="theme-xmas") Christmas
+			option(value="theme-valentines") Valentine's Day
+			option(value="theme-easter") Easter
+			option(value="theme-halloween") Halloween
+			option(value="theme-newyear") New Year
+		optgroup(label="Partner Editions")
+			option(value="theme-mit") MIT Reality Hack
+			option(value="theme-time") TiME (Music Education)
+			option(value="theme-wac") Web Audio Conference

@@ -245,8 +245,8 @@
 
 		> * {
 			padding:var(--pad);
-			color:var(--shade-white);
-			background-color: var(--shade-dark);
+			color:var(--surface-field-ink);
+			background-color: var(--surface-field);
 		}
 
 		optgroup{
@@ -259,16 +259,17 @@
 		option{
 			text-transform:initial;
 			text-align: left;
-			color: var(--shade-white,white);
-			background: black;
+			color: var(--surface-field-ink);
+			background: var(--surface-field);
 		
 			&:hover, &:focus{
-				color:var(--shade-cream);
+				color:var(--surface-field-ink);
+				background: var(--surface-field-hover);
 			}
 			&:checked {
 				font-weight: 900;
-				background: linear-gradient(hsl(242, 61%, 76%), hsl(242, 61%, 71%));
-				// color: black !important;
+				background: var(--shade-selected);
+				color: var(--on-selected);
 			}
 		}
 
@@ -322,6 +323,21 @@
 	// Anything that has been anchored to should have extra scroll margin 
 	:target {
 		scroll-margin-block: 5ex;
+	}
+
+	.a11y-skip-link {
+		position: fixed;
+		inset: .5rem auto auto .5rem;
+		z-index: 3000;
+		padding: .75rem 1rem;
+		border: max(2px, var(--stroke)) solid var(--focus-ring);
+		border-radius: calc(var(--curve) * 0.5);
+		background: var(--surface-card);
+		color: var(--surface-card-ink);
+		font-weight: 700;
+		text-decoration: underline;
+		transform: translateY(-200%);
+		&:focus { transform: none; }
 	}
 
 // }

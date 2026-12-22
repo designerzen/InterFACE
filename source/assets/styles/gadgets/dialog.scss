@@ -19,8 +19,9 @@ dialog{
 	width: fit-content;
 	height: fit-content;
 
-	// top right is a fake close icon...
-	background-image: linear-gradient( white, var(--shade-white) );
+	background: var(--surface-card);
+	color: var(--surface-card-ink);
+	border: var(--stroke) solid var(--border-strong);
 
 	max-height:  clamp( 420px, 100%, calc(100vh - 4 * var(--pad)));
 	max-width: clamp( 280px, 100%, calc(100vw - 4 * var(--pad)));
@@ -68,11 +69,10 @@ dialog{
 	}
 
 	a{
-		color:var(--shade-orange, orange);
-		// FIXME:
-		text-decoration:underline ;
+		color:var(--link-ink);
+		text-decoration:underline;
 		text-decoration-style:dashed;
-		text-decoration-color:var(--shade-brand, var(--shade-red, red));
+		text-decoration-color:currentColor;
 		text-underline-offset: 4px;
 		z-index:909;
 		pointer-events: auto;
@@ -212,10 +212,10 @@ dialog{
 
 		// king of the castle
 		// z-index:999;
-		border:0;
+		border:var(--stroke) solid var(--border-strong);
 		border-radius: var(--curve);
 
-		color:var(--shade-dark);
+		color:var(--surface-card-ink);
 
 		// filter:drop-shadow(var(--shadow));
 		box-shadow:var(--shadow) ;
@@ -275,22 +275,10 @@ body > dialog{
 
 // ERROR -------------------------------
 
-// Help Box
+// Help Box & fatal error backdrop: dim cleanly without flooding the screen in bright accent colour
 dialog[open].fatal::backdrop {
-
-	background: repeating-linear-gradient(
-		45deg,
-		rgba(var(--col-blue, blue), 0.2),
-		rgba(var(--col-blue, blue), 0.2) 1px,
-		rgba(var(--col-cream, white), 0.3) 1px,
-		rgba(var(--col-cream, white), 0.3) 20px
-	),
-	radial-gradient(circle at center, var(--shade-white, white), var(--shade-dark, black));
-
-	//	background: radial-gradient(circle at center, hsl(220 50% 50% / 50%), hsl(220 50% 50% / 0%));
+	background: color-mix(in srgb, var(--surface-page) 82%, transparent);
 	backdrop-filter: blur(8px);
-
-	opacity: 0.5;
 	transition: 
 		display 180ms allow-discrete, 
 		overlay 180ms allow-discrete, 
@@ -303,12 +291,12 @@ dialog[open].fatal::backdrop {
 
 .error dialog[open]::backdrop,
 dialog[open].error::backdrop {
-	background-color: var(--shade-cream);
+	background: color-mix(in srgb, var(--surface-page) 72%, transparent);
 }
 
 .failure dialog[open]::backdrop,
 dialog[open].failure::backdrop {
-	background-color: var(--shade-brand, var(--shade-red, red));
+	background: color-mix(in srgb, var(--surface-page) 82%, transparent);
 }
 
 @keyframes DialogIn{

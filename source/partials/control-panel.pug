@@ -417,7 +417,39 @@ menu#control-panel
 				a.button-close(href="#control-panel" aria-label="Close Mouth dynamics" title="Close (Esc)") Close
 				include mouth-panel.pug
 				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
-		button#button-accessibility.primary.type-application.group-accessibility(type="button" aria-label="Accessibility settings" aria-controls="accessibility-panel" aria-expanded="false" aria-haspopup="dialog" hidden) Accessibility
+		#accessibility-controls(hidden)
+			label(for="select-accessibility-preset") Accessibility preset
+				select#select-accessibility-preset(aria-label="Choose an accessibility preset")
+					option(value="default" selected) Standard (Site default)
+			label(for="select-font") Reading font
+				select#select-font(aria-label="Choose reading font")
+					option(value="default" selected) Oxanium (App default)
+					option(value="readex") ReadexPro
+					option(value="dyslexic") OpenDyslexic
+					option(value="system") Plain system sans-serif
+			label(for="select-text-size") Text size
+				select#select-text-size(aria-label="Choose text size")
+					option(value="100" selected) Standard — 100%
+					option(value="125") Comfortable — 125%
+					option(value="150") Large — 150%
+					option(value="175") Larger — 175%
+					option(value="200") Extra large — 200%
+			label(for="button-photo-sensitive") Photosensitive-safe
+				input#button-photo-sensitive(type="checkbox" aria-label="Photosensitive-safe: reduce flashing visuals")
+			label(for="button-reduce-motion") Reduce motion
+				input#button-reduce-motion(type="checkbox" aria-label="Reduce interface motion and pause moving backgrounds")
+			label(for="button-text-spacing") Wider text spacing
+				input#button-text-spacing(type="checkbox" aria-label="Increase letter, word and line spacing")
+			label(for="button-large-targets") Larger touch targets
+				input#button-large-targets(type="checkbox" aria-label="Use larger 48px minimum buttons and touch targets")
+			label(for="button-strong-focus") Extra visible focus
+				input#button-strong-focus(type="checkbox" aria-label="Use extra visible keyboard focus outlines")
+			label(for="button-underline-links") Always underline links
+				input#button-underline-links(type="checkbox" aria-label="Always underline links")
+			label(for="button-disable-shortcuts") Disable single-key shortcuts
+				input#button-disable-shortcuts(type="checkbox" aria-label="Disable single-key app shortcuts")
+			label(for="button-disable-eye-gestures") Disable eye-blink instrument switching
+				input#button-disable-eye-gestures(type="checkbox" aria-label="Disable eye-closure instrument switching")
 
 		label.secondary.type-input.group-keyboard.keyboard-shortcut-control(for="select-keyboard-mode") Keyboard Mode
 			kbd.keyboard-shortcut(aria-hidden="true") F1–F6

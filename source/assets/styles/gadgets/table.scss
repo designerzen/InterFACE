@@ -13,7 +13,8 @@ caption {
 	padding-bottom: 0;
 	display: inline-block;
 	width: fit-content;
-	background-color: var(--shade-white);
+	background-color: var(--surface-card);
+	color: var(--surface-card-ink);
 	border-radius: 12px 12px 0 0;
 	position: relative;
 	&::after{
@@ -28,12 +29,13 @@ caption {
 
 td,
 th {
-	border: 1px solid var(--stroke, rgb(200, 200, 200) );
+	border: var(--stroke) solid var(--border-subtle);
 	padding: calc(var(--pad)) calc( 2 * var(--pad));
 }
 
 th {
-	background-color:var(--shade-white, white);
+	background-color:var(--surface-card);
+	color: var(--surface-card-ink);
 }
 
 td {

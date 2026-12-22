@@ -125,21 +125,13 @@ input[type="checkbox" i].switch{
 
 	--button-border-size:3px;
 	--width:100%;
-	--col-top:var(--shade-brand, var(--shade-red, red));
+	--col-top:var(--shade-brand);
 	--col-bottom:var(--shade-grey);
 
-	// margin-left:var(--pad);
-
-	// border-color:$col-dark;
-	border:var(--button-border-size, 2px) solid var(--shade-white);
-	// border-top-color: rgba($col-white, 0.6 );
-	// border-left-color: rgba($col-white, 0.3);
-	// border-right-color: rgba($col-white, 0.7);
+	border:var(--button-border-size, 2px) solid var(--switch-border);
 	border-radius:var(--button-curve, var(--border-radius, 3px));
 	
-	//background:linear-gradient( $col-green, $col-gray );
-	background:var(--shade-grey) linear-gradient( to right, rgba(palette.$col-grey, 0.5), rgba( palette.$col-cream, 0.5) );
-	//min-width:var(--width);
+	background:var(--switch-track) linear-gradient( to right, color-mix(in srgb, var(--switch-track) 88%, var(--shade-white)), color-mix(in srgb, var(--switch-track) 88%, var(--shade-dark)) );
 	min-height: 44px;
 	width: 100%;
 	max-width: 42ch;
@@ -151,18 +143,18 @@ input[type="checkbox" i].switch{
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	cursor: pointer;
 	
 	label{
 		--col-bg:transparent;
-		//background:transparent;
 	}
 	
 	&:before, &:after{
 		content:'';
 		position:absolute;
 		box-sizing: border-box;
-		font-weight:600;
-		color:var(--shade-dark);
+		font-weight:700;
+		color:var(--switch-track-ink);
 	}
 	
 	// knob
@@ -170,11 +162,10 @@ input[type="checkbox" i].switch{
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		// content:'SIMPLE';
 		content:'OFF';
 		font-family: inherit;
 		@extend %drop-shadow;
-		color: var(--shade-white);
+		color: var(--switch-knob-ink);
 
 		height:100%;
 		box-sizing: content-box;
@@ -182,15 +173,12 @@ input[type="checkbox" i].switch{
 		left: calc(var(--button-border-size, 2px) * -1 );
 		text-align: center;
 		width:calc( var(--width) / 2 );
-		//margin-left:calc( -1 * var(--width) / 4 );
 		z-index: 1;
 
-		// font-size: 8px;
 		border-radius:99px;
 		border:inherit;
-		// border://calc( 0.5 * var(--button-border-size,4px)) solid var(--shade-white);
-		background-color:var(--shade-brand, var(--shade-red, red));
-		background-image:linear-gradient( var(--shade-brand, var(--shade-red, red)), var(--shade-dark, palette.$col-dark));
+		background-color:var(--switch-knob-top);
+		background-image:linear-gradient( var(--switch-knob-top), var(--switch-knob-bottom));
 		transition:transform 195ms ease.$easeInOutQuad;
 	}
 
@@ -206,57 +194,29 @@ input[type="checkbox" i].switch{
 		bottom: 0;
 		right: 0;
 		left: auto;
-		opacity: 0.85;
+		opacity: 0.92;
 		pointer-events: none;
 		animation:Fade var(--time-slow) 0.2s 1 both;
 	}
 
 	&:checked{
-		// background-color:var(--shade-blue);
-		// background:linear-gradient( to right, $col-green, $col-green );
-		// background-size:80%, 100%;
-
-		// border-color:$col-dark;
-		// 
 		&:before{
-			// content:'COMPLEX';
 			content:'ON';
-			//border-color:$col-cream;
 			transform: translateX(100%);
-			// background-image:linear-gradient($col-tan, var(--shade-red));
 		}
 		&:after{
 			content:'OFF';
 			left: 0;
 			right: auto;
 		}
-	
 	}
 
-	// user has higighted it
+	// user has highlighted it
 	&:focus-visible{
-		outline: 3px solid var(--shade-yellow, #ffc76a);
-		outline-offset: 2px;
-		box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.75);
+		outline: var(--focus-width, 3px) solid var(--focus-ring);
+		outline-offset: var(--focus-offset, 2px);
+		box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus-ring-outer) 75%, transparent);
 		background-color:var(--shade-blue);
 		background:linear-gradient( to right, var(--shade-blue), var(--shade-blue) );
-		
-	//	border:var(--button-border-size) solid rgba($col-brown, 0.7);
-		
-	// border-color:$col-dark;
-		// border-top-color: rgba($col-white, 0.4 );
-		// border-left-color: rgba($col-white, 0.2);
-		// border-right-color: rgba($col-white, 0.5);
-	}
-
-
-	@media screen and (max-width:480px) {
-
-		// &:before{
-		// 	content:'🧸 SIMPLE';
-		// }
-		// &:checked::before{
-		// 	content:'🤓 COMPLEX';
-		// }
 	}
 }

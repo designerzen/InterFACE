@@ -1,15 +1,18 @@
 // Dedicated Accessibility & Inclusion section on the home page and standalone guide page.
-// Styled strictly with design tokens so every app theme applies automatically.
+// Styled strictly with :root design tokens so every app theme applies automatically.
 #accessibility-inclusion,
 #accessibility-guide {
-	--a11y-surface: color-mix(in srgb, var(--shade-brand) 6%, var(--shade-white));
-	--a11y-border: color-mix(in srgb, var(--shade-brand) 22%, transparent);
-	--a11y-ink: var(--shade-dark);
-	--a11y-muted: color-mix(in srgb, var(--shade-dark) 78%, var(--shade-white));
-	--a11y-accent: var(--shade-brand);
+	--a11y-surface: var(--card-tint);
+	--a11y-border: var(--card-border);
+	--a11y-ink: var(--surface-card-ink);
+	--a11y-muted: var(--surface-card-muted);
+	--a11y-accent: var(--link-ink);
 
-	line-height: 1.6;
+	line-height: var(--line-height, 1.6);
 	overflow-wrap: anywhere;
+	color: var(--a11y-ink);
+	background-color: var(--surface-card);
+	scroll-margin-top: calc(var(--pad) * 2);
 
 	&.mixed-content {
 		padding: clamp(1rem, 3vw, 2.5rem);
@@ -42,18 +45,125 @@
 
 #accessibility-inclusion {
 	grid-area: accessibility;
+	width: 100%;
+	max-width: min(var(--viewport-max-width, 1080px), calc(100% - 2 * var(--pad)));
+	box-sizing: border-box;
+	position: relative;
+	z-index: 999;
 
-	// The app's own switches (gadgets/inputs-checkbox.scss), each under its label
-	.accessibility-toggles {
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		outline: var(--focus-width, 3px) solid var(--focus-ring);
+		outline-offset: var(--focus-offset, 2px);
+	}
+
+	.accessibility-controls {
+		display: grid;
+		gap: calc(var(--pad) * 1.25);
 		margin-top: var(--pad);
+	}
+
+	.accessibility-selects {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		gap: var(--pad);
+	}
+
+	.accessibility-field {
+		display: grid;
+		gap: calc(var(--pad) * 0.35);
+		align-content: start;
+		min-width: 0;
 
 		label {
-			display: inline-block;
+			padding: 0;
+			font-weight: 700;
+			color: var(--a11y-ink);
 		}
 
-		input + label {
+		select {
+			box-sizing: border-box;
+			width: 100%;
+			min-height: var(--panel-target, 44px);
+			padding: calc(var(--pad) * 0.5) calc(var(--pad) * 0.85);
+			border: max(2px, var(--stroke)) solid var(--border-strong);
+			border-radius: calc(var(--curve) * 0.65);
+			background-color: var(--surface-field);
+			color: var(--surface-field-ink);
+			font-family: inherit;
+			font-size: 1rem;
+			font-weight: 600;
+			text-align: start;
+			cursor: pointer;
+
+			&:hover {
+				background-color: var(--surface-field-hover);
+			}
+
+			&:focus-visible {
+				outline: var(--focus-width, 3px) solid var(--focus-ring);
+				outline-offset: var(--focus-offset, 2px);
+			}
+		}
+	}
+
+	// Canonical switches (gadgets/inputs-checkbox.scss), cleanly aligned with their labels
+	.accessibility-toggles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: var(--pad);
+	}
+
+	.accessibility-toggle-row {
+		display: grid;
+		gap: calc(var(--pad) * 0.4);
+		align-content: space-between;
+		padding: calc(var(--pad) * 0.85);
+		border: var(--stroke) solid var(--a11y-border);
+		border-radius: calc(var(--curve) * 0.6);
+		background-color: var(--a11y-surface);
+
+		label {
+			display: block;
+			padding: 0;
+			color: var(--a11y-ink);
+			font-weight: 700;
+		}
+	}
+
+	.accessibility-more {
+		border: var(--stroke) solid var(--a11y-border);
+		border-radius: calc(var(--curve) * 0.6);
+		padding: calc(var(--pad) * 0.75) var(--pad);
+		background-color: var(--a11y-surface);
+
+		> summary {
+			cursor: pointer;
+			min-height: var(--panel-target, 44px);
+			display: flex;
+			align-items: center;
+			font-weight: 700;
+			color: var(--a11y-ink);
+
+			&:focus-visible {
+				outline: var(--focus-width, 3px) solid var(--focus-ring);
+				outline-offset: var(--focus-offset, 2px);
+			}
+		}
+
+		&[open] > .accessibility-toggles {
 			margin-top: var(--pad);
 		}
+	}
+
+	.accessibility-status {
+		margin: 0;
+		min-height: 1.4em;
+		font-weight: 600;
+		color: var(--a11y-accent);
 	}
 }
 

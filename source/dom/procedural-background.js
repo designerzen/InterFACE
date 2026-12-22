@@ -53,17 +53,22 @@ export const createProceduralBackground = ({ root = document.documentElement, ap
 		frame = requestAnimationFrame(draw)
 	}
 	const sensitive = () => app?.classList.contains('flag-photoSensitive') || root.classList.contains('a11y-photoSensitive') || getLocationParam('photoSensitive') === 'true'
+	const motionPaused = () => root.classList.contains('a11y-reduce-motion') || sensitive() || motion.matches
 	const update = () => {
 		if (disposed) return
-		if (root.classList.contains('a11y-reduce-motion')) { release(); return }
 		if (document.hidden) { release(); return }
 		// WebGL owns both wallpaper states; CSS remains responsible for UI contrast layers.
 		const selection = root.classList.contains('player-selection')
 		const loading = root.classList.contains('loading') && !selection
 		const active = loading || selection
 		if (root.classList.contains('procedural-background') !== active) root.classList.toggle('procedural-background', active)
-		// stop() re-adds a class on root, which re-runs this observer: only stop once
-		if (!stopped && (sensitive() || motion.matches)) stop()
+		const paused = motionPaused()
+		if (paused) {
+			release()
+			if (!root.classList.contains('wallpaper-motion-stopped')) root.classList.add('wallpaper-motion-stopped')
+			return
+		}
+		if (!stopped && root.classList.contains('wallpaper-motion-stopped')) root.classList.remove('wallpaper-motion-stopped')
 		if (videoStarted && !selection) { release(); return }
 		if (stopped) return
 		if (!active) { release(); return }

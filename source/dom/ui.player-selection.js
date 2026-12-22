@@ -1,5 +1,3 @@
-import { setTheme } from '../theme/theme.js'
-
 const doc = document
 
 const numberOfPlayersAsString = quantityOfPlayers => {
@@ -75,28 +73,7 @@ export const showPlayerSelector = (options, stateMachine, hooks = {}) => new Pro
 	})
 	syncFactory()
 
-	// Accessibility & inclusion switches on the home page set the app's own options directly
-	const HIGH_CONTRAST = "theme-high-contrast"
-	const highContrast = doc.getElementById("toggle-high-contrast")
-	const currentTheme = () => [...doc.body.classList].find(name => name.startsWith("theme-"))
-	let themeBeforeContrast = currentTheme() === HIGH_CONTRAST ? "theme-default" : (currentTheme() ?? "theme-default")
-	if (highContrast) {
-		highContrast.checked = currentTheme() === HIGH_CONTRAST
-		highContrast.addEventListener("change", () => {
-			if (highContrast.checked) themeBeforeContrast = currentTheme() ?? themeBeforeContrast
-			const theme = highContrast.checked ? HIGH_CONTRAST : themeBeforeContrast
-			setTheme(theme)
-			stateMachine.set("theme", theme)
-		})
-	}
-	// Show the Settings shortcut for this machine, as the command palette does
-	const shortcutModifier = doc.getElementById("settings-shortcut-modifier")
-	if (shortcutModifier && /mac|iphone|ipad/i.test(globalThis.navigator?.platform || "")) shortcutModifier.textContent = "Cmd"
-	const photoSensitive = doc.getElementById("toggle-photo-sensitive")
-	if (photoSensitive) {
-		photoSensitive.checked = stateMachine.get("photoSensitive") === true
-		photoSensitive.addEventListener("change", () => stateMachine.set("photoSensitive", photoSensitive.checked))
-	}
+	// Accessibility & theme controls on the home page are wired immediately on page load by theme/theme.js.
 	
 	// Let us display all the players that can be selected only
 	for (let i=0, l=playerQuantityButtons.length; i < l; ++i)

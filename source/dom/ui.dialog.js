@@ -34,7 +34,7 @@ const dialogAttrObserver = new MutationObserver((mutations, observer) => {
       }
 
       // set focus
-      const focusTarget = (dialog.id === 'accessibility-panel' || dialog.id === 'command-palette') ? null : (dialog.querySelector('[autofocus]') ?? dialog.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      const focusTarget = dialog.id === 'command-palette' ? null : (dialog.querySelector('[autofocus]') ?? dialog.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
       focusTarget?.focus?.()
 
       dialog.dispatchEvent(dialogOpeningEvent)
@@ -73,7 +73,7 @@ const lightDismiss = ({target:dialog, clientX, clientY}) => {
 
 const dialogClose = async ({target:dialog}) => {
   dialog.setAttribute('inert', '')
-  if (dialog.id !== 'accessibility-panel' && dialog.id !== 'command-palette') {
+  if (dialog.id !== 'command-palette') {
     const opener = dialogOpeners.get(dialog)
     dialogOpeners.delete(dialog)
     if (opener?.isConnected && typeof opener.focus === 'function') {

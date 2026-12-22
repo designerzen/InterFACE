@@ -23,7 +23,6 @@ block preload
 	script document.documentElement.classList.add("loading","app")
 
 block scripts
-	script(type="module" src="accessibility/start-accessibility.js")
 	script(type="module" src="dom/start-background.js")
 	script(type="module" src="index.js")
 	script(type="module" src="dom/device-connection.js")
@@ -106,7 +105,7 @@ block main
 				+integrationList("software", true)
 		p: a(href="./integrations.pug") Browse all hardware and software setup guides
 
-	section#accessibility-inclusion.connections.mixed-content(aria-labelledby="accessibility-inclusion-title")
+	section#accessibility-inclusion.mixed-content(tabindex="-1" aria-labelledby="accessibility-inclusion-title")
 		h3#accessibility-inclusion-title Accessibility & inclusion
 		block community
 		p PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with Drake Music (#DMLab), #[a(href="./rix.pug") RIX Inclusive Research] and the MIDI Association's Music Accessibility Standards group (MASSIG), where disabled musicians and technologists build instruments together.
@@ -114,16 +113,66 @@ block main
 		p Accessibility problems work against that purpose, so we treat them as bugs, not extras.
 		h4 Make it work for you
 		p Play hands-free with your face, or without a camera using six keyboard modes, #[a(href="#integration") DIGIT CMPSR, Arcana Strum, MIDI, gamepads, Stream Deck or Cosmo Dots].
-		//- The modifier becomes Cmd on Apple devices (dom/ui.player-selection.js)
+		//- The modifier becomes Cmd on Apple devices (theme/theme.js)
 		p While playing, press #[kbd#settings-shortcut-modifier Ctrl] + #[kbd ,] to search every setting.
-		//- Wired in dom/ui.player-selection.js to the app's own theme and photoSensitive state
-		.accessibility-toggles
-			label(for="toggle-high-contrast") High contrast colours
-			input#toggle-high-contrast.switch(type="checkbox" role="switch")
-			label(for="toggle-photo-sensitive") Photosensitive-safe: no flashing, strobing or colour cycling
-			input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
-		//- Full accessibility settings: hidden until finished (index.scss)
-		include partials/a11y.pug
+		//- Wired immediately on load in theme/theme.js to main config, :root tokens and Settings
+		.accessibility-controls
+			.accessibility-selects
+				.accessibility-field
+					label(for="home-accessibility-preset") Accessibility preset
+					select#home-accessibility-preset(aria-label="Choose an accessibility preset")
+						option(value="default" selected) Standard (Site default)
+				.accessibility-field
+					label(for="home-select-theme") Theme &amp; colours
+					select#home-select-theme(aria-label="Choose interface theme and colours")
+						option(value="theme-default" selected) Default
+				.accessibility-field
+					label(for="home-select-font") Reading font
+					select#home-select-font(aria-label="Choose reading font")
+						option(value="default" selected) Oxanium (App default)
+						option(value="readex") ReadexPro
+						option(value="dyslexic") OpenDyslexic
+						option(value="system") Plain system sans-serif
+				.accessibility-field
+					label(for="home-select-text-size") Text size
+					select#home-select-text-size(aria-label="Choose text size")
+						option(value="100" selected) Standard — 100%
+						option(value="125") Comfortable — 125%
+						option(value="150") Large — 150%
+						option(value="175") Larger — 175%
+						option(value="200") Extra large — 200%
+			.accessibility-toggles
+				.accessibility-toggle-row
+					label(for="toggle-high-contrast") High contrast colours
+					input#toggle-high-contrast.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-photo-sensitive") Photosensitive-safe: no flashing, strobing or colour cycling
+					input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-reduce-motion") Reduce motion: pause animations and moving backgrounds
+					input#toggle-reduce-motion.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-disable-shortcuts") Disable single-key shortcuts (for speech &amp; switch input)
+					input#toggle-disable-shortcuts.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-disable-eye-gestures") Disable eye-blink instrument switching
+					input#toggle-disable-eye-gestures.switch(type="checkbox" role="switch")
+			details.accessibility-more
+				summary More reading, target &amp; focus options
+				.accessibility-toggles
+					.accessibility-toggle-row
+						label(for="toggle-text-spacing") Wider letter, word and line spacing
+						input#toggle-text-spacing.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-large-targets") Larger buttons and touch targets (48px+)
+						input#toggle-large-targets.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-strong-focus") Extra visible keyboard focus outline
+						input#toggle-strong-focus.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-underline-links") Always underline links
+						input#toggle-underline-links.switch(type="checkbox" role="switch")
+			p#accessibility-status.accessibility-status(role="status" aria-live="polite" aria-atomic="true")
 		ul.accessibility-links(role="list")
 			li: a(href="./accessibility.pug") Read the accessibility & inclusion guide
 			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report an accessibility barrier

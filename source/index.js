@@ -25,6 +25,7 @@ import { isReturningUser, updateSummaryText } from './dom/session-summary.js'
 import { showCelebrationCalendar } from './dom/ui.celebration-calendar.js'
 import { getCelebrationNow } from './settings/celebration-calendar.js'
 import { prepareLookingGlassIntegration } from './dom/looking-glass-integration.js'
+import { setupAppearanceControls } from './theme/theme.js'
 
 import WebMIDIClass from './audio/midi/midi-connection-webmidi.js'
 
@@ -160,6 +161,10 @@ const start = async () => {
 	// (such as Christmas) and those over domain options. Only keys the domain
 	// options know are kept
 	const defaultOptions = applyCelebrationOptions(domainOptions, globalOptions)
+
+	// Apply the edition's default theme and wire homepage accessibility controls
+	// immediately so selects and switches work before the player selector loads.
+	setupAppearanceControls({ siteDefaultTheme: defaultOptions.theme })
 
 	// and the start time for metrics
 	let startLoadTime = Date.now()
@@ -499,26 +504,26 @@ checkPlatformUpdates().catch(error => {
 })
 
 // Kludge: prevent back from leaving site
-navigation.onnavigate = (event) => {
-	// Each language is a separate baked document. Only intercept changes within
-	// the current page, so a different pathname loads its actual HTML.
-	// Intercepting a download turns it into an in-page navigation and prevents
-	// the file from reaching the user's download manager.
-	// Reloads must load a fresh document, e.g. to run an upgraded service worker.
-	if (!event.canIntercept || event.navigationType === 'reload'
-		|| ('downloadRequest' in event && event.downloadRequest !== null)
-		|| new URL(event.destination.url).pathname !== window.location.pathname) {
-		return
-	}
-	event.intercept({
-		// Settings are saved with pushState; the default focus reset would
-		// pull focus off the slider or select being adjusted on every change
-		focusReset: 'manual',
-		async handler() {
-			// The URL updates automatically!
-			await loadNewContent()
+if ('navigation' in window) {
+	navigation.onnavigate = (event) => {
+		// Each language is a separate baked document. Only intercept changes within
+		// the current page, so a different pathname loads its actual HTML.
+		// Intercepting a download turns it into an in-page navigation and prevents
+		// the file from reaching the user's download manager.
+		// Reloads and hash jumps must behave natively.
+		if (!event.canIntercept || event.navigationType === 'reload'
+			|| event.hashChange
+			|| ('downloadRequest' in event && event.downloadRequest !== null)
+			|| new URL(event.destination.url).pathname !== window.location.pathname) {
+			return
 		}
-	})
+		event.intercept({
+			// Settings are saved with pushState; the default focus reset would
+			// pull focus off the slider or select being adjusted on every change
+			focusReset: 'manual',
+			async handler() {}
+		})
+	}
 }
 
 document.addEventListener("DOMContentLoaded", async (e) => {

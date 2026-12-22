@@ -1,7 +1,14 @@
 @use "../_palette.scss";
 
-.theme-neon{
-	
+:root.theme-neon,
+body.theme-neon{
+	--hue-brand: 330;
+	--hue-selected: 190;
+	--hue-active: 54;
+	--shade-brand: hsl(330, 88%, 42%);
+	--shade-selected: hsl(190, 90%, 42%);
+	--on-selected: #0a0c10;
+
 	:is(
 		button,
 		.button,
@@ -9,16 +16,16 @@
 		.controls > *:not(div), 
 		.controls .folder-link
 	){
-		--hue: #{palette.$hue-red};
-		--hue-selected: #{palette.$hue-blue};
-		--hue-active: #{palette.$hue-yellow};
+		--hue: 330;
+		--hue-selected: 190;
+		--hue-active: 54;
 	
-		--s:98%;
-		--s-selected:78%;
-		--s-active:88%;
+		--s:92%;
+		--s-selected:90%;
+		--s-active:92%;
 	
-		--l:48%;
-		--l-selected:48%;
-		--l-active:48%;
+		--l:36%;
+		--l-selected:58%;
+		--l-active:56%;
 	}
 }

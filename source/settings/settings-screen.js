@@ -270,15 +270,33 @@ export const SETTINGS_TABS = [
 	{
 		id: 'interface',
 		label: 'Interface',
-		summary: 'Theme, speech, expert tools and reset',
+		summary: 'Themes, reading, accessibility, speech and reset',
 		icon: icon('M3 4h18v12H3V4zm2 2v8h14V6H5zm3 12h8v2H8v-2z'),
 		sections: [
 			{
 				id: 'interface-appearance',
-				title: 'Appearance',
+				title: 'Themes & reading',
+				intro: 'Every theme and reading choice updates the app’s root design tokens immediately and keeps the camera stage clear.',
 				items: [
-					{ control: 'select-theme', label: 'Theme', keywords: ['colours', 'skin', 'contrast'] },
-					{ control: 'button-accessibility', label: 'Display and accessibility', keywords: ['text size', 'contrast', 'motion', 'font'] },
+					{ control: 'select-accessibility-preset', label: 'Accessibility preset', keywords: ['preset', 'disability', 'low vision', 'dyslexia', 'colour blind', 'colorblind', 'epilepsy', 'motor', 'cognitive', 'deaf', 'screen reader'], showHidden: true },
+					{ control: 'select-theme', label: 'Theme', keywords: ['colours', 'colors', 'skin', 'contrast', 'sepia', 'dark', 'light', 'calm', 'colour blind'] },
+					{ control: 'select-font', label: 'Reading font', keywords: ['font', 'typeface', 'dyslexia', 'opendyslexic', 'readex', 'readable'], showHidden: true },
+					{ control: 'select-text-size', label: 'Text size', keywords: ['zoom', 'scale', 'magnify', 'large text', 'font size'], showHidden: true },
+					{ control: 'button-text-spacing', label: 'Wider text spacing', keywords: ['letter spacing', 'word spacing', 'line height', 'dyslexia'], showHidden: true },
+					{ control: 'button-underline-links', label: 'Always underline links', keywords: ['links', 'underline', 'colour blind'], showHidden: true },
+				]
+			},
+			{
+				id: 'interface-accessibility',
+				title: 'Motion, safety & input',
+				intro: 'Protect against flashing visuals, stop interface motion, or adjust controls for switch, speech and keyboard input.',
+				items: [
+					{ control: 'button-photo-sensitive', label: 'Photosensitive-safe mode', keywords: ['epilepsy', 'flashing', 'strobe', 'seizure', 'migraine', 'mtv', 'disco'], showHidden: true },
+					{ control: 'button-reduce-motion', label: 'Reduce motion', keywords: ['animation', 'vestibular', 'wallpaper', 'still'], showHidden: true },
+					{ control: 'button-large-targets', label: 'Larger buttons and touch targets', keywords: ['touch', 'target', 'motor', 'dexterity', '48px'], showHidden: true },
+					{ control: 'button-strong-focus', label: 'Extra visible keyboard focus', keywords: ['focus', 'outline', 'keyboard', 'ring'], showHidden: true },
+					{ control: 'button-disable-shortcuts', label: 'Disable single-key app shortcuts', keywords: ['shortcuts', 'speech', 'switch', 'voice', 'keys', 'wcag'], showHidden: true },
+					{ control: 'button-disable-eye-gestures', label: 'Disable eye-blink instrument switching', keywords: ['blink', 'wink', 'eyes', 'gesture'], showHidden: true },
 				]
 			},
 			{

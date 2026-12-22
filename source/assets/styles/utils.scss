@@ -11,8 +11,8 @@
 // for sections for enclosing content
 :is(section).mixed-content,
 :is(section article){
-	color:var(--shade-dark);
-	background-color:var(--shade-white);
+	color:var(--surface-card-ink);
+	background-color:var(--surface-card);
 	border-radius:var(--curve, var(--pad, 24px));
 	padding:calc( var(--pad) * 3) calc(var(--pad) * 4);
 	box-shadow: var(--shadow);

@@ -1,0 +1,78 @@
+// Warm Sepia: low-glare cream paper with dark espresso ink for dyslexia & reading comfort.
+:root.theme-sepia,
+body.theme-sepia {
+	color-scheme: light;
+
+	--hue-brand: 25;
+	--hue-selected: 28;
+	--hue-active: 25;
+
+	--shade-white: #fff8ea;
+	--shade-dark: #2c1e12;
+	--shade-grey: #d8c6a6;
+	--shade-gray: #6e5a44;
+	--shade-cream: #efe1c4;
+	--shade-brand: #7a3600;
+	--shade-active: #7a3600;
+	--shade-selected: #6e3508;
+	--shade-yellow: #8a5600;
+	--shade-orange: #8a3d00;
+	--shade-blue: #235070;
+	--shade-green: #2c5e34;
+	--shade-red: #8f2418;
+
+	--surface-page: #efe2c8;
+	--surface-card: #fff8ea;
+	--surface-card-ink: #2c1e12;
+	--surface-card-muted: #594431;
+	--surface-panel: #f5ebd6;
+	--surface-panel-card: #fff8ea;
+	--surface-panel-ink: #2c1e12;
+	--surface-panel-muted: #594431;
+	--surface-field: #fffdf7;
+	--surface-field-ink: #2c1e12;
+	--surface-field-hover: #efe1c4;
+
+	--border-subtle: rgba(44, 30, 18, 0.22);
+	--border-strong: rgba(44, 30, 18, 0.5);
+	--card-border: rgba(122, 54, 0, 0.28);
+	--card-tint: #f5ebd6;
+	--focus-ring: #7a3600;
+	--focus-ring-outer: #fff8ea;
+	--link-ink: #7a3600;
+	--on-brand: #fff8ea;
+	--on-selected: #fff8ea;
+	--on-active: #fff8ea;
+	--text-shadow: none;
+
+	--switch-track: #d8c6a6;
+	--switch-border: #594431;
+	--switch-knob-top: #7a3600;
+	--switch-knob-bottom: #5a2700;
+	--switch-knob-ink: #fff8ea;
+	--switch-track-ink: #2c1e12;
+
+	background-color: var(--surface-page);
+	color: var(--surface-card-ink);
+
+	:is(
+		button,
+		.button,
+		details.accordion > summary,
+		input[type=list],
+		.controls > *:not(div, legend),
+		.controls .folder-link
+	):not([id="button-video"], .person, .face-button, .settings-tab) {
+		--hue: 28;
+		--hue-selected: 25;
+		--hue-active: 25;
+		--s: 42%;
+		--s-selected: 80%;
+		--s-active: 80%;
+		--l: 28%;
+		--l-selected: 24%;
+		--l-active: 24%;
+		--col-fg: #fff8ea;
+		text-shadow: none;
+	}
+}

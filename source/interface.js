@@ -288,7 +288,7 @@ import { WebMidi } from 'webmidi'
 // import { COMMAND_NOTE_ON, COMMAND_NOTE_OFF } from './audio/midi/midi-commands'
 
 // THEME
-import { getThemeFromReferer, setTheme, setupThemeControls } from './theme/theme.js'
+import { getThemeFromReferer, setTheme, setupAppearanceControls, setupThemeControls } from './theme/theme.js'
 import { getCelebrationKeyboardSamples, getCelebrationPersonOptions } from './settings/celebrations.js'
 import { setupCelebration, setupMTVSnow } from './dom/ui.celebration-ambience.js'
 import { KEYBOARD_SAMPLE_ASSIGNMENTS } from './hardware/keyboard/keyboard-performance.js'
@@ -318,7 +318,6 @@ import { getPitchClassForKey, normaliseKeyName } from './audio/tuning/keys.js'
 
 import { observeOrientationChange } from './display/display-abstract.js'
 import { formatTimeStampFromSeconds } from 'netronome'
-import { setupAccessibilityControls } from './accessibility/accessibility-panel.js'
 import { createDisplayOptions, getDisplayFallbackMessage } from './dom/ui.display.js'
 import { observeMIDIInputs, stopMIDIInputForPerson } from './interface-midi.js'
 import { setupMIDICC } from './interface-midi-cc.js'
@@ -331,13 +330,6 @@ export const APPLICATION_EVENTS = {
 	LOADED: EVENT_STATE_LOADED,
 	PARKED: EVENT_STATE_PARKED,
 	VIDEO_STARTED: EVENT_VIDEO_STARTED
-}
-
-// accessibility controls
-let a11y
-const getAccessibilityControls = () => {
-	a11y ??= setupAccessibilityControls()
-	return a11y
 }
 
 // Singleton
@@ -715,6 +707,11 @@ export const createInterface = (
 	
 	// State Machine & Query handler
 	const stateMachine = createStateFromHost( main, stateOptions, StateWithIO ) // State.getInstance()
+	const appearanceControls = setupAppearanceControls({
+		stateMachine,
+		siteDefaultTheme: defaultOptions?.theme ?? stateOptions.theme ?? getThemeFromReferer(stateMachine.get('referer')),
+		onThemeChange: () => { colourBrand = fetchBrandColour() }
+	})
 	feedbackSpeechEnabled = Boolean(stateMachine.get('speak'))
 	stateMachine.addEventListener((key, value) => {
 		if (key !== 'speak') return
@@ -789,6 +786,16 @@ export const createInterface = (
 		if (key === "showOverlay")
 		{
 			syncOverlayCanvasVisibility()
+		}
+
+		if (key === "photoSensitive")
+		{
+			const safe = Boolean(value)
+			if (safe && stateMachine.get("disco"))
+			{
+				setDiscoMode(false)
+			}
+			personManager.setPlayerOptions({ photoSensitive: safe })
 		}
 		
 		if (["key", "keyScale", "harmonyMode"].includes(key))
@@ -5848,17 +5855,12 @@ export const createInterface = (
 		setupCelebration(stateMachine.get("celebration"))
 		// Let It Snow also drops flakes over the picture
 		setupMTVSnow(stateMachine)
-		getAccessibilityControls()
+		appearanceControls?.refresh()
 
 		colourBrand = fetchBrandColour()
 		createQRCodeFromURL(getShareableStateURL()).then( qr => {
 			// console.info("URL for QRCode", {qr, href:getShareableStateURL()})
 		})
-
-		setupThemeControls( document.getElementById('select-theme'), newTheme =>{
-			stateMachine.set("theme", newTheme )
-			colourBrand = fetchBrandColour()
-		} )
 
 		// The overlay canvas is reserved for text, emoji, and note labels with dirty-rect clearing.
 		visualiserManager = null
@@ -6361,8 +6363,6 @@ export const createInterface = (
 		const results = await showPlayerSelector(modelOptions, stateMachine, {
 			onQuantityOfPeople: requestPicadeSerialFromQuantityOfPeople,
 		})
-		
-		getAccessibilityControls().hide()	// hide the a11y features until requested
 	
 		clearInterval( timeOut )
 		setToast( "" )

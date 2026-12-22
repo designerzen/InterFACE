@@ -5,22 +5,22 @@ html.beginner #control-panel #control-panel-engine { display: none; }
 // Shared surface & spacing aliases derived once from root design tokens (settings.scss,
 // base/typography.scss) so every panel and dialog shares the same palette and follows themes.
 :is(#control-panel .settings-folder, #folder-volume, dialog#settings-dialog, dialog.midi-dialog) {
-	--panel-bg: var(--shade-dark);
-	--panel-surface: color-mix(in srgb, var(--shade-white) 5%, var(--shade-dark));
-	--panel-field: color-mix(in srgb, var(--shade-dark) 88%, var(--shade-white));
-	--panel-hover: color-mix(in srgb, var(--shade-white) 12%, var(--shade-dark));
-	--panel-ink: var(--shade-white);
-	--panel-muted: color-mix(in srgb, var(--shade-white) 76%, var(--shade-dark));
-	--panel-rule: color-mix(in srgb, var(--shade-white) 18%, transparent);
-	--panel-border: color-mix(in srgb, var(--shade-white) 38%, transparent);
-	--panel-accent: color-mix(in srgb, var(--shade-yellow) 52%, var(--shade-white));
-	--panel-on-accent: var(--shade-dark);
+	--panel-bg: var(--surface-panel);
+	--panel-surface: var(--surface-panel-card);
+	--panel-field: var(--surface-field);
+	--panel-hover: var(--surface-field-hover);
+	--panel-ink: var(--surface-panel-ink);
+	--panel-muted: var(--surface-panel-muted);
+	--panel-rule: var(--border-subtle);
+	--panel-border: var(--border-strong);
+	--panel-accent: color-mix(in srgb, var(--shade-yellow) 52%, var(--surface-panel-ink));
+	--panel-on-accent: var(--surface-panel);
 	--panel-note: var(--shade-orange);
 	--panel-warn: var(--shade-red);
-	--panel-focus: var(--shade-yellow);
-	--panel-active-bg: color-mix(in srgb, var(--shade-blue) 36%, var(--shade-dark));
-	--panel-ok-bg: color-mix(in srgb, var(--shade-green) 28%, var(--shade-dark));
-	--panel-ok-ink: color-mix(in srgb, var(--shade-green) 30%, var(--shade-white));
+	--panel-focus: var(--focus-ring);
+	--panel-active-bg: color-mix(in srgb, var(--shade-blue) 36%, var(--surface-panel));
+	--panel-ok-bg: color-mix(in srgb, var(--shade-green) 28%, var(--surface-panel));
+	--panel-ok-ink: color-mix(in srgb, var(--shade-green) 30%, var(--surface-panel-ink));
 	--panel-text-small: calc(1rem / var(--s1));
 	--panel-text-tiny: calc(1rem / var(--s2));
 	--panel-target: 44px;

@@ -1,7 +1,12 @@
 @use "../_palette.scss";
 
-.theme-pastel{
-	
+:root.theme-pastel,
+body.theme-pastel{
+	--hue-brand: #{palette.$hue-red};
+	--hue-selected: #{palette.$hue-blue};
+	--hue-active: #{palette.$hue-yellow};
+	--on-selected: #14181f;
+
 	:is(
 		button,
 		.button,
@@ -13,12 +18,12 @@
 		--hue-selected: #{palette.$hue-blue};
 		--hue-active: #{palette.$hue-yellow};
 	
-		--s:18%;
-		--s-selected:18%;
-		--s-active:18%;
+		--s:24%;
+		--s-selected:32%;
+		--s-active:32%;
 	
-		--l:48%;
-		--l-selected:48%;
-		--l-active:48%;
+		--l:34%;
+		--l-selected:72%;
+		--l-active:72%;
 	}
 }

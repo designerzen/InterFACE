@@ -98,18 +98,7 @@ dialog#settings-dialog {
 	to { opacity: 1; transform: none; }
 }
 
-// The accessibility colour themes override the app colours when they are switched on.
-html[data-a11y-theme]:not([data-a11y-theme='original']) dialog#settings-dialog {
-	--settings-bg: var(--a11y-background);
-	--settings-surface: var(--a11y-surface);
-	--settings-field: var(--a11y-background);
-	--settings-text: var(--a11y-text);
-	--settings-muted: var(--a11y-text);
-	--settings-accent: var(--a11y-accent);
-	--settings-on-accent: var(--a11y-background);
-	--settings-note: var(--a11y-accent);
-	--settings-focus: var(--a11y-focus);
-}
+// Themes override :root semantic tokens directly; panel-engine.scss forwards them here.
 
 #settings-dialog .settings-shell {
 	display: grid;

@@ -5,15 +5,7 @@ label[for="select-camera"],
 	--col-hover:var(--shade-green);
 }
 
-// we can force full width select using this
-// #select-theme:focus{
-#select-theme:focus-within{
-	position: fixed;
-	top:0;
-	right:var(--pad);
-	z-index: 909;
-	border: 0;
-}
+// Keep #select-theme anchored inside its tile or form instead of detaching to fixed.
 
 
 

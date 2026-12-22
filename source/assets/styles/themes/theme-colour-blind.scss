@@ -1,0 +1,85 @@
+// Colour-Blind Safe (Okabe-Ito): blue, amber and vermilion cues distinguishable across
+// deuteranopia, protanopia and tritanopia, reinforced with crisp borders.
+:root.theme-colour-blind,
+body.theme-colour-blind {
+	color-scheme: dark;
+
+	--hue-brand: 202;
+	--hue-selected: 41;
+	--hue-active: 27;
+
+	--shade-white: #f8fafc;
+	--shade-dark: #0f172a;
+	--shade-grey: #334155;
+	--shade-gray: #94a3b8;
+	--shade-cream: #1e293b;
+	--shade-brand: #0072b2;
+	--shade-active: #e69f00;
+	--shade-selected: #e69f00;
+	--shade-yellow: #f0e442;
+	--shade-orange: #d55e00;
+	--shade-blue: #56b4e9;
+	--shade-green: #009e73;
+	--shade-red: #d55e00;
+
+	--surface-page: #0f172a;
+	--surface-card: #162136;
+	--surface-card-ink: #f8fafc;
+	--surface-card-muted: #cbd5e1;
+	--surface-panel: #0f172a;
+	--surface-panel-card: #162136;
+	--surface-panel-ink: #f8fafc;
+	--surface-panel-muted: #cbd5e1;
+	--surface-field: #111c30;
+	--surface-field-ink: #f8fafc;
+	--surface-field-hover: #22324d;
+
+	--border-subtle: rgba(248, 250, 252, 0.25);
+	--border-strong: #56b4e9;
+	--card-border: #56b4e9;
+	--card-tint: #1d2d47;
+	--stroke: 2px;
+
+	--focus-ring: #f0e442;
+	--focus-ring-outer: #0f172a;
+	--link-ink: #56b4e9;
+	--on-brand: #ffffff;
+	--on-selected: #0f172a;
+	--on-active: #0f172a;
+	--on-status-ok: #0f172a;
+	--on-status-info: #0f172a;
+	--text-shadow: none;
+
+	--switch-track: #334155;
+	--switch-border: #56b4e9;
+	--switch-knob-top: #0072b2;
+	--switch-knob-bottom: #005485;
+	--switch-knob-ink: #ffffff;
+	--switch-track-ink: #f8fafc;
+
+	background-color: var(--surface-page);
+	color: var(--surface-card-ink);
+
+	:is(
+		button,
+		.button,
+		details.accordion > summary,
+		input[type=list],
+		.controls > *:not(div, legend),
+		.controls .folder-link
+	):not([id="button-video"], .person, .face-button, .settings-tab) {
+		--range: 4%;
+		--button-border-size: 2px;
+		--hue: 202;
+		--hue-selected: 41;
+		--hue-active: 27;
+		--s: 100%;
+		--s-selected: 100%;
+		--s-active: 100%;
+		--l: 30%;
+		--l-selected: 48%;
+		--l-active: 44%;
+		--col-fg: #ffffff;
+		text-shadow: none;
+	}
+}

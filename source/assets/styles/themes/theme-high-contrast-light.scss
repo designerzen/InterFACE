@@ -1,0 +1,133 @@
+// High Contrast Light (WCAG AAA): pure white surfaces, black ink, deep royal-blue accents.
+// Never paints opaque backgrounds onto #control-panel, #stage, or #button-video.
+:root.theme-high-contrast-light,
+body.theme-high-contrast-light {
+	color-scheme: light;
+
+	--shade-white: #ffffff;
+	--shade-dark: #000000;
+	--shade-grey: #e5e5e5;
+	--shade-gray: #333333;
+	--shade-cream: #f2f2f2;
+	--shade-brown: #1a1a1a;
+	--shade-brand: #0000aa;
+	--shade-active: #0000aa;
+	--shade-selected: #0000aa;
+	--shade-yellow: #7a4400;
+	--shade-orange: #8a2c00;
+	--shade-blue: #0000aa;
+	--shade-green: #005a1f;
+	--shade-red: #a30000;
+
+	--surface-page: #ffffff;
+	--surface-card: #ffffff;
+	--surface-card-ink: #000000;
+	--surface-card-muted: #1f1f1f;
+	--surface-panel: #ffffff;
+	--surface-panel-card: #f5f5f5;
+	--surface-panel-ink: #000000;
+	--surface-panel-muted: #1f1f1f;
+	--surface-field: #ffffff;
+	--surface-field-ink: #000000;
+	--surface-field-hover: #e6ecff;
+
+	--border-subtle: #000000;
+	--border-strong: #0000aa;
+	--card-border: #000000;
+	--card-tint: #f2f5ff;
+	--stroke: 2px;
+
+	--focus-ring: #0000aa;
+	--focus-ring-outer: #ffffff;
+	--focus-width: 4px;
+	--focus-offset: 3px;
+
+	--link-ink: #0000aa;
+	--on-brand: #ffffff;
+	--on-selected: #ffffff;
+	--on-active: #ffffff;
+	--text-shadow: none;
+
+	--switch-track: #e5e5e5;
+	--switch-border: #000000;
+	--switch-knob-top: #0000aa;
+	--switch-knob-bottom: #0000aa;
+	--switch-knob-ink: #ffffff;
+	--switch-track-ink: #000000;
+
+	background-color: var(--surface-page);
+	color: var(--surface-card-ink);
+
+	a {
+		color: var(--link-ink);
+		text-decoration: underline;
+	}
+
+	#intro,
+	#contact,
+	section.mixed-content,
+	section article,
+	details.integration-card {
+		border: var(--stroke) solid var(--border-subtle);
+		background-color: var(--surface-card);
+		color: var(--surface-card-ink);
+	}
+
+	.connections:not(.mixed-content) {
+		background-color: var(--surface-panel-card);
+		color: var(--surface-card-ink);
+		border: var(--stroke) solid var(--border-subtle);
+	}
+
+	:where(
+		button,
+		.button,
+		details.accordion > summary,
+		input[type=list],
+		.controls > *:not(div, legend),
+		.controls .folder-link
+	):not([id="button-video"], .person, .face-button, .settings-tab) {
+		--range: 0%;
+		--button-border-size: 3px;
+		--col: #ffffff;
+		--col-top: #ffffff;
+		--col-bottom: #ffffff;
+		--col-bg: #ffffff;
+		--col-fg: #000000;
+		--col-border: #000000;
+		background-color: #ffffff;
+		color: #000000;
+		border: 3px solid #000000;
+		text-shadow: none;
+		box-shadow: none;
+
+		&:is(:hover, :active, :focus-visible, :has(:focus-visible), [aria-pressed="true"], [aria-selected="true"]) {
+			--col: #0000aa;
+			--col-top: #0000aa;
+			--col-bottom: #0000aa;
+			--col-bg: #0000aa;
+			--col-fg: #ffffff;
+			background-color: #0000aa;
+			color: #ffffff;
+			border-color: #000000;
+		}
+	}
+
+	details.accordion[open] > summary {
+		--col: #0000aa;
+		--col-top: #0000aa;
+		--col-bottom: #0000aa;
+		--col-bg: #0000aa;
+		--col-fg: #ffffff;
+		background-color: #0000aa;
+		color: #ffffff;
+		border-color: #000000;
+	}
+
+	:focus-visible {
+		outline: var(--focus-width) solid var(--focus-ring);
+		outline-offset: var(--focus-offset);
+		box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px #000000;
+		animation: none;
+	}
+}

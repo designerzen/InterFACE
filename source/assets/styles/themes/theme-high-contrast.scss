@@ -1,74 +1,137 @@
-@use "../_palette.scss";
+// High Contrast Dark (WCAG AAA): pure token overrides on :root / body.
+// Never paints opaque backgrounds onto #control-panel, #stage, or #button-video.
+:root.theme-high-contrast,
+body.theme-high-contrast {
+	color-scheme: dark;
 
-.theme-high-contrast{
 	--shade-white: #ffffff;
 	--shade-dark: #000000;
-	--shade-grey: #d4d4d4;
-	--shade-gray: #e5e5e5;
-	--shade-cream: #1a1a1a;
+	--shade-grey: #262626;
+	--shade-gray: #d4d4d4;
+	--shade-cream: #141414;
 	--shade-brown: #ffffff;
 	--shade-brand: #ffff00;
 	--shade-active: #ffff00;
-	--shade-selected: #00ffff;
-	color-scheme: dark;
-	background: #000000 !important;
-	color: #ffffff !important;
+	--shade-selected: #ffff00;
+	--shade-yellow: #00ffff;
+	--shade-orange: #ffff00;
+	--shade-blue: #00ffff;
+	--shade-green: #00ff66;
+	--shade-red: #ff5555;
 
-	#intro,
-	#app,
-	#onboard,
-	#control-panel,
-	#foot,
-	dialog,
-	section.mixed-content,
-	section article {
-		background: #000000 !important;
-		color: #ffffff !important;
-		border-color: #ffffff !important;
-		text-shadow: none !important;
-	}
+	--surface-page: #000000;
+	--surface-card: #000000;
+	--surface-card-ink: #ffffff;
+	--surface-card-muted: #e5e5e5;
+	--surface-panel: #000000;
+	--surface-panel-card: #0d0d0d;
+	--surface-panel-ink: #ffffff;
+	--surface-panel-muted: #e5e5e5;
+	--surface-field: #000000;
+	--surface-field-ink: #ffffff;
+	--surface-field-hover: #1f1f1f;
 
-	:is(h1, h2, h3, h4, h5, h6, p, label, legend, summary, small, td, th, figcaption) {
-		color: #ffffff !important;
-		text-shadow: none !important;
-	}
+	--border-subtle: #ffffff;
+	--border-strong: #ffff00;
+	--card-border: #ffffff;
+	--card-tint: #141414;
+	--stroke: 2px;
+
+	--focus-ring: #00ffff;
+	--focus-ring-outer: #000000;
+	--focus-width: 4px;
+	--focus-offset: 3px;
+
+	--link-ink: #ffff00;
+	--on-brand: #000000;
+	--on-selected: #000000;
+	--on-active: #000000;
+	--on-status-ok: #000000;
+	--on-status-info: #000000;
+	--text-shadow: none;
+
+	// Switches remain legible in both ON and OFF states
+	--switch-track: #1a1a1a;
+	--switch-border: #ffff00;
+	--switch-knob-top: #ffff00;
+	--switch-knob-bottom: #ffff00;
+	--switch-knob-ink: #000000;
+	--switch-track-ink: #ffffff;
+
+	background-color: var(--surface-page);
+	color: var(--surface-card-ink);
 
 	a {
-		color: #ffff00 !important;
-		text-decoration: underline !important;
+		color: var(--link-ink);
+		text-decoration: underline;
 	}
 
-	:is(
+	// Keep page sections clearly framed without touching #control-panel or #stage
+	#intro,
+	#contact,
+	section.mixed-content,
+	section article,
+	details.integration-card {
+		border: var(--stroke) solid var(--border-subtle);
+		background-color: var(--surface-card);
+		color: var(--surface-card-ink);
+	}
+
+	.connections:not(.mixed-content) {
+		background-color: var(--surface-panel-card);
+		color: var(--surface-card-ink);
+		border: var(--stroke) solid var(--border-subtle);
+	}
+
+	:where(
 		button,
 		.button,
-		select,
-		input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-		textarea,
-		.controls > *:not(div),
+		details.accordion > summary,
+		input[type=list],
+		.controls > *:not(div, legend),
 		.controls .folder-link
-	){
+	):not([id="button-video"], .person, .face-button, .settings-tab) {
 		--range: 0%;
 		--button-border-size: 3px;
+		--col: #000000;
 		--col-top: #000000;
 		--col-bottom: #000000;
+		--col-bg: #000000;
+		--col-fg: #ffffff;
 		--col-border: #ffff00;
-		background: #000000 !important;
-		color: #ffffff !important;
-		border: 3px solid #ffff00 !important;
-		text-shadow: none !important;
-		box-shadow: none !important;
+		background-color: #000000;
+		color: #ffffff;
+		border: 3px solid #ffff00;
+		text-shadow: none;
+		box-shadow: none;
 
-		&:is(:hover, :active, [aria-pressed="true"], [aria-selected="true"]) {
-			background: #ffff00 !important;
-			color: #000000 !important;
-			border-color: #ffffff !important;
+		&:is(:hover, :active, :focus-visible, :has(:focus-visible), [aria-pressed="true"], [aria-selected="true"]) {
+			--col: #ffff00;
+			--col-top: #ffff00;
+			--col-bottom: #ffff00;
+			--col-bg: #ffff00;
+			--col-fg: #000000;
+			background-color: #ffff00;
+			color: #000000;
+			border-color: #ffffff;
 		}
 	}
 
+	details.accordion[open] > summary {
+		--col: #ffff00;
+		--col-top: #ffff00;
+		--col-bottom: #ffff00;
+		--col-bg: #ffff00;
+		--col-fg: #000000;
+		background-color: #ffff00;
+		color: #000000;
+		border-color: #ffffff;
+	}
+
 	:focus-visible {
-		outline: 4px solid #00ffff !important;
-		outline-offset: 3px !important;
-		box-shadow: 0 0 0 2px #000000, 0 0 0 6px #ffffff !important;
-		animation: none !important;
+		outline: var(--focus-width) solid var(--focus-ring);
+		outline-offset: var(--focus-offset);
+		box-shadow: 0 0 0 2px var(--focus-ring-outer), 0 0 0 6px #ffffff;
+		animation: none;
 	}
 }

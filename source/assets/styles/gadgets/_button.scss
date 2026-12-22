@@ -714,7 +714,7 @@
 
 		// Keep real foreground color instead of color:transparent so text never vanishes
 		// when text-shadow:none or Windows Forced Colors Mode is active
-		color: var(--shade-dark, #171717);
+		color: var(--on-selected, var(--shade-dark));
 
 		// we use the text-shadow to reveal the text
 		text-decoration: none;

@@ -50,9 +50,10 @@ block header
 		| .<br>
 		small Improving human-machine relationships. Made with love by <a class="link-designerzen link-secret" href="https://designerzen.com" rel="noopener noreferrer" target="_blank">designer<wbr>zen</a>. 
 		
-	p.warning 
-		strong= t('intro.warningTitle')
-		|  #{t('intro.warning')}
+	p.warning
+		a.warning-link(href="#accessibility-inclusion" onclick="event.preventDefault(); const target = document.getElementById('accessibility-inclusion'); if (target) { target.scrollIntoView({ behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-reduce-motion')) ? 'auto' : 'smooth' }); target.focus({ preventScroll: true }); }")
+			strong= t('intro.warningTitle')
+			|  #{t('intro.warning')}
 
 
 	

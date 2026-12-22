@@ -149,13 +149,13 @@ details.accordion{
 		--col-top:hsl(var(--hue-selected), var(--s-selected), var(--l-selected));
 		--col-bottom:hsl(var(--hue-selected), var(--s-selected), calc(var(--l-selected) + var(--range)));
 		--shadow-offset-y:0;
-		color:var(--shade-dark, #222);
+		color:var(--on-selected);
 		text-shadow:none;
 		box-shadow:inset 4px 0 0 currentColor, var(--box-shadow);
 	}
 
 	> summary:is(:hover, :focus-visible){
-		color:var(--shade-dark, #222);
+		color:var(--on-selected);
 		text-shadow:none;
 		box-shadow:inset 0 0 0 2px currentColor, var(--box-shadow);
 	}
@@ -163,10 +163,10 @@ details.accordion{
 	> summary:active{
 		--col-top:hsl(var(--hue-active), var(--s-active), var(--l-active));
 		--col-bottom:hsl(var(--hue-active), var(--s-active), calc(var(--l-active) - var(--range)));
-		color:var(--shade-dark, #222);
+		color:var(--on-active);
 		text-shadow:none;
 		transform:translateY(2px);
-		box-shadow:inset 0 2px 4px rgb(0 0 0 / 35%);
+		box-shadow:inset 0 2px 4px color-mix(in srgb, var(--shade-dark) 35%, transparent);
 	}
 }
 

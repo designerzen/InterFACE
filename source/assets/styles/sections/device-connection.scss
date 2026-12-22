@@ -2,15 +2,17 @@
 // Buttons are the shared .button-push buttons; only their icons are chosen here.
 
 #integration {
-	// Colours are chosen once here so app themes still apply
-	--connection-ink: var(--shade-dark);
-	--connection-surface: var(--shade-white);
-	--connection-sunken: color-mix(in srgb, var(--shade-dark) 6%, var(--shade-white));
-	--connection-rule: color-mix(in srgb, var(--shade-dark) 25%, transparent);
+	// Colours derive from :root semantic tokens so every theme (light, dark & AAA) stays legible
+	--connection-ink: var(--surface-card-ink);
+	--connection-surface: var(--surface-card);
+	--connection-sunken: var(--card-tint);
+	--connection-rule: var(--border-strong);
 	--connection-connected: var(--shade-green);
+	--connection-on-connected: var(--on-status-ok);
 	--connection-connecting: var(--shade-yellow);
-	--connection-idle: var(--shade-grey);
+	--connection-idle: var(--shade-gray);
 	--connection-accent: var(--shade-brand);
+	--connection-on-accent: var(--on-brand);
 	--connection-ready: var(--shade-green);
 	--connection-permission: var(--shade-blue);
 	--connection-setup: var(--shade-orange);
@@ -25,8 +27,9 @@
 	gap: calc(var(--pad) / 2);
 	margin: var(--pad) 0 0;
 	padding: calc(var(--pad) / 2) var(--pad);
+	border: var(--stroke) solid var(--connection-rule);
 	border-radius: var(--curve);
-	background: var(--connection-surface);
+	background: var(--connection-sunken);
 	color: var(--connection-ink);
 	font-weight: 600;
 
@@ -74,10 +77,13 @@
 		&[data-setup="ready"] { --badge: var(--connection-ready); }
 		&[data-setup="permission"] { --badge: var(--connection-permission); }
 		&[data-setup="setup"] { --badge: var(--connection-setup); }
-		background: color-mix(in srgb, var(--badge) 12%, var(--connection-surface));
+		background: color-mix(in srgb, var(--badge) 16%, var(--connection-surface));
+		color: var(--connection-ink);
 	}
 
 	.integration-status-badge {
+		background: var(--connection-sunken);
+		color: var(--connection-ink);
 		&::before {
 			content: '';
 			width: calc(var(--connection-light) * 0.75);
@@ -88,8 +94,8 @@
 		&[data-device-status="connected"] {
 			--badge: var(--connection-connected);
 			background: var(--connection-connected);
-			color: var(--connection-surface);
-			&::before { background: var(--connection-surface); }
+			color: var(--connection-on-connected);
+			&::before { background: var(--connection-on-connected); }
 		}
 		&:is([data-device-status="connecting"], [data-device-status="disconnecting"]) { --badge: var(--connection-connecting); }
 	}
@@ -124,7 +130,7 @@
 				height: var(--step);
 				border-radius: 50%;
 				background: var(--connection-accent);
-				color: var(--connection-surface);
+				color: var(--connection-on-accent);
 				font-weight: 700;
 				line-height: 1;
 			}
@@ -322,7 +328,7 @@
 
 			&[data-active] {
 				background: var(--connection-accent);
-				color: var(--connection-surface);
+				color: var(--connection-on-accent);
 				transform: scale(1.1);
 			}
 		}

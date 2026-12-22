@@ -41,7 +41,7 @@ html.keyboard-input-active .keyboard-shortcut-control > kbd.keyboard-shortcut {
 }
 
 dialog.command-palette {
-	--palette-border: color-mix(in srgb, var(--shade-dark) 22%, transparent);
+	--palette-border: var(--border-strong);
 	animation: none;
 	transition: none;
 	width: min(42rem, calc(100vw - 2 * var(--pad)));
@@ -50,9 +50,9 @@ dialog.command-palette {
 	margin: min(15vh, 8rem) auto auto;
 	padding: 0;
 	overflow: hidden;
-	color: var(--shade-dark);
-	background: var(--shade-white);
-	border: 1px solid var(--palette-border);
+	color: var(--surface-card-ink);
+	background: var(--surface-card);
+	border: var(--stroke) solid var(--palette-border);
 	border-radius: calc(var(--curve) * 1.25);
 
 	&[open] {
@@ -92,12 +92,12 @@ dialog.command-palette {
 		min-height: 3rem;
 		padding: 0.7rem 0.9rem;
 		font: inherit;
-		color: inherit;
-		background: color-mix(in srgb, var(--shade-white) 84%, white);
-		border: 2px solid var(--shade-grey);
+		color: var(--surface-field-ink);
+		background: var(--surface-field);
+		border: 2px solid var(--border-strong);
 		border-radius: calc(var(--curve) * 0.7);
 
-		&:focus-visible { outline: 3px solid var(--shade-orange); outline-offset: 2px; }
+		&:focus-visible { outline: var(--focus-width, 3px) solid var(--focus-ring); outline-offset: var(--focus-offset, 2px); }
 	}
 
 	.command-palette-results {
@@ -132,9 +132,9 @@ dialog.command-palette {
 
 		span { font-weight: 750; }
 		small { font-size: 0.78rem; opacity: 0.72; }
-		&[aria-selected="true"] { color: var(--shade-white); background: var(--shade-brand); }
+		&[aria-selected="true"] { color: var(--on-brand); background: var(--shade-brand); }
 		&[aria-disabled="true"] { opacity: 0.42; text-decoration: line-through; }
-		&:focus-visible { outline: 3px solid var(--shade-orange); outline-offset: -3px; }
+		&:focus-visible { outline: var(--focus-width, 3px) solid var(--focus-ring); outline-offset: -3px; }
 	}
 
 	.command-palette-empty { padding: calc(2 * var(--pad)); text-align: center; }

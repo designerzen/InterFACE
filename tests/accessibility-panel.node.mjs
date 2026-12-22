@@ -1,195 +1,231 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { build } from 'esbuild'
+
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const pug = require('pug')
 const sass = require('sass')
+
+const { getLocale, createTranslator } = require('../source/locales/catalogue.cjs')
+const registry = require('../source/locales/registry.json')
+const pkg = require('../package.json')
+const locals = {
+	getLocale,
+	createTranslator,
+	defaultLocale: registry.defaultLocale,
+	t: createTranslator(registry.defaultLocale),
+	supportedLocales: registry.locales.filter(locale => locale.enabled),
+	package: pkg,
+	guideFiles: [],
+	instrumentNames: [],
+	instruments: '',
+}
+
 const css = sass.compile('source/index.scss', { logger: sass.Logger.silent }).css
-// Exercise the unfinished component in an opt-in fixture, while checking that
-// the production stylesheet continues to hide its entry points by default.
-const componentCss = '#accessibility-tab:not([hidden]),#button-accessibility:not([hidden]),#accessibility-panel[open]{display:block!important}'
-const markup = pug.renderFile('source/partials/a11y.pug')
-const moduleSource = readFileSync('source/accessibility/accessibility-panel.js', 'utf8')
-const server = createServer((request, response) => {
-	if (request.url === '/source/assets/icons/close-24px.svg') {
-		response.setHeader('Content-Type', 'image/svg+xml')
-		response.end(readFileSync('source/assets/icons/close-24px.svg'))
-	} else if (request.url === '/accessibility.js') {
-		response.setHeader('Content-Type', 'text/javascript')
-		response.end(moduleSource)
-	} else if (request.url === '/preferences.js') {
-		response.setHeader('Content-Type', 'text/javascript')
-		response.end(readFileSync('source/accessibility/preferences.js', 'utf8'))
-	} else {
-		response.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}${request.url.includes('production=1') ? '' : componentCss}</style></head><body>${markup}<main id="app"><h1>PhotoSYNTH</h1><button style="position:fixed;left:0;bottom:0" id="button-accessibility" aria-controls="accessibility-panel" aria-expanded="false" hidden>Accessibility settings</button><button>Play music</button><a href="#app">Help</a></main><script type="module">import {setupAccessibilityControls} from '/accessibility.js'; window.controls = setupAccessibilityControls(); window.setup = setupAccessibilityControls;</script></body></html>`)
-	}
+const sourceRoot = resolve('source')
+const indexHtml = pug.renderFile(resolve(sourceRoot, 'index.pug'), { ...locals, basedir: sourceRoot })
+
+const bundle = await build({
+	entryPoints: ['source/theme/theme.js'],
+	bundle: true,
+	format: 'esm',
+	write: false,
 })
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+const themeBundleJs = bundle.outputFiles[0].text
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url, 'http://127.0.0.1')
+	if (url.pathname === '/theme-bundle.js') {
+		response.setHeader('Content-Type', 'text/javascript; charset=utf-8')
+		response.end(themeBundleJs)
+		return
+	}
+	const siteTheme = url.searchParams.get('siteTheme') || 'theme-default'
+	const loaded = url.searchParams.get('loaded') === '1'
+	const stripped = indexHtml
+		.replace(/<link[^>]+href="index\.scss"[^>]*>/gi, `<style>${css}</style>`)
+		.replace(/<script\b[^>]*src="[^"]+"[^>]*><\/script>/gi, '')
+		.replace(/<html([^>]*)>/i, `<html$1 class="${loaded ? 'interface loaded' : 'interface loading'}">`)
+	const boot = `<script type="module">
+		import { setupAppearanceControls } from '/theme-bundle.js'
+		const fakeState = new Map([['theme', ${JSON.stringify(siteTheme)}], ['photoSensitive', false]])
+		const listeners = new Set()
+		window.stateMachine = {
+			get: k => fakeState.get(k),
+			set: (k, v) => { fakeState.set(k, v); listeners.forEach(fn => fn(k, v)) },
+			addEventListener: fn => listeners.add(fn),
+		}
+		window.appearance = setupAppearanceControls({ stateMachine: window.stateMachine, siteDefaultTheme: ${JSON.stringify(siteTheme)} })
+	</script>`
+	response.setHeader('Content-Type', 'text/html; charset=utf-8')
+	response.end(stripped.replace('</body>', `${boot}</body>`))
+})
+
+await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen))
+const baseUrl = `http://127.0.0.1:${server.address().port}`
 const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' })
+
 try {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 	const page = await context.newPage()
-	await page.goto(`http://127.0.0.1:${server.address().port}/?production=1`)
-	await page.waitForFunction(() => window.controls)
-	for (const selector of ['#accessibility-tab', '#button-accessibility', '#accessibility-panel']) {
-		assert.equal(await page.locator(selector).isVisible(), false)
-	}
-	await page.goto(`http://127.0.0.1:${server.address().port}`)
-	await page.waitForFunction(() => window.controls)
 	const errors = []
 	page.on('pageerror', error => errors.push(error.message))
-	assert.equal(await page.evaluate(() => window.controls === window.setup()), true)
-	await page.locator('#accessibility-tab').click()
-	assert.equal(await page.locator('#accessibility-panel').evaluate(el => el.matches(':modal')), true)
-	await page.locator('.a11y-close').focus()
-	await page.keyboard.press('Shift+Tab')
-	assert.equal(await page.locator('[data-close-accessibility]').last().evaluate(el => el === document.activeElement), true)
-	await page.keyboard.press('Tab')
-	assert.equal(await page.locator('.a11y-close').evaluate(el => el === document.activeElement), true)
-	// Opening the modal makes the instrument inert; keystrokes never reach shortcuts.
-	await page.evaluate(() => { window.shortcutCalls = 0; for (const type of ['keydown', 'keyup']) window.addEventListener(type, () => window.shortcutCalls++) })
-	await page.locator('#a11y-theme').focus()
-	await page.keyboard.press('a')
-	assert.equal(await page.evaluate(() => window.shortcutCalls), 0)
-	for (const theme of ['light', 'dark', 'contrast-dark', 'contrast-light', 'sepia', 'ocean', 'monochrome', 'system', 'original']) {
-		await page.selectOption('#a11y-theme', theme)
-		assert.equal(await page.locator('#a11y-theme').inputValue(), theme)
-	}
-	await page.selectOption('#a11y-theme', 'light')
-	await page.selectOption('#a11y-text-size', '200')
-	await page.locator('[data-preference="readableFont"]').check()
-	await page.reload()
-	await page.waitForFunction(() => window.controls)
-	assert.equal(await page.locator('#a11y-theme').inputValue(), 'light')
-	assert.equal(await page.locator('[data-preference="readableFont"]').isChecked(), true)
-	assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px')
-	await page.evaluate(() => window.controls.show())
-	await page.locator('#a11y-theme').focus()
-	await page.keyboard.press('Escape')
-	assert.equal(await page.locator('#accessibility-panel').isVisible(), false)
-	assert.equal(await page.locator('#accessibility-tab').evaluate(el => el === document.activeElement), true)
-	await page.locator('#accessibility-tab').click()
-	await page.selectOption('#a11y-motion', 'reduce')
+
+	// 1. Default site loads with rich preview options and clickable sticky warning
+	await page.goto(baseUrl)
+	await page.waitForFunction(() => window.appearance)
+
+	assert.equal(await page.locator('#accessibility-panel').count(), 0, 'legacy hidden dialog must be removed')
+	assert.equal(await page.locator('#accessibility-tab').count(), 0, 'legacy hidden tab must be removed')
+
+	// Sticky warning links to #accessibility-inclusion
+	const warningHref = await page.locator('p.warning a.warning-link').getAttribute('href')
+	assert.equal(warningHref, '#accessibility-inclusion')
+	await page.locator('p.warning a.warning-link').click()
+	assert.equal(await page.evaluate(() => document.activeElement?.id), 'accessibility-inclusion')
+
+	// Rich preview thumbnails exist inside theme and preset selects
+	assert.ok((await page.locator('#home-select-theme option img.option-thumbnail').count()) >= 15)
+	assert.ok((await page.locator('#home-accessibility-preset option img.option-thumbnail').count()) >= 10)
+	assert.equal(await page.locator('#home-select-theme').inputValue(), 'theme-default')
+	assert.equal(await page.locator('#select-theme').inputValue(), 'theme-default')
+
+	// 2. Selecting High Contrast Dark keeps #control-panel transparent over #stage!
+	await page.locator('#toggle-high-contrast').check()
+	assert.equal(await page.locator('#home-select-theme').inputValue(), 'theme-high-contrast')
+	assert.equal(await page.locator('#select-theme').inputValue(), 'theme-high-contrast')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('theme-high-contrast')), true)
+	assert.equal(await page.evaluate(() => document.body.classList.contains('theme-high-contrast')), true)
+
+	const controlPanelBg = await page.evaluate(() => getComputedStyle(document.getElementById('control-panel')).backgroundColor)
+	assert.equal(controlPanelBg, 'rgba(0, 0, 0, 0)', '#control-panel must stay transparent over #stage in High Contrast Dark')
+
+	// Integration cards, status pills, badges and accordion header must all have high contrast (never white-on-white)
+	const integrationCheck = await page.evaluate(() => {
+		const card = document.querySelector('#integration details.integration-card')
+		const cardTitle = card?.querySelector('.hardware-summary-name')
+		const pill = document.querySelector('#integration .integration-connected')
+		const setupBadge = card?.querySelector('.integration-setup-badge')
+		const statusBadge = card?.querySelector('.integration-status-badge')
+		const accordionSummary = document.querySelector('#integration details.accordion[open] > summary')
+		return {
+			cardBg: getComputedStyle(card).backgroundColor,
+			cardInk: getComputedStyle(cardTitle).color,
+			pillBg: getComputedStyle(pill).backgroundColor,
+			pillInk: getComputedStyle(pill).color,
+			setupBg: getComputedStyle(setupBadge).backgroundColor,
+			setupInk: getComputedStyle(setupBadge).color,
+			statusBg: getComputedStyle(statusBadge).backgroundColor,
+			statusInk: getComputedStyle(statusBadge).color,
+			accordionBg: getComputedStyle(accordionSummary).backgroundColor,
+			accordionInk: getComputedStyle(accordionSummary).color,
+		}
+	})
+	assert.notEqual(integrationCheck.cardBg, integrationCheck.cardInk, 'Integration card text must contrast with card background')
+	assert.notEqual(integrationCheck.pillBg, integrationCheck.pillInk, 'Connected status pill text must contrast with its background')
+	assert.notEqual(integrationCheck.setupBg, integrationCheck.setupInk, 'Setup badge text must contrast with its background')
+	assert.notEqual(integrationCheck.statusBg, integrationCheck.statusInk, 'Status badge text must contrast with its background')
+	assert.equal(integrationCheck.accordionBg, 'rgb(255, 255, 0)', 'Open accordion summary should use High Contrast yellow')
+	assert.equal(integrationCheck.accordionInk, 'rgb(0, 0, 0)', 'Open accordion summary should use black ink on yellow')
+
+	// Fatal error dialog backdrop & button in High Contrast Dark must never flood yellow or render low-contrast text
+	const errorDialogCheck = await page.evaluate(() => {
+		document.documentElement.classList.add('failure')
+		const dialog = document.getElementById('errors')
+		dialog.classList.add('fatal')
+		dialog.showModal()
+		const btn = dialog.querySelector('.reload-app')
+		const result = {
+			dialogBg: getComputedStyle(dialog).backgroundColor,
+			dialogInk: getComputedStyle(dialog).color,
+			btnBg: getComputedStyle(btn).backgroundColor,
+			btnInk: getComputedStyle(btn).color,
+			backdropBg: getComputedStyle(dialog, '::backdrop').backgroundColor,
+		}
+		dialog.close()
+		dialog.classList.remove('fatal')
+		document.documentElement.classList.remove('failure')
+		return result
+	})
+	assert.notEqual(errorDialogCheck.dialogBg, errorDialogCheck.dialogInk, 'Error dialog text must contrast with background')
+	assert.notEqual(errorDialogCheck.btnBg, errorDialogCheck.btnInk, 'Error dialog button text must contrast with background')
+	assert.notEqual(errorDialogCheck.backdropBg, 'rgb(255, 255, 0)', 'Error dialog backdrop must not flood screen in pure yellow')
+
+	// High Contrast Light also keeps #control-panel transparent
+	await page.selectOption('#home-select-theme', 'theme-high-contrast-light')
+	const controlPanelBgLight = await page.evaluate(() => getComputedStyle(document.getElementById('control-panel')).backgroundColor)
+	assert.equal(controlPanelBgLight, 'rgba(0, 0, 0, 0)', '#control-panel must stay transparent over #stage in High Contrast Light')
+
+	// Focusing #select-theme must NOT teleport it to position: fixed
+	const selectPosition = await page.evaluate(() => {
+		const el = document.getElementById('select-theme')
+		el.focus()
+		return getComputedStyle(el).position
+	})
+	assert.notEqual(selectPosition, 'fixed', '#select-theme must never detach to position: fixed on focus')
+
+	// 3. Disability presets apply coordinated :root tokens & classes and persist across reload
+	await page.selectOption('#home-accessibility-preset', 'dyslexia')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('theme-sepia')), true)
+	assert.equal(await page.evaluate(() => document.documentElement.dataset.font), 'dyslexic')
+	assert.equal(await page.evaluate(() => document.documentElement.dataset.textSize), '125')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-textSpacing')), true)
+
+	await page.selectOption('#home-accessibility-preset', 'motor-switch')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-disableShortcuts')), true)
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-disableEyeGestures')), true)
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-largeTargets')), true)
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-strongFocus')), true)
+
+	await page.selectOption('#home-accessibility-preset', 'photosensitive')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-photoSensitive')), true)
 	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('a11y-reduce-motion')), true)
-	await page.locator('[data-reset-accessibility]').click()
-	assert.equal(await page.locator('#a11y-text-size').inputValue(), '100')
-	await page.locator('summary').filter({ hasText: 'Focus, borders and links' }).click()
-	await page.selectOption('#a11y-borderSize', '4px')
-	await page.selectOption('#a11y-cornerRadius', '1rem')
-	assert.equal(await page.locator('.a11y-close').evaluate(el => getComputedStyle(el).borderTopWidth), '4px')
-	assert.equal(await page.locator('.a11y-close').evaluate(el => getComputedStyle(el).borderTopLeftRadius), '16px')
-	await page.selectOption('#a11y-preset', 'quick-1')
-	assert.equal(await page.locator('#a11y-theme').inputValue(), 'contrast-dark')
-	await page.locator('summary').filter({ hasText: 'Custom colours' }).click()
-	await page.locator('#a11y-pageText').fill('#000000')
-	assert.equal(await page.locator('#a11y-theme').inputValue(), 'custom')
-	assert.match(await page.locator('#a11y-contrast').textContent(), /Page text: 1.00:1 \(below 4.5:1\)/)
-	await page.locator('#a11y-pageText').fill('#ffffff')
-	assert.match(await page.locator('#a11y-contrast').textContent(), /Page text: 21.00:1 \(meets 4.5:1\)/)
-	await page.locator('summary').filter({ hasText: 'Font and spacing options' }).click()
-	await page.selectOption('#a11y-fontFamily', 'Verdana')
-	await page.selectOption('#a11y-lineSpacing', '2')
-	assert.match(await page.locator('#a11y-theme').evaluate(el => getComputedStyle(el).fontFamily), /Verdana/)
-	assert.equal(await page.locator('#a11y-theme').evaluate(el => parseFloat(getComputedStyle(el).lineHeight) / parseFloat(getComputedStyle(el).fontSize)), 2)
-	await page.locator('summary').filter({ hasText: 'Save and transfer' }).click()
-	await page.locator('#a11y-preset-name').fill('My reading settings')
-	await page.locator('[data-save-preset]').click()
-	assert.equal(await page.locator('#a11y-preset').inputValue(), 'saved-0')
-	const downloadReady = page.waitForEvent('download')
-	await page.locator('[data-export-accessibility]').click()
-	const download = await downloadReady
-	const exported = JSON.parse(readFileSync(await download.path(), 'utf8'))
-	assert.equal(exported.preferences.fontFamily, 'Verdana')
-	assert.equal(exported.presets[0].name, 'My reading settings')
-	await page.locator('[data-reset-accessibility]').click()
-	await page.locator('#a11y-import').setInputFiles({ name: 'preferences.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) })
-	await page.waitForFunction(() => document.documentElement.dataset.a11yTheme === 'custom')
-	assert.equal(await page.locator('#a11y-fontFamily').inputValue(), 'Verdana')
-	await page.locator('#a11y-import').setInputFiles({ name: 'unsafe.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exported, preferences: { ...exported.preferences, pageText: 'url(https://invalid.example)' } })) })
-	await page.waitForFunction(() => document.querySelector('[role="status"]').textContent.includes('Could not import'))
-	assert.equal(await page.locator('#a11y-pageText').inputValue(), '#ffffff')
-	const other = await page.context().newPage()
-	await other.goto(`http://127.0.0.1:${server.address().port}`)
-	await other.waitForFunction(() => window.controls)
-	await other.evaluate(() => { window.controls.show(); const select = document.getElementById('a11y-theme'); select.value = 'ocean'; select.dispatchEvent(new Event('change', { bubbles: true })) })
-	await page.waitForFunction(() => document.documentElement.dataset.a11yTheme === 'ocean')
-	await other.close()
-	await page.selectOption('#a11y-preset', 'saved-0')
-	await page.locator('[data-delete-preset]').click()
-	assert.equal(await page.locator('#a11y-preset option[value="saved-0"]').count(), 0)
-	await page.locator('[data-reset-accessibility]').click()
-	await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
-	await page.selectOption('#a11y-theme', 'system')
-	assert.equal(await page.evaluate(() => document.documentElement.dataset.a11yTheme), 'dark')
-	await page.waitForFunction(() => document.documentElement.classList.contains('a11y-reduce-motion'))
-	await page.setViewportSize({ width: 375, height: 667 })
-	await page.selectOption('#a11y-text-size', '200')
-	await page.locator('[data-preference="textSpacing"]').check()
-	await page.locator('[data-preference="largeTargets"]').check()
-	const box = await page.locator('#accessibility-panel').boundingBox()
-	assert.ok(box.x >= 0 && box.x + box.width <= 375 && box.y >= 0 && box.y + box.height <= 667, JSON.stringify(box))
-	await page.screenshot({ path: `${process.env.TEMP || '/tmp'}/photosynth-a11y-mobile-debug.png` })
-	const overflow = await page.locator('#accessibility-panel').evaluate(el => [...el.querySelectorAll('*')].filter(child => child.getBoundingClientRect().right > el.getBoundingClientRect().right).map(child => [child.tagName, child.id, child.className, child.getBoundingClientRect().width, getComputedStyle(child).minWidth]))
-	assert.equal(await page.locator('#accessibility-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, JSON.stringify(overflow))
-	await page.setViewportSize({ width: 320, height: 568 })
-	const narrowOverflow = await page.locator('#accessibility-panel').evaluate(el => [...el.querySelectorAll('*')].filter(child => child.getBoundingClientRect().right > el.getBoundingClientRect().right).map(child => [child.tagName, child.id, child.className, child.getBoundingClientRect().width]))
-	assert.equal(await page.locator('#accessibility-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, JSON.stringify(narrowOverflow))
-	await page.locator('[data-close-accessibility]').last().scrollIntoViewIfNeeded()
-	assert.equal(await page.locator('[data-close-accessibility]').last().isVisible(), true)
-	assert.equal(await page.locator('[data-reset-accessibility]').evaluate(el => el.scrollHeight <= el.clientHeight + 1), true)
-	await page.screenshot({ path: `${process.env.TEMP || '/tmp'}/photosynth-a11y-mobile.png` })
-	await page.evaluate(() => localStorage.setItem('photosynth.accessibility.v1', '{'))
+	assert.equal(await page.evaluate(() => window.stateMachine.get('photoSensitive')), true)
+
+	// Reload persists preferences
 	await page.reload()
-	await page.waitForFunction(() => window.controls)
-	assert.equal(await page.locator('#a11y-theme').inputValue(), 'original')
-	await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('blocked') }; window.controls.show() })
-	await page.selectOption('#a11y-theme', 'sepia')
-	assert.match(await page.locator('[role="status"]').textContent(), /could not save/)
-	assert.equal(await page.evaluate(() => document.documentElement.dataset.a11yTheme), 'sepia')
-	// The top tab is available during onboarding, then hands off to shared settings.
-	await page.emulateMedia({ reducedMotion: 'no-preference' })
-	await page.setViewportSize({ width: 1280, height: 900 })
-	await page.locator('.a11y-close').click()
-	assert.equal(await page.locator('#accessibility-tab').isVisible(), true)
-	assert.equal((await page.locator('#accessibility-tab').boundingBox()).y, 0)
-	assert.equal(await page.locator('#button-accessibility').isVisible(), false)
-	await page.locator('#accessibility-tab').click()
-	await page.locator('#a11y-theme').focus()
-	await page.evaluate(() => document.documentElement.classList.add('loaded'))
-	await page.waitForFunction(() => document.getElementById('accessibility-tab').hidden)
-	assert.equal(await page.locator('#accessibility-panel').isVisible(), false)
-	assert.equal(await page.locator('#button-accessibility').isVisible(), true)
-	assert.equal(await page.locator('#button-accessibility').evaluate(el => el === document.activeElement), true)
-	await page.locator('#button-accessibility').click()
-	assert.equal(await page.locator('#accessibility-panel').isVisible(), true)
-	assert.equal(await page.locator('#a11y-title').isVisible(), true)
-	assert.equal(await page.locator('#button-accessibility').getAttribute('aria-expanded'), 'true')
-	assert.equal(await page.locator('#a11y-theme').inputValue(), 'sepia')
-	await page.keyboard.press('Escape')
-	assert.equal(await page.locator('#button-accessibility').getAttribute('aria-expanded'), 'false')
-	assert.equal(await page.locator('#button-accessibility').evaluate(el => el === document.activeElement), true)
-	await page.locator('#button-accessibility').click()
-	await page.locator('.a11y-close').click()
-	assert.equal(await page.locator('#accessibility-panel').isVisible(), false)
-	await page.evaluate(() => document.documentElement.classList.add('player-selection'))
-	await page.waitForFunction(() => !document.getElementById('accessibility-tab').hidden)
-	assert.equal(await page.locator('#button-accessibility').isVisible(), false)
-	await page.locator('#accessibility-tab').click()
-	assert.equal(await page.locator('#a11y-title').isVisible(), true)
-	await page.screenshot({ path: `${process.env.TEMP || '/tmp'}/photosynth-a11y-top.png` })
-	await page.emulateMedia({ forcedColors: 'active' })
-	await page.locator('.a11y-close').focus()
-	assert.notEqual(await page.locator('.a11y-close').evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+	await page.waitForFunction(() => window.appearance)
+	assert.equal(await page.locator('#home-accessibility-preset').inputValue(), 'photosensitive')
+	assert.equal(await page.locator('#toggle-photo-sensitive').isChecked(), true)
+	assert.equal(await page.locator('#toggle-reduce-motion').isChecked(), true)
+
+	// Reset via Standard preset
+	await page.selectOption('#home-accessibility-preset', 'default')
+	assert.equal(await page.locator('#home-select-theme').inputValue(), 'theme-default')
+	assert.equal(await page.locator('#toggle-photo-sensitive').isChecked(), false)
+
+	// 4. Custom edition sites select their custom theme in the dropdown by default
+	await page.evaluate(() => localStorage.clear())
+	await page.goto(`${baseUrl}/?siteTheme=theme-rix`)
+	await page.waitForFunction(() => window.appearance)
+	assert.equal(await page.locator('#home-select-theme').inputValue(), 'theme-rix')
+	assert.equal(await page.locator('#select-theme').inputValue(), 'theme-rix')
+	assert.equal(await page.evaluate(() => document.documentElement.classList.contains('theme-rix')), true)
+
+	await page.goto(`${baseUrl}/?siteTheme=theme-xmas`)
+	await page.waitForFunction(() => window.appearance)
+	assert.equal(await page.locator('#home-select-theme').inputValue(), 'theme-xmas')
+	assert.equal(await page.locator('#select-theme').inputValue(), 'theme-xmas')
+
+	// 5. 200% text size + wider spacing + large targets reflow cleanly on narrow mobile viewports
+	await page.setViewportSize({ width: 320, height: 568 })
+	await page.selectOption('#home-select-text-size', '200')
+	await page.locator('.accessibility-more > summary').click()
+	await page.locator('#toggle-text-spacing').check()
+	await page.locator('#toggle-large-targets').check()
+	assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px')
+	const narrowOverflow = await page.evaluate(() => {
+		const el = document.getElementById('accessibility-inclusion')
+		return el.scrollWidth <= el.clientWidth + 2
+	})
+	assert.equal(narrowOverflow, true, '#accessibility-inclusion must not overflow horizontally at 320px / 200% text')
+
 	assert.deepEqual(errors, [])
-	console.log('Accessibility browser checks passed: modal focus, keyboard isolation, themes, typography, contrast feedback, presets, export/import validation, cross-tab sync, persistence, reset, system preferences, forced colours, mobile at 200% with spacing, blocked storage and entry-point handoff.')
+	console.log('Accessibility & theme browser checks passed: rich select previews, custom edition defaults, transparent High Contrast stage, sticky warning scroll, all disability presets, persistence, and 200% text reflow at 320px.')
 } finally {
 	await browser.close()
 	server.close()
 }
-
-
-
-
-

@@ -70,7 +70,6 @@
 @use "./assets/styles/sections/stage.scss";
 @use "./assets/styles/sections/celebration-ambience.scss";
 @use "./assets/styles/sections/input-status.scss";
-@use "./assets/styles/sections/accessibility.scss";
 @use "./assets/styles/sections/accessibility-page.scss";
 @use "./assets/styles/sections/recordings.scss";
 @use "./assets/styles/sections/timeline.scss";
@@ -104,10 +103,16 @@
 @use "./assets/styles/sections/panel-camera.scss";
 
 
-// Themes that overide colour shemes and borders
+// Themes that override colour schemes and borders via :root tokens
 @use "./assets/styles/themes/theme-clash.scss";
 @use "./assets/styles/themes/theme-friendly.scss";
 @use "./assets/styles/themes/theme-high-contrast.scss";
+@use "./assets/styles/themes/theme-high-contrast-light.scss";
+@use "./assets/styles/themes/theme-sepia.scss";
+@use "./assets/styles/themes/theme-calm.scss";
+@use "./assets/styles/themes/theme-colour-blind.scss";
+@use "./assets/styles/themes/theme-light.scss";
+@use "./assets/styles/themes/theme-dark.scss";
 @use "./assets/styles/themes/theme-neon.scss" ;
 @use "./assets/styles/themes/theme-pastel.scss";
 @use "./assets/styles/themes/theme-mit.scss";
@@ -124,10 +129,7 @@
 @use "./assets/styles/utils.scss";
 @use "./assets/styles/gadgets/close-button.scss";
 
-// Temporarily hide unfinished accessibility and recording panels in every controls view.
-#accessibility-tab,
-#accessibility-panel,
-#button-accessibility,
+// Temporarily hide unfinished recording panels in every controls view.
 #transport,
 #control-panel-record,
 #record-panel,

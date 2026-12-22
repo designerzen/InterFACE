@@ -15,7 +15,7 @@
 	margin: var(--pad);
 	margin-bottom: 0;
 
-	background-color: rgba(255, 255, 255, 0.96); // var(--shade-white, white);
+	background-color: color-mix(in srgb, var(--surface-card) 96%, transparent);
 
 	border-radius: var(--curve);
 	border-bottom-left-radius: 0;
@@ -29,10 +29,10 @@
 	position: relative;
 	z-index: 909;
 
-	color:var(--col-accent);
+	color: var(--surface-card-ink);
 
 	a.logo {
-		
+		color: var(--shade-brand);
 		--size: 88px;
 		--logo-column: 0.3038;
 		container-type: inline-size;
@@ -349,8 +349,8 @@
 	overflow: clip;
 
 	tbody{
-		background-color: var(--shade-white);
-		color: var(--shade-dark);
+		background-color: var(--surface-card);
+		color: var(--surface-card-ink);
 		border-radius: var(--curve, var(--pad));
 	}
 
@@ -410,8 +410,8 @@
 
 	// 
 	.available {
-		background-color: var(--shade-green, green);
-		color: var(--shade-white, white);
+		background-color: var(--shade-green);
+		color: var(--on-status-ok);
 		&::before {
 			// content: "✓";
 			content: "✔";
@@ -420,8 +420,8 @@
 
 	//
 	.unavailable {
-		background-color: var(--shade-brand, var(--shade-red, red));
-		color: var(--shade-white, white);
+		background-color: var(--shade-brand);
+		color: var(--on-brand);
 		&::before {
 			content: "✗";
 			// content: "☓";
@@ -431,8 +431,8 @@
 
 	// We cannot determine ahead of time if the device is available
 	.unknown {
-		background-color: var(--shade-blue, red);
-		color: var(--shade-white, white);
+		background-color: var(--shade-blue);
+		color: var(--on-status-info);
 		&::before {
 			content: "?";
 		}

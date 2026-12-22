@@ -1,0 +1,75 @@
+// Light Paper: crisp daylight palette with dark slate ink.
+:root.theme-light,
+body.theme-light {
+	color-scheme: light;
+
+	--shade-white: #ffffff;
+	--shade-dark: #141d2c;
+	--shade-grey: #d8dee8;
+	--shade-gray: #4b5565;
+	--shade-cream: #edf1f7;
+	--shade-brand: #9e2a1b;
+	--shade-active: #9e2a1b;
+	--shade-selected: #1e4b8f;
+	--shade-yellow: #8a5600;
+	--shade-orange: #9c3d00;
+	--shade-blue: #1e4b8f;
+	--shade-green: #1d6338;
+	--shade-red: #9e2a1b;
+
+	--surface-page: #edf1f7;
+	--surface-card: #ffffff;
+	--surface-card-ink: #141d2c;
+	--surface-card-muted: #425066;
+	--surface-panel: #f5f7fb;
+	--surface-panel-card: #ffffff;
+	--surface-panel-ink: #141d2c;
+	--surface-panel-muted: #425066;
+	--surface-field: #ffffff;
+	--surface-field-ink: #141d2c;
+	--surface-field-hover: #e5ebf5;
+
+	--border-subtle: rgba(20, 29, 44, 0.18);
+	--border-strong: rgba(20, 29, 44, 0.42);
+	--card-border: rgba(20, 29, 44, 0.2);
+	--card-tint: #f0f4fa;
+	--focus-ring: #1e4b8f;
+	--focus-ring-outer: #ffffff;
+	--link-ink: #1e4b8f;
+	--on-brand: #ffffff;
+	--on-selected: #ffffff;
+	--on-active: #ffffff;
+	--text-shadow: none;
+
+	--switch-track: #d0d8e6;
+	--switch-border: #425066;
+	--switch-knob-top: #1e4b8f;
+	--switch-knob-bottom: #143568;
+	--switch-knob-ink: #ffffff;
+	--switch-track-ink: #141d2c;
+
+	background-color: var(--surface-page);
+	color: var(--surface-card-ink);
+
+	:is(
+		button,
+		.button,
+		details.accordion > summary,
+		input[type=list],
+		.controls > *:not(div, legend),
+		.controls .folder-link
+	):not([id="button-video"], .person, .face-button, .settings-tab) {
+		--range: 4%;
+		--hue: 216;
+		--hue-selected: 216;
+		--hue-active: 9;
+		--s: 58%;
+		--s-selected: 66%;
+		--s-active: 70%;
+		--l: 28%;
+		--l-selected: 34%;
+		--l-active: 36%;
+		--col-fg: #ffffff;
+		text-shadow: none;
+	}
+}

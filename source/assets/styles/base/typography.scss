@@ -126,7 +126,7 @@ $viewport-max:math.div(840, 16);//740/16;	// about 16x
 	html{
 		// otherwise legibility takes forever to render
 		text-rendering: optimizeSpeed;
-		font-size: calc( var(--font-zoom, 100%) * 100% );
+		font-size: calc( var(--font-zoom, 1) * var(--text-scale, 1) * 100% );
 	}
 
 	body{
@@ -135,6 +135,8 @@ $viewport-max:math.div(840, 16);//740/16;	// about 16x
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 		line-height:calc( var(--line-height, 1.6) * var(--zoom, 1) );
+		letter-spacing: var(--letter-spacing, normal);
+		word-spacing: var(--word-spacing, normal);
 		font-weight: 700;
 		hyphens: manual;
 	}

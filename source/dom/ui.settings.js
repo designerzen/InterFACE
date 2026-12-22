@@ -88,12 +88,19 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 		statusTimer = window.setTimeout(() => status.classList.remove('settings-status-flash'), 1200)
 	}
 
-	// Copy the source options, keeping icons and groups, whenever they change.
+	// Copy the source options, keeping icons, thumbnails and groups, whenever they change.
 	const syncOptions = row => {
 		const signature = [...row.control.options].map(option => `${option.value}\u0000${optionText(option)}`).join('\u0001')
 		if (signature === row.signature) return
 		row.signature = signature
 		const fragment = document.createDocumentFragment()
+		const hasRich = Boolean(row.control.querySelector('.option-thumbnail, .option-icon, .option-swatch'))
+		if (hasRich && !row.proxy.hasAttribute('data-native-select')) {
+			const trigger = document.createElement('button')
+			trigger.type = 'button'
+			trigger.append(document.createElement('selectedcontent'))
+			fragment.append(trigger)
+		}
 		for (const child of row.control.children) {
 			if (child.matches('option, optgroup, hr')) fragment.append(child.cloneNode(true))
 		}

@@ -1,7 +1,12 @@
 @use "../_palette.scss";
 
-.theme-clash{
-	
+:root.theme-clash,
+body.theme-clash{
+	--hue-brand: #{palette.$hue-blue};
+	--hue-selected: #{palette.$hue-red};
+	--hue-active: #{palette.$hue-yellow};
+	--on-selected: #ffffff;
+
 	:is(
 		button,
 		.button,
@@ -13,12 +18,12 @@
 		--hue-selected: #{palette.$hue-red};
 		--hue-active: #{palette.$hue-yellow};
 	
-		--s:98%;
-		--s-selected:98%;
-		--s-active:98%;
+		--s:92%;
+		--s-selected:88%;
+		--s-active:92%;
 	
-		--l:8%;
-		--l-selected:48%;
-		--l-active:48%;
+		--l:18%;
+		--l-selected:38%;
+		--l-active:42%;
 	}
 }
