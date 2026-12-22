@@ -1,3 +1,9 @@
+#### 0.61.71 (2026-12-22)
+
+##### New Features
+
+* **a11y:**  unify themes and accessibility presets on root tokens and fix High Contrast crash (40041224)
+
 #### 0.50.2 (2026-08-21)
 
 ##### Chores
