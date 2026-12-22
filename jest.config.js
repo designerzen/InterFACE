@@ -6,7 +6,12 @@
 /** @type {import('jest').Config} */
 const config = {
   transformIgnorePatterns: [String.raw`[/\\]node_modules[/\\](?!@tanstack[/\\]hotkeys[/\\])`],
-  transform: { '^.+\\.[cm]?jsx?$': ['babel-jest', { babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }] },
+  transform: {
+    // .babelrc does not reach into node_modules, so this ES module package brings its own preset
+    [String.raw`@tanstack[/\\]hotkeys[/\\].+\.[cm]?jsx?$`]: ['babel-jest', { babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }],
+    // Jest's default, which setting transform would otherwise replace: it covers TypeScript files too
+    [String.raw`\.[jt]sx?$`]: 'babel-jest',
+  },
   // All imported modules in your tests should be mocked automatically
   // automock: false,
 
