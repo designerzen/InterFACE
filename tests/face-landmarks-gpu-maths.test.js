@@ -136,6 +136,19 @@ describe('region of interest', () => {
 		expect(landmarks[0].z).toBeCloseTo(SIZE / 4 * (200 / SIZE) / W)
 	})
 
+	test('projectLandmarks reuses a caller-provided target pool in place', () => {
+		const region = { centreX: 320, centreY: 240, size: 256, rotation: 0 }
+		const pool = []
+		const first = projectLandmarks(Float32Array.of(128, 128, 10, 148, 108, 20), region, SIZE, W, H, 2, pool)
+		expect(first).toBe(pool)
+		const firstPointRef = pool[0]
+		const second = projectLandmarks(Float32Array.of(138, 138, 30, 158, 118, 40), region, SIZE, W, H, 2, pool)
+		expect(second).toBe(pool)
+		expect(pool[0]).toBe(firstPointRef)
+		expect(pool[0].x).toBeCloseTo(330 / W)
+		expect(pool[0].y).toBeCloseTo(250 / H)
+	})
+
 	test('landmarks track the face for the next frame', () => {
 		const landmarks = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }))
 		landmarks[0] = { x: 0.4, y: 0.3 }

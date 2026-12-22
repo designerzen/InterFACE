@@ -3300,9 +3300,17 @@ export const createInterface = (
 	let cameraReady = () => true
 	// Video frame callbacks can be paused alongside requestAnimationFrame.
 	let lastSubmittedTime = -1
+	let lastSubmittedAt = -Infinity
 	const shouldLoopBeAllowed = controlsOnly => {
 		if (isCameraLoading || isLoading) return false
 		if (controlsOnly ? inputElement.currentTime === lastSubmittedTime : !cameraReady()) return false
+		// Under sustained frame drops or audio underruns (qualityLevel >= 2), cap
+		// camera submissions to ~20 Hz so GPU/CPU have headroom to recover.
+		if (!controlsOnly && qualityLevel >= 2) {
+			const now = performance.now()
+			if (now - lastSubmittedAt < 50) return false
+			lastSubmittedAt = now
+		}
 		lastSubmittedTime = inputElement.currentTime
 		return true
 	}
@@ -5713,23 +5721,12 @@ export const createInterface = (
 	 */
 	const loadApplication = async (settings, progressCallback) => {
 
-		const modelTypes = []
-		// Hand tracking is not yet wired into the prediction loop; avoid importing
-		// its MediaPipe bundle/WASM runtime during startup until it is active.
-		if (stateMachine.get("trackFace"))
-		{
-			// ?faceModel=gpu runs LiteRT on WebGPU, ?faceModel=mediapipe runs MediaPipe,
-			// and the default (auto) uses LiteRT when this machine has a hardware GPU
-			const faceModel = stateMachine.get("faceModel")
-			const faceModelType = await resolveFaceModelType(faceModel)
-			console.info(`Face tracking engine: ${faceModelType === "face-gpu" ? "LiteRT on WebGPU" : "MediaPipe"} (faceModel=${faceModel || "auto"})`)
-			modelTypes.push(faceModelType)
-		}
+		const trackFace = Boolean(stateMachine.get("trackFace"))
 
-		// Part 1 parallel tasks: ML model (+ WASM/GPU init), instructions, directions,
+		// Part 1 parallel tasks: WebGPU probe + ML model (+ WASM/GPU init), instructions, directions,
 		// instrument list prefetch, instrument classes/wavetables, display module/WebGPU pre-warm, and UI assembly.
 		let completedSteps = 0
-		const totalSteps = 6 + modelTypes.length
+		const totalSteps = 6 + (trackFace ? 1 : 0)
 		const advanceProgress = message => {
 			completedSteps = Math.min(totalSteps, completedSteps + 1)
 			progressCallback(completedSteps / totalSteps, message)
@@ -5737,19 +5734,33 @@ export const createInterface = (
 
 		progressCallback(0, "Loading Brains")
 
-		// Kick off all pre-click async work concurrently on frame 0 so WASM/model
-		// loading, JSON fetches, and display module pre-warming overlap with DOM setup.
+		// Kick off all pre-click async work concurrently on frame 0 so the WebGPU probe,
+		// WASM/model loading, JSON fetches, and display pre-warming overlap with DOM setup.
 		const elementToAnalyse = inputElement
-		const faceModelPromise = loadMLModels( modelTypes, ( progress, modelType ) => {
-			advanceProgress("Loaded Tracking Model " + modelType)
-		}).then( async predictors => {
+		const faceModelPromise = (async () => {
+			const modelTypes = []
+			// Hand tracking is not yet wired into the prediction loop; avoid importing
+			// its MediaPipe bundle/WASM runtime during startup until it is active.
+			if (trackFace)
+			{
+				// ?faceModel=gpu runs LiteRT on WebGPU, ?faceModel=mediapipe runs MediaPipe,
+				// and the default (auto) uses LiteRT when this machine has a hardware GPU
+				const faceModel = stateMachine.get("faceModel")
+				const faceModelType = await resolveFaceModelType(faceModel)
+				console.info(`Face tracking engine: ${faceModelType === "face-gpu" ? "LiteRT on WebGPU" : "MediaPipe"} (faceModel=${faceModel || "auto"})`)
+				modelTypes.push(faceModelType)
+			}
+			const predictors = await loadMLModels( modelTypes, ( progress, modelType ) => {
+				advanceProgress("Loaded Tracking Model " + modelType)
+			})
 			const loadFaceModel = predictors.face
+			if (!loadFaceModel) return null
 			const faceModel = await loadFaceModel( elementToAnalyse, settings, (modelProgress, modelMessage) => {
 				progressCallback(Math.min(0.95, Math.max(completedSteps / totalSteps, modelProgress)), modelMessage)
 			})
 			advanceProgress("Loaded Brains")
 			return faceModel
-		})
+		})()
 
 		const instructionsPromise = loadInstructionSet( language ).then(result => {
 			advanceProgress("Instructions Available")

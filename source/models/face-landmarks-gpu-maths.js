@@ -265,19 +265,29 @@ export const getRegionCropTransform = (region, inputSize) => {
  * @param {Number} inputSize the landmark model's input width
  * @returns {Array<{x,y,z}>} new objects (callers may mutate them)
  */
-export const projectLandmarks = (values, region, inputSize, imageWidth, imageHeight, count = Math.floor(values.length / 3)) => {
+export const projectLandmarks = (values, region, inputSize, imageWidth, imageHeight, count = Math.floor(values.length / 3), target = null) => {
 	const cos = Math.cos(region.rotation)
 	const sin = Math.sin(region.rotation)
 	const toPixels = region.size / inputSize
-	const landmarks = new Array(count)
+	const landmarks = target ?? new Array(count)
+	landmarks.length = count
 	for (let i = 0; i < count; i++)
 	{
 		const u = (values[i * 3] - inputSize / 2) * toPixels
 		const v = (values[i * 3 + 1] - inputSize / 2) * toPixels
-		landmarks[i] = {
-			x: (region.centreX + cos * u - sin * v) / imageWidth,
-			y: (region.centreY + sin * u + cos * v) / imageHeight,
-			z: values[i * 3 + 2] * toPixels / imageWidth
+		const x = (region.centreX + cos * u - sin * v) / imageWidth
+		const y = (region.centreY + sin * u + cos * v) / imageHeight
+		const z = values[i * 3 + 2] * toPixels / imageWidth
+		const point = landmarks[i]
+		if (point)
+		{
+			point.x = x
+			point.y = y
+			point.z = z
+		}
+		else
+		{
+			landmarks[i] = { x, y, z }
 		}
 	}
 	return landmarks

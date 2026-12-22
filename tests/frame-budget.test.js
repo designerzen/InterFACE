@@ -1,5 +1,5 @@
 import {createFrameBudget, createMatchCache, createVisualMesh} from '../source/display/frame-budget.js'
-import {packFaces, unpackFaces} from '../source/models/face-transfer.js'
+import {BLENDSHAPE_NAMES, packFaces, unpackFaces} from '../source/models/face-transfer.js'
 
 const face = x => ({keypoints:[{x,y:.25,z:-.1,visibility:0}], time:x})
 
@@ -14,6 +14,33 @@ test('recycled mesh buffers preserve aliases, visibility and the lost player sna
 	expect(unpackFaces(next)).toHaveLength(1)
 	expect(a.keypoints[0].x).toBe(.25)
 	expect(unpackFaces(packFaces([],next.mesh.buffer))).toEqual([])
+})
+
+test('standard blendshapes are packed into the transferable mesh buffer', () => {
+	const categories = BLENDSHAPE_NAMES.slice(0, 52).map((categoryName, index) => ({
+		index,
+		score: (index + 1) / 100,
+		categoryName,
+		displayName: ''
+	}))
+	const person = {
+		...face(.3),
+		faceBlendshapes: { categories, headIndex: -1, headName: '' }
+	}
+	const packet = packFaces([person])
+	expect(packet.faces[0].fields.faceBlendshapes).toBeUndefined()
+	expect(packet.faces[0].blendshapes).toEqual({ count: 52, headIndex: -1, headName: '' })
+	const [unpacked] = unpackFaces(packet)
+	expect(unpacked.faceBlendshapes.categories).toHaveLength(52)
+	expect(unpacked.faceBlendshapes.categories[0]).toEqual({ index: 0, score: expect.closeTo(.01), categoryName: '_neutral', displayName: '' })
+	expect(unpacked.faceBlendshapes.categories[25].categoryName).toBe('jawOpen')
+	expect(unpacked.faceBlendshapes.categories[25].score).toBeCloseTo(.26)
+
+	// Custom/non-standard blendshapes fall back to fields untouched
+	const custom = { ...face(.4), faceBlendshapes: { categories: [{ index: 0, score: .5, categoryName: 'custom', displayName: 'Custom' }] } }
+	const customPacket = packFaces([custom])
+	expect(customPacket.faces[0].blendshapes).toBeUndefined()
+	expect(unpackFaces(customPacket)[0].faceBlendshapes.categories[0].categoryName).toBe('custom')
 })
 
 test('duplicate refreshes reuse matches until the roster or result changes', () => {

@@ -1,4 +1,4 @@
-import { adjusted, tones } from './camera-lighting.js'
+import { adjusted, lightingVersion, tones } from './camera-lighting.js'
 
 // Invert the Canvas2D crop matrix, then normalise to camera texture coordinates.
 export const inverseCrop = ({ a, b, c, d, e, f }, width, height) => {
@@ -40,9 +40,11 @@ export const createCameraKernel = async (device, maxSize) => {
 	})
 	const sampler = device.createSampler({ minFilter:'linear', magFilter:'linear' })
 	const data = new Float32Array(265)
+	const header = data.subarray(0, 9)
 	const params = device.createBuffer({size:data.byteLength, usage:GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST})
 	// Jobs are serial. Keep one exact-size input buffer for each of the two models.
 	const buffers = new Map()
+	let uploadedToneVersion = -1
 	return (frame, transform, size, min) => {
 		if (size > maxSize) throw new Error('Unexpected camera model dimensions')
 		if (!buffers.has(size)) buffers.set(size, device.createBuffer({
@@ -53,8 +55,13 @@ export const createCameraKernel = async (device, maxSize) => {
 		data[6] = size
 		data[7] = min
 		data[8] = Number(adjusted)
-		if (adjusted) for (let i=0; i<256; i++) data[9+i] = tones[i]/255
-		device.queue.writeBuffer(params, 0, data)
+		if (adjusted && uploadedToneVersion !== lightingVersion) {
+			for (let i=0; i<256; i++) data[9+i] = tones[i]/255
+			uploadedToneVersion = lightingVersion
+			device.queue.writeBuffer(params, 0, data)
+		} else {
+			device.queue.writeBuffer(params, 0, header)
+		}
 		const group = device.createBindGroup({layout:pipeline.getBindGroupLayout(0), entries:[
 			{binding:0, resource:device.importExternalTexture({source:frame})},
 			{binding:1, resource:sampler},

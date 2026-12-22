@@ -5,8 +5,8 @@
  */
 export const readModelOutputs = async (outputs, count = outputs.length) => {
 	try {
-		if (count === 1) return [Float32Array.from(await outputs[0].data())]
-		const reads = outputs.slice(0, count).map(async output => Float32Array.from(await output.data()))
+		if (count === 1) return [new Float32Array(await outputs[0].data())]
+		const reads = outputs.slice(0, count).map(async output => new Float32Array(await output.data()))
 		const settled = await Promise.allSettled(reads)
 		return settled.map(result => {
 			if (result.status === 'rejected') throw result.reason

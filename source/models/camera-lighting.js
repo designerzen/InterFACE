@@ -21,9 +21,11 @@ export const parseLighting = text => {
 export const lighting = { ...neutral }
 export const tones = new Uint8Array(256)
 export let adjusted = false
+export let lightingVersion = 0
 export const applyLighting = values => {
 	Object.assign(lighting, values)
 	adjusted = Object.keys(neutral).some(key => lighting[key] !== 0)
+	lightingVersion++
 	const { lightness, contrast, shadows, highlights } = lighting
 	for (let i = 0; i < 256; i++) {
 		const x = i / 255

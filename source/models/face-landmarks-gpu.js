@@ -16,6 +16,7 @@ import { adjustPixels } from './camera-lighting.js'
  */
 
 import { readModelOutputs } from './read-model-outputs.js'
+import { BLENDSHAPE_NAMES } from './face-transfer.js'
 import { unzipSync } from 'fflate'
 import { loadLiteRt, loadAndCompile, setWebGpuDevice, Tensor } from '@litertjs/core'
 import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculations'
@@ -54,21 +55,6 @@ const BLENDSHAPE_LANDMARK_INDICES = Uint16Array.of(
 	466, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477
 )
 
-// Same order and names as MediaPipe's FaceLandmarker categories. The bundled
-// model scores the first 52; tongueOut is only reported if a newer model adds it
-const BLENDSHAPE_NAMES = Object.freeze([
-	'_neutral', 'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight',
-	'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight',
-	'eyeLookDownLeft', 'eyeLookDownRight', 'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft',
-	'eyeLookOutRight', 'eyeLookUpLeft', 'eyeLookUpRight', 'eyeSquintLeft', 'eyeSquintRight',
-	'eyeWideLeft', 'eyeWideRight', 'jawForward', 'jawLeft', 'jawOpen', 'jawRight', 'mouthClose',
-	'mouthDimpleLeft', 'mouthDimpleRight', 'mouthFrownLeft', 'mouthFrownRight', 'mouthFunnel',
-	'mouthLeft', 'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight',
-	'mouthPucker', 'mouthRight', 'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower',
-	'mouthShrugUpper', 'mouthSmileLeft', 'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight',
-	'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut'
-])
-
 // followed faces overlapping more than this have converged on one person
 const TRACK_OVERLAP_LIMIT = 0.5
 
@@ -91,9 +77,7 @@ const requestWebGpuDevice = async () => {
 	try {
 		const adapter = await globalThis.navigator?.gpu?.requestAdapter()
 		if (!adapter) return null
-		const device = await adapter.requestDevice()
-		setWebGpuDevice(device)
-		return device
+		return await adapter.requestDevice()
 	} catch (error) {
 		console.warn('WebGPU is unavailable for face tracking, using WebAssembly', error)
 		return null
@@ -141,14 +125,20 @@ const findOutput = (outputs, length) => outputs.find(output => output.length ===
 
 const loadEngine = async (progress, taskURL) => {
 	progress?.("Loading Brains")
-	await loadLiteRt(getLiteRtPath())
+	const taskPromise = fetch(taskURL).then(async response => {
+		if (!response.ok) throw new Error(`Unable to fetch the face model: ${response.status}`)
+		return new Uint8Array(await response.arrayBuffer())
+	})
+	const [, device, taskBytes] = await Promise.all([
+		loadLiteRt(getLiteRtPath()),
+		requestWebGpuDevice(),
+		taskPromise
+	])
 	// LiteRT must be loaded before it is handed a device
-	const device = await requestWebGpuDevice()
+	if (device) setWebGpuDevice(device)
 
 	progress?.("Loading Face tracking")
-	const response = await fetch(taskURL)
-	if (!response.ok) throw new Error(`Unable to fetch the face model: ${response.status}`)
-	const files = unzipSync(new Uint8Array(await response.arrayBuffer()))
+	const files = unzipSync(taskBytes)
 	const preferGpu = Boolean(device)
 	const compiled = await Promise.allSettled([
 		compileModel(files[DETECTOR_MODEL], DETECTOR_MODEL, preferGpu),
@@ -180,11 +170,14 @@ const loadEngine = async (progress, taskURL) => {
 	}
 	const engine = {
 		kernel,
+		inWorker: typeof document === 'undefined',
 		accelerator: preferGpu ? 'webgpu' : 'wasm',
 		lost: null,
 		detector: { ...detector, shape: detectorShape, size: detectorSize, data: new Float32Array(detectorSize * detectorSize * 3), ...createCanvas(detectorSize, detectorSize) },
 		landmarker: { ...landmarker, outputCount, shape: landmarkShape, size: landmarkSize, data: new Float32Array(landmarkSize * landmarkSize * 3), ...createCanvas(landmarkSize, landmarkSize) },
 		blendshapes: { ...blendshapes, shape: getInputShape(blendshapes), data: new Float32Array(BLENDSHAPE_LANDMARK_INDICES.length * 2) },
+		landmarkPools: [],
+		blendshapePools: [],
 		anchors: createBlazeFaceAnchors(detectorSize),
 		tracks: [],
 		nextSearch: 0,
@@ -247,7 +240,7 @@ const detectFaces = async (engine, source, width, height, options) => {
 	return weightedNonMaxSuppression(detections, options.numFaces ?? 1)
 }
 
-const trackFace = async (engine, region, source, width, height, options) => {
+const trackFace = async (engine, region, source, width, height, options, pool = null) => {
 	const { landmarker } = engine
 	const { size } = landmarker
 	const outputs = await runCrop(engine, landmarker, source, getRegionCropTransform(region, size), 0)
@@ -258,12 +251,12 @@ const trackFace = async (engine, region, source, width, height, options) => {
 	const presenceScore = presence ? presenceFromLogit(presence[0]) : 1
 	if (presenceScore < (options.minFacePresenceConfidence ?? options.minTrackingConfidence ?? 0.5)) return null
 
-	const landmarks = projectLandmarks(values, region, size, width, height, LANDMARK_COUNT)
+	const landmarks = projectLandmarks(values, region, size, width, height, LANDMARK_COUNT, pool)
 
 	return landmarks
 }
 
-const scoreExpression = async (blendshapes, landmarks, width, height) => {
+const scoreExpression = async (blendshapes, landmarks, width, height, pool = null) => {
 	const input = blendshapes.data
 	for (let i = 0; i < BLENDSHAPE_LANDMARK_INDICES.length; i++)
 	{
@@ -273,8 +266,21 @@ const scoreExpression = async (blendshapes, landmarks, width, height) => {
 	}
 	const [scores] = await runModel(blendshapes, input, blendshapes.shape)
 	// only the categories the model scored, as MediaPipe reports them
-	const categories = new Array(Math.min(BLENDSHAPE_NAMES.length, scores.length))
-	for (let i = 0; i < categories.length; i++)
+	const count = Math.min(BLENDSHAPE_NAMES.length, scores.length)
+	if (pool)
+	{
+		const categories = pool.categories
+		categories.length = count
+		for (let i = 0; i < count; i++)
+		{
+			const entry = categories[i]
+			if (entry) entry.score = scores[i]
+			else categories[i] = { index:i, score:scores[i], categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
+		}
+		return pool
+	}
+	const categories = new Array(count)
+	for (let i = 0; i < count; i++)
 	{
 		categories[i] = { index:i, score:scores[i], categoryName:BLENDSHAPE_NAMES[i], displayName:'' }
 	}
@@ -329,11 +335,28 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 		}
 		return tracks
 	}
+	const getLandmarkPool = slot => engine.inWorker ? (engine.landmarkPools[slot] ??= []) : null
+	const getBlendshapePool = slot => engine.inWorker ? (engine.blendshapePools[slot] ??= { categories: [], headIndex: -1, headName: '' }) : null
 	const trackFaces = async (tracks, people, nextTracks) => {
-		for (const region of tracks)
+		// Overlap WASM blendshape scoring for face N with GPU landmark inference
+		// for track N+1. GPU crops remain strictly serial on the shared buffer.
+		let pendingExpression = null
+		for (let i = 0; i < tracks.length; i++)
 		{
 			if (people.length >= maxFaces) break
-			const landmarks = await trackFace(engine, region, inputElement, width, height, options)
+			const landmarksPromise = trackFace(engine, tracks[i], inputElement, width, height, options, getLandmarkPool(people.length))
+			let landmarks
+			if (pendingExpression)
+			{
+				const [scored, nextLandmarks] = await Promise.all([pendingExpression.promise, landmarksPromise])
+				pendingExpression.entry.blendshapes = scored
+				pendingExpression = null
+				landmarks = nextLandmarks
+			}
+			else
+			{
+				landmarks = await landmarksPromise
+			}
 			if (!landmarks) continue
 			// follow the face from its own landmarks next frame (before they are mirrored)
 			const next = getRegionFromLandmarks(landmarks, width, height)
@@ -345,7 +368,14 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 				nextTracks.push(next)
 			}
 			// Score only distinct faces, once per person.
-			people.push({landmarks, blendshapes:await scoreExpression(engine.blendshapes, landmarks, width, height)})
+			const slot = people.length
+			const entry = { landmarks, blendshapes: null }
+			people.push(entry)
+			pendingExpression = { entry, promise: scoreExpression(engine.blendshapes, landmarks, width, height, getBlendshapePool(slot)) }
+		}
+		if (pendingExpression)
+		{
+			pendingExpression.entry.blendshapes = await pendingExpression.promise
 		}
 	}
 
