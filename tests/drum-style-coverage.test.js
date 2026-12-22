@@ -65,7 +65,7 @@ describe('requested style coverage', () => {
 describe('distinct timing structures', () => {
 	test.each([
 		['blues-shuffle',[12,8],[0,3,6,9]], ['romantic-piano',[3,4],[0,4,8]],
-		['irish-jig-inspired',[6,8],[0,3]], ['korean-folk-inspired',[12,8],[0,3,6,9]],
+		['irish-jig-inspired',[6,8],[0,3]], ['lullaby',[6,8],[0,3]], ['korean-folk-inspired',[12,8],[0,3,6,9]],
 		['tango',[2,4],[0,3,4,6]], ['argentine-tango',[4,4],[0,3,6]],
 	])('%s retains its meter and grouping', (name,meter,strong) => {
 		const groove=DRUM_GROOVES[name]

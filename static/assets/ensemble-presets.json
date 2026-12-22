@@ -3671,7 +3671,7 @@
 			"title": "Silent Night",
 			"celebration": "xmas",
 			"icon": "🌙",
-			"description": "A slow lullaby for a still, snowy night: choir with a plucked harp and celesta, glowing in the church. No drums, so everyone can listen.",
+			"description": "A slow 6/8 lullaby for a still, snowy night: choir with a plucked harp and celesta, glowing in the church over the faintest rocking bells.",
 			"tempo": {
 				"bpm": 54,
 				"swing": 0
@@ -3681,7 +3681,14 @@
 				"scale": "MAJOR_SCALE"
 			},
 			"percussion": {
-				"enabled": false
+				"enabled": true,
+				"pattern": "lullaby",
+				"sound": "lullaby",
+				"phraseBars": 4,
+				"meter": [
+					6,
+					8
+				]
 			},
 			"reverb": {
 				"space": "church",

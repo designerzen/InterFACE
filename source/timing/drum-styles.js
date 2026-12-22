@@ -195,6 +195,11 @@ export const STYLE_DRUM_GROOVES = {
 		crossStick:[[3,85],[5,42],[9,92],[11,48]],
 		jingleBell:[[0,76],[2,44],[3,64],[4,38],[5,48],[6,74],[8,44],[9,66],[10,40],[11,52]],
 	}),
+	// Barely there: a cradle rocking in two groups of three, with a faint bell
+	'lullaby':pattern(6,[6,8],[3,3],{
+		kick:[[0,62],[3,40]],triangleMute:[[0,40]],
+		jingleBell:[[0,46],[2,24],[3,38],[5,26]],
+	}),
 	'hip-hop':pattern(16,[4,4],[1,1,1,1],{
 		kick:[[0,220],[7,135],[10,190]],snare:[[4,225],[12,235]],
 		hat:[[0,125],[2,85],[5,65],[6,100],[8,130],[10,90],[13,70],[14,105]],

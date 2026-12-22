@@ -12,6 +12,7 @@ import { featureCelebrationPresets } from '../source/dom/ui.panel-ensemble-prese
 import { MTV_MODES } from '../source/visual/visualiser-modes.js'
 import { getPercussionPreset } from '../source/audio/synthesizers/percussion-presets.js'
 import { DRUM_GROOVES } from '../source/timing/drum-patterns.js'
+import { createDrumArranger } from '../source/timing/drum-arranger.js'
 import { KEYBOARD_SAMPLE_ASSIGNMENTS } from '../source/hardware/keyboard/keyboard-performance.js'
 import { NOTE_PARTICLE_GRAPHIC_OPTIONS } from '../source/settings/options.people.js'
 import { presets } from '../static/assets/ensemble-presets.json'
@@ -116,6 +117,21 @@ describe.each(Object.values(CELEBRATIONS).map(celebration => [celebration.id, ce
 			expect(sample.label).toEqual(expect.any(String))
 		}
 	})
+})
+
+test('Silent Night rocks quietly in 6/8, two groups of three eighth notes, without fills', () => {
+	const { tempo, percussion } = presets.find(preset => preset.id === 'xmas-silent-night')
+	const { groove, seed, intent, phraseBars, stepsPerBar } = getPercussionPreset(percussion.pattern)
+	const arranger = createDrumArranger({ groove, seed, intent, phraseBars, stepsPerBar, bpm:tempo.bpm })
+	expect(percussion.meter).toEqual([6, 8])
+	expect(arranger.getStepsPerBar()).toBe(6)
+	expect(arranger.getStepDuration()).toBeCloseTo(60 / tempo.bpm / 2)
+	for (let step = 0; step < 6 * 16; step++) {
+		const parts = arranger.next({ bpm:tempo.bpm })
+		expect(parts.snare).toBeFalsy()
+		expect(parts.kick > 0).toBe(step % 3 === 0)
+		expect(parts.kick).toBeLessThan(100)
+	}
 })
 
 test('the ensemble panel lists the celebration ensembles first', () => {

@@ -150,6 +150,9 @@ PERCUSSION_PRESETS.push(
 	{ id:"sleigh-ride", group:"Celebrations", title:"Sleigh Ride", groove:"sleigh-ride", description:"Soft triplet sleigh bells over a light clip-clop trot",
 		kit:{kick:"Pillow Kick",snare:"Brushed Snare",hat:"Tiny Closed Hihat",jingleBell:"Jingle Bell",cowbell:false}, seed:"sleigh-ride",
 		intent:{energy:0.46,density:0.5,tension:0.16,fillChance:0.08,rollChance:0.04,chaos:0.03}, phraseBars:4, stepsPerBar:12 },
+	{ id:"lullaby", group:"Celebrations", title:"Lullaby", groove:"lullaby", description:"A hushed 6/8 cradle rock with faint bells",
+		kit:{kick:"Pillow Kick",snare:"Brushed Snare",hat:"Tiny Closed Hihat",jingleBell:"Jingle Bell",cowbell:false}, seed:"lullaby",
+		intent:{energy:0.12,density:0.2,tension:0,fillChance:0,rollChance:0,chaos:0}, phraseBars:4, stepsPerBar:6 },
 )
 
 // Use the same lightweight voices for additional timing companions. Existing
