@@ -1,4 +1,5 @@
 import { SETTINGS_TABS } from '../settings/settings-screen.js'
+import { registerAppHotkey } from '../hardware/keyboard/app-hotkeys.js'
 import { describeControl } from './gadget-descriptions.js'
 import { setAttribute, setHidden, setText } from './dom-write.js'
 
@@ -611,15 +612,12 @@ export const setupSettingsScreen = ({ document = globalThis.document, tabs = SET
 	}
 
 	// Ctrl + , (or Cmd + , on a Mac) opens Settings, as in many desktop apps.
-	document.addEventListener('keydown', event => {
-		if (event.key !== ',' || !(event.ctrlKey || event.metaKey) || event.altKey) return
-		if ([...document.querySelectorAll('dialog[open]')].some(other => other !== dialog)) return
-		event.preventDefault()
+	const disposeHotkey = registerAppHotkey('Mod+,', () => {
 		if (dialog.open) close()
 		else open()
-	})
+	}, { document, owner: dialog })
 
-	const controller = { open, close, selectTab, refresh: syncAll, get isOpen() { return dialog.open } }
+	const controller = { open, close, selectTab, disposeHotkey, refresh: syncAll, get isOpen() { return dialog.open } }
 	dialog.settingsScreen = controller
 	return controller
 }

@@ -5,6 +5,8 @@
 
 /** @type {import('jest').Config} */
 const config = {
+  transformIgnorePatterns: [String.raw`[/\\]node_modules[/\\](?!@tanstack[/\\]hotkeys[/\\])`],
+  transform: { '^.+\\.[cm]?jsx?$': ['babel-jest', { babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }] },
   // All imported modules in your tests should be mocked automatically
   // automock: false,
 

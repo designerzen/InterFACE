@@ -1,5 +1,6 @@
 import { OPERATIONAL_SHORTCUTS } from '../hardware/keyboard/keyboard-shortcuts.js'
 import { openSettingsScreen } from './ui.settings.js'
+import { registerAppHotkey } from '../hardware/keyboard/app-hotkeys.js'
 
 const CONTROL_ACTIONS = [
 	["Beats", "button-percussion", ["percussion", "drums", "backing track"]],
@@ -240,15 +241,12 @@ export const setupCommandPalette = (document = globalThis.document) => {
 	}
 
 	launcher.addEventListener("click", open)
-	document.addEventListener("keydown", event => {
-		if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "k") {
-			event.preventDefault()
-			event.stopPropagation()
-			dialog.open ? dialog.close() : open()
-		}
-	})
+	const disposeHotkey = registerAppHotkey('Mod+K', () => {
+		dialog.open ? dialog.close() : open()
+	}, { document, owner: dialog })
 	input.addEventListener("input", render)
 	input.addEventListener("keydown", event => {
+		if (event.isComposing || event.keyCode === 229) return
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault()
 			selectActive(activeIndex + (event.key === "ArrowDown" ? 1 : -1))
@@ -267,5 +265,5 @@ export const setupCommandPalette = (document = globalThis.document) => {
 		else if (lastFocus?.isConnected && typeof lastFocus.focus === "function") lastFocus.focus()
 	})
 
-	return { open, render, commands }
+	return { open, render, commands, disposeHotkey }
 }

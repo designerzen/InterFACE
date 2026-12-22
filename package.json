@@ -363,6 +363,7 @@
 		"@mediapipe/face_mesh": "^0.4.1633559619",
 		"@mediapipe/pose": "^0.5.1675469404",
 		"@mediapipe/tasks-genai": "^0.10.30",
+		"@tanstack/hotkeys": "1.0.0",
 		"@tensorflow/tfjs": "^4.22.0",
 		"@tweakpane/core": "^2.0.5",
 		"@visualsource/selective-unrealbloompass": "^1.0.1",

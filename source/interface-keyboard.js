@@ -1,4 +1,5 @@
 import { OPERATIONAL_SHORTCUTS } from './hardware/keyboard/keyboard-shortcuts.js'
+import { registerAppHotkey, TRIAL_OPERATIONAL_KEYS, isTrialOperationalKey } from './hardware/keyboard/app-hotkeys.js'
 import { toggleVisibility } from "./dom/ui"
 import { createSampleBankPlayer } from './audio/sample-bank-player.js'
 import { createStreamDeckKeyboardHandler } from './hardware/streamdeck/streamdeck.js'
@@ -1044,7 +1045,11 @@ const createKeyboardGuide = (state, selectMode) => {
 /**
  * Add keyboard listeners and tie in commands
  */
+let disposeKeyboardListeners
 export const addKeyboardEvents = application => {
+	disposeKeyboardListeners?.()
+	const listeners = new AbortController()
+	const listen = (type, callback) => window.addEventListener(type, callback, { signal: listeners.signal })
 	const state = {
 		numberSequence: '',
 		keyboardModeIndex: 0,
@@ -1058,6 +1063,23 @@ export const addKeyboardEvents = application => {
 		guideShift: false,
 	}
 	const heldHintKeys = new Set()
+	const disposeHotkeys = TRIAL_OPERATIONAL_KEYS.map(key => {
+		const shortcut = OPERATIONAL_SHORTCUTS.find(item => item.key === key.toLowerCase())
+		return registerAppHotkey(key, () => {
+			document.getElementById(shortcut.controlId).click()
+			updateKeyboardStatus(application, state, shortcut.label, true)
+		}, {
+			enabled: () => state.keyboardModeIndex === 0
+				&& !document.documentElement.classList.contains('a11y-disableShortcuts')
+				&& Boolean(document.getElementById(shortcut.controlId))
+				&& !document.getElementById(shortcut.controlId).matches(':disabled, [aria-disabled="true"]'),
+		})
+	})
+	disposeKeyboardListeners = () => {
+		listeners.abort()
+		disposeHotkeys.forEach(dispose => dispose())
+		resetKeyboardInput()
+	}
 	installOperationalShortcutHints()
 	const keyboardModeSelect = document.getElementById('select-keyboard-mode')
 	if (keyboardModeSelect) {
@@ -1067,7 +1089,7 @@ export const addKeyboardEvents = application => {
 		keyboardModeSelect.addEventListener('input', () => {
 			const modeIndex = KEYBOARD_MODES.findIndex(mode => mode.key === keyboardModeSelect.value)
 			if (modeIndex >= 0) setKeyboardMode(application, state, modeIndex)
-		})
+		}, { signal: listeners.signal })
 	}
 	state.keyboardSamplePlayer = createKeyboardSamplePlayer(application, state.keyboardSamples)
 	const audioContext = application.getAudioContext?.()
@@ -1162,7 +1184,8 @@ export const addKeyboardEvents = application => {
 		return true
 	}
 
-	window.addEventListener('keydown', async event => {
+	listen('keydown', async event => {
+		if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
 		const hintKey = event.code || event.key
 		if (hintKey) heldHintKeys.add(hintKey)
 		document.documentElement.classList.toggle('keyboard-input-active', heldHintKeys.size > 0)
@@ -1216,6 +1239,8 @@ export const addKeyboardEvents = application => {
 
 		// Preserve native focus navigation; every other app key is owned here.
 		if (event.key === 'Tab') return
+		// These bindings have one owner, even when disabled or protected by focus.
+		if (mode.type === KEYBOARD_TYPE_OPERATIONAL && isTrialOperationalKey(event)) return
 		event.preventDefault()
 
 		if (handleModeSwitch(event)) {
@@ -1303,7 +1328,7 @@ export const addKeyboardEvents = application => {
 		updateKeyboardStatus(application, state)
 	})
 
-	window.addEventListener('keyup', event => {
+	listen('keyup', event => {
 		const hintKey = event.code || event.key
 		if (hintKey) heldHintKeys.delete(hintKey)
 		document.documentElement.classList.toggle('keyboard-input-active', heldHintKeys.size > 0)
@@ -1393,7 +1418,7 @@ export const addKeyboardEvents = application => {
 		updateKeyboardStatus(application, state, event.key, state.heldKeyboardNotes.size > 0)
 	})
 
-	window.addEventListener('blur', () => {
+	const resetKeyboardInput = () => {
 		state.guideShift = false
 		state.keyboardGuide.reset?.()
 		heldHintKeys.clear()
@@ -1405,5 +1430,7 @@ export const addKeyboardEvents = application => {
 		state.keyboardSamplePlayer.stopAll()
 		application.releasePercussionInputs?.('keyboard:')
 		updateKeyboardStatus(application, state)
-	})
+	}
+	listen('blur', resetKeyboardInput)
+	return { dispose: disposeKeyboardListeners }
 }
