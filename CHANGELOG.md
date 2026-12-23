@@ -1,3 +1,9 @@
+### 0.62.0 (2026-12-23)
+
+##### Other Changes
+
+* **deps:**  upgrade npm packages and MediaPipe to 1.5.0 (0cbb04e4)
+
 #### 0.61.71 (2026-12-22)
 
 ##### New Features
