@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, lstatSync, copyFileSync } from 'node:fs'
 import * as path from 'path'
 
-const copyFolderSync = (from, to) => {
+const copyFolderSync = (from, to, skip = () => false) => {
 
 	if (existsSync(to))
 	{ 
@@ -20,6 +20,7 @@ const copyFolderSync = (from, to) => {
 	}
 
 	readdirSync(from).forEach(element => {
+		if (skip(element)) return
 		if (lstatSync(path.join(from, element)).isFile()) {
 
 			// FILES!
@@ -36,7 +37,7 @@ const copyFolderSync = (from, to) => {
 			console.info("Copied ", from, to, element )
 			
 		} else {
-			copyFolderSync(path.join(from, element), path.join(to, element))
+			copyFolderSync(path.join(from, element), path.join(to, element), skip)
 		}
 	})
 }
@@ -53,7 +54,8 @@ copyFolderSync('./node_modules/@mediapipe/face_mesh/', './static/@mediapipe/face
 // POSE IS 26MB! Larger than the cloudflare limit of 25MB!
 // copyFolderSync('./node_modules/@mediapipe/pose/', './static/@mediapipe/pose/') 
 
-copyFolderSync('./node_modules/@mediapipe/tasks-vision/', './static/@mediapipe/tasks-vision/')
+// The mask tracker is unused, and would add 37MB to every offline install
+copyFolderSync('./node_modules/@mediapipe/tasks-vision/', './static/@mediapipe/tasks-vision/', name => name.startsWith('mask_tracker'))
 // copyFolderSync('./node_modules/@mediapipe/', './static/@mediapipe/', true ) 
 // copyFolderSync('./node_modules/@mediapipe/', './static/@mediapipe/', true ) 
 
