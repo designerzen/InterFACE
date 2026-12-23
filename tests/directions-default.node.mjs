@@ -25,11 +25,11 @@ test('the normal app loads directions without an event referer', async t => {
 	assert.equal(engine.getQuantityOfDirections(), 9)
 })
 
-test('a missing event set falls back to default English directions', async t => {
+test('a missing event set tries the chosen language before falling back to English', async t => {
 	const calls = mockFiles(t, {'./locales/en/directions.json':data})
 	assert.ok(await getDirections('fr', 'unknown-event'))
-	assert.deepEqual(calls, ['./locales/fr/directions-unknown-event.json', './locales/en/directions-unknown-event.json',
-		'./locales/fr/directions.json', './locales/en/directions.json'])
+	assert.deepEqual(calls, ['./locales/fr/directions-unknown-event.json', './locales/fr/directions.json',
+		'./locales/en/directions-unknown-event.json', './locales/en/directions.json'])
 })
 
 test('an existing themed set takes precedence over defaults', async t => {

@@ -7,6 +7,7 @@ import {
 	getMouthDynamicsPresetId, resolveLipSetting, formatLipSetting, LIP_SENSITIVITY_INHERIT,
 	MOUTH_DYNAMICS_PRESETS, MOUTH_CURVE_CUSTOM, MAX_MOUTH_CURVE_POINTS, DEFAULT_MOUTH_GATE
 } from '../source/people/lip-sensitivity.js'
+import { readFaceGateSignal } from '../source/people/person.controls.js'
 import { parseType } from '../source/utils/location-handler.js'
 import { easeInSine, easeOutExpo, easeOutSine } from '../source/maths/easing.js'
 
@@ -132,7 +133,7 @@ test('compact person state round-trips overrides and reads older links', () => {
 
 test('Person singing applies the curve to gain and velocity without moving the note gate', () => {
 	const dependencies = {
-		getLipVolume, getLipCurvePosition, easeInSine,
+		getLipVolume, getLipCurvePosition, easeInSine, readFaceGateSignal,
 		clamp:(value, min, max) => Math.min(max, Math.max(min, value)),
 		getNoteNameFromPercentage:() => 'C4',
 		convertNoteNameToMIDINoteNumber:() => 60,
@@ -143,12 +144,12 @@ test('Person singing applies the curve to gain and velocity without moving the n
 		STATE_INSTRUMENT_SILENT:'silent', STATE_INSTRUMENT_RELEASE:'release',
 		STATE_INSTRUMENT_DECAY:'decay'
 	}
-	const sing = new Function(...Object.keys(dependencies), `return ({ ${method('sing')} }).sing`)(...Object.values(dependencies))
+	const { getFaceNote, sing } = new Function(...Object.keys(dependencies), `return ({ ${method('getFaceNote')}, ${method('sing')} })`)(...Object.values(dependencies))
 	const person = {
 		options:{ ...options, maximumAmplitude:0.6, mouthSilence:0.03 },
 		data:{ mouthRatio:gateOpening + 0.05, happiness:0 },
 		percentageDead:0, leftFacingKeys:[], rightFacingKeys:[],
-		activeInstrument:{}, gainNode:{ gain:{ value:0 } },
+		activeInstrument:{}, gainNode:{ gain:{ value:0 } }, getFaceNote,
 		controlMode:() => ({ noteNumber:0, newOctave:4, octaveNumber:0, pitchBend:1 }),
 		setNoteColour() {}, setState(state) { this.state = state }
 	}
