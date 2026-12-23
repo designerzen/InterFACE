@@ -1,8 +1,9 @@
 import { VERSION } from './version'
+import { createOnDemandCache } from './pwa/on-demand-cache.js'
 import { getPathRoomId } from './network/room-url.js'
 import { LOCALES, getPathLocale } from './locales/locale.js'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
-import { clientsClaim, setCacheNameDetails } from 'workbox-core'
+import { cacheNames, clientsClaim, setCacheNameDetails } from 'workbox-core'
 import { ExpirationPlugin } from 'workbox-expiration'
 import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
 import { RangeRequestsPlugin } from 'workbox-range-requests'
@@ -12,20 +13,26 @@ import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategi
 const CACHE_PREFIX = 'phs'
 const CACHE_VERSION = `v${VERSION}`
 const CORE_AUDIO_MANIFEST = 'offline-audio.json'
-const CORE_AUDIO_CACHE = `${CACHE_PREFIX}-core-audio-${CACHE_VERSION}`
-const RUNTIME_AUDIO_CACHE = `${CACHE_PREFIX}-runtime-audio-${CACHE_VERSION}`
+// Changes only when a sound does, so downloaded instruments survive a release.
+const AUDIO_REVISION = self.__AUDIO_REVISION__
+const CORE_AUDIO_CACHE = `${CACHE_PREFIX}-core-audio-${AUDIO_REVISION}`
+const RUNTIME_AUDIO_CACHE = `${CACHE_PREFIX}-runtime-audio-${AUDIO_REVISION}`
+const ON_DEMAND_CACHE = `${CACHE_PREFIX}-on-demand`
 const CORE_AUDIO_PATH = '/assets/audio/OpenGM24/acoustic_grand_piano-mp3/'
 const OWNED_CACHE_PREFIXES = [`${CACHE_PREFIX}-`, 'static-media']
 const AUDIO_FILE_PATTERN = /\.(?:aac|flac|m4a|mp3|oga|ogg|opus|wav|webm)(?:$|\?)/i
 const MODEL_FILE_PATTERN = /\.(?:task|tflite|wasm)(?:$|\?)/i
 const ONE_DAY = 60 * 60 * 24
+const onDemand = createOnDemandCache(self.__ON_DEMAND_MANIFEST__, self.registration.scope)
 let audioCachePromise = null
 
 self.__WB_DISABLE_DEV_LOGS = process.env.NODE_ENV !== 'development'
 
+// The install cache keeps one name across releases. Each entry is keyed by its
+// revision, so an update downloads only the files that changed.
 setCacheNameDetails({
 	prefix: CACHE_PREFIX,
-	suffix: CACHE_VERSION,
+	suffix: 'shared',
 	precache: 'installtime',
 	runtime: 'runtime',
 })
@@ -117,16 +124,27 @@ self.addEventListener('message', event => {
 	}
 })
 
+const SHARED_CACHES = new Set([cacheNames.precache, CORE_AUDIO_CACHE, RUNTIME_AUDIO_CACHE, ON_DEMAND_CACHE])
+
 self.addEventListener('activate', event => {
 	event.waitUntil((async () => {
 		const cacheNames = await caches.keys()
 		await Promise.all(cacheNames.map(cacheName => {
 			const owned = OWNED_CACHE_PREFIXES.some(prefix => cacheName.startsWith(prefix))
-			const current = cacheName.includes(CACHE_VERSION)
+			const current = cacheName.endsWith(`-${CACHE_VERSION}`) || SHARED_CACHES.has(cacheName)
 			return owned && !current ? caches.delete(cacheName) : Promise.resolve(false)
 		}))
+		await onDemand.removeOutdated(await caches.open(ON_DEMAND_CACHE))
 	})())
 })
+
+registerRoute(
+	({ url }) => onDemand.matches(url.href),
+	new CacheFirst({
+		cacheName: ON_DEMAND_CACHE,
+		plugins: [onDemand.plugin, new CacheableResponsePlugin({ statuses: [200] })],
+	}),
+)
 
 const pageStrategy = new NetworkFirst({
 	cacheName: `${CACHE_PREFIX}-pages-${CACHE_VERSION}`,

@@ -25,7 +25,8 @@
 	// EMOJI ------------------------------------------------
 	@font-face {
 		font-family: 'noto-emoji';
-		src: url('./assets/fonts/noto-emoji/NotoEmoji-VariableFont_wght.ttf') format('truetype');
+		src: url('./assets/fonts/noto-emoji/NotoEmoji-Bold.woff2') format('woff2');
+		font-weight: 700;
 		font-style: normal;
 		font-display: swap;
 	}

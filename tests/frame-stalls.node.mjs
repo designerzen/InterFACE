@@ -116,7 +116,8 @@ test('a rejected prediction releases the busy flag and allows the next frame to 
 	let calls = 0, errors = 0
 	const loop = new Function('fetchPredictionFromEngine', 'console', `
 		let isPredictionEngineBusy = false, peoplePredictions;
-		const controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		let lastFaceSeenAt = 0;
+		const playNewPrediction = () => {}, controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
 		${handlers}
 		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
 	`)(() => ++calls === 1 ? Promise.reject(new Error('transient GPU failure')) : Promise.resolve(['recovered']),
@@ -139,7 +140,8 @@ test('an engine that throws synchronously still releases the busy flag', async (
 	let calls = 0, errors = 0
 	const loop = new Function('fetchPredictionFromEngine', 'console', `
 		let isPredictionEngineBusy = false, peoplePredictions;
-		const controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
+		let lastFaceSeenAt = 0;
+		const playNewPrediction = () => {}, controlsOnly = false, shouldLoopBeAllowed = () => true, clock = {now:0}, frameStallMonitor = {phase() {}};
 		${handlers}
 		return {tick() { ${block} }, get busy() {return isPredictionEngineBusy}, get predictions() {return peoplePredictions}};
 	`)(() => { if (++calls === 1) throw new Error('model not ready'); return Promise.resolve(['recovered']) },

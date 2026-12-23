@@ -1,6 +1,7 @@
 import { createOverlayRasterizer } from './display/overlay-rasterizer.js'
 import { setupCameraLighting } from './dom/ui.camera-lighting.js'
-import { watchCamera } from './models/camera-frames.js'
+import { watchCamera, createTrackingGate, getTrackingInterval } from './models/camera-frames.js'
+import { createCameraRate } from './hardware/camera-frame-rate.js'
 import { setupLookingGlassPanel } from './dom/ui.looking-glass.js'
 import { normaliseMouthGate } from './people/lip-sensitivity.js'
 import { setupMouthDynamicsInterface } from './dom/ui.mouth-dynamics.js'
@@ -3307,17 +3308,18 @@ export const createInterface = (
 	let cameraReady = () => true
 	// Video frame callbacks can be paused alongside requestAnimationFrame.
 	let lastSubmittedTime = -1
-	let lastSubmittedAt = -Infinity
+	let lastFaceSeenAt = performance.now()
+	const trackingGate = createTrackingGate()
+	const cameraRate = createCameraRate()
+	const hasNewVideoTime = () => inputElement.currentTime !== lastSubmittedTime
 	const shouldLoopBeAllowed = controlsOnly => {
 		if (isCameraLoading || isLoading) return false
-		if (controlsOnly ? inputElement.currentTime === lastSubmittedTime : !cameraReady()) return false
-		// Under sustained frame drops or audio underruns (qualityLevel >= 2), cap
-		// camera submissions to ~20 Hz so GPU/CPU have headroom to recover.
-		if (!controlsOnly && qualityLevel >= 2) {
-			const now = performance.now()
-			if (now - lastSubmittedAt < 50) return false
-			lastSubmittedAt = now
-		}
+		const now = performance.now()
+		const interval = controlsOnly ? 0 : getTrackingInterval({ qualityLevel, players:quantityOfActivePlayers, idleMs:now - lastFaceSeenAt })
+		if (!controlsOnly) fetchPredictionFromEngine.setTrackingInterval?.(interval)
+		// The worker is already reading the camera, so only wait for its next result
+		if (fetchPredictionFromEngine.streaming) return true
+		if (!trackingGate(now, interval, controlsOnly ? hasNewVideoTime : cameraReady)) return false
 		lastSubmittedTime = inputElement.currentTime
 		return true
 	}
@@ -3776,8 +3778,10 @@ export const createInterface = (
 	const USER_HOGGING_SYSTEM_LIMIT = stateMachine.get("restartAfter") ?? 10_000
 	// Hoisted so the inference hand-off allocates no closures each frame
 	const onPredictionResolved = updatedPrediction => {
+		const isNewPrediction = updatedPrediction !== peoplePredictions
 		peoplePredictions = updatedPrediction
 		isPredictionEngineBusy = false
+		if (updatedPrediction?.length) lastFaceSeenAt = performance.now()
 		// GPU work finishes between frames. Keep its latency separate from
 		// synchronous frame work so the profiler does not count it twice.
 		const metrics = fetchPredictionFromEngine?.lastMetrics
@@ -3786,9 +3790,14 @@ export const createInterface = (
 				inferenceWidth: metrics.inferenceWidth, inferenceHeight: metrics.inferenceHeight,
 				trackingLatencyMs: metrics.inferenceMs + metrics.faceCalcMs,
 				trackingRoundTripMs: metrics.roundTripMs ?? null,
-				trackingWorker: Boolean(metrics.worker), preprocessing: metrics.preprocessing ?? 'canvas',
+				trackingWorker: Boolean(metrics.worker), trackingStream: Boolean(metrics.streaming), preprocessing: metrics.preprocessing ?? 'canvas',
+			})
+			cameraRate.update({
+				track: inputElement.srcObject?.getVideoTracks?.()[0],
+				worker: metrics.worker, accelerator: metrics.accelerator, brightness: metrics.brightness, qualityLevel,
 			})
 		}
+		if (isNewPrediction) playNewPrediction()
 	}
 	// a failing engine rejects every frame, so report it at most every few seconds
 	let lastPredictionErrorAt = -Infinity
@@ -3960,19 +3969,33 @@ export const createInterface = (
 	// logged (rate limited) and skipped so the animation loop keeps running.
 	let lastFrameErrorMessage = null
 	let repeatedFrameErrors = 0
+	const reportFrameError = error => {
+		const message = error?.message ?? String(error)
+		if (message !== lastFrameErrorMessage || ++repeatedFrameErrors % 300 === 0)
+		{
+			if (message !== lastFrameErrorMessage) repeatedFrameErrors = 0
+			lastFrameErrorMessage = message
+			console.error('Frame update failed', error)
+		}
+	}
 	const predictionLoop = timestampOrRecovery =>{
 		try {
 			// Three.js passes a timestamp for real animation frames.
 			return runPredictionFrame(timestampOrRecovery === true)
 		} catch (error) {
-			const message = error?.message ?? String(error)
-			if (message !== lastFrameErrorMessage || ++repeatedFrameErrors % 300 === 0)
-			{
-				if (message !== lastFrameErrorMessage) repeatedFrameErrors = 0
-				lastFrameErrorMessage = message
-				console.error('Frame update failed', error)
-			}
+			reportFrameError(error)
 			return peoplePredictions
+		}
+	}
+
+	// Sound a new face position straight away rather than on the next display
+	// refresh, which can be 16ms later. That refresh still draws it.
+	const playNewPrediction = () => {
+		if (document.hidden || isLoading || !display?.animationLoopRunning) return
+		try {
+			usePredictions(peoplePredictions, true)
+		} catch (error) {
+			reportFrameError(error)
 		}
 	}
 
@@ -5113,7 +5136,7 @@ export const createInterface = (
 			applyTrackConstraints: async constraints => {
 				const track = inputElement?.srcObject?.getVideoTracks?.()?.[0]
 				if (!track) return null
-				await track.applyConstraints(constraints)
+				await track.applyConstraints(cameraRate.withRate(constraints, track))
 				syncDisplayToMedia(inputElement)
 				return track.getSettings?.() ?? null
 			},

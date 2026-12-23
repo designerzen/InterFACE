@@ -1,5 +1,5 @@
 import music from 'url:../assets/fonts/noto-music/NotoMusic-Regular.ttf'
-import emoji from 'url:../assets/fonts/noto-emoji/NotoEmoji-VariableFont_wght.ttf'
+import emoji from 'url:../assets/fonts/noto-emoji/NotoEmoji-Bold.woff2'
 import label from 'url:../assets/fonts/oxanium/Oxanium[wght].ttf'
 import palette from '../settings/palette.js'
 

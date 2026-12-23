@@ -54,6 +54,7 @@
 				"actions/check-locales.mjs",
 				"actions/offline.mjs",
 				"actions/offline-html.mjs",
+				"actions/offline-policy.mjs",
 				"actions/room-pages.mjs",
 				"actions/locale-pages.mjs",
 				"package.json",

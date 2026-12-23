@@ -42,5 +42,7 @@ export const createFallbackPredictor = (primary, loadFallback, maxFailures = MAX
 
 	Object.defineProperty(predict, 'lastMetrics', { get: () => active.lastMetrics, enumerable: true })
 	predict.setOptions = (...args) => active.setOptions?.(...args)
+	predict.setTrackingInterval = interval => active.setTrackingInterval?.(interval)
+	Object.defineProperty(predict, 'streaming', { get: () => active.streaming ?? false })
 	return predict
 }

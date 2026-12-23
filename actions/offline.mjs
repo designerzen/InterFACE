@@ -5,6 +5,7 @@ import { injectManifest } from 'workbox-build'
 import { LOCALES } from '../source/locales/locale.js'
 import { REVERB_SPACES } from '../source/audio/effects/reverb-spaces.js'
 import { getHTMLResourceReferences } from './offline-html.mjs'
+import { getRevision, injectValues, isOnDemand } from './offline-policy.mjs'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const outputRoot = resolve(projectRoot, 'releases', 'web')
@@ -161,14 +162,25 @@ while (pendingUrls.length) {
 }
 
 const additionalManifestEntries = []
+const onDemandEntries = []
 let installSize = 0
+let onDemandSize = 0
 for (const url of [...installUrls].sort()) {
 	const contents = await readFile(outputByUrl.get(url))
-	installSize += contents.byteLength
-	additionalManifestEntries.push({
-		url,
-		revision: createHash('sha256').update(contents).digest('hex').slice(0, 16),
-	})
+	const entry = { url, revision: getRevision(contents) }
+	if (isOnDemand(url, contents.byteLength)) {
+		onDemandSize += contents.byteLength
+		onDemandEntries.push(entry)
+	} else {
+		installSize += contents.byteLength
+		additionalManifestEntries.push(entry)
+	}
+}
+
+// One name for every sound, so the audio caches are only replaced when one changes.
+const audioHash = createHash('sha256')
+for (const url of [...outputByUrl.keys()].filter(url => url.startsWith('assets/audio/')).sort()) {
+	audioHash.update(url).update(await readFile(outputByUrl.get(url)))
 }
 
 const { count, size, warnings } = await injectManifest({
@@ -184,9 +196,14 @@ const { count, size, warnings } = await injectManifest({
 	maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
 })
 
+await writeFile(publishedWorker, injectValues(await readFile(publishedWorker, 'utf8'), {
+	'self.__ON_DEMAND_MANIFEST__': onDemandEntries,
+	'self.__AUDIO_REVISION__': audioHash.digest('hex').slice(0, 16),
+}), 'utf8')
+
 await rm(bundledWorker)
 
 for (const warning of warnings) console.warn(warning)
 console.log(
-	`Offline bundle ready: ${count} application files (${size || installSize} bytes) and ${audioFiles.length} default audio files.`,
+	`Offline bundle ready: ${count} application files (${size || installSize} bytes), ${onDemandEntries.length} on demand (${onDemandSize} bytes) and ${audioFiles.length} default audio files.`,
 )
