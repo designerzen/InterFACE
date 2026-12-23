@@ -92,15 +92,15 @@ minimumReleaseAgeExclude:
   - postcss-double-position-gradients@7.0.3
   - postcss-lab-function@8.0.8 || 8.0.14
   - postcss-preset-env@11.4.0 || 11.5.5
-  - '@biomejs/biome@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-darwin-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-darwin-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-linux-arm64-musl@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-linux-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-linux-x64-musl@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-linux-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-win32-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-win32-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
+  - '@biomejs/biome@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-darwin-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-darwin-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-linux-arm64-musl@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-linux-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-linux-x64-musl@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-linux-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-win32-arm64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-win32-x64@2.5.9 || 2.5.15 || 2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
   - '@grame/faustwasm@0.16.8 || 0.19.2 || 0.20.0 || 0.20.2 || 0.22.0 || 0.23.0'
   - three@0.186.1
   - '@csstools/cascade-layer-name-parser@3.0.2'
@@ -128,12 +128,12 @@ minimumReleaseAgeExclude:
   - postcss-custom-properties@15.0.3
   - postcss-custom-selectors@9.0.3
   - turbo@2.11.6 || 2.11.10 || 2.11.12
-  - '@biomejs/cli-android-arm64@2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@biomejs/cli-android-x64@2.6.2 || 2.6.4 || 2.6.5 || 2.6.8'
-  - '@capacitor/android@8.6.0 || 8.6.3'
-  - '@capacitor/cli@8.6.0 || 8.6.3'
-  - '@capacitor/core@8.6.0 || 8.6.3'
-  - '@capacitor/ios@8.6.0 || 8.6.3'
+  - '@biomejs/cli-android-arm64@2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@biomejs/cli-android-x64@2.6.2 || 2.6.4 || 2.6.5 || 2.6.8 || 2.6.12'
+  - '@capacitor/android@8.6.0 || 8.6.3 || 9.2.1'
+  - '@capacitor/cli@8.6.0 || 8.6.3 || 9.2.1'
+  - '@capacitor/core@8.6.0 || 8.6.3 || 9.2.1'
+  - '@capacitor/ios@8.6.0 || 8.6.3 || 9.2.1'
   - '@types/node@26.6.6 || 26.6.11 || 26.6.12'
   - '@babel/core@8.1.0'
   - '@babel/generator@8.1.0'
@@ -144,7 +144,7 @@ minimumReleaseAgeExclude:
   - ws@8.22.2
   - zxing-wasm@3.1.7 || 3.1.9
   - browser-fs-access@0.39.0
-  - node-html-parser@9.0.12 || 9.0.15
+  - node-html-parser@9.0.12 || 9.0.15 || 9.0.23
   - fflate@0.8.4
   - playwright-core@1.66.0
   - playwright@1.66.0

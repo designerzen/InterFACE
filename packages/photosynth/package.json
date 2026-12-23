@@ -20,5 +20,5 @@
   "files": ["src", "assets", "LICENSE"],
   "scripts": { "test": "node --test test/*.test.js" },
   "dependencies": { "@mediapipe/tasks-vision": "^1.5.0" },
-  "devDependencies": { "jsdom": "^31.0.1" }
+  "devDependencies": { "jsdom": "^31.3.0" }
 }

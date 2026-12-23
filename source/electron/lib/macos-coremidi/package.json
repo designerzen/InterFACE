@@ -15,6 +15,6 @@
 		"node-addon-api": "^8.9.2"
 	},
 	"devDependencies": {
-		"node-gyp": "^13.1.0"
+		"node-gyp": "^13.2.0"
 	}
 }
