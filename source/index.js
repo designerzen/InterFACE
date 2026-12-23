@@ -518,9 +518,10 @@ if ('navigation' in window) {
 			return
 		}
 		event.intercept({
-			// Settings are saved with pushState; the default focus reset would
-			// pull focus off the slider or select being adjusted on every change
+			// Settings are saved with pushState; keep both focus and scroll position
+			// where the user is instead of resetting them on every toggle or slider change.
 			focusReset: 'manual',
+			scroll: 'manual',
 			async handler() {}
 		})
 	}
