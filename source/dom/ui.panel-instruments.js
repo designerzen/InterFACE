@@ -91,7 +91,7 @@ const createMIDIDeviceOptions = () => [
 
 const createOptions = (options, currentValue) => options.map(([value, label]) => {
 	const selected = String(value) === String(currentValue) ? " selected" : ""
-	return `<option value="${value}"${selected}>${label}</option>`
+	return `<option value="${escapeHTML(value)}"${selected}>${escapeHTML(label)}</option>`
 }).join("")
 
 const createSelectControl = (label, name, currentValue, options, attributes="data-person-option", className="") => `
@@ -142,6 +142,27 @@ export const formatInstrumentDefaultPlayModeLabel = defaultPlayMode => {
 
 const createSummaryContent = (label) => `<span class="instrument-summary-title">${label}</span>`
 
+const getProfileOptions = person => [
+	["", "Guest (not linked)"],
+	...(person.getSavedProfiles?.() ?? []).map(({ id, name, templates }) => {
+		const poses = templates?.length ?? 1
+		return [id, `${name} (${poses} pose${poses === 1 ? "" : "s"})`]
+	})
+]
+
+/**
+ * Update the face profile controls in place, so the menu keeps its focus and scroll position
+ * @param {HTMLElement} controls
+ * @param {Person} person
+ */
+export const updateProfileControls = (controls, person) => {
+	const select = controls?.querySelector('[data-person-action="assignProfile"]')
+	if (!select) return
+	select.innerHTML = createOptions(getProfileOptions(person), person.matchedProfileId ?? "")
+	controls.querySelector('[data-person-action="forgetProfile"]').disabled = !person.matchedProfileId
+	controls.querySelector('[data-person-action="swapPlayerSlot"]').disabled = !person.canSwapPlayerSlot?.()
+}
+
 const createPersonOptionsHTML = (person) => {
 	if (!person)
 	{
@@ -167,6 +188,8 @@ const createPersonOptionsHTML = (person) => {
 	const strumRootController = normaliseStrumRootController(options.strumRootController)
 	const strumStrings = normaliseStrumStringsOption(options.strumStrings)
 	const strumQuantise = Boolean(options.strumQuantise)
+	const matchedProfileId = person.matchedProfileId ?? ""
+	const canSwapPlayer = person.canSwapPlayerSlot?.() ?? false
 
 	return `<details class="person-options">
 		<summary>${createSummaryContent("Options")}</summary>
@@ -209,6 +232,17 @@ const createPersonOptionsHTML = (person) => {
 					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="resetHeadPoseCalibration"${person.isHeadPoseCalibrated ? "" : " disabled"}>Reset pose</button>
 				</div>
 				<small data-head-calibration-status role="status" aria-live="polite"></small>
+			</div>
+			<div class="person-option person-option-wide person-option-actions">
+				${createSelectControl("Face profile (stored locally, no photos)", "assignProfile", matchedProfileId, getProfileOptions(person), "data-person-action", "person-option-wide")}
+				<div class="person-option-button-row">
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="saveProfile">Remember face</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="forgetProfile"${matchedProfileId ? "" : " disabled"}>Forget profile</button>
+				</div>
+				<div class="person-option-button-row">
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="swapPlayerSlot"${canSwapPlayer ? "" : " disabled"}>Swap with next player</button>
+				</div>
+				<small data-profile-status role="status" aria-live="polite"></small>
 			</div>
 			${createToggleControl("Mute", "muted", options.muted)}
 			${createToggleControl("Auto-repeat", "autoRepeat", options.autoRepeat)}

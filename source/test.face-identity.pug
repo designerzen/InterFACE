@@ -1,0 +1,278 @@
+extends _base.pug
+
+block title
+	+title('Test: Face Identity & Anti-Swap Prototypes')
+
+block nav
+	a(href="./tests.pug") All Tests
+
+block preload
+
+block main
+	main#face-id-lab
+		section.lab-panel(aria-labelledby="lab-heading")
+			h2#lab-heading Face Identity &amp; Anti-Swap Lab
+			p
+				| Compares the shipped bounding-box matcher against three anti-swap prototypes:
+				|  kinematic + Hungarian + grace-window tracking, zero-download visual appearance Re-ID,
+				|  and persistent local named profiles with optional on-device neural embeddings.
+
+			fieldset.lab-group
+				legend Input source
+				.lab-row
+					button#btn-start-camera(type="button") Start camera
+					label.lab-file-label(for="input-video-file")
+						span Load video file
+						input#input-video-file(type="file" accept="video/*")
+					button#btn-stop(type="button" disabled) Stop
+				.lab-row
+					label(for="select-sim-scenario") Synthetic swap stress test
+					select#select-sim-scenario
+						option(value="crossing") Two faces crossing paths
+						option(value="dropout-steal") 1-frame dropout + 3rd person enters
+						option(value="double-dropout") Both blink out + order reverses
+						option(value="leave-return") Leave &amp; return on opposite side
+					button#btn-run-sim(type="button") Run simulator
+
+			fieldset.lab-group
+				legend Active prototype tier
+				.lab-row
+					label(for="select-mode") Live tracker mode
+					select#select-mode
+						option(value="baseline") Legacy baseline (old greedy matcher)
+						option(value="kinematic") Prototype 1: Kinematics + Hungarian + Grace + 3D
+						option(value="appearance") Prototype 2: + Appearance &amp; Clothing Re-ID
+						option(value="profiles") Prototype 3: + Persistent Named Profiles
+						option(value="hybrid" selected) Prototype 4: Combined Tiered Hybrid (Optimised)
+				.lab-row
+					button#btn-load-mediapipe-embedder(type="button") Load MediaPipe ImageEmbedder (~4 MB)
+					label.lab-file-label(for="input-tflite-model")
+						span Load MobileFaceNet .tflite
+						input#input-tflite-model(type="file" accept=".tflite")
+				output#embedder-status(role="status" aria-live="polite") Neural embedder: off (using 3D geometry + visual appearance)
+
+			fieldset.lab-group
+				legend Player slots &amp; manual override
+				.lab-row
+					button#btn-swap-01(type="button") Swap Player 1 &amp; 2
+					button#btn-reset-tracks(type="button") Reset tracks
+				ul#slot-list.lab-list(aria-label="Live player slot assignments")
+
+			fieldset.lab-group
+				legend Saved local profiles (no photos stored)
+				.lab-row
+					label(for="input-profile-name") Name
+					input#input-profile-name(type="text" maxlength="60" placeholder="e.g. Alex")
+					label(for="select-profile-instrument") Instrument
+					select#select-profile-instrument
+						option(value="Grand Piano") Grand Piano
+						option(value="Electric Bass") Electric Bass
+						option(value="Synth Lead") Synth Lead
+						option(value="Percussion Kit") Percussion Kit
+						option(value="Warm Pad") Warm Pad
+				.lab-row
+					label(for="select-enrol-face") Face to enrol
+					select#select-enrol-face
+						option(value="0") Face 1
+						option(value="1") Face 2
+						option(value="2") Face 3
+						option(value="3") Face 4
+					button#btn-enrol(type="button") Enrol profile
+					button#btn-clear-profiles(type="button") Clear profiles
+				ul#profile-list.lab-list(aria-label="Stored local player profiles")
+
+			output#lab-status(role="status" aria-live="polite") Choose Start camera, Load video file, or Run simulator.
+
+		section.lab-stage(aria-label="Tracking preview and live comparison")
+			.lab-viewport
+				video#lab-video(autoplay playsinline muted width="640" height="480")
+				canvas#lab-canvas(width="640" height="480")
+
+			section.lab-metrics(aria-labelledby="metrics-heading")
+				h3#metrics-heading Side-by-side swap comparison
+				table.lab-table
+					thead
+						tr
+							th Tracker
+							th Swaps
+							th Avg µs/f
+							th Re-IDs
+							th Grace saves
+							th Profiles
+					tbody#comparison-body
+						tr
+							td Legacy baseline
+							td 0
+							td 0
+							td 0
+							td 0
+							td 0
+						tr
+							td Proto 1: Kinematic + Grace + 3D
+							td 0
+							td 0
+							td 0
+							td 0
+							td 0
+						tr
+							td Proto 2: + Appearance Re-ID
+							td 0
+							td 0
+							td 0
+							td 0
+							td 0
+						tr
+							td Proto 3: + Named Profiles
+							td 0
+							td 0
+							td 0
+							td 0
+							td 0
+						tr
+							td Proto 4: Combined Hybrid (Fast-Path)
+							td 0
+							td 0
+							td 0
+							td 0
+							td 0
+				pre#lab-log(tabindex="0" aria-label="Event log") Ready.
+
+block styles
+	style.
+		#face-id-lab {
+			--lab-surface: color-mix(in srgb, var(--shade-dark) 88%, var(--shade-white));
+			--lab-card: color-mix(in srgb, var(--shade-dark) 94%, var(--shade-white));
+			--lab-border: color-mix(in srgb, var(--shade-grey) 65%, transparent);
+			--lab-ink: var(--shade-white);
+			--lab-accent: var(--shade-yellow);
+			--lab-ok: var(--shade-green);
+			--lab-warn: var(--shade-red);
+
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: minmax(19rem, 29rem) minmax(20rem, 1fr);
+			gap: var(--pad);
+			align-items: start;
+			padding: var(--pad);
+			color: var(--lab-ink);
+		}
+		body {
+			background-image: none;
+		}
+		.lab-panel,
+		.lab-metrics {
+			display: grid;
+			gap: var(--pad);
+			padding: var(--pad);
+			border: var(--stroke) solid var(--lab-border);
+			border-radius: var(--curve);
+			background: var(--lab-surface);
+		}
+		.lab-group {
+			display: grid;
+			gap: calc(var(--pad) / 2);
+			margin: 0;
+			padding: calc(var(--pad) * 0.75);
+			border: var(--stroke) solid var(--lab-border);
+			border-radius: var(--curve);
+			background: var(--lab-card);
+		}
+		.lab-group legend {
+			padding-inline: calc(var(--pad) / 3);
+			font-size: var(--s1);
+			color: var(--lab-accent);
+		}
+		.lab-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: calc(var(--pad) / 2);
+		}
+		.lab-file-label {
+			display: inline-flex;
+			align-items: center;
+			gap: calc(var(--pad) / 3);
+			font-size: var(--s1);
+		}
+		.lab-stage {
+			display: grid;
+			gap: var(--pad);
+		}
+		.lab-viewport {
+			position: relative;
+			overflow: hidden;
+			aspect-ratio: 4 / 3;
+			border: var(--stroke) solid var(--lab-border);
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+		}
+		.lab-viewport video,
+		.lab-viewport canvas {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+			object-fit: contain;
+		}
+		.lab-viewport video {
+			visibility: visible;
+			transform: scaleX(-1);
+		}
+		.lab-viewport.is-unmirrored video {
+			transform: none;
+		}
+		.lab-viewport canvas {
+			pointer-events: none;
+		}
+		.lab-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: calc(var(--pad) / 3);
+			font-size: var(--s1);
+		}
+		.lab-list li {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			align-items: center;
+			gap: calc(var(--pad) / 2);
+			padding: calc(var(--pad) / 3) calc(var(--pad) / 2);
+			border: var(--stroke) solid var(--lab-border);
+			border-radius: var(--curve);
+		}
+		.lab-table {
+			inline-size: 100%;
+			border-collapse: collapse;
+			font-size: var(--s1);
+			font-variant-numeric: tabular-nums;
+		}
+		.lab-table th,
+		.lab-table td {
+			padding: calc(var(--pad) / 3) calc(var(--pad) / 2);
+			border-bottom: var(--stroke) solid var(--lab-border);
+			text-align: start;
+		}
+		#lab-log {
+			margin: 0;
+			padding: calc(var(--pad) * 0.75);
+			max-block-size: 14rem;
+			overflow: auto;
+			border-radius: var(--curve);
+			background: var(--shade-dark);
+			font-size: var(--s0);
+			white-space: pre-wrap;
+		}
+		#lab-status,
+		#embedder-status {
+			font-size: var(--s1);
+		}
+		@media (max-width: 900px) {
+			#face-id-lab {
+				grid-template-columns: 1fr;
+			}
+		}
+
+block scripts
+	script(type="module" src="./tests/test.face-identity.js")

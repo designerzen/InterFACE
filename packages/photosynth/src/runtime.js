@@ -35,7 +35,7 @@ export class Photosynth extends EventTarget {
 	process(predictions, time = this.now(), { repeat = false } = {}) {
 		if (this.state === 'disposed') throw new Error('Photosynth is disposed')
 		if (!Array.isArray(predictions) || !Number.isFinite(time)) throw new TypeError('Expected predictions and monotonic milliseconds')
-		const matches = this.matcher.matchPredictionsToPeople(predictions, this.performers)
+		const matches = this.matcher.matchPredictionsToPeople(predictions, this.performers, { now: time })
 		const present = new Set()
 		const events = []
 		for (const { prediction, person } of matches) {

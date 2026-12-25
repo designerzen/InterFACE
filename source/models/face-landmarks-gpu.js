@@ -23,6 +23,7 @@ import { enhanceFaceLandmarksModelPrediction } from './face-landmarks-calculatio
 import {
 	DETECTOR_INPUT_SIZE,
 	DETECTOR_VALUES_PER_ANCHOR,
+	ROI_SCALE,
 	createBlazeFaceAnchors,
 	decodeDetections,
 	getLetterbox,
@@ -294,6 +295,18 @@ const getRegionBounds = region => ({
 	height: region.size
 })
 
+// Inner face bounds (unscaled by ROI_SCALE=1.5) so two players standing
+// shoulder-to-shoulder aren't treated as the same face while duplicate tracks still merge.
+const getCoreFaceBounds = region => {
+	const coreSize = region.size / ROI_SCALE
+	return {
+		xMin: region.centreX - coreSize / 2,
+		yMin: region.centreY - coreSize / 2,
+		width: coreSize,
+		height: coreSize
+	}
+}
+
 // Natural size of the camera frame; the crops are drawn straight from it
 const getInferenceSize = inputElement => {
 	const width = inputElement?.displayWidth || inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
@@ -328,9 +341,9 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 		{
 			if (tracks.length >= maxFaces) break
 			const region = getRegionFromDetection(detection, width, height)
-			const bounds = getRegionBounds(region)
-			// skip faces that are already being followed
-			if (tracks.some(track => intersectionOverUnion(getRegionBounds(track), bounds) > 0.3)) continue
+			const bounds = getCoreFaceBounds(region)
+			// skip faces that are already being followed (compared on core face bounds, not 1.5x ROI)
+			if (tracks.some(track => intersectionOverUnion(getCoreFaceBounds(track), bounds) > 0.35)) continue
 			tracks.push(region)
 		}
 		return tracks
@@ -363,8 +376,8 @@ const predict = async (engine, inputElement, options, flipHorizontally, metrics)
 			if (next && next.size > 0)
 			{
 				// two tracks that have drifted onto one face are the same person
-				const bounds = getRegionBounds(next)
-				if (nextTracks.some(kept => intersectionOverUnion(getRegionBounds(kept), bounds) > TRACK_OVERLAP_LIMIT)) continue
+				const bounds = getCoreFaceBounds(next)
+				if (nextTracks.some(kept => intersectionOverUnion(getCoreFaceBounds(kept), bounds) > TRACK_OVERLAP_LIMIT)) continue
 				nextTracks.push(next)
 			}
 			// Score only distinct faces, once per person.

@@ -309,6 +309,7 @@ export default class Person extends EventTarget{
 	id
 	name = "unnamed"
 	displayName = ""
+	matchedProfileId = null
 
 	playerNumber = -1
 	createdAt = -1
@@ -1822,6 +1823,12 @@ export default class Person extends EventTarget{
 			this.createdAt = now
 			this.onBirthed()
 		}
+		else if (shouldTrackActivity && this.createdAt < -1)
+		{
+			// Returned from a momentary dropout before timeToDie elapsed:
+			// immediately restore live status instead of staying "dead" for a full second.
+			this.createdAt = now
+		}
 		else if (this.percentageDead  === 1)
 		{
 			// if a user is lost, then we slowly kill them until they are dead
@@ -2570,6 +2577,14 @@ export default class Person extends EventTarget{
 				return this.setPlayMode(value)
 			case "noteSequence":
 				return this.setNoteSequence(value)
+			case "saveProfile":
+				return this.onProfileAction?.("save", this)
+			case "assignProfile":
+				return this.onProfileAction?.("assign", this, value)
+			case "forgetProfile":
+				return this.onProfileAction?.("forget", this)
+			case "swapPlayerSlot":
+				return this.onProfileAction?.("swap", this)
 			default:
 				return null
 		}

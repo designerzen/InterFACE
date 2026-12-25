@@ -79,6 +79,10 @@ import { resolveFaceModelType } from './models/face-engine-choice.js'
 import { setFaceLandmarkerOptions } from './models/face-landmarks.js'
 
 import { MAX_PERSON_TRIM, PersonManager } from './people/person-manager.js'
+import { createLiveAppearanceSampler } from './people/face-appearance.js'
+import { PlayerProfileStore } from './people/face-profiles.js'
+import { createProfileActions } from './people/profile-actions.js'
+import { updateProfileControls } from './dom/ui.panel-instruments.js'
 import Person, { getRandomPresetForPerson } from './people/person.js'
 import { normaliseHeadNoteRangeDegrees, normaliseHeadVerticalOffsetDegrees, normaliseHeadVerticalRangeDegrees } from './people/head-note-range.js'
 
@@ -341,6 +345,11 @@ class PhotoSYNTH{
 		Object.assign( this, publicMethods )
 	}
 }
+
+// Saved profiles are only applied by hand for now: hair, clothes and rough face
+// proportions accept too many strangers. Turn on once a face recognition model
+// feeds matchContext.sampleEmbedding.
+const RECOGNISE_FACES_AUTOMATICALLY = false
 
 /**
  * This is the actual method "app" that acts as a 
@@ -843,6 +852,24 @@ export const createInterface = (
 	} = recordAudio(sessionController)
 	
 	const personManager = new PersonManager()
+	const playerProfiles = new PlayerProfileStore()
+	const liveAppearanceSampler = createLiveAppearanceSampler(() => inputElement, 80)
+	const matchFrameSize = { width: 0, height: 0 }
+	const matchContext = {
+		now: 0,
+		frameSize: matchFrameSize,
+		sampleAppearance: liveAppearanceSampler,
+		profileStore: RECOGNISE_FACES_AUTOMATICALLY ? playerProfiles : null
+	}
+	const profileActions = createProfileActions({
+		profiles: playerProfiles,
+		personManager,
+		sampleAppearance: liveAppearanceSampler,
+		frameSize: matchFrameSize,
+		saveName: (person, name) => store.setItem('playerNames', { [person.storageKey]: name }),
+		notify: message => setToast(message),
+		refreshControls: person => updateProfileControls(person.controls, person)
+	})
 
 	// MIDI ---
 	const midiManager = new MIDIConnectionManager()
@@ -1976,6 +2003,9 @@ export const createInterface = (
 			
 		const person = personManager.getPerson(index)
 		person.getBarDuration = () => clock?.timePerBar
+		person.getSavedProfiles = () => playerProfiles.list()
+		person.canSwapPlayerSlot = () => personManager.people.length > 1
+		person.onProfileAction = profileActions.handle
 		// each player has their own hue and octave range
 		const defaultOptions = DEFAULT_PEOPLE_OPTIONS[person.personIndex] ?? DEFAULT_PEOPLE_OPTIONS[0]
 		const queryPersonOptions = Person.getQueryOptions(
@@ -3468,8 +3498,11 @@ export const createInterface = (
 			// from the order of model predictions
 			// so lets compare the two and tie each prediction 
 			const activePeople = personManager.people
-			const personPredictionMatches = matchFaces(predictions)
 			const frameTime = performance.now()
+			matchContext.now = frameTime
+			matchFrameSize.width = inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
+			matchFrameSize.height = inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
+			const personPredictionMatches = matchFaces(predictions, matchContext)
 			if (!controlsOnly) qualityLevel = frameBudget(frameTime, audioGlitches?.underruns)
 			if (overlayDisplay) overlayDisplay.qualityLevel = qualityLevel
 			if (display) display.qualityLevel = qualityLevel
@@ -3504,6 +3537,8 @@ export const createInterface = (
 				{
 					continue
 				}
+
+				profileActions.syncPerson(person)
 
 				// face available!
 				if (prediction)

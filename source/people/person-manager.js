@@ -58,6 +58,7 @@ export class PersonManager extends EventTarget{
 
 	constructor(){
 		super()
+		this.matcher = new PredictionMatcher()
 	}
 
 	createPerson( options={} ){
@@ -270,24 +271,42 @@ export class PersonManager extends EventTarget{
 	}
 
 	normaliseBoundingBox(box) {
-		return PredictionMatcher.prototype.normaliseBoundingBox.call(this, box)
+		return this.matcher.normaliseBoundingBox(box)
 	}
 	getBoundingBoxOverlap(a, b) {
-		return PredictionMatcher.prototype.getBoundingBoxOverlap.call(this, a, b)
+		return this.matcher.getBoundingBoxOverlap(a, b)
 	}
 	getBoundingBoxMatchScore(predictionBox, personBox, person) {
-		return PredictionMatcher.prototype.getBoundingBoxMatchScore.call(this, predictionBox, personBox, person)
+		return this.matcher.getBoundingBoxMatchScore(predictionBox, personBox, person)
 	}
 	getClosestTrackedPersonIndex(...args) {
-		return PredictionMatcher.prototype.getClosestTrackedPersonIndex.apply(this, args)
+		return this.matcher.getClosestTrackedPersonIndex(...args)
 	}
-	matchPredictionsToPeople(predictions = [], activePeople = this.getPeople()) {
+	matchPredictionsToPeople(predictions = [], activePeople = this.getPeople(), context) {
 		// runs every frame, including all those without a face
 		if (!predictions?.length)
 		{
 			return []
 		}
-		return PredictionMatcher.prototype.matchPredictionsToPeople.call(this, predictions, activePeople)
+		return this.matcher.matchPredictionsToPeople(predictions, activePeople, context)
+	}
+	swapPeopleSlots(indexA, indexB) {
+		this.matcher.swapSlots(indexA, indexB)
+	}
+	bindProfileToSlot(index, profile) {
+		this.matcher.bindProfileToSlot(index, profile)
+	}
+	unbindProfileFromSlot(index) {
+		this.matcher.unbindProfileFromSlot(index)
+	}
+	clearProfileBindings(profileId) {
+		this.matcher.clearProfileBindings(profileId)
+	}
+	getSlotState(index) {
+		return this.matcher.getSlotState(index)
+	}
+	resetFaceTracking() {
+		this.matcher.reset()
 	}
 
 
