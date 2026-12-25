@@ -49,7 +49,9 @@ block main
 				figcaption Corner loader (player selection)
 
 		template#progress-corner-template
-			.player-selection
+			.player-selection.progress-corner-preview
+				nav#nav-main(aria-hidden="true" inert)
+					a(href="#fund")
 				#load-progress(data-loaded="false")
 					label(for="progress-bar")
 						span.load-message Loading
@@ -72,10 +74,9 @@ block scripts
 			cornerRoot.append(sheet.cloneNode())
 		}
 		const cornerStyle = document.createElement('style')
-		// it is fixed to the page in the app, keep it inside its screen instead
+		// Keep the app's fixed logo and loader inside the preview screen.
 		cornerStyle.textContent = `
-			.player-selection { position: relative; inline-size: 100%; block-size: 100%; }
-			.player-selection #load-progress { position: absolute; }
+			.progress-corner-preview { contain: layout; inline-size: 100%; block-size: 100%; }
 		`
 		cornerRoot.append(cornerStyle, document.getElementById('progress-corner-template').content.cloneNode(true))
 		const corner = createLoadProgress(cornerRoot)
