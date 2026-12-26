@@ -1,3 +1,9 @@
+### 0.63.0 (2026-12-26)
+
+##### Bug Fixes
+
+* **faces:**  eliminate handover lockouts, calibrate appearance matching and clean up profiles (976b0047)
+
 ### 0.62.0 (2026-12-23)
 
 ##### Other Changes
