@@ -158,9 +158,14 @@ const getProfileOptions = person => [
 export const updateProfileControls = (controls, person) => {
 	const select = controls?.querySelector('[data-person-action="assignProfile"]')
 	if (!select) return
+	const saved = person.getSavedProfiles?.() ?? []
 	select.innerHTML = createOptions(getProfileOptions(person), person.matchedProfileId ?? "")
-	controls.querySelector('[data-person-action="forgetProfile"]').disabled = !person.matchedProfileId
-	controls.querySelector('[data-person-action="swapPlayerSlot"]').disabled = !person.canSwapPlayerSlot?.()
+	const forgetBtn = controls.querySelector('[data-person-action="forgetProfile"]')
+	if (forgetBtn) forgetBtn.disabled = !person.matchedProfileId
+	const forgetAllBtn = controls.querySelector('[data-person-action="forgetAllProfiles"]')
+	if (forgetAllBtn) forgetAllBtn.disabled = saved.length === 0
+	const swapBtn = controls.querySelector('[data-person-action="swapPlayerSlot"]')
+	if (swapBtn) swapBtn.disabled = !person.canSwapPlayerSlot?.()
 }
 
 const createPersonOptionsHTML = (person) => {
@@ -189,6 +194,7 @@ const createPersonOptionsHTML = (person) => {
 	const strumStrings = normaliseStrumStringsOption(options.strumStrings)
 	const strumQuantise = Boolean(options.strumQuantise)
 	const matchedProfileId = person.matchedProfileId ?? ""
+	const savedProfileCount = (person.getSavedProfiles?.() ?? []).length
 	const canSwapPlayer = person.canSwapPlayerSlot?.() ?? false
 
 	return `<details class="person-options">
@@ -238,6 +244,7 @@ const createPersonOptionsHTML = (person) => {
 				<div class="person-option-button-row">
 					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="saveProfile">Remember face</button>
 					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="forgetProfile"${matchedProfileId ? "" : " disabled"}>Forget profile</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="forgetAllProfiles"${savedProfileCount ? "" : " disabled"}>Forget all</button>
 				</div>
 				<div class="person-option-button-row">
 					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="swapPlayerSlot"${canSwapPlayer ? "" : " disabled"}>Swap with next player</button>

@@ -2583,6 +2583,8 @@ export default class Person extends EventTarget{
 				return this.onProfileAction?.("assign", this, value)
 			case "forgetProfile":
 				return this.onProfileAction?.("forget", this)
+			case "forgetAllProfiles":
+				return this.onProfileAction?.("forgetAll", this)
 			case "swapPlayerSlot":
 				return this.onProfileAction?.("swap", this)
 			default:

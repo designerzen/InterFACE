@@ -16,14 +16,21 @@ const floatScratch = new Float32Array(COMPACT_APPEARANCE_DIM)
 const patchScratch = new Float32Array(PATCH_GRID * PATCH_GRID)
 
 const sampleBand = (rgba, width, height, xMin, yMin, xMax, yMax, out, offset, weight) => {
-	const x0 = clamp(Math.floor(xMin * width), 0, width - 1)
-	const x1 = clamp(Math.ceil(xMax * width), x0 + 1, width)
-	const y0 = clamp(Math.floor(yMin * height), 0, height - 1)
-	const y1 = clamp(Math.ceil(yMax * height), y0 + 1, height)
+	const cx0 = clamp(xMin, 0, 1)
+	const cx1 = clamp(xMax, 0, 1)
+	const cy0 = clamp(yMin, 0, 1)
+	const cy1 = clamp(yMax, 0, 1)
+	for (let i = 0; i < BAND_DIM; i++) out[offset + i] = 0
+	// Skip bands that fall off the edge of the frame instead of sampling a 1-px border at full weight
+	if (cx1 - cx0 < 0.02 || cy1 - cy0 < 0.02) return false
+
+	const x0 = clamp(Math.floor(cx0 * width), 0, width - 1)
+	const x1 = clamp(Math.ceil(cx1 * width), x0 + 1, width)
+	const y0 = clamp(Math.floor(cy0 * height), 0, height - 1)
+	const y1 = clamp(Math.ceil(cy1 * height), y0 + 1, height)
 	const stepX = Math.max(1, (x1 - x0) >> 3)
 	const stepY = Math.max(1, (y1 - y0) >> 3)
 
-	for (let i = 0; i < BAND_DIM; i++) out[offset + i] = 0
 	let count = 0
 	for (let y = y0; y < y1; y += stepY) {
 		const row = y * width * 4
@@ -31,11 +38,15 @@ const sampleBand = (rgba, width, height, xMin, yMin, xMax, yMax, out, offset, we
 			const idx = row + (x << 2)
 			const r = rgba[idx], g = rgba[idx + 1], b = rgba[idx + 2]
 			const luma = (0.299 * r + 0.587 * g + 0.114 * b) * (1 / 255)
-			const cb = clamp(0.5 + (-0.168736 * r - 0.331264 * g + 0.5 * b) * (1 / 255), 0, 0.999)
-			const cr = clamp(0.5 + (0.5 * r - 0.418688 * g - 0.081312 * b) * (1 / 255), 0, 0.999)
-			out[offset + ((cb * CHROMA_BINS) | 0)] += 1
-			out[offset + CHROMA_BINS + ((cr * CHROMA_BINS) | 0)] += 1
-			out[offset + CHROMA_BINS * 2 + ((luma * LUMA_BINS) | 0)] += 0.5
+			const cb = 0.5 + (-0.168736 * r - 0.331264 * g + 0.5 * b) * (1 / 255)
+			const cr = 0.5 + (0.5 * r - 0.418688 * g - 0.081312 * b) * (1 / 255)
+			// Natural skin, hair and indoor colours cluster in [0.25, 0.75]; zooming the
+			// chroma bins onto that range uses all 4 bins instead of wasting the outer two
+			const cbBin = (clamp((cb - 0.25) * 2, 0, 0.999) * CHROMA_BINS) | 0
+			const crBin = (clamp((cr - 0.25) * 2, 0, 0.999) * CHROMA_BINS) | 0
+			out[offset + cbBin] += 1
+			out[offset + CHROMA_BINS + crBin] += 1
+			out[offset + CHROMA_BINS * 2 + ((clamp(luma, 0, 0.999) * LUMA_BINS) | 0)] += 0.5
 			count++
 		}
 	}
@@ -56,21 +67,25 @@ const sampleBand = (rgba, width, height, xMin, yMin, xMax, yMax, out, offset, we
 
 export const extractCompactAppearance = (rgba, width, height, box, outInt8 = null) => {
 	if (!rgba || !box || width < 4 || height < 4) return null
-	const xMin = Math.min(box.xMin, box.xMax)
-	const xMax = Math.max(box.xMin, box.xMax)
+	const rawXMin = Math.min(box.xMin, box.xMax)
+	const rawXMax = Math.max(box.xMin, box.xMax)
 	const yMin = Math.min(box.yMin, box.yMax)
 	const yMax = Math.max(box.yMin, box.yMax)
-	const w = xMax - xMin
+	const rawW = rawXMax - rawXMin
 	const h = yMax - yMin
-	if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0.01 || h <= 0.01) return null
+	if (!Number.isFinite(rawW) || !Number.isFinite(h) || rawW <= 0.01 || h <= 0.01) return null
 
-	const cx = (xMin + xMax) * 0.5
+	// Prevent yaw head-turns from pinching the face/hair crop into a thin strip
+	const cx = (rawXMin + rawXMax) * 0.5
+	const w = Math.max(rawW, h * 0.68)
+	const xMin = clamp(cx - w * 0.5, 0, 1)
+	const xMax = clamp(cx + w * 0.5, 0, 1)
 	const f = floatScratch
 	f.fill(0)
 
-	const hasHair = sampleBand(rgba, width, height, clamp(cx - w * 0.42, 0, 1), clamp(yMin - h * 0.32, 0, 1), clamp(cx + w * 0.42, 0, 1), clamp(yMin + h * 0.08, 0, 1), f, 0, 0.85)
-	const hasFace = sampleBand(rgba, width, height, clamp(xMin + w * 0.12, 0, 1), clamp(yMin + h * 0.14, 0, 1), clamp(xMax - w * 0.12, 0, 1), clamp(yMin + h * 0.78, 0, 1), f, BAND_DIM, 0.90)
-	const hasTorso = sampleBand(rgba, width, height, clamp(cx - w * 0.72, 0, 1), clamp(yMax + h * 0.25, 0, 1), clamp(cx + w * 0.72, 0, 1), clamp(yMax + h * 1.05, 0, 1), f, BAND_DIM * 2, 1.25)
+	const hasHair = sampleBand(rgba, width, height, cx - w * 0.42, yMin - h * 0.32, cx + w * 0.42, yMin + h * 0.08, f, 0, 0.95)
+	const hasFace = sampleBand(rgba, width, height, xMin + w * 0.12, yMin + h * 0.14, xMax - w * 0.12, yMin + h * 0.78, f, BAND_DIM, 1.05)
+	const hasTorso = sampleBand(rgba, width, height, cx - w * 0.72, yMax + h * 0.25, cx + w * 0.72, yMax + h * 1.05, f, BAND_DIM * 2, 0.90)
 
 	const fx0 = clamp(xMin + w * 0.12, 0, 1)
 	const fy0 = clamp(yMin + h * 0.14, 0, 1)
@@ -127,26 +142,30 @@ export const extractCompactAppearance = (rgba, width, height, box, outInt8 = nul
 export const createLiveAppearanceSampler = (getSource, sampleWidth = 80) => {
 	let canvas = null
 	let context = null
+	let lastSource = null
+	let lastSrcW = 0
+	let lastSrcH = 0
 	let lastTime = -1
 	let lastMediaTime = -1
 	let cachedRgba = null
 	let cachedW = 0
 	let cachedH = 0
-	// Small reusable ring of Int8Array outputs (up to 4 concurrent faces in one call)
-	const outPool = Array.from({ length: 8 }, () => new Int8Array(COMPACT_APPEARANCE_DIM))
+	// Reusable ring of Int8Array outputs sized to MAX_SLOTS (16 concurrent faces per frame)
+	const outPool = Array.from({ length: 16 }, () => new Int8Array(COMPACT_APPEARANCE_DIM))
 	let poolIdx = 0
 
 	const ensurePixels = now => {
 		const source = typeof getSource === 'function' ? getSource() : getSource
 		if (!source) return false
 		if (typeof source.readyState === 'number' && source.readyState < 2) return false
-		const mediaTime = typeof source.currentTime === 'number' ? source.currentTime : -1
-		if (cachedRgba && (now === lastTime || (mediaTime >= 0 && mediaTime === lastMediaTime))) {
-			return true
-		}
 		const srcW = source.videoWidth || source.naturalWidth || source.displayWidth || source.width || 0
 		const srcH = source.videoHeight || source.naturalHeight || source.displayHeight || source.height || 0
 		if (!srcW || !srcH) return false
+		const mediaTime = typeof source.currentTime === 'number' ? source.currentTime : -1
+		const sameSource = source === lastSource && srcW === lastSrcW && srcH === lastSrcH
+		if (cachedRgba && sameSource && (now === lastTime || (mediaTime >= 0 && mediaTime === lastMediaTime))) {
+			return true
+		}
 		const w = Math.min(sampleWidth, srcW)
 		const h = Math.max(8, Math.round((srcH / srcW) * w))
 		if (!canvas) {
@@ -165,6 +184,9 @@ export const createLiveAppearanceSampler = (getSource, sampleWidth = 80) => {
 			cachedRgba = context.getImageData(0, 0, w, h).data
 			cachedW = w
 			cachedH = h
+			lastSource = source
+			lastSrcW = srcW
+			lastSrcH = srcH
 			lastTime = now
 			lastMediaTime = mediaTime
 			return true
@@ -173,9 +195,20 @@ export const createLiveAppearanceSampler = (getSource, sampleWidth = 80) => {
 		}
 	}
 
-	return (prediction, now) => {
+	const sampler = (prediction, now, outInt8 = null) => {
 		if (!prediction?.box || !ensurePixels(now)) return null
-		const out = outPool[poolIdx++ & 7]
+		const out = outInt8 ?? outPool[poolIdx++ & 15]
 		return extractCompactAppearance(cachedRgba, cachedW, cachedH, prediction.box, out)
 	}
+	sampler.reset = () => {
+		lastSource = null
+		lastSrcW = 0
+		lastSrcH = 0
+		lastTime = -1
+		lastMediaTime = -1
+		cachedRgba = null
+		cachedW = 0
+		cachedH = 0
+	}
+	return sampler
 }

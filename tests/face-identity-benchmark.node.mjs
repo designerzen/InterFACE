@@ -15,11 +15,7 @@ import { PredictionMatcher } from '../packages/photosynth/src/matcher.js'
 import { IdentityTracker, normaliseBox } from '../source/tests/face-identity-tracker.js'
 import { extractAppearanceFromPixels, appearanceDistance } from '../source/tests/face-identity-appearance.js'
 import { FaceProfileStore } from '../source/tests/face-profile-store.js'
-import {
-	HybridFaceIdentityEngine,
-	CompactProfileStore,
-	extractCompactAppearanceFromPixels
-} from '../source/tests/face-identity-hybrid.js'
+import { PlayerProfileStore } from '../source/people/face-profiles.js'
 import { extractCompactAppearance } from '../source/people/face-appearance.js'
 
 // --- Preserved Legacy Greedy Matcher (pre-fix baseline) ---
@@ -220,11 +216,11 @@ const seedFloatProfiles = () => {
 }
 
 const seedCompactProfiles = () => {
-	const store = new CompactProfileStore({ storage: memStorage(), saveDebounceMs: 0 })
+	const store = new PlayerProfileStore({ storage: memStorage(), saveDebounceMs: 0 })
 	const f0 = steadyFrames[0]
 	ACTORS.forEach((a, i) => {
-		const app = extractCompactAppearanceFromPixels(f0.rgba80, 80, 60, f0.preds[i].box)
-		store.enrol(a.id, { appearanceInt8: app, embedding: a.emb }, { preferredSlot: i, settings: { instrument: `Inst ${i}` } })
+		const app = extractCompactAppearance(f0.rgba80, 80, 60, f0.preds[i].box)
+		store.saveProfile({ name: a.id, sample: { appearanceInt8: app, embedding: a.emb }, preferredSlot: i, settings: { instrument: `Inst ${i}` } })
 	})
 	return store
 }
@@ -314,23 +310,24 @@ const resP3 = profileSteadyState('Proto 3: + Float32 Profiles + Appearance', i =
 	p3.matchPredictionsToPeople(f.preds, p3People, { now: 1000 + i * 33, appearanceDescriptors: apps, appearanceDistanceFn: appearanceDistance, profileStore: floatProfiles })
 })
 
-// 5. Prototype 4: Combined Adaptive Tiered Hybrid (Fast-Path + On-Demand 80x60 + Int8 Profiles)
-const p4 = new HybridFaceIdentityEngine()
-const p4People = createSlots()
-const resP4 = profileSteadyState('Proto 4: Combined Tiered Hybrid', i => {
+// 5. Shipped PredictionMatcher (with compact profiles + on-demand 80x60 appearance)
+const liveWithProfiles = new PredictionMatcher()
+const liveWithProfilesPeople = createSlots()
+const liveProfileScratch = new Int8Array(46)
+const resLiveProfiles = profileSteadyState('Shipped PredictionMatcher (+ Profiles)', i => {
 	const f = steadyFrames[i % STEADY_CYCLE]
-	p4.matchPredictionsToPeople(f.preds, p4People, {
+	liveWithProfiles.matchPredictionsToPeople(f.preds, liveWithProfilesPeople, {
 		now: 1000 + i * 33,
-		sampleAppearance: (pred, _ts, out) => extractCompactAppearanceFromPixels(f.rgba80, 80, 60, pred.box, out),
+		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, liveProfileScratch),
 		profileStore: compactProfiles
 	})
 })
 
-// 6. Upgraded Shipped PredictionMatcher (live app)
+// 6. Shipped PredictionMatcher (tracking only, live app default)
 const liveM = new PredictionMatcher()
 const livePeople = createSlots()
 const liveAppScratch = new Int8Array(46)
-const resLive = profileSteadyState('Shipped PredictionMatcher (Upgraded)', i => {
+const resLive = profileSteadyState('Shipped PredictionMatcher (Live Default)', i => {
 	const f = steadyFrames[i % STEADY_CYCLE]
 	liveM.matchPredictionsToPeople(f.preds, livePeople, {
 		now: 1000 + i * 33,
@@ -378,16 +375,7 @@ const swapsP3 = measureChaosSwaps(() => {
 	}))
 })
 
-const swapsP4 = measureChaosSwaps(() => {
-	const t = new HybridFaceIdentityEngine(), people = createSlots()
-	return chaosFrames.map(f => t.matchPredictionsToPeople(f.preds, people, {
-		now: f.now,
-		sampleAppearance: (pred, _ts, out) => extractCompactAppearanceFromPixels(f.rgba80, 80, 60, pred.box, out),
-		profileStore: compactProfiles
-	}))
-})
-
-const swapsLive = measureChaosSwaps(() => {
+const swapsLiveProfiles = measureChaosSwaps(() => {
 	const m = new PredictionMatcher(), people = createSlots()
 	return chaosFrames.map(f => m.matchPredictionsToPeople(f.preds, people, {
 		now: f.now,
@@ -396,34 +384,43 @@ const swapsLive = measureChaosSwaps(() => {
 	}))
 })
 
+const swapsLive = measureChaosSwaps(() => {
+	const m = new PredictionMatcher(), people = createSlots()
+	return chaosFrames.map(f => m.matchPredictionsToPeople(f.preds, people, {
+		now: f.now,
+		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, new Int8Array(46))
+	}))
+})
+
 // --- Storage Footprint Comparison (5 pose templates x geometry + appearance + 128-D neural embedding) ---
 const measureStorageBytes = (profileCount, posesPerProfile = 5) => {
 	const fStore = new FaceProfileStore({ storage: memStorage() })
-	const cStore = new CompactProfileStore({ storage: memStorage(), saveDebounceMs: 0 })
+	const cStore = new PlayerProfileStore({ storage: memStorage(), saveDebounceMs: 0 })
 	for (let u = 0; u < profileCount; u++) {
 		const g0 = makeUnitVec(100 + u, 16), a0 = makeUnitVec(200 + u, 96), ac0 = makeUnitVec(200 + u, 46), e0 = makeUnitVec(300 + u, 128)
 		const fp = fStore.enrol(`Player ${u + 1}`, { geometry: g0, appearance: a0, embedding: e0 }, { preferredSlot: u % 4, settings: { instrument: 'Grand Piano' } })
-		const cp = cStore.enrol(`Player ${u + 1}`, { geometry: g0, appearance: ac0, embedding: e0 }, { preferredSlot: u % 4, settings: { instrument: 'Grand Piano' } })
+		const { profile: cp } = cStore.saveProfile({ name: `Musician ${u + 1}`, sample: { geometry: g0, appearance: ac0, embedding: e0 }, preferredSlot: u % 4, settings: { instrument: 'Grand Piano' } })
 		for (let k = 1; k < posesPerProfile; k++) {
 			const gk = makeUnitVec(1000 + u * 10 + k, 16)
 			const ak = makeUnitVec(2000 + u * 10 + k, 96)
 			const ack = makeUnitVec(2000 + u * 10 + k, 46)
 			const ek = makeUnitVec(3000 + u * 10 + k, 128)
 			fStore.addTemplate(fp.id, { geometry: gk, appearance: ak, embedding: ek })
-			cStore.addTemplate(cp.id, { geometry: gk, appearance: ack, embedding: ek })
+			cStore.saveProfile({ id: cp.id, name: cp.name, sample: { geometry: gk, appearance: ack, embedding: ek } })
 		}
 	}
 	const floatBytes = JSON.stringify(fStore.save()).length
-	const compactBytes = cStore.byteSize()
+	const compactBytes = cStore.serialise().length
 	return { profileCount, floatBytes, compactBytes, ratio: Number((floatBytes / compactBytes).toFixed(2)) }
 }
 
+const totalLiveFrames = liveWithProfiles.stats.fastPathHits + liveWithProfiles.stats.slowPathHits
 const results = [
 	{ ...resLegacy, chaosSwaps: swapsLegacy },
 	{ ...resP1, chaosSwaps: swapsP1 },
 	{ ...resP2, chaosSwaps: swapsP2 },
 	{ ...resP3, chaosSwaps: swapsP3 },
-	{ ...resP4, chaosSwaps: swapsP4, fastPathPct: Number(((p4.stats.fastPathFrames / p4.stats.frames) * 100).toFixed(1)), appearanceCalls: p4.stats.appearanceSamples },
+	{ ...resLiveProfiles, chaosSwaps: swapsLiveProfiles, fastPathPct: Number(((liveWithProfiles.stats.fastPathHits / Math.max(1, totalLiveFrames)) * 100).toFixed(1)) },
 	{ ...resLive, chaosSwaps: swapsLive }
 ]
 

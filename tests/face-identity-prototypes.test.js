@@ -9,6 +9,8 @@ import { extractCompactAppearance, COMPACT_APPEARANCE_DIM } from '../source/peop
 import {
 	PlayerProfileStore,
 	applyProfileToPerson,
+	decodeInt8Base64,
+	encodeInt8Base64,
 	extractProfileGeometryInt8,
 	snapshotPersonProfileSettings
 } from '../source/people/face-profiles.js'
@@ -27,13 +29,6 @@ import {
 	extractAppearanceFromPixels
 } from '../source/tests/face-identity-appearance.js'
 import { FaceProfileStore } from '../source/tests/face-profile-store.js'
-import {
-	HybridFaceIdentityEngine,
-	CompactProfileStore,
-	encodeInt8Base64,
-	decodeInt8Base64,
-	extractCompactAppearanceFromPixels
-} from '../source/tests/face-identity-hybrid.js'
 import { shouldComputeNeuralEmbedding } from '../source/tests/face-neural-embedder.js'
 
 // Preserved legacy greedy matcher for regression comparison against the upgraded PredictionMatcher & prototypes
@@ -616,8 +611,8 @@ describe('Multi-face anti-swap stress benchmarks: Shipped Baseline vs Prototypes
 	})
 })
 
-describe('Prototype 4 (Combined Tiered Hybrid) & Live App Fixes', () => {
-	test('Int8 Base64 CompactProfileStore is >6x smaller than Float32 JSON, deduplicates poses, and preserves recognition', () => {
+describe('Production Tiered Matcher & Live App Fixes', () => {
+	test('Int8 Base64 PlayerProfileStore is >6x smaller than Float32 JSON, deduplicates poses, and preserves recognition', () => {
 		const raw = Int8Array.from([-127, -42, 0, 17, 127, -1, 64, 33])
 		expect(decodeInt8Base64(encodeInt8Base64(raw))).toEqual(raw)
 
@@ -627,7 +622,7 @@ describe('Prototype 4 (Combined Tiered Hybrid) & Live App Fixes', () => {
 		}
 		const backing = mem()
 		const floatStore = new FaceProfileStore({ storage: mem() })
-		const compactStore = new CompactProfileStore({ storage: backing, saveDebounceMs: 0 })
+		const compactStore = new PlayerProfileStore({ storage: backing, saveDebounceMs: 0 })
 
 		const aliceEmb = makeUnitVector(11, 128)
 		const bobEmb = makeUnitVector(22, 128)
@@ -635,39 +630,39 @@ describe('Prototype 4 (Combined Tiered Hybrid) & Live App Fixes', () => {
 		const aliceApp96 = makeUnitVector(44, 96)
 		const aliceApp46 = makeUnitVector(44, COMPACT_APPEARANCE_DIM)
 
-		const fp = floatStore.enrol('Alice', { geometry: aliceGeom, appearance: aliceApp96, embedding: aliceEmb }, { preferredSlot: 0 })
-		const cp = compactStore.enrol('Alice', { geometry: aliceGeom, appearance: aliceApp46, embedding: aliceEmb }, { preferredSlot: 0 })
-		compactStore.enrol('Bob', { embedding: bobEmb }, { preferredSlot: 1 })
+		floatStore.enrol('Alice', { geometry: aliceGeom, appearance: aliceApp96, embedding: aliceEmb }, { preferredSlot: 0 })
+		const { profile: cp } = compactStore.saveProfile({ name: 'Alice', sample: { geometry: aliceGeom, appearance: aliceApp46, embedding: aliceEmb }, preferredSlot: 0 })
+		compactStore.saveProfile({ name: 'Bob', sample: { embedding: bobEmb }, preferredSlot: 1 })
 
 		// Adding a near-identical pose merges instead of growing template count
-		compactStore.addTemplate(cp.id, { geometry: aliceGeom, appearance: aliceApp46, embedding: perturbVector(aliceEmb, 0.01, 2) })
+		compactStore.saveProfile({ id: cp.id, name: 'Alice', sample: { geometry: aliceGeom, appearance: aliceApp46, embedding: perturbVector(aliceEmb, 0.01, 2) } })
 		expect(compactStore.get(cp.id).templates).toHaveLength(1)
 
 		// Compare storage size for 1 full profile
 		const floatBytes = JSON.stringify(floatStore.save()).length
-		const singleCompact = new CompactProfileStore({ storage: mem(), saveDebounceMs: 0 })
-		singleCompact.enrol('Alice', { geometry: aliceGeom, appearance: aliceApp46, embedding: aliceEmb }, { preferredSlot: 0 })
-		expect(floatBytes / singleCompact.byteSize()).toBeGreaterThan(6)
+		const singleCompact = new PlayerProfileStore({ storage: mem(), saveDebounceMs: 0 })
+		singleCompact.saveProfile({ name: 'Alice', sample: { geometry: aliceGeom, appearance: aliceApp46, embedding: aliceEmb }, preferredSlot: 0 })
+		expect(floatBytes / singleCompact.serialise().length).toBeGreaterThan(6)
 
 		// Reload from storage and identify Alice vs Bob vs stranger
-		const reloaded = new CompactProfileStore({ storage: backing, saveDebounceMs: 0 })
+		const reloaded = new PlayerProfileStore({ storage: backing, saveDebounceMs: 0 })
 		expect(reloaded.identify({ embedding: perturbVector(aliceEmb, 0.05, 5) })?.profile.name).toBe('Alice')
 		expect(reloaded.identify({ embedding: perturbVector(bobEmb, 0.05, 6) })?.profile.name).toBe('Bob')
 		expect(reloaded.identify({ embedding: makeUnitVector(999, 128) })).toBeNull()
 	})
 
-	test('HybridFaceIdentityEngine hits Tier 0 fast path on steady frames and recovers with 0 swaps after long absence', () => {
+	test('PredictionMatcher hits Tier 0 fast path on steady frames and recovers with 0 swaps after long absence', () => {
 		const backing = new Map()
-		const store = new CompactProfileStore({
+		const store = new PlayerProfileStore({
 			storage: { getItem: k => backing.get(k) ?? null, setItem: (k, v) => backing.set(k, v), removeItem: k => backing.delete(k) },
 			saveDebounceMs: 0
 		})
 		const aliceEmb = makeUnitVector(501, 128)
 		const bobEmb = makeUnitVector(502, 128)
-		store.enrol('Alice', { embedding: aliceEmb }, { preferredSlot: 0 })
-		store.enrol('Bob', { embedding: bobEmb }, { preferredSlot: 1 })
+		store.saveProfile({ name: 'Alice', sample: { embedding: aliceEmb }, preferredSlot: 0 })
+		store.saveProfile({ name: 'Bob', sample: { embedding: bobEmb }, preferredSlot: 1 })
 
-		const engine = new HybridFaceIdentityEngine({ graceWindowMs: 1000 })
+		const engine = new PredictionMatcher({ graceWindowMs: 1000 })
 		const people = createSlots(4)
 		const makeF = (id, cx, emb) => ({
 			truthId: id,
@@ -679,9 +674,9 @@ describe('Prototype 4 (Combined Tiered Hybrid) & Live App Fixes', () => {
 		for (let f = 0; f < 10; f++) {
 			engine.matchPredictionsToPeople([makeF('Alice', 0.22 + f * 0.002, aliceEmb), makeF('Bob', 0.78 - f * 0.002, bobEmb)], people, { now: 1000 + f * 33, profileStore: store })
 		}
-		expect(engine.stats.fastPathFrames).toBeGreaterThanOrEqual(8)
+		expect(engine.stats.fastPathHits).toBeGreaterThanOrEqual(8)
 
-		// Return 10s later on swapped sides -> Tier 3 CompactProfileStore puts each back in their slot
+		// Return 10s later on swapped sides -> Tier 3 PlayerProfileStore puts each back in their slot
 		const returned = engine.matchPredictionsToPeople([
 			makeF('Bob', 0.22, perturbVector(bobEmb, 0.04, 1)),
 			makeF('Alice', 0.78, perturbVector(aliceEmb, 0.04, 2))
@@ -697,10 +692,8 @@ describe('Prototype 4 (Combined Tiered Hybrid) & Live App Fixes', () => {
 		const boxOf = a => ({ xMin: a.cx - a.w / 2, xMax: a.cx + a.w / 2, yMin: a.cy - a.h / 2, yMax: a.cy + a.h / 2 })
 		const aDesc = extractCompactAppearance(rgba, 80, 60, boxOf(alice))
 		const bDesc = extractCompactAppearance(rgba, 80, 60, boxOf(bob))
-		const aDesc2 = extractCompactAppearanceFromPixels(rgba, 80, 60, boxOf(alice))
 		expect(aDesc).toBeInstanceOf(Int8Array)
 		expect(aDesc).toHaveLength(COMPACT_APPEARANCE_DIM)
-		expect(aDesc).toEqual(aDesc2)
 		expect(aDesc).not.toEqual(bDesc)
 	})
 

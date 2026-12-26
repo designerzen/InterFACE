@@ -17,11 +17,15 @@ const isPlaceholderName = name => !name || /^player\s*\d+$/i.test(name.trim())
  * @param {Function} dependencies.notify (message) => void
  * @param {Function} dependencies.refreshControls (person) => void
  */
-export const createProfileActions = ({ profiles, personManager, sampleAppearance, frameSize, saveName, notify, refreshControls }) => {
+export const createProfileActions = ({ profiles, personManager, sampleAppearance, frameSize, saveName, notify, refreshControls, onSwap }) => {
 
-	const setStatus = (person, message) => {
+	const setInlineStatus = (person, message) => {
 		const status = person.controls?.querySelector('[data-profile-status]')
 		if (status) status.textContent = message
+	}
+
+	const setStatus = (person, message) => {
+		setInlineStatus(person, message)
 		notify(message)
 	}
 
@@ -30,6 +34,27 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 	const rename = (person, name) => {
 		person.setDisplayName(name)
 		saveName(person, name)
+	}
+
+	const resetPersonTrackingTransientState = person => {
+		person?.motion?.invalidate?.()
+		person?.poseTracker?.invalidate?.()
+		person?.eyeInstrumentGesture?.reset?.()
+	}
+
+	const findSwapTarget = person => {
+		const { people } = personManager
+		const count = people.length
+		if (count < 2) return null
+		const from = person.personIndex
+		// Search cyclically from the next slot so 3–4 players can swap pairwise,
+		// preferring the next currently visible face before falling back to the next slot.
+		for (let step = 1; step < count; step++)
+		{
+			const candidate = people[(from + step) % count]
+			if (candidate && candidate !== person && candidate.alive) return candidate
+		}
+		return people[(from + 1) % count] ?? null
 	}
 
 	const save = person => {
@@ -122,13 +147,32 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		return true
 	}
 
+	const forgetAll = person => {
+		const existing = profiles.list()
+		if (!existing.length) return false
+		const namesById = new Map(existing.map(profile => [profile.id, profile.name]))
+		profiles.clear()
+		personManager.people.forEach(other => {
+			if (!other) return
+			const prevName = other.matchedProfileId ? namesById.get(other.matchedProfileId) : null
+			other.matchedProfileId = null
+			personManager.unbindProfileFromSlot(other.personIndex)
+			if (prevName && other.displayName === prevName) rename(other, '')
+		})
+		refreshAllControls()
+		setStatus(person, 'Forgot all saved profiles.')
+		return true
+	}
+
 	const swap = person => {
-		const { people } = personManager
-		if (people.length < 2) return false
+		const other = findSwapTarget(person)
+		if (!other) return false
 		const from = person.personIndex
-		// Prefer swapping with another currently visible face, otherwise the next slot
-		const other = people.find(candidate => candidate && candidate !== person && candidate.alive) ?? people[(from + 1) % people.length]
 		personManager.swapPeopleSlots(from, other.personIndex)
+		resetPersonTrackingTransientState(person)
+		resetPersonTrackingTransientState(other)
+		onSwap?.(person, other)
+		setInlineStatus(other, `Swapped face with ${getPlayerLabel(person)}.`)
 		setStatus(person, `Swapped face with ${getPlayerLabel(other)}.`)
 		return true
 	}
@@ -171,6 +215,7 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 				case 'save': return save(person)
 				case 'assign': return assign(person, value)
 				case 'forget': return forget(person)
+				case 'forgetAll': return forgetAll(person)
 				case 'swap': return swap(person)
 				default: return null
 			}

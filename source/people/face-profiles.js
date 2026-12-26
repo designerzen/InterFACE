@@ -15,10 +15,16 @@
  */
 
 import { extractCompactAppearance } from './face-appearance.js'
+import {
+	extractGeometryInt8,
+	int8CosineSimilarity,
+	int8GeometryDistance,
+	quantiseGeometryInt8,
+	quantiseInt8
+} from '../../packages/photosynth/src/matcher.js'
 
 const STORAGE_KEY = 'photosynth.faceProfiles.compact.v1'
 const MAX_TEMPLATES = 5
-const GEOM_DIM = 16
 
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v)
 
@@ -63,115 +69,37 @@ export const decodeInt8Base64 = str => {
 	return new Int8Array(bytes.buffer)
 }
 
-const quantiseInt8 = vector => {
-	if (!vector || !vector.length) return null
-	if (vector instanceof Int8Array) return Int8Array.from(vector)
-	let maxAbs = 0
-	for (let i = 0; i < vector.length; i++) {
-		const a = Math.abs(vector[i])
-		if (a > maxAbs) maxAbs = a
-	}
-	if (!Number.isFinite(maxAbs) || maxAbs < 1e-8) return null
-	const inv = 127 / maxAbs
-	const out = new Int8Array(vector.length)
-	for (let i = 0; i < vector.length; i++) out[i] = Math.round(clamp(vector[i] * inv, -127, 127))
-	return out
-}
-
-const quantiseGeometryInt8 = vector => {
-	if (!vector || !vector.length) return null
-	if (vector instanceof Int8Array) return Int8Array.from(vector)
-	const out = new Int8Array(vector.length)
-	for (let i = 0; i < vector.length; i++) out[i] = Math.round(clamp(vector[i] * 100 - 127, -127, 127))
-	return out
-}
-
-const int8CosineSimilarity = (a, b) => {
-	if (!a || !b || a.length !== b.length || a.length === 0) return null
-	let dot = 0, na = 0, nb = 0
-	for (let i = 0; i < a.length; i++) {
-		const va = a[i], vb = b[i]
-		dot += va * vb
-		na += va * va
-		nb += vb * vb
-	}
-	const denom = Math.sqrt(na * nb)
-	return denom > 1e-6 ? clamp(dot / denom, -1, 1) : null
-}
-
-const int8GeometryDistance = (a, b) => {
-	if (!a || !b || a.length !== b.length || a.length === 0) return null
-	let sumSq = 0
-	for (let i = 0; i < a.length; i++) {
-		const d = a[i] - b[i]
-		sumSq += d * d
-	}
-	return clamp(Math.sqrt(sumSq / a.length) * 0.05, 0, 1.5)
-}
-
-const blendInt8InPlace = (target, sample, alpha = 0.25) => {
+const blendInt8InPlace = (target, sample, alpha = 0.35) => {
 	const keep = 1 - alpha
 	for (let i = 0; i < target.length; i++) {
-		target[i] = Math.round(clamp(target[i] * keep + sample[i] * alpha, -127, 127))
+		const cur = target[i]
+		const next = sample[i]
+		if (cur === next) continue
+		let blended = Math.round(clamp(cur * keep + next * alpha, -127, 127))
+		// Guarantee at least a 1-unit step toward the sample when small deltas would otherwise round away
+		if (blended === cur) blended = cur + (next > cur ? 1 : -1)
+		target[i] = clamp(blended, -127, 127)
 	}
 }
-
-const dist3D = (a, b, aspect) => Math.hypot(
-	(a.x ?? 0) - (b.x ?? 0),
-	((a.y ?? 0) - (b.y ?? 0)) * aspect,
-	(a.z ?? 0) - (b.z ?? 0)
-)
 
 /**
  * Extract the 16-byte Int8 rigid 3D craniofacial descriptor directly from a Person's prediction.
  */
-export const extractProfileGeometryInt8 = (prediction, frameSize = null) => {
-	if (prediction?.geometryInt8 instanceof Int8Array && prediction.geometryInt8.length === GEOM_DIM) {
-		return Int8Array.from(prediction.geometryInt8)
-	}
-	const kp = prediction?.keypoints
-	if (!Array.isArray(kp) || kp.length < 455) return null
-	const rOuter = kp[33], lOuter = kp[263], rInner = kp[133], lInner = kp[362]
-	const bridge = kp[168], noseTip = kp[1] ?? kp[4], subnasale = kp[2]
-	const rAlar = kp[98], lAlar = kp[327], forehead = kp[10]
-	const rTemple = kp[234], lTemple = kp[454] ?? kp[447]
-	const rUpper = kp[127], lUpper = kp[356], rCheek = kp[50], lCheek = kp[280]
-	if (!rOuter || !lOuter || !rInner || !lInner || !bridge || !noseTip || !subnasale ||
-		!rAlar || !lAlar || !forehead || !rTemple || !lTemple || !rUpper || !lUpper || !rCheek || !lCheek) {
-		return null
-	}
-	const aspect = (Number(frameSize?.width) > 0 && Number(frameSize?.height) > 0)
-		? Number(frameSize.height) / Number(frameSize.width)
-		: 1
-	const iod = dist3D(rOuter, lOuter, aspect)
-	if (!Number.isFinite(iod) || iod < 0.01) return null
-	const inv = 1 / iod
-	const ex = (rOuter.x + rInner.x + lInner.x + lOuter.x) * 0.25
-	const ey = (rOuter.y + rInner.y + lInner.y + lOuter.y) * 0.25
-	const ez = ((rOuter.z ?? 0) + (rInner.z ?? 0) + (lInner.z ?? 0) + (lOuter.z ?? 0)) * 0.25
-	const eyeToNose = Math.hypot(ex - noseTip.x, (ey - noseTip.y) * aspect, ez - (noseTip.z ?? 0)) * inv
-	const templeW = dist3D(rTemple, lTemple, aspect)
-	const upperFaceH = dist3D(forehead, subnasale, aspect)
-	const q = v => Math.round(clamp(v * 100 - 127, -127, 127))
-	return Int8Array.from([
-		q(dist3D(rInner, lInner, aspect) * inv),
-		q(0.5 * (dist3D(rOuter, rInner, aspect) + dist3D(lOuter, lInner, aspect)) * inv),
-		q(eyeToNose),
-		q(dist3D(bridge, subnasale, aspect) * inv),
-		q(dist3D(rAlar, lAlar, aspect) * inv),
-		q(dist3D(noseTip, subnasale, aspect) * inv),
-		q(dist3D(forehead, bridge, aspect) * inv),
-		q(templeW * inv),
-		q(dist3D(rUpper, lUpper, aspect) * inv),
-		q(dist3D(rCheek, lCheek, aspect) * inv),
-		q(0.5 * (dist3D(rOuter, rTemple, aspect) + dist3D(lOuter, lTemple, aspect)) * inv),
-		q(0.5 * (dist3D(rOuter, rAlar, aspect) + dist3D(lOuter, lAlar, aspect)) * inv),
-		q(0.5 * (dist3D(rInner, noseTip, aspect) + dist3D(lInner, noseTip, aspect)) * inv),
-		q(templeW > 1e-4 ? upperFaceH / templeW : 0),
-		q(0.5 * (dist3D(forehead, rOuter, aspect) + dist3D(forehead, lOuter, aspect)) * inv),
-		q(0.5 * (dist3D(rCheek, noseTip, aspect) + dist3D(lCheek, noseTip, aspect)) * inv)
-	])
-}
+export const extractProfileGeometryInt8 = (prediction, frameSize = null) =>
+	extractGeometryInt8(prediction, frameSize)
+
+const PROFILE_OPTION_KEYS = [
+	'octaveLow', 'octaveHigh',
+	'mouthDynamicsOverride', 'lipRangeOverride',
+	'headNoteRangeOverride', 'headVerticalRangeOverride', 'headPoseSmoothing',
+	'strumRootController', 'strumStrings', 'strumQuantise',
+	'autoRepeat', 'repetitionRate', 'mouthRepeatRate',
+	'instrumentGestures', 'stereoPan',
+	'midiDevice', 'midiPort',
+	'emojiMood', 'showChordNames', 'pitchBend',
+	'drawOutline', 'drawEyes', 'drawNose',
+	'eyebrowStyle', 'lipStyle', 'noteParticleGraphics', 'showPointsOverride'
+]
 
 /**
  * Snapshot a Person's musical & accessibility preferences for local profile recall.
@@ -180,22 +108,21 @@ export const extractProfileGeometryInt8 = (prediction, frameSize = null) => {
 export const snapshotPersonProfileSettings = person => {
 	if (!person) return {}
 	const opts = person.options ?? {}
-	return {
+	const snapshot = {
 		instrumentType: person.instrumentType ?? opts.defaultInstrument,
 		preset: person.activePresetIndex >= 0 ? person.activePresetIndex : opts.defaultPreset,
 		playMode: opts.playMode,
 		inputMode: person.inputMode ?? opts.inputMode,
-		noteSequence: person.noteSequence ?? opts.noteSequence,
-		octaveLow: opts.octaveLow,
-		octaveHigh: opts.octaveHigh,
-		autoRepeat: opts.autoRepeat,
-		repetitionRate: opts.repetitionRate,
-		mouthRepeatRate: opts.mouthRepeatRate,
-		instrumentGestures: opts.instrumentGestures,
-		stereoPan: opts.stereoPan,
-		eyebrowStyle: opts.eyebrowStyle,
-		lipStyle: opts.lipStyle
+		noteSequence: person.noteSequence ?? opts.noteSequence
 	}
+	const voicePatch = person.activeInstrument?.instruments?.[0]?.host
+		? person.activeInstrument.instruments[0].patch
+		: undefined
+	if (voicePatch !== undefined) snapshot.voicePatch = voicePatch
+	for (const key of PROFILE_OPTION_KEYS) {
+		if (opts[key] !== undefined) snapshot[key] = opts[key]
+	}
+	return snapshot
 }
 
 /**
@@ -208,10 +135,7 @@ export const applyProfileToPerson = async (person, profile) => {
 
 	const cfg = profile.settings ?? {}
 	const optionUpdates = {}
-	for (const key of [
-		'octaveLow', 'octaveHigh', 'autoRepeat', 'repetitionRate', 'mouthRepeatRate',
-		'instrumentGestures', 'stereoPan', 'eyebrowStyle', 'lipStyle'
-	]) {
+	for (const key of PROFILE_OPTION_KEYS) {
 		if (cfg[key] !== undefined) optionUpdates[key] = cfg[key]
 	}
 	if (Object.keys(optionUpdates).length) {
@@ -226,13 +150,17 @@ export const applyProfileToPerson = async (person, profile) => {
 	if (cfg.playMode && person.options?.playMode !== cfg.playMode) {
 		person.setPlayMode?.(cfg.playMode)
 	}
-	if (cfg.instrumentType && person.instrumentType && cfg.instrumentType !== person.instrumentType) {
+	if (cfg.voicePatch !== undefined && person.activeInstrument?.instruments?.[0]?.host) {
+		await person.setPanelAction?.('voicePatch', cfg.voicePatch)
+	} else if (cfg.instrumentType && person.instrumentType && cfg.instrumentType !== person.instrumentType) {
 		await person.setInstrumentType?.(cfg.instrumentType)
 	}
 	if (Number.isInteger(cfg.preset) && cfg.preset >= 0 && person.activePresetIndex !== cfg.preset) {
 		await person.loadPreset?.(cfg.preset)
 	}
-	person.markInstrumentPanelDirty?.()
+	// Always dirty the panel so option controls (octaves, input mode, ranges, visuals)
+	// update even when the instrument type and preset stayed the same.
+	person.isInstrumentPanelDirty = true
 	if (person.isFormShowing) {
 		await person.refreshInstrumentPanelIfDirty?.()
 	}

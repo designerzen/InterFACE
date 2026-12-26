@@ -17,12 +17,15 @@ const MIN_REASONABLE_FACE_OVERLAP = 0.04
 const SINGLE_FACE_CONTINUITY_LIMIT = 0.42
 const MAX_SLOTS = 16
 const MAX_HUNG_COLS = 32
-const GEOM_DIM = 16
+export const GEOM_DIM = 16
 
 const DEFAULT_MATCHER_OPTIONS = Object.freeze({
 	maxGateDistance: MAX_REASONABLE_FACE_JUMP,
 	minGateOverlap: MIN_REASONABLE_FACE_OVERLAP,
 	graceWindowMs: 2500,
+	// Minimum absence before an idle grace-window slot may be reclaimed when no unused
+	// or expired slots exist (prevents 1–3 frame blink theft while avoiding 2.5 s lockouts)
+	reclaimMinAbsenceMs: 450,
 	velocityDecaySeconds: 0.35,
 	velocitySmoothing: 0.45,
 	maxVelocityPerSecond: 2.5,
@@ -40,9 +43,9 @@ const DEFAULT_MATCHER_OPTIONS = Object.freeze({
 	embeddingWeight: 0.85,
 	reidMaxDistance: 0.38,
 	// A face returning after the grace window: at or below the first it is taken for
-	// the same person, above the second for someone else (tuned on synthetic faces)
-	returnAgreeDistance: 0.17,
-	returnContradictDistance: 0.28,
+	// the same person, above the second for someone else (calibrated with zoomed chroma bins)
+	returnAgreeDistance: 0.16,
+	returnContradictDistance: 0.27,
 	templateAlpha: 0.08
 })
 
@@ -55,7 +58,7 @@ const dist3D = (a, b, aspect) => {
 	return Math.hypot(dx, dy, dz)
 }
 
-const quantiseInt8 = vector => {
+export const quantiseInt8 = vector => {
 	if (!vector || !vector.length) return null
 	if (vector instanceof Int8Array) return vector
 	let maxAbs = 0
@@ -72,7 +75,17 @@ const quantiseInt8 = vector => {
 	return out
 }
 
-const int8CosineSimilarity = (a, b) => {
+export const quantiseGeometryInt8 = vector => {
+	if (!vector || !vector.length) return null
+	if (vector instanceof Int8Array) return Int8Array.from(vector)
+	const out = new Int8Array(vector.length)
+	for (let i = 0; i < vector.length; i++) {
+		out[i] = Math.round(clamp(vector[i] * 100 - 127, -127, 127))
+	}
+	return out
+}
+
+export const int8CosineSimilarity = (a, b) => {
 	if (!a || !b || a.length !== b.length || a.length === 0) return null
 	let dot = 0, na = 0, nb = 0
 	for (let i = 0; i < a.length; i++) {
@@ -85,7 +98,7 @@ const int8CosineSimilarity = (a, b) => {
 	return denom > 1e-6 ? clamp(dot / denom, -1, 1) : null
 }
 
-const int8GeometryDistance = (a, b) => {
+export const int8GeometryDistance = (a, b) => {
 	if (!a || !b || a.length !== b.length || a.length === 0) return null
 	let sumSq = 0
 	for (let i = 0; i < a.length; i++) {
@@ -95,14 +108,20 @@ const int8GeometryDistance = (a, b) => {
 	return clamp(Math.sqrt(sumSq / a.length) * 0.05, 0, 1.5)
 }
 
-const blendInt8InPlace = (target, sample, alpha) => {
+/**
+ * Exponential moving average backed by a Float32 accumulator so small alpha values
+ * converge accurately instead of rounding back to the old Int8 integer on every frame.
+ */
+const blendAccumulatorIntoInt8 = (accF32, targetInt8, sampleInt8, alpha) => {
 	const keep = 1 - alpha
-	for (let i = 0; i < target.length; i++) {
-		target[i] = Math.round(clamp(target[i] * keep + sample[i] * alpha, -127, 127))
+	for (let i = 0; i < targetInt8.length; i++) {
+		const next = clamp(accF32[i] * keep + sampleInt8[i] * alpha, -127, 127)
+		accF32[i] = next
+		targetInt8[i] = Math.round(next)
 	}
 }
 
-const extractGeometryIntoInt8 = (prediction, outInt8, aspect = 1) => {
+export const extractGeometryIntoInt8 = (prediction, outInt8, aspect = 1) => {
 	if (prediction?.geometryInt8 instanceof Int8Array && prediction.geometryInt8.length === GEOM_DIM) {
 		outInt8.set(prediction.geometryInt8)
 		return true
@@ -157,6 +176,14 @@ const extractGeometryIntoInt8 = (prediction, outInt8, aspect = 1) => {
 	outInt8[14] = q(0.5 * (dist3D(forehead, rOuter, aspect) + dist3D(forehead, lOuter, aspect)) * inv)
 	outInt8[15] = q(0.5 * (dist3D(rCheek, noseTip, aspect) + dist3D(lCheek, noseTip, aspect)) * inv)
 	return true
+}
+
+export const extractGeometryInt8 = (prediction, frameSize = null) => {
+	const aspect = (Number(frameSize?.width) > 0 && Number(frameSize?.height) > 0)
+		? Number(frameSize.height) / Number(frameSize.width)
+		: 1
+	const out = new Int8Array(GEOM_DIM)
+	return extractGeometryIntoInt8(prediction, out, aspect) ? out : null
 }
 
 const fillRobustBoxFlat = (prediction, i, bx, by, bw, bh) => {
@@ -303,13 +330,34 @@ const createSlotRecord = () => ({
 	hasApp: false,
 	hasEmb: false,
 	geom: new Int8Array(GEOM_DIM),
+	geomF32: new Float32Array(GEOM_DIM),
 	app: null,
+	appF32: null,
 	emb: null,
+	embF32: null,
 	profileId: null,
 	profileName: '',
 	// "Guest" was chosen by hand, so don't recognise this face until it leaves
 	profileOptOut: false
 })
+
+const seedSlotGeom = (slot, sample) => {
+	slot.geom.set(sample)
+	slot.geomF32.set(sample)
+	slot.hasGeom = true
+}
+
+const seedSlotApp = (slot, sample) => {
+	slot.app = Int8Array.from(sample)
+	slot.appF32 = Float32Array.from(sample)
+	slot.hasApp = true
+}
+
+const seedSlotEmb = (slot, sample) => {
+	slot.emb = Int8Array.from(sample)
+	slot.embF32 = Float32Array.from(sample)
+	slot.hasEmb = true
+}
 
 const linkProfile = (slots, slotIndex, profile) => {
 	for (let i = 0; i < slots.length; i++) {
@@ -368,9 +416,15 @@ const createInternalState = options => ({
 	sw: new Float64Array(MAX_SLOTS),
 	sh: new Float64Array(MAX_SLOTS),
 	costFlat: new Float64Array(MAX_SLOTS * MAX_HUNG_COLS),
-	reidFlags: new Uint8Array(MAX_SLOTS * MAX_SLOTS),
 	assignOut: new Int32Array(MAX_SLOTS),
-	swapVotes: new Int32Array(MAX_SLOTS * MAX_SLOTS)
+	swapVotes: new Int32Array(MAX_SLOTS * MAX_SLOTS),
+	stats: {
+		fastPathHits: 0,
+		slowPathHits: 0,
+		reidentifications: 0,
+		graceSaves: 0,
+		profileMatches: 0
+	}
 })
 
 const updateSlotKinematics = (slot, cx, cy, w, h, now, opts) => {
@@ -414,6 +468,15 @@ export class PredictionMatcher {
 		for (let i = 0; i < state.slots.length; i++) state.slots[i] = createSlotRecord()
 		state.swapVotes.fill(0)
 		state.lastClock = 0
+		state.stats.fastPathHits = 0
+		state.stats.slowPathHits = 0
+		state.stats.reidentifications = 0
+		state.stats.graceSaves = 0
+		state.stats.profileMatches = 0
+	}
+
+	get stats() {
+		return this._ensureState().stats
 	}
 
 	/**
@@ -453,9 +516,9 @@ export class PredictionMatcher {
 		linkProfile(state.slots, slotIndex, profile)
 		// What the camera sees now is a better guide than a saved pose, so only fill gaps
 		const tpl = profile.templates?.[0]
-		if (tpl?.g && !slot.hasGeom) { slot.geom.set(tpl.g); slot.hasGeom = true }
-		if (tpl?.a && !slot.hasApp) { slot.app = Int8Array.from(tpl.a); slot.hasApp = true }
-		if (tpl?.e && !slot.hasEmb) { slot.emb = Int8Array.from(tpl.e); slot.hasEmb = true }
+		if (tpl?.g && !slot.hasGeom) seedSlotGeom(slot, tpl.g)
+		if (tpl?.a && !slot.hasApp) seedSlotApp(slot, tpl.a)
+		if (tpl?.e && !slot.hasEmb) seedSlotEmb(slot, tpl.e)
 	}
 
 	/** Make a slot's player a guest until they leave. */
@@ -589,7 +652,7 @@ export class PredictionMatcher {
 		const profileStore = context?.profileStore ?? null
 
 		const { px, py, pw, ph, pValid, pCrowded, pHasGeom, pGeomPool, pAppPool, pEmbPool,
-			predSlot, slotPred, eligibleSlots, sx, sy, sw, sh, costFlat, reidFlags, assignOut, swapVotes, slots } = state
+			predSlot, slotPred, eligibleSlots, sx, sy, sw, sh, costFlat, assignOut, swapVotes, slots, stats } = state
 
 		let validPredCount = 0
 		for (let p = 0; p < pCount; p++) {
@@ -674,6 +737,7 @@ export class PredictionMatcher {
 				}
 
 				if (fastOk) {
+					stats.fastPathHits++
 					const matches = new Array(validPredCount)
 					let mIdx = 0
 					for (let p = 0; p < pCount; p++) {
@@ -686,17 +750,16 @@ export class PredictionMatcher {
 						if (slot.confirmedFrames <= 2 || now - slot.lastAppearanceAt >= opts.appearanceRefreshMs) {
 							const alpha = slot.confirmedFrames <= 3 ? 0.35 : opts.templateAlpha
 							if (extractGeometryIntoInt8(predictions[p], pGeomPool[p], aspect)) {
-								if (!slot.hasGeom) { slot.geom.set(pGeomPool[p]); slot.hasGeom = true }
-								else blendInt8InPlace(slot.geom, pGeomPool[p], alpha)
+								if (!slot.hasGeom) seedSlotGeom(slot, pGeomPool[p])
+								else blendAccumulatorIntoInt8(slot.geomF32, slot.geom, pGeomPool[p], alpha)
 							}
 							if (sampleAppearance) {
 								const sampled = sampleAppearance(predictions[p], now)
 								if (sampled) {
 									if (!slot.hasApp || !slot.app || slot.app.length !== sampled.length) {
-										slot.app = Int8Array.from(sampled)
-										slot.hasApp = true
+										seedSlotApp(slot, sampled)
 									} else {
-										blendInt8InPlace(slot.app, sampled, alpha)
+										blendAccumulatorIntoInt8(slot.appF32, slot.app, sampled, alpha)
 									}
 									slot.lastAppearanceAt = now
 								}
@@ -706,10 +769,9 @@ export class PredictionMatcher {
 								const q = emb ? quantiseInt8(emb) : null
 								if (q) {
 									if (!slot.hasEmb || !slot.emb || slot.emb.length !== q.length) {
-										slot.emb = Int8Array.from(q)
-										slot.hasEmb = true
+										seedSlotEmb(slot, q)
 									} else {
-										blendInt8InPlace(slot.emb, q, alpha)
+										blendAccumulatorIntoInt8(slot.embF32, slot.emb, q, alpha)
 									}
 									slot.lastNeuralAt = now
 								}
@@ -724,6 +786,7 @@ export class PredictionMatcher {
 									const alreadyClaimed = slots.some((other, idx) => idx !== s && other.active && other.profileId === hit.profile.id && now - other.lastSeenAt <= opts.graceWindowMs)
 									if (!alreadyClaimed) {
 										linkProfile(slots, s, hit.profile)
+										stats.profileMatches++
 									}
 								}
 							}
@@ -744,6 +807,7 @@ export class PredictionMatcher {
 		}
 
 		// --- TIER 1 + 2 + 3: EXACT MULTI-CUE SLOW PATH ---
+		stats.slowPathHits++
 		predSlot.fill(-1, 0, pCount)
 		slotPred.fill(-1, 0, sCount)
 
@@ -799,7 +863,6 @@ export class PredictionMatcher {
 			for (let ei = 0; ei < eCount; ei++) {
 				const s = eligibleSlots[ei]
 				const slot = slots[s]
-				reidFlags[p * MAX_SLOTS + s] = 0
 				if (!pValid[p]) {
 					costFlat[rowOff + ei] = unmatchedCost + 10
 					continue
@@ -838,7 +901,8 @@ export class PredictionMatcher {
 				const idDist = idWeight > 0 ? idCost / idWeight : null
 				const strongId = (eDist !== null && eDist < 0.32) ||
 					(aDist !== null && aDist < 0.24 && (gDist === null || gDist < 0.35)) ||
-					(idDist !== null && idWeight >= 0.5 && idDist < opts.reidMaxDistance)
+					(idDist !== null && idWeight >= 0.5 && idDist < opts.reidMaxDistance) ||
+					(gDist !== null && aDist === null && eDist === null && gDist <= opts.returnAgreeDistance)
 
 				const graceExp = elapsedMs > 80 ? Math.min(0.18, elapsedMs * 0.00014) : 0
 				const passesGate = overlap >= opts.minGateOverlap || distance <= opts.maxGateDistance + graceExp
@@ -865,7 +929,6 @@ export class PredictionMatcher {
 				}
 
 				costFlat[rowOff + ei] = total
-				if (!passesGate && strongId) reidFlags[p * MAX_SLOTS + s] = 1
 			}
 			for (let d = 0; d < pCount; d++) costFlat[rowOff + eCount + d] = unmatchedCost
 		}
@@ -876,6 +939,7 @@ export class PredictionMatcher {
 				const col = assignOut[p]
 				if (col >= 0 && col < eCount && costFlat[p * cols + col] < unmatchedCost) {
 					const s = eligibleSlots[col]
+					if (now - slots[s].lastSeenAt > 120) stats.graceSaves++
 					predSlot[p] = s
 					slotPred[s] = p
 				}
@@ -947,6 +1011,8 @@ export class PredictionMatcher {
 				for (let s = 0; s < sCount; s++) {
 					if (activePeople[s] && slotPred[s] < 0 && slots[s].profileId === hit.profile.id) {
 						assignSlot(p, s)
+						stats.reidentifications++
+						stats.profileMatches++
 						break
 					}
 				}
@@ -992,8 +1058,9 @@ export class PredictionMatcher {
 					// Probably the same seat, but not provably the same person: keep the
 					// instrument and let go of the previous player's name and appearance
 					slots[s] = createSlotRecord()
-				} else if (slots[s].profileOptOut) {
-					recognised[p] = null
+				} else {
+					stats.reidentifications++
+					if (slots[s].profileOptOut) recognised[p] = null
 				}
 				assignSlot(p, s)
 			})
@@ -1031,7 +1098,7 @@ export class PredictionMatcher {
 				let bestS = -1, bestScore = Infinity
 				for (let s = 0; s < sCount; s++) {
 					const slot = slots[s]
-					if (!activePeople[s] || !slot.active) continue
+					if (!activePeople[s] || slotPred[s] >= 0 || !slot.active) continue
 					let score = Math.hypot(px[p] - slot.cx, py[p] - slot.cy)
 					if (pAppPool[p] && slot.hasApp && slot.app && pAppPool[p].length === slot.app.length) {
 						const aSim = int8CosineSimilarity(pAppPool[p], slot.app)
@@ -1045,14 +1112,41 @@ export class PredictionMatcher {
 				}
 				if (bestS >= 0 && bestScore <= SINGLE_FACE_CONTINUITY_LIMIT + 0.35) {
 					chosenSlot = bestS
-					if (distanceToSlot(p, slots[bestS]) > opts.returnContradictDistance) slots[bestS] = createSlotRecord()
+					const identity = distanceToSlot(p, slots[bestS])
+					if (identity !== null && identity > opts.returnContradictDistance) slots[bestS] = createSlotRecord()
+				}
+			}
+
+			// Priority 4 (anti-lockout): when no unused or expired slot exists, reclaim an
+			// idle grace-window slot rather than leaving a visible player silent for up to 2.5 s.
+			// Single-slot mode reclaims immediately; multi-slot mode waits reclaimMinAbsenceMs
+			// so a 1–3 frame blink cannot be stolen.
+			if (chosenSlot < 0) {
+				const minAbsence = sCount === 1 ? 0 : opts.reclaimMinAbsenceMs
+				let oldestAge = minAbsence - 1
+				for (let s = 0; s < sCount; s++) {
+					if (!activePeople[s] || slotPred[s] >= 0) continue
+					const age = now - slots[s].lastSeenAt
+					if (age > oldestAge) {
+						oldestAge = age
+						chosenSlot = s
+					}
+				}
+				if (chosenSlot >= 0) {
+					const identity = distanceToSlot(p, slots[chosenSlot])
+					if (identity === null || identity > opts.returnAgreeDistance) {
+						slots[chosenSlot] = createSlotRecord()
+					}
 				}
 			}
 
 			if (chosenSlot >= 0) assignSlot(p, chosenSlot)
 		}
 		for (const p of newcomers) {
-			if (recognised[p] && predSlot[p] >= 0) linkProfile(slots, predSlot[p], recognised[p])
+			if (recognised[p] && predSlot[p] >= 0) {
+				linkProfile(slots, predSlot[p], recognised[p])
+				stats.profileMatches++
+			}
 		}
 
 		// Update matched slots & return ordered matches
@@ -1066,24 +1160,22 @@ export class PredictionMatcher {
 			if (!pCrowded[p]) {
 				const alpha = slot.confirmedFrames <= 3 ? 0.35 : opts.templateAlpha
 				if (pHasGeom[p]) {
-					if (!slot.hasGeom) { slot.geom.set(pGeomPool[p]); slot.hasGeom = true }
-					else blendInt8InPlace(slot.geom, pGeomPool[p], alpha)
+					if (!slot.hasGeom) seedSlotGeom(slot, pGeomPool[p])
+					else blendAccumulatorIntoInt8(slot.geomF32, slot.geom, pGeomPool[p], alpha)
 				}
 				if (pAppPool[p]) {
 					if (!slot.hasApp || !slot.app || slot.app.length !== pAppPool[p].length) {
-						slot.app = Int8Array.from(pAppPool[p])
-						slot.hasApp = true
+						seedSlotApp(slot, pAppPool[p])
 					} else {
-						blendInt8InPlace(slot.app, pAppPool[p], alpha)
+						blendAccumulatorIntoInt8(slot.appF32, slot.app, pAppPool[p], alpha)
 					}
 					slot.lastAppearanceAt = now
 				}
 				if (pEmbPool[p]) {
 					if (!slot.hasEmb || !slot.emb || slot.emb.length !== pEmbPool[p].length) {
-						slot.emb = Int8Array.from(pEmbPool[p])
-						slot.hasEmb = true
+						seedSlotEmb(slot, pEmbPool[p])
 					} else {
-						blendInt8InPlace(slot.emb, pEmbPool[p], alpha)
+						blendAccumulatorIntoInt8(slot.embF32, slot.emb, pEmbPool[p], alpha)
 					}
 					slot.lastNeuralAt = now
 				}
@@ -1096,6 +1188,7 @@ export class PredictionMatcher {
 					if (hit) {
 						linkProfile(slots, s, hit.profile)
 						claimedProfiles?.add(hit.profile.id)
+						stats.profileMatches++
 					}
 				}
 			}

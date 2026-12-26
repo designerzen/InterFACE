@@ -861,6 +861,12 @@ export const createInterface = (
 		sampleAppearance: liveAppearanceSampler,
 		profileStore: RECOGNISE_FACES_AUTOMATICALLY ? playerProfiles : null
 	}
+	const matchFaces = createMatchCache(personManager)
+	const resetFaceTrackingState = () => {
+		personManager.resetFaceTracking()
+		matchFaces.invalidate?.()
+		liveAppearanceSampler.reset?.()
+	}
 	const profileActions = createProfileActions({
 		profiles: playerProfiles,
 		personManager,
@@ -868,7 +874,8 @@ export const createInterface = (
 		frameSize: matchFrameSize,
 		saveName: (person, name) => store.setItem('playerNames', { [person.storageKey]: name }),
 		notify: message => setToast(message),
-		refreshControls: person => updateProfileControls(person.controls, person)
+		refreshControls: person => updateProfileControls(person.controls, person),
+		onSwap: () => matchFaces.invalidate?.()
 	})
 
 	// MIDI ---
@@ -2831,6 +2838,7 @@ export const createInterface = (
 		try{
 			const loaded = await loadUploadedMediaSource(videoStream, file)
 			camera = loaded.stream ?? null
+			resetFaceTrackingState()
 			syncDisplayToMedia( videoStream )
 			console.info("Uploaded media loaded in place of camera", {file, video: videoStream, loaded})
 			return loaded
@@ -2850,6 +2858,7 @@ export const createInterface = (
 		try{
 			const loaded = await loadMediaUrlSource(videoStream, url)
 			camera = null
+			resetFaceTrackingState()
 			syncDisplayToMedia( videoStream )
 			console.info("Video URL loaded in place of camera", {url, video: videoStream, loaded})
 			return loaded
@@ -2869,6 +2878,7 @@ export const createInterface = (
 		try{
 			const loaded = await loadDisplayMediaSource(videoStream, options)
 			camera = loaded.stream ?? null
+			resetFaceTrackingState()
 			syncDisplayToMedia( videoStream )
 			console.info("Display capture loaded in place of camera", {video: videoStream, loaded})
 			return loaded
@@ -3064,6 +3074,7 @@ export const createInterface = (
 					cameraRuntime.usingDisplayCapture = false
 					cameraRuntime.usingMediaUrl = false
 					cameraRuntime.uploadedMediaName = ''
+					resetFaceTrackingState()
 					// resize canvvas to match video!
 					// otherwise the aspect-ratio might not be the same
 					resizeCanvasAndVideo()
@@ -3364,7 +3375,6 @@ export const createInterface = (
 	 */
 	// Reused every frame to avoid allocating a new Set per prediction
 	const assignedPersonIndexes = new Set()
-	const matchFaces = createMatchCache(personManager)
 	const visualMesh = createVisualMesh()
 	const frameBudget = createFrameBudget()
 	let qualityLevel = 0

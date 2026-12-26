@@ -3,8 +3,10 @@ jest.mock('../source/audio/sound-font-instruments.js', () => ({}))
 jest.mock('../source/dom/person-report-dialog.js', () => ({ openPersonReportDialog: jest.fn() }))
 
 import { PredictionMatcher } from '../packages/photosynth/src/matcher.js'
-import { PlayerProfileStore } from '../source/people/face-profiles.js'
+import { PlayerProfileStore, applyProfileToPerson, snapshotPersonProfileSettings } from '../source/people/face-profiles.js'
+import { extractCompactAppearance, createLiveAppearanceSampler } from '../source/people/face-appearance.js'
 import { createProfileActions } from '../source/people/profile-actions.js'
+import { createMatchCache } from '../source/display/frame-budget.js'
 import { PersonManager } from '../source/people/person-manager.js'
 import Person from '../source/people/person.js'
 import { populateInstrumentPanel, updateProfileControls } from '../source/dom/ui.panel-instruments.js'
@@ -327,5 +329,240 @@ describe('profile controls in the player menu', () => {
 		expect(people[0].data).toBe(faces[1])
 		expect(people.map(person => person.matchedProfileId)).toEqual([alice.id, bob.id])
 		expect(people.map(person => person.displayName)).toEqual(['Alice', 'Bob'])
+	})
+
+	test('Forget all clears every saved profile and unlinks all players', async () => {
+		const { actions, find, names, notify, people, profiles, show } = await setup()
+		show([face(ALICE, 0.25), face(BOB, 0.75)])
+		people[0].setDisplayName('Alice')
+		people[1].setDisplayName('Bob')
+		await actions.handle('save', people[0])
+		await actions.handle('save', people[1])
+		expect(profiles.list()).toHaveLength(2)
+		expect(find(people[0], 'forgetAllProfiles').disabled).toBe(false)
+
+		expect(await actions.handle('forgetAll', people[0])).toBe(true)
+		expect(profiles.list()).toHaveLength(0)
+		expect(people.map(p => p.matchedProfileId)).toEqual([null, null])
+		expect(people.map(p => p.displayName)).toEqual(['', ''])
+		expect(names[people[0].storageKey]).toBe('')
+		expect(names[people[1].storageKey]).toBe('')
+		expect(find(people[0], 'forgetProfile').disabled).toBe(true)
+		expect(find(people[0], 'forgetAllProfiles').disabled).toBe(true)
+		expect(find(people[1], 'assignProfile').options).toHaveLength(1)
+		expect(notify).toHaveBeenLastCalledWith('Forgot all saved profiles.')
+	})
+})
+
+describe('anti-lockout, EMA convergence, appearance bounds and multi-player swap', () => {
+	test('a solo player handover within the 2.5 s grace window does not lock out the newcomer', () => {
+		const aliceApp = Int8Array.from({ length: 46 }, (_, i) => (i < 23 ? 100 : -20))
+		const bobApp = Int8Array.from({ length: 46 }, (_, i) => (i < 23 ? -20 : 100))
+		const { matcher, show, wait } = createStage(1)
+		show([{ ...face(ALICE, 0.15), appearanceInt8: aliceApp }], 10)
+		matcher.bindProfileToSlot(0, { id: 'alice', name: 'Alice', templates: [{ g: ALICE, a: aliceApp }] })
+		wait(1500)
+		expect(show([{ ...face(BOB, 0.85), appearanceInt8: bobApp }])).toEqual([0])
+		expect(matcher.getSlotState(0)).toMatchObject({ profileId: null, profileName: '' })
+	})
+
+	test('two players shifting far away after >450 ms reclaim slots instead of going silent, while a 1-frame blink stays protected', () => {
+		const { matcher, show, wait } = createStage(2)
+		show([face(ALICE, 0.15, 0.2), face(BOB, 0.3, 0.2)], 10)
+		// 1-frame blink for Alice with a 3rd face far away: Alice's slot stays protected
+		const duringBlink = show([face(BOB, 0.3, 0.2), face(LOOKALIKE, 0.88, 0.82)])
+		expect(duringBlink[0]).toBe(1)
+		expect(duringBlink[1]).toBeUndefined()
+		// After >450 ms with both away, two visible faces reclaim both slots cleanly
+		wait(1200)
+		const reclaimed = show([face(LOOKALIKE, 0.85, 0.82), face(BOB, 0.72, 0.82)])
+		expect(reclaimed.every(idx => idx === 0 || idx === 1)).toBe(true)
+		expect(new Set(reclaimed).size).toBe(2)
+		expect(matcher.getSlotState(0).active).toBe(true)
+	})
+
+	test('slow EMA template updates converge accurately instead of stalling on Int8 rounding', () => {
+		const matcher = new PredictionMatcher()
+		const people = createPeople(1)
+		const shifted = Int8Array.from(ALICE, v => v + 5)
+		let now = 1000
+		matcher.matchPredictionsToPeople([face(ALICE, 0.5)], people, { now })
+		for (let i = 0; i < 80; i++) {
+			now += 1600
+			matcher.matchPredictionsToPeople([face(shifted, 0.5)], people, { now })
+		}
+		expect(Array.from(matcher.getSlotState(0).geom)).toEqual(Array.from(shifted))
+	})
+
+	test('out-of-frame hair and torso bands stay zeroed instead of sampling a 1-px border', () => {
+		const w = 80, h = 60
+		const rgba = new Uint8Array(w * h * 4)
+		for (let y = 0; y < h; y++) {
+			for (let x = 0; x < w; x++) {
+				const idx = (y * w + x) * 4
+				if (y === 0) { rgba[idx] = 255; rgba[idx + 1] = 0; rgba[idx + 2] = 0 }
+				else if (y === h - 1) { rgba[idx] = 0; rgba[idx + 1] = 0; rgba[idx + 2] = 255 }
+				else { rgba[idx] = 128; rgba[idx + 1] = 128; rgba[idx + 2] = 128 }
+				rgba[idx + 3] = 255
+			}
+		}
+		const bottom = extractCompactAppearance(rgba, w, h, { xMin: 0.4, xMax: 0.6, yMin: 0.75, yMax: 0.98 })
+		expect(Array.from(bottom.slice(20, 30))).toEqual(Array(10).fill(0))
+		const top = extractCompactAppearance(rgba, w, h, { xMin: 0.4, xMax: 0.6, yMin: 0.01, yMax: 0.24 })
+		expect(Array.from(top.slice(0, 10)).some(v => v !== 0)).toBe(true) // includes yMin..yMin+0.08*h forehead edge
+		const fullyAbove = extractCompactAppearance(rgba, w, h, { xMin: 0.4, xMax: 0.6, yMin: -0.2, yMax: 0.05 })
+		expect(Array.from(fullyAbove.slice(0, 10))).toEqual(Array(10).fill(0))
+	})
+
+	test('live appearance sampler invalidates cache when media source changes at t=0 or reset() is called', () => {
+		let draws = 0
+		const makeCanvas = () => ({
+			width: 80,
+			height: 60,
+			getContext: () => ({
+				drawImage: () => { draws++ },
+				getImageData: () => ({ data: new Uint8ClampedArray(80 * 60 * 4).fill(120) })
+			})
+		})
+		const origOffscreen = globalThis.OffscreenCanvas
+		globalThis.OffscreenCanvas = function () { return makeCanvas() }
+		try {
+			let source = { videoWidth: 640, videoHeight: 480, currentTime: 0, readyState: 2 }
+			const sampler = createLiveAppearanceSampler(() => source, 80)
+			const pred = { box: { xMin: 0.3, xMax: 0.5, yMin: 0.3, yMax: 0.55 } }
+			sampler(pred, 100)
+			expect(draws).toBe(1)
+			sampler(pred, 100)
+			expect(draws).toBe(1)
+			// Switch to a different video element also at currentTime=0
+			source = { videoWidth: 640, videoHeight: 480, currentTime: 0, readyState: 2 }
+			sampler(pred, 100)
+			expect(draws).toBe(2)
+			sampler.reset()
+			sampler(pred, 100)
+			expect(draws).toBe(3)
+		} finally {
+			globalThis.OffscreenCanvas = origOffscreen
+		}
+	})
+
+	test('profiles save and restore accessibility calibration settings and dirty open drawers', async () => {
+		const source = {
+			displayName: 'Alex',
+			instrumentType: 'composite',
+			activePresetIndex: 5,
+			inputMode: 'head-strum',
+			noteSequence: 'pentatonic-major',
+			options: {
+				playMode: 'strum',
+				octaveLow: 3,
+				octaveHigh: 5,
+				mouthDynamicsOverride: 'gentle',
+				lipRangeOverride: 42,
+				headNoteRangeOverride: 30,
+				headVerticalRangeOverride: 22,
+				headPoseSmoothing: false,
+				strumRootController: 'eyebrows',
+				strumStrings: 8,
+				strumQuantise: true
+			}
+		}
+		const snapshot = snapshotPersonProfileSettings(source)
+		expect(snapshot).toMatchObject({
+			mouthDynamicsOverride: 'gentle',
+			lipRangeOverride: 42,
+			headNoteRangeOverride: 30,
+			headVerticalRangeOverride: 22,
+			headPoseSmoothing: false,
+			strumRootController: 'eyebrows',
+			strumStrings: 8,
+			strumQuantise: true
+		})
+
+		const refresh = jest.fn(async () => true)
+		const target = {
+			displayName: '',
+			instrumentType: 'composite',
+			activePresetIndex: 5, // identical instrument & preset!
+			inputMode: 'mouth',
+			noteSequence: 'major',
+			isFormShowing: true,
+			isInstrumentPanelDirty: false,
+			options: { playMode: 'chord', octaveLow: 2, octaveHigh: 6 },
+			setDisplayName(v) { this.displayName = v },
+			setOptions(o) { Object.assign(this.options, o) },
+			setNoteSequence(s) { this.noteSequence = s },
+			setPlayMode(m) { this.options.playMode = m },
+			refreshInstrumentPanelIfDirty: refresh
+		}
+		await applyProfileToPerson(target, { id: 'p1', name: 'Alex', settings: snapshot })
+		expect(target.isInstrumentPanelDirty).toBe(true)
+		expect(refresh).toHaveBeenCalledTimes(1)
+		expect(target.options).toMatchObject({
+			mouthDynamicsOverride: 'gentle',
+			lipRangeOverride: 42,
+			headNoteRangeOverride: 30,
+			headVerticalRangeOverride: 22,
+			headPoseSmoothing: false,
+			strumRootController: 'eyebrows',
+			strumStrings: 8,
+			strumQuantise: true
+		})
+	})
+
+	test('3-player swap cycles to the next alive player and invalidates motion, pose and match cache', async () => {
+		const personManager = new PersonManager()
+		const makePlayer = index => ({
+			personIndex: index,
+			playerNumber: index,
+			storageKey: `p-${index + 1}`,
+			displayName: `P${index + 1}`,
+			alive: true,
+			matchedProfileId: null,
+			controls: null,
+			motion: { invalidate: jest.fn() },
+			poseTracker: { invalidate: jest.fn() },
+			eyeInstrumentGesture: { reset: jest.fn() },
+			setDisplayName(v) { this.displayName = v }
+		})
+		const people = [makePlayer(0), makePlayer(1), makePlayer(2)]
+		Object.defineProperty(personManager, 'people', { value: people })
+		const matchCache = createMatchCache(personManager)
+		const swapSpy = jest.spyOn(personManager, 'swapPeopleSlots')
+		const onSwap = jest.fn(() => matchCache.invalidate())
+
+		const actions = createProfileActions({
+			profiles: createStore(),
+			personManager,
+			sampleAppearance: () => null,
+			frameSize: { width: 640, height: 480 },
+			saveName: () => {},
+			notify: () => {},
+			refreshControls: () => {},
+			onSwap
+		})
+
+		const preds = [face(ALICE, 0.2), face(BOB, 0.5), face(LOOKALIKE, 0.8)]
+		const before = matchCache(preds, { now: 1000 })
+		expect(matchCache(preds, { now: 1000 })).toBe(before)
+
+		// P1 swaps with P2 (NOT P0!)
+		await actions.handle('swap', people[1])
+		expect(swapSpy).toHaveBeenCalledWith(1, 2)
+		expect(people[1].motion.invalidate).toHaveBeenCalledTimes(1)
+		expect(people[2].motion.invalidate).toHaveBeenCalledTimes(1)
+		expect(people[1].poseTracker.invalidate).toHaveBeenCalledTimes(1)
+		expect(people[2].eyeInstrumentGesture.reset).toHaveBeenCalledTimes(1)
+		expect(onSwap).toHaveBeenCalledTimes(1)
+
+		// Cache was invalidated so even the same predictions array re-matches with the swapped slots
+		const after = matchCache(preds, { now: 1033 })
+		expect(after).not.toBe(before)
+		expect(after.find(m => m.prediction === preds[1]).personIndex).toBe(2)
+		expect(after.find(m => m.prediction === preds[2]).personIndex).toBe(1)
+
+		// P2 cycles around to P0
+		await actions.handle('swap', people[2])
+		expect(swapSpy).toHaveBeenLastCalledWith(2, 0)
 	})
 })

@@ -7,14 +7,12 @@
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
 import FACE_LANDMARK_TASK from 'url:../models/tasks/face_landmarker.task'
 import { enhanceFaceLandmarksModelPrediction } from '../models/face-landmarks-calculations.js'
+import { PredictionMatcher } from '../../packages/photosynth/src/matcher.js'
+import { PlayerProfileStore } from '../people/face-profiles.js'
+import { createLiveAppearanceSampler } from '../people/face-appearance.js'
 import { IdentityTracker, extractFaceGeometryDescriptor, normaliseBox } from './face-identity-tracker.js'
 import { createFrameAppearanceSampler, appearanceDistance } from './face-identity-appearance.js'
 import { FaceProfileStore } from './face-profile-store.js'
-import {
-	HybridFaceIdentityEngine,
-	CompactProfileStore,
-	createCompactAppearanceSampler
-} from './face-identity-hybrid.js'
 import {
 	createMediaPipeFaceEmbedder,
 	createLiteRtFaceEmbedder,
@@ -104,9 +102,9 @@ const el = {
 
 const ctx = el.canvas.getContext('2d')
 const profileStore = new FaceProfileStore()
-const compactProfileStore = new CompactProfileStore()
+const compactProfileStore = new PlayerProfileStore()
 const appearanceSampler = createFrameAppearanceSampler(160)
-const compactAppearanceSampler = createCompactAppearanceSampler(80)
+const compactAppearanceSampler = createLiveAppearanceSampler(() => el.video, 80)
 
 const createMockPeople = () => SLOT_DEFS.map((def, index) => ({
 	id: def.id,
@@ -141,7 +139,7 @@ const createTrackers = () => ({
 		lastOwnerBySlot: new Map()
 	},
 	hybrid: {
-		tracker: new HybridFaceIdentityEngine(),
+		tracker: new PredictionMatcher(),
 		people: createMockPeople(),
 		swaps: 0, totalUs: 0, frames: 0,
 		lastOwnerBySlot: new Map()
@@ -471,7 +469,7 @@ const runVideoLoop = async () => {
 	const mHyb = state.trackers.hybrid.tracker.matchPredictionsToPeople(predictions, state.trackers.hybrid.people, {
 		now,
 		frameSize,
-		sampleAppearance: (pred, ts, out) => compactAppearanceSampler(el.video, pred, ts, out),
+		sampleAppearance: (pred, ts) => compactAppearanceSampler(pred, ts),
 		profileStore: compactProfileStore
 	})
 	state.trackers.hybrid.totalUs += (performance.now() - t0) * 1000; state.trackers.hybrid.frames++
@@ -513,7 +511,7 @@ const runSimulator = () => {
 
 	const scenario = el.simScenario.value
 	const simProfiles = new FaceProfileStore({ storage: { getItem: () => null, setItem() {}, removeItem() {} } })
-	const simCompactProfiles = new CompactProfileStore({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, saveDebounceMs: 0 })
+	const simCompactProfiles = new PlayerProfileStore({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, saveDebounceMs: 0 })
 	const actors = {
 		Alice: {
 			id: 'Alice',
@@ -539,8 +537,8 @@ const runSimulator = () => {
 	}
 	simProfiles.enrol('Alice', { geometry: actors.Alice.geom, appearance: actors.Alice.app, embedding: actors.Alice.emb }, { preferredSlot: 0, settings: { instrument: 'Grand Piano' } })
 	simProfiles.enrol('Bob', { geometry: actors.Bob.geom, appearance: actors.Bob.app, embedding: actors.Bob.emb }, { preferredSlot: 1, settings: { instrument: 'Electric Bass' } })
-	simCompactProfiles.enrol('Alice', { geometry: actors.Alice.geom, appearance: actors.Alice.app, embedding: actors.Alice.emb }, { preferredSlot: 0, settings: { instrument: 'Grand Piano' } })
-	simCompactProfiles.enrol('Bob', { geometry: actors.Bob.geom, appearance: actors.Bob.app, embedding: actors.Bob.emb }, { preferredSlot: 1, settings: { instrument: 'Electric Bass' } })
+	simCompactProfiles.saveProfile({ name: 'Alice', sample: { geometry: actors.Alice.geom, appearance: actors.Alice.app, embedding: actors.Alice.emb }, preferredSlot: 0, settings: { instrument: 'Grand Piano' } })
+	simCompactProfiles.saveProfile({ name: 'Bob', sample: { geometry: actors.Bob.geom, appearance: actors.Bob.app, embedding: actors.Bob.emb }, preferredSlot: 1, settings: { instrument: 'Electric Bass' } })
 
 	let frame = 0
 	const totalFrames = 90
@@ -726,13 +724,15 @@ el.enrolBtn.addEventListener('click', () => {
 		settings: { instrument }
 	})
 	state.trackers.profiles.tracker.bindProfileToSlot(state.trackers.profiles.people[faceIndex], profile, faceIndex)
-	const compactProfile = compactProfileStore.enrol(name, {
-		geometry: face.geometry,
-		appearance: face.appearance,
-		embedding: face.embedding,
-		embeddingModel: face.embeddingModel
-	}, {
+	const { profile: compactProfile } = compactProfileStore.saveProfile({
 		id: profile.id,
+		name,
+		sample: {
+			geometry: face.geometry,
+			appearance: face.appearance,
+			embedding: face.embedding,
+			embeddingModel: face.embeddingModel
+		},
 		preferredSlot: faceIndex,
 		settings: { instrument }
 	})

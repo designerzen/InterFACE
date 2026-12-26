@@ -1,5 +1,13 @@
 import type { Performer as Person } from './performer.js';
 
+export declare const GEOM_DIM: number;
+export declare const quantiseInt8: (vector: ArrayLike<number> | null | undefined) => Int8Array | null;
+export declare const quantiseGeometryInt8: (vector: ArrayLike<number> | null | undefined) => Int8Array | null;
+export declare const int8CosineSimilarity: (a: Int8Array | null | undefined, b: Int8Array | null | undefined) => number | null;
+export declare const int8GeometryDistance: (a: Int8Array | null | undefined, b: Int8Array | null | undefined) => number | null;
+export declare const extractGeometryIntoInt8: (prediction: any, outInt8: Int8Array, aspect?: number) => boolean;
+export declare const extractGeometryInt8: (prediction: any, frameSize?: { width?: number; height?: number } | null) => Int8Array | null;
+
 export interface PredictionMatchContext {
     now?: number;
     frameSize?: { width: number; height: number } | null;
@@ -8,8 +16,17 @@ export interface PredictionMatchContext {
     profileStore?: { identify: Function } | null;
 }
 
+export interface PredictionMatcherStats {
+    fastPathHits: number;
+    slowPathHits: number;
+    reidentifications: number;
+    graceSaves: number;
+    profileMatches: number;
+}
+
 export declare class PredictionMatcher {
     constructor(options?: Record<string, any>);
+    readonly stats: PredictionMatcherStats;
     reset(): void;
     swapSlots(slotIndexA: number, slotIndexB: number): void;
     bindProfileToSlot(slotIndex: number, profile: any): void;

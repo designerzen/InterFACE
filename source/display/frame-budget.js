@@ -34,7 +34,7 @@ export const createFrameBudget = () => {
 // Match once per result, including when the roster changes between samples.
 export const createMatchCache = manager => {
 	let last, roster = [], matches = []
-	return (predictions, context) => {
+	const match = (predictions, context) => {
 		const people = manager.people
 		if (last === predictions && roster.length === people.length &&
 			roster.every((person, i) => person === people[i])) return matches
@@ -45,6 +45,8 @@ export const createMatchCache = manager => {
 		last = predictions
 		return matches
 	}
+	match.invalidate = () => { last = undefined }
+	return match
 }
 
 // Ease the first display frame towards a fresh sample. On the following

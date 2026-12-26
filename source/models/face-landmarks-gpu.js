@@ -288,13 +288,6 @@ const scoreExpression = async (blendshapes, landmarks, width, height, pool = nul
 	return { categories, headIndex:-1, headName:'' }
 }
 
-const getRegionBounds = region => ({
-	xMin: region.centreX - region.size / 2,
-	yMin: region.centreY - region.size / 2,
-	width: region.size,
-	height: region.size
-})
-
 // Inner face bounds (unscaled by ROI_SCALE=1.5) so two players standing
 // shoulder-to-shoulder aren't treated as the same face while duplicate tracks still merge.
 const getCoreFaceBounds = region => {
