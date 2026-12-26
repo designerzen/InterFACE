@@ -24,6 +24,13 @@ progress.donut{
 	--loader-eye: var(--shade-dark);
 }
 
+.player-selection :is(#nav-main, #load-progress){
+	--corner-paper: var(--shade-white);
+	--corner-ink: var(--shade-dark);
+	--corner-track: color-mix(in srgb, var(--corner-ink) 14%, var(--corner-paper));
+	--corner-line: color-mix(in srgb, var(--shade-green) 64%, var(--corner-ink));
+}
+
 #load-progress{
 	// how long the panel takes to fade in and out
 	--loader-fade: calc(3 * var(--ease-s));
@@ -638,20 +645,46 @@ progress.donut[value="1"]{
 }
 
 
-// On the player selection screen some loading carries on in the background,
-// so a small loader waits in the corner
+// The loader and the About button share a disc. Give large text enough
+// room without moving the other navigation icons.
+.player-selection :is(#nav-main, #load-progress){
+	--corner-size: max(var(--loader-size-small, 64px), 3.75rem);
+}
+
+.player-selection a[href="#fund"]{
+	--icon-size: var(--corner-size);
+	background-color: var(--corner-paper);
+	box-shadow: inset 0 0 0 var(--stroke) var(--corner-track);
+}
+
 .player-selection #load-progress{
+	--loader-fade: var(--ease-s);
 	position: fixed;
+	// Paint over the About button, but stay below the intro's language menu.
+	z-index: 808;
+	inset: var(--pad) auto auto;
 	inset-inline-start: var(--pad);
-	top: var(--pad);
-	bottom: auto;
-	inline-size: var(--loader-size-small, 64px);
-	aspect-ratio: auto;
+	inline-size: var(--corner-size);
+	aspect-ratio: 1;
 	margin: 0;
 	transform: none;
-	background: none;
-	box-shadow: none;
+	border-radius: 50%;
+	background: var(--corner-paper);
+	box-shadow: inset 0 0 0 var(--stroke) var(--corner-track);
 	pointer-events: none;
+
+	// The arc has its own row. Its clipping edge is always above the digits.
+	> progress.donut{
+		--loader-size: 68cqi;
+		@media (forced-colors: none){
+			--loader-line: var(--corner-line);
+		}
+		margin: 0;
+		background: radial-gradient(circle at 50% 100%,
+			transparent calc(var(--loader-reach) - 2cqi),
+			var(--corner-track) calc(var(--loader-reach) - 1.5cqi) calc(var(--loader-reach) + 1.5cqi),
+			transparent calc(var(--loader-reach) + 2cqi));
+	}
 
 	// hidden, but still read out as the progress bar's name
 	.load-message{
@@ -664,27 +697,36 @@ progress.donut[value="1"]{
 	}
 
 	label[for="progress-bar"]{
-		padding: 0;
+		padding: 4cqi 0 0;
 		min-block-size: 0;
 	}
 
 	.load-percent{
-		font-size: max(calc(1rem / var(--s1)), 22cqi);
-		color: var(--shade-brand);
+		position: static;
+		min-block-size: 1em;
+		font-size: max(calc(1rem * var(--s0)), 28cqi);
+		font-weight: 800;
+		color: var(--corner-ink);
+		text-shadow: none;
 		opacity: 1;
 	}
 
-	progress[value="0.5"],
-	progress[value="1"]{
-		opacity: 0;
-	}
-
+	// Reveal the logo when waiting for players or finished. Counting through
+	// 50% on the way to a higher target must not briefly flash the logo.
+	&:has(progress[value="0.5"]):has(.load-percent:empty),
 	&:has(progress[value="1"]){
-		background: none;
+		--loader-hold: 0s;
+		opacity: 0;
+		background: var(--corner-paper);
 		animation: none;
 
 		&::before{
 			display: none;
+		}
+
+		// Only the large loader flips into a smile.
+		> progress[value="1"]{
+			opacity: 0;
 		}
 	}
 }

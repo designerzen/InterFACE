@@ -158,6 +158,7 @@ block styles
 		}
 
 		#progress-test {
+			--corner-backdrop: color-mix(in srgb, var(--shade-white) 72%, var(--shade-brown));
 			display: grid;
 			justify-items: center;
 			gap: var(--pad);
@@ -243,10 +244,10 @@ block styles
 		/* the top left corner of a phone screen */
 		#progress-corner-screen {
 			box-sizing: border-box;
-			width: 200px;
-			height: 140px;
+			width: max(200px, 3.75rem + 2 * var(--pad));
+			height: max(140px, 3.75rem + 2 * var(--pad));
 			overflow: hidden;
 			border: var(--stroke) solid var(--shade-gray);
 			border-radius: var(--curve);
-			background: var(--shade-brown);
+			background: var(--corner-backdrop);
 		}
