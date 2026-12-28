@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test, mock } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { faderToGain, gainToFader } from '../source/audio/volume-curve.js'
+
+const t = catalogue.createTranslator('en')
 
 let controller
 mock.module('../source/audio/backing-melody.js', {
@@ -14,7 +17,7 @@ mock.module('../source/audio/backing-melody-player.js', {
 const { setupBackingMelody } = await import('../source/dom/ui.backing-melody.js')
 
 const fixture = (saved={}) => {
-	const dom = new JSDOM(pug.renderFile('source/partials/control-panel.pug'))
+	const dom = new JSDOM(pug.renderFile('source/partials/control-panel.pug', { t }))
 	const document = dom.window.document
 	const state = { backingMelody:false, backingMelodyPlayer:0, backingMelodyVolume:0.25, ...saved }
 	controller = { configure:mock.fn(), stop:mock.fn(), destroy:mock.fn(), tick:mock.fn() }

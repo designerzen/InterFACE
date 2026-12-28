@@ -1,48 +1,50 @@
 template#person-report-template
 	dialog.person-report-dialog
 		header
-			h2(data-report-title) Progress & data
-			button.button-close(type="button" data-report-close autofocus aria-label="Close player report")
-		p(data-report-description) Current player session. Player mode time measures time in that mode; movement activity is a camera-based measure, not an assessment of wellbeing or benefit. Points and achievements may include earlier sessions in this app run.
+			h2(data-report-title)= t('report.title')
+			button.button-close(type="button" data-report-close autofocus aria-label=t('report.close'))
+		p(data-report-description)= t('report.description')
 		p(data-report-summary)
 		p(data-report-time role="status")
 		.person-report-actions
-			button(type="button" data-report-refresh) Refresh snapshot
-			button(type="button" data-report-export="csv") Export CSV
-			button(type="button" data-report-export="json") Export JSON
-		p Exports include the displayed player name. Save dated snapshots to compare sessions. Data is downloaded to your device.
+			button(type="button" data-report-refresh)= t('report.refresh')
+			button(type="button" data-report-export="csv")= t('report.exportCsv')
+			button(type="button" data-report-export="json")= t('report.exportJson')
+		p= t('report.exportNote')
 		details(open)
-			summary Activity & analysis
-			p Durations are milliseconds; activity values and movement totals use normalised units. Notes use MIDI numbers and ranges use semitones. Note events include changes of playing state; the event rate uses Player mode time. A dash means no data yet.
+			summary= t('report.activitySummary')
+			p= t('report.activityNote')
 			table
-				caption Player session measures
+				caption= t('report.tableCaption')
 				thead
 					tr
-						th(scope="col") Measure
-						th(scope="col") Value
+						th(scope="col")= t('report.measure')
+						th(scope="col")= t('report.value')
 				tbody(data-report-metrics)
 		details
-			summary Unlocked achievements
+			summary= t('report.achievements')
 			ul(data-report-achievements)
 
 dialog#midi-cc-dialog.midi-dialog.midi-cc-dialog(aria-labelledby="midi-cc-dialog-title" aria-describedby="midi-cc-dialog-description")
 	form.midi-dialog-form(method="dialog")
 		header.midi-dialog-header.midi-cc-dialog-header
 			.midi-dialog-heading
-				h2#midi-cc-dialog-title MIDI CC controls
-				p.midi-dialog-subtitle App control channel #[strong#midi-cc-reference-channel 16]
-			button.button-close(type="submit" value="close" autofocus aria-label="Close MIDI CC reference" title="Close (Esc)")
+				h2#midi-cc-dialog-title= t('midiCc.title')
+				p.midi-dialog-subtitle
+					= t('midi.appControlChannel') + ' '
+					strong#midi-cc-reference-channel 16
+			button.button-close(type="submit" value="close" autofocus aria-label=t('midiCc.close') title=t('common.closeEsc'))
 		.midi-dialog-body
-			p#midi-cc-dialog-description.midi-dialog-intro Enable MIDI and two-way CC control, then send Control Change messages on the app control channel. Changes also send to connected outputs.
-			p.midi-cc-hint CC numbers and values are decimal (0–127). Switches: 0–63 off, 64–127 on. Faders: 0 = minimum, 127 = maximum. Selectors: options are evenly spaced from 0 to 127, in the order shown.
-			.midi-cc-table-scroll(tabindex="0" role="region" aria-label="MIDI CC assignments")
+			p#midi-cc-dialog-description.midi-dialog-intro= t('midiCc.description')
+			p.midi-cc-hint= t('midiCc.hint')
+			.midi-cc-table-scroll(tabindex="0" role="region" aria-label=t('midiCc.regionLabel'))
 				table.midi-cc-table
-					caption All supported app CC assignments
+					caption= t('midiCc.tableCaption')
 					thead
 						tr
 							th(scope="col") CC
-							th(scope="col") Control
-							th(scope="col") Values / mapping
+							th(scope="col")= t('midiCc.control')
+							th(scope="col")= t('midiCc.valuesMapping')
 					tbody#midi-cc-reference
 
 //- Full-screen Settings. Rows and tabs are built by source/dom/ui.settings.js
@@ -51,94 +53,97 @@ dialog#settings-dialog.settings-dialog(aria-labelledby="settings-dialog-title" a
 	.settings-shell
 		header.settings-header
 			.settings-heading
-				h2#settings-dialog-title Settings
-				p#settings-dialog-description Every setting for all players in one place. Changes apply straight away, and Undo puts back anything you changed.
+				h2#settings-dialog-title= t('settingsDialog.title')
+				p#settings-dialog-description= t('settingsDialog.description')
 			.settings-search
-				label(for="settings-search") Search settings
-				input#settings-search(type="search" autocomplete="off" spellcheck="false" placeholder="For example tempo, camera or theme" aria-describedby="settings-search-summary")
+				label(for="settings-search")= t('settingsDialog.searchLabel')
+				input#settings-search(type="search" autocomplete="off" spellcheck="false" placeholder=t('settingsDialog.searchPlaceholder') aria-describedby="settings-search-summary")
 				p#settings-search-summary.settings-search-summary(role="status")
-			button.settings-close.button-close(type="button" data-settings-close aria-label="Close Settings" title="Close Settings (Esc)")
+			button.settings-close.button-close(type="button" data-settings-close aria-label=t('settingsDialog.close') title=t('settingsDialog.closeEsc'))
 		.settings-nav
-			.settings-tabs(role="tablist" aria-label="Settings categories" aria-orientation="vertical")
+			.settings-tabs(role="tablist" aria-label=t('settingsDialog.categories') aria-orientation="vertical")
 			p.settings-shortcut(aria-hidden="true")
 				kbd Ctrl
 				|  + 
 				kbd ,
-				|  opens Settings
+				= ' ' + t('settingsDialog.opensSettings')
 		.settings-panels
 			p.settings-empty(role="status" hidden)
 		footer.settings-footer
-			p#settings-changes.settings-changes Changes apply straight away.
+			p#settings-changes.settings-changes= t('settingsDialog.changesNote')
 			p#settings-status.settings-status(role="status")
-			button.settings-undo-all(type="button" data-settings-undo-all hidden) Undo all changes
-		button.settings-return(type="button" data-settings-close aria-keyshortcuts="Escape") Close Settings
+			button.settings-undo-all(type="button" data-settings-undo-all hidden)= t('settingsDialog.undoAll')
+		button.settings-return(type="button" data-settings-close aria-keyshortcuts="Escape")= t('settingsDialog.close')
 
 dialog#command-palette.command-palette(aria-labelledby="command-palette-title" aria-describedby="command-palette-description")
 	form.command-palette-shell(method="dialog")
 		header.command-palette-header
-			h4#command-palette-title Commands
-			p#command-palette-description Search for a section, control, or action.
-			label.sr-only(for="command-palette-search") Search commands
-			input#command-palette-search.command-palette-search(type="search" autocomplete="off" spellcheck="false" placeholder="Type a command…" role="combobox" aria-autocomplete="list" aria-controls="command-palette-results" aria-expanded="true" autofocus)
-		div#command-palette-results.command-palette-results(role="listbox" aria-label="Available commands")
-		p.command-palette-empty(role="status" hidden) No matching commands
+			h4#command-palette-title= t('controls.shared.commands')
+			p#command-palette-description= t('commandPalette.description')
+			label.sr-only(for="command-palette-search")= t('commandPalette.searchLabel')
+			input#command-palette-search.command-palette-search(type="search" autocomplete="off" spellcheck="false" placeholder=t('commandPalette.searchPlaceholder') role="combobox" aria-autocomplete="list" aria-controls="command-palette-results" aria-expanded="true" autofocus)
+		div#command-palette-results.command-palette-results(role="listbox" aria-label=t('commandPalette.resultsLabel'))
+		p.command-palette-empty(role="status" hidden)= t('commandPalette.empty')
 		footer.command-palette-footer(aria-hidden="true")
 			span: kbd ↑↓
-			|  Navigate
+			= ' ' + t('commandPalette.navigate')
 			span: kbd Enter
-			|  Run
+			= ' ' + t('commandPalette.run')
 			span: kbd Esc
-			|  Close
-		button.command-palette-close.button-close(type="submit" value="close" aria-label="Close command palette")
+			= ' ' + t('common.close')
+		button.command-palette-close.button-close(type="submit" value="close" aria-label=t('commandPalette.close'))
 
 dialog#keyboard-guide.keyboard-guide(aria-labelledby="keyboard-guide-title" aria-describedby="keyboard-guide-description")
 	form.keyboard-guide-shell(method="dialog")
 		header.keyboard-guide-header
-			h4#keyboard-guide-title Play with your computer keyboard
+			h4#keyboard-guide-title= t('keyboardGuide.title')
 			p.keyboard-guide-current
-		p.keyboard-guide-instruction Choose what the keys do, then press a key or click a tile. Hold a sound tile to sustain it.
-		nav.keyboard-mode-picker(aria-label="Keyboard modes")
+		p.keyboard-guide-instruction= t('keyboardGuide.instruction')
+		nav.keyboard-mode-picker(aria-label=t('keyboardGuide.modesLabel'))
 			button(type="button" data-keyboard-mode="0" aria-keyshortcuts="F1")
-				span App shortcuts
+				span= t('keyboardGuide.appShortcuts')
 				kbd F1
 			button(type="button" data-keyboard-mode="1" aria-keyshortcuts="F2")
-				span Notes
+				span= t('keyboardGuide.notes')
 				kbd F2
 			button(type="button" data-keyboard-mode="2" aria-keyshortcuts="F3")
-				span Notes +1 octave
+				span= t('keyboardGuide.notesHigh')
 				kbd F3
 			button(type="button" data-keyboard-mode="3" aria-keyshortcuts="F4")
-				span Chords
+				span= t('keyboardGuide.chords')
 				kbd F4
 			button(type="button" data-keyboard-mode="4" aria-keyshortcuts="F5")
-				span Percussion
+				span= t('keyboardGuide.percussion')
 				kbd F5
 			button(type="button" data-keyboard-mode="5" aria-keyshortcuts="F6")
-				span Samples
+				span= t('keyboardGuide.samples')
 				kbd F6
 		p#keyboard-guide-description
 		div.keyboard-guide-tools
 			button(type="button" data-keyboard-shift aria-pressed="false")
 				kbd Shift
-				span Alternate layer
+				span= t('keyboardGuide.alternateLayer')
 			p.keyboard-guide-feedback(role="status" aria-live="polite" aria-atomic="true")
-		section.keyboard-layout(aria-label="Computer keyboard: physical keys and their assigned actions")
+		section.keyboard-layout(aria-label=t('keyboardGuide.layoutLabel'))
 			div#keyboard-guide-keys
 		footer.keyboard-guide-footer
 			span: kbd PgUp / PgDn
-			|  Change mode
+			= ' ' + t('keyboardGuide.changeMode')
 			span: kbd Space
-			|  Toggle this guide
+			= ' ' + t('keyboardGuide.toggleGuide')
 			span: kbd Esc
-			|  Close
-			span App shortcuts: <kbd>Enter</kbd> Swap instruments
-		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" title="Close keyboard guide (Esc)" aria-label="Close keyboard guide" aria-keyshortcuts="Escape")
+			= ' ' + t('common.close')
+			span
+				= t('keyboardGuide.appShortcuts') + ': '
+				kbd Enter
+				= ' ' + t('keyboardGuide.appShortcutsSwap')
+		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" title=t('keyboardGuide.closeEsc') aria-label=t('keyboardGuide.close') aria-keyshortcuts="Escape")
 
-dialog#help(aria-label="Help")
+dialog#help(aria-label=t('help.dialogLabel'))
 	form(method="dialog")
 		include help-content.pug
-		small.version Version #{package.version}
-		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" aria-label="Close help")
+		small.version= t('help.version', { version: package.version })
+		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" aria-label=t('help.close'))
 
 //- TODO: 
 	dialog#dialog-tempo 
@@ -146,120 +151,120 @@ dialog#help(aria-label="Help")
 			h5 Tempo
 			button(autofocus onclick="this.closest('dialog').close('close')" type="button" title="Close dialog") Return 
 
-dialog#dialog-share(aria-label="Share PhotoSYNTH QR code")
+dialog#dialog-share(aria-label=t('shareDialog.label'))
 	form(method="dialog")
 		div#qr-code
-		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="button" title="Close dialog" aria-label="Close dialog")
+		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="button" title=t('common.closeDialog') aria-label=t('common.closeDialog'))
 
 //- TODO:
 dialog#fund(aria-labelledby="fund-title")
 	form(method="dialog")
-		h5#fund-title Realtime face controlled musical instrument!
+		h5#fund-title= t('about.title')
 		#fund-tabs.tabs
-			.tabs-list(role="tablist" aria-label="About PhotoSYNTH")
-				button#fund-support-tab.tab(type="button" role="tab" aria-controls="fund-support" aria-selected="true") Support
-				button#fund-help-tab.tab(type="button" role="tab" aria-controls="fund-help" aria-selected="false" tabindex="-1") Help
-				button#fund-credits-tab.tab(type="button" role="tab" aria-controls="fund-credits" aria-selected="false" tabindex="-1") Credits
+			.tabs-list(role="tablist" aria-label=t('about.tabsLabel'))
+				button#fund-support-tab.tab(type="button" role="tab" aria-controls="fund-support" aria-selected="true")= t('about.tabSupport')
+				button#fund-help-tab.tab(type="button" role="tab" aria-controls="fund-help" aria-selected="false" tabindex="-1")= t('about.tabHelp')
+				button#fund-credits-tab.tab(type="button" role="tab" aria-controls="fund-credits" aria-selected="false" tabindex="-1")= t('about.tabCredits')
 			#fund-support.tabs-panel(role="tabpanel" aria-labelledby="fund-support-tab" tabindex="0")
 				section.fund-install
-					h6 Install it to your device
-					p Add PhotoSYNTH to your home screen or desktop to launch it like an app, even when you are offline.
-					button.button-install.button-push.text-always(hidden type="button" aria-label="Install this application to your homescreen") Install
+					h6= t('about.installTitle')
+					p= t('about.installCopy')
+					button.button-install.button-push.text-always(hidden type="button" aria-label=t('intro.installHint'))= t('intro.install')
 
 				aside.fund
-					h6 Help support this project!
-					p If you enjoy this software and want to help it continue to grow, please consider donating via Patreon or PayPal.
+					h6= t('about.supportTitle')
+					p= t('about.supportCopy')
 
 					ul.support-links
 						li: a.support-paypal(href="https://www.paypal.com/donate/?hosted_button_id=RHGJDTPJQ77F4" rel="noopener noreferrer" target="_blank")
-							strong Donate via PayPal
-							span One-off or monthly
+							strong= t('about.paypal')
+							span= t('about.paypalSub')
 						li: a.support-patreon(href="https://www.patreon.com/designerzen" rel="noopener noreferrer" target="_blank")
-							strong Fund on Patreon
-							span Ongoing support
+							strong= t('about.patreon')
+							span= t('about.patreonSub')
 						li: a.support-designerzen(href="https://www.designerzen.com/" rel="noopener noreferrer" target="_blank")
-							strong Contact Developer Zen
+							strong= t('about.contactDev')
 							span designerzen.com
 
-				nav.links(aria-label="Project links")
-					a(href="accessibility.pug" rel="noopener noreferrer" target="_blank") Accessibility
-					a.link-copyright(href="copyright.pug" rel="noopener noreferrer" target="_blank") Copyright
-					a.link-licenses(href="licenses.pug" rel="noopener noreferrer" target="_blank") Licenses
-					a.github(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank") Sources
-					a(href="roadmap.pug" rel="noopener noreferrer" target="_blank") Roadmap
-					a.contact(href="https://designerzen.com" rel="noopener noreferrer" target="_blank") Contact Creator
+				nav.links(aria-label=t('about.projectLinks'))
+					a(href="accessibility.pug" rel="noopener noreferrer" target="_blank")= t('about.accessibility')
+					a.link-copyright(href="copyright.pug" rel="noopener noreferrer" target="_blank")= t('footer.copyright')
+					a.link-licenses(href="licenses.pug" rel="noopener noreferrer" target="_blank")= t('footer.licenses')
+					a.github(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank")= t('about.sources')
+					a(href="roadmap.pug" rel="noopener noreferrer" target="_blank")= t('about.roadmap')
+					a.contact(href="https://designerzen.com" rel="noopener noreferrer" target="_blank")= t('about.contactCreator')
 
 			#fund-help.tabs-panel(role="tabpanel" aria-labelledby="fund-help-tab" tabindex="0" hidden)
 				include help-content.pug
 			#fund-credits.tabs-panel(role="tabpanel" aria-labelledby="fund-credits-tab" tabindex="0" hidden)
 				include credits-content.pug
-				nav.links(aria-label="Credits")
-					a(href="credits.pug" target="_blank") Full credits
-		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" aria-label="Close dialog")
+				nav.links(aria-label=t('about.tabCredits'))
+					a(href="credits.pug" target="_blank")= t('about.fullCredits')
+		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" aria-label=t('common.closeDialog'))
 
 
 dialog#pwa-updates(aria-labelledby="pwa-updates-title")
 	//-iframe#changelog(src="./changes.html" title="Changes")
 	form(method="dialog")
-		h5#pwa-updates-title Updates available!
+		h5#pwa-updates-title= t('updates.title')
 		#changelog
 
 		menu.update-actions
-			li: button.button.button-push.button-upgrade.icon-right.text-always#button-update(autofocus type="button" title="Upgrade to the latest version") Upgrade
-			li: button.button.button-push.icon-right.text-always.dismiss-update(onclick="this.closest('dialog').close('close')" type="button" title="Close dialog") Continue without update
-		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
+			li: button.button.button-push.button-upgrade.icon-right.text-always#button-update(autofocus type="button" title=t('updates.upgradeTitle'))= t('intro.upgrade')
+			li: button.button.button-push.icon-right.text-always.dismiss-update(onclick="this.closest('dialog').close('close')" type="button" title=t('common.closeDialog'))= t('updates.continueWithout')
+		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title=t('common.closeDialog') aria-label=t('common.closeDialog'))
 	
 //- Stays up until the page reloads with the new version
 dialog#pwa-installing(aria-labelledby="pwa-installing-title" closedby="none" oncancel="event.preventDefault()")
-	h5#pwa-installing-title(role="status") Installing update…
+	h5#pwa-installing-title(role="status")= t('updates.installing')
 	progress.donut(style="--progress:0.5" aria-labelledby="pwa-installing-title")
 
 dialog#errors(aria-labelledby="error-title" aria-describedby="error-message error-solution")
 	form(method="dialog")
-		h5#error-title Something went wrong
-		p#error-message PhotoSYNTH could not continue.
-		p#error-solution Please try again.
+		h5#error-title= t('errors.title')
+		p#error-message= t('errors.message')
+		p#error-solution= t('errors.solution')
 		
 		details#error-help
-			summary#error-help-label Camera help
+			summary#error-help-label= t('errors.cameraHelp')
 			p#error-help-text
 
 		details#error-technical
-			summary#error-details-label Technical details
+			summary#error-details-label= t('errors.technicalDetails')
 			p#error-details
 
-		audio(src="./assets/audio/lemmings.wav" controls preload="none" aria-label="Error alert sound")
+		audio(src="./assets/audio/lemmings.wav" controls preload="none" aria-label=t('errors.alertSound'))
 
 		menu
 			li: button.button.button-push.text-always.reload-app(autofocus type="button")
-				span#error-primary-label Try again
+				span#error-primary-label= t('common.tryAgain')
 			li: button.button.button-push.text-always.reset-app(type="button" hidden)
-				span#error-reset-label Reset settings &amp; reload
+				span#error-reset-label= t('errors.resetReload')
 			li: button.button.button-push.text-always.camera-help(type="button")
-				span#error-secondary-label Camera help
+				span#error-secondary-label= t('errors.cameraHelp')
 	
-		button.close.button-close.if-recoverable(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
+		button.close.button-close.if-recoverable(onclick="this.closest('dialog').close('close')" type="submit" title=t('common.closeDialog') aria-label=t('common.closeDialog'))
 
 dialog#camera-upload(aria-labelledby="camera-upload-title" aria-describedby="camera-upload-description")
 	form(method="dialog")
-		h5#camera-upload-title No camera found
-		p#camera-upload-description PhotoSYNTH could not find a camera on this device. Upload a video or image, share a browser tab or window (such as YouTube), or connect a camera to continue automatically.
+		h5#camera-upload-title= t('cameraUpload.title')
+		p#camera-upload-description= t('cameraUpload.description')
 		label.camera-upload-dropzone(for="camera-upload-input")
-			span.camera-upload-dropzone-title Drop a video or image here, or choose a file
-			small.camera-upload-dropzone-hint Supports video (MP4, WebM, MOV) and images (PNG, JPG, WebP, GIF)
+			span.camera-upload-dropzone-title= t('cameraUpload.dropzoneTitle')
+			small.camera-upload-dropzone-hint= t('cameraUpload.dropzoneHint')
 			input#camera-upload-input.sr-only(type="file" accept="video/*,image/*")
 		p#camera-upload-status.camera-upload-status(role="status" aria-live="polite" hidden)
 		menu
-			li: button#button-camera-upload-choose.button.button-push.text-always(autofocus type="button") Choose video or image
-			li: button#button-camera-upload-capture.button.button-push.text-always(type="button" hidden) Share tab or window
-			li: button#button-camera-upload-retry.button.button-push.text-always(type="button") Check for camera
-		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
+			li: button#button-camera-upload-choose.button.button-push.text-always(autofocus type="button")= t('camera.chooseMedia')
+			li: button#button-camera-upload-capture.button.button-push.text-always(type="button" hidden)= t('camera.shareTabOrWindow')
+			li: button#button-camera-upload-retry.button.button-push.text-always(type="button")= t('cameraUpload.checkCamera')
+		button.close.button-close(onclick="this.closest('dialog').close('close')" type="submit" aria-label=t('common.closeDialog'))
 
 
 dialog#select-midi(aria-labelledby="select-midi-title")
 	form(method="dialog")
-		h5#select-midi-title Select your MIDI device
-		div#select-midi-output(role="group" aria-label="Connect to MIDI outputs")
-			input.midi-output(type="checkbox" aria-label="Select MIDI Device to play")
+		h5#select-midi-title= t('selectMidi.title')
+		div#select-midi-output(role="group" aria-label=t('selectMidi.groupLabel'))
+			input.midi-output(type="checkbox" aria-label=t('selectMidi.checkboxLabel'))
 
-		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" title="Close dialog" aria-label="Close dialog")
+		button.close.button-close(autofocus onclick="this.closest('dialog').close('close')" type="submit" title=t('common.closeDialog') aria-label=t('common.closeDialog'))

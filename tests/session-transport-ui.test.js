@@ -6,11 +6,13 @@ import {downloadBlob} from '../source/dom/download.js'
 import {readFileSync} from 'fs'
 import {resolve} from 'path'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 
+const t = catalogue.createTranslator('en')
 const settle=()=>new Promise(resolve=>setTimeout(resolve,0))
 let ui
 beforeEach(()=>{
-	document.body.innerHTML=pug.render(readFileSync(resolve('source/partials/transport-panel.pug'),'utf8'))
+	document.body.innerHTML=pug.render(readFileSync(resolve('source/partials/transport-panel.pug'),'utf8'), { t })
 	document.querySelector('.transport-session-controls').hidden=false
 	document.getElementById('transport').hidden=false
 	for(const dialog of document.querySelectorAll('dialog')){

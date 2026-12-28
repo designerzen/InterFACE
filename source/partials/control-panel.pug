@@ -4,92 +4,92 @@ include select-options.pug
 //- In APP CONTROLS ------------------------------------------------------
 menu#control-panel
 	header.controls-list-header(hidden)
-		h1#controls-list-title All controls
-	button.controls-list-close.button-close(type="button" hidden data-controls-list-close aria-label="Close the list of controls" title="Close (Esc)") Close
+		h1#controls-list-title= t('controls.list.title')
+	button.controls-list-close.button-close(type="button" hidden data-controls-list-close aria-label=t('controls.list.closeLabel') title=t('common.closeEsc'))= t('common.close')
 	section.controls-list-section#controls-list-music(aria-labelledby="controls-list-music-title" hidden)
-		h2#controls-list-music-title Music and timing
+		h2#controls-list-music-title= t('controls.list.music')
 	section.controls-list-section#controls-list-beats(aria-labelledby="controls-list-beats-title" hidden)
-		h2#controls-list-beats-title Beats and percussion
+		h2#controls-list-beats-title= t('controls.list.beats')
 	section.controls-list-section#controls-list-sound(aria-labelledby="controls-list-sound-title" hidden)
-		h2#controls-list-sound-title Sound and connections
+		h2#controls-list-sound-title= t('controls.list.sound')
 	section.controls-list-section#controls-list-visuals(aria-labelledby="controls-list-visuals-title" hidden)
-		h2#controls-list-visuals-title Visuals and overlays
+		h2#controls-list-visuals-title= t('controls.list.visuals')
 	section.controls-list-section#controls-list-input(aria-labelledby="controls-list-input-title" hidden)
-		h2#controls-list-input-title Input and behaviour
+		h2#controls-list-input-title= t('controls.list.input')
 	section.controls-list-section#controls-list-recording(aria-labelledby="controls-list-recording-title" hidden)
-		h2#controls-list-recording-title Recording
+		h2#controls-list-recording-title= t('controls.list.recording')
 	section.controls-list-section#controls-list-application(aria-labelledby="controls-list-application-title" hidden)
-		h2#controls-list-application-title Accessibility and application
-	button.controls-list-footer(type="button" hidden data-controls-list-close aria-keyshortcuts="Escape") Close the list of controls
+		h2#controls-list-application-title= t('controls.list.application')
+	button.controls-list-footer(type="button" hidden data-controls-list-close aria-keyshortcuts="Escape")= t('controls.list.closeLabel')
 
 	div(hidden).ensemble-preset-panel
-		button(type="button" aria-label="Toggle ensemble instrument presets" aria-expanded="false").ensemble-preset-toggle Ensemble presets
+		button(type="button" aria-label=t('controls.ensemble.toggleLabel') aria-expanded="false").ensemble-preset-toggle= t('controls.ensemble.toggle')
 		menu.ensemble-preset-controls
 
 	include transport-panel.pug
 
 	fieldset#face-buttons
-		legend Change the instrument for each player to a random one
+		legend= t('controls.face.legend')
 		//- Button is the face of the user
 		#person-a.person(hidden)
-			button(type="button").face-button.person-a-face Change instrument for the person on the left
+			button(type="button").face-button.person-a-face= t('controls.face.left.changeInstrument')
 			.emoji-controls
 				button(type="button").previous-operating-mode-button
-					span.sr-only Previous operating mode for the person on the left
+					span.sr-only= t('controls.face.left.prevMode')
 					span.mode-triangle(aria-hidden="true") ◀
 				button(type="button").emoji-button.person-a-emoji
-					span.sr-only Change input mode for the person on the left
+					span.sr-only= t('controls.face.left.inputMode')
 				button(type="button").next-operating-mode-button
-					span.sr-only Next operating mode for the person on the left
+					span.sr-only= t('controls.face.left.nextMode')
 					span.mode-triangle(aria-hidden="true") ▶
-			button(type="button").note-button.person-a-note Toggle note label mode for the person on the left
-			button(type="button").instrument-button.person-a-instrument Change instrument for the person on the left
-			button(type="button").mode-button.person-a-mode Change play mode for the person on the left
+			button(type="button").note-button.person-a-note= t('controls.face.left.noteLabel')
+			button(type="button").instrument-button.person-a-instrument= t('controls.face.left.changeInstrument')
+			button(type="button").mode-button.person-a-mode= t('controls.face.left.playMode')
 
 		#person-b.person(hidden)
-			button(type="button").face-button.person-b-face Change instrument for the person on the right 
+			button(type="button").face-button.person-b-face= t('controls.face.right.changeInstrument')
 			.emoji-controls
 				button(type="button").previous-operating-mode-button
-					span.sr-only Previous operating mode for the person on the right
+					span.sr-only= t('controls.face.right.prevMode')
 					span.mode-triangle(aria-hidden="true") ◀
 				button(type="button").emoji-button.person-b-emoji
-					span.sr-only Change input mode for the person on the right
+					span.sr-only= t('controls.face.right.inputMode')
 				button(type="button").next-operating-mode-button
-					span.sr-only Next operating mode for the person on the right
+					span.sr-only= t('controls.face.right.nextMode')
 					span.mode-triangle(aria-hidden="true") ▶
-			button(type="button").note-button.person-b-note Toggle note label mode for the person on the right
-			button(type="button").instrument-button.person-b-instrument Change instrument for the person on the right
-			button(type="button").mode-button.person-b-mode Change play mode for the person on the right
+			button(type="button").note-button.person-b-note= t('controls.face.right.noteLabel')
+			button(type="button").instrument-button.person-b-instrument= t('controls.face.right.changeInstrument')
+			button(type="button").mode-button.person-b-mode= t('controls.face.right.playMode')
 
 		#person-c.person(hidden)
-			button(type="button").face-button.person-c-face Change instrument for the person on the lower left 
+			button(type="button").face-button.person-c-face= t('controls.face.lowerLeft.changeInstrument')
 			.emoji-controls
 				button(type="button").previous-operating-mode-button
-					span.sr-only Previous operating mode for the person on the lower left
+					span.sr-only= t('controls.face.lowerLeft.prevMode')
 					span.mode-triangle(aria-hidden="true") ◀
 				button(type="button").emoji-button.person-c-emoji
-					span.sr-only Change input mode for the person on the lower left
+					span.sr-only= t('controls.face.lowerLeft.inputMode')
 				button(type="button").next-operating-mode-button
-					span.sr-only Next operating mode for the person on the lower left
+					span.sr-only= t('controls.face.lowerLeft.nextMode')
 					span.mode-triangle(aria-hidden="true") ▶
-			button(type="button").note-button.person-c-note Toggle note label mode for the person on the lower left
-			button(type="button").instrument-button.person-c-instrument Change instrument for the person on the lower left
-			button(type="button").mode-button.person-c-mode Change play mode for the person on the lower left
+			button(type="button").note-button.person-c-note= t('controls.face.lowerLeft.noteLabel')
+			button(type="button").instrument-button.person-c-instrument= t('controls.face.lowerLeft.changeInstrument')
+			button(type="button").mode-button.person-c-mode= t('controls.face.lowerLeft.playMode')
 
 		#person-d.person(hidden)
-			button(type="button").face-button.person-d-face Change instrument for the person on the lower right 
+			button(type="button").face-button.person-d-face= t('controls.face.lowerRight.changeInstrument')
 			.emoji-controls
 				button(type="button").previous-operating-mode-button
-					span.sr-only Previous operating mode for the person on the lower right
+					span.sr-only= t('controls.face.lowerRight.prevMode')
 					span.mode-triangle(aria-hidden="true") ◀
 				button(type="button").emoji-button.person-d-emoji
-					span.sr-only Change input mode for the person on the lower right
+					span.sr-only= t('controls.face.lowerRight.inputMode')
 				button(type="button").next-operating-mode-button
-					span.sr-only Next operating mode for the person on the lower right
+					span.sr-only= t('controls.face.lowerRight.nextMode')
 					span.mode-triangle(aria-hidden="true") ▶
-			button(type="button").note-button.person-d-note Toggle note label mode for the person on the lower right
-			button(type="button").instrument-button.person-d-instrument Change instrument for the person on the lower right
-			button(type="button").mode-button.person-d-mode Change play mode for the person on the lower right
+			button(type="button").note-button.person-d-note= t('controls.face.lowerRight.noteLabel')
+			button(type="button").instrument-button.person-d-instrument= t('controls.face.lowerRight.changeInstrument')
+			button(type="button").mode-button.person-d-mode= t('controls.face.lowerRight.playMode')
 
 
 	//- PERSON A ------------------------------------------------------------------------------
@@ -97,26 +97,26 @@ menu#control-panel
 	//- the toggle button & panel is hidden until activated by user interaction
 	div(hidden).instrument-panel.person-a-panel
 		// FIXME: ADD ARIA
-		button(type="button" aria-label="Show the instrument control panel for top left user").person-a-toggle-controls.person-toggle-controls Show instrument panel for the person on the left
+		button(type="button" aria-label=t('controls.face.left.panelLabel')).person-a-toggle-controls.person-toggle-controls= t('controls.face.left.panel')
 		//- element that fills with instruments 
 		menu.person-controls.person-a-controls
 			
 	//- PERSON B ------------------------------------------------------------------------------
 	
 	div(hidden).instrument-panel.person-b-panel
-		button(type="button" aria-label="Show the instrument control panel for top right user").person-b-toggle-controls.person-toggle-controls Show instrument panel for the person on the right 
+		button(type="button" aria-label=t('controls.face.right.panelLabel')).person-b-toggle-controls.person-toggle-controls= t('controls.face.right.panel')
 		menu.person-controls.person-b-controls
 			
 	//- PERSON C ------------------------------------------------------------------------------
 	
 	div(hidden).instrument-panel.person-c-panel
-		button(type="button" aria-label="Show the instrument control panel for lower left user").person-c-toggle-controls.person-toggle-controls Show instrument panel for the person on the lower left
+		button(type="button" aria-label=t('controls.face.lowerLeft.panelLabel')).person-c-toggle-controls.person-toggle-controls= t('controls.face.lowerLeft.panel')
 		menu.person-controls.person-c-controls
 			
 	//- PERSON D ------------------------------------------------------------------------------
 	
 	div(hidden).instrument-panel.person-d-panel
-		button(type="button" aria-label="Show the instrument control panel for lower right user").person-d-toggle-controls.person-toggle-controls Show instrument panel for the person on the lower right
+		button(type="button" aria-label=t('controls.face.lowerRight.panelLabel')).person-d-toggle-controls.person-toggle-controls= t('controls.face.lowerRight.panel')
 		menu.person-controls.person-d-controls
 			
 
@@ -130,54 +130,68 @@ menu#control-panel
 	//- Controls for all players
 	div#shared-controls.controls
 
-		p.sr-only Shared controls that apply to all players
+		p.sr-only= t('controls.shared.heading')
 
 		//- button.button-install#button-install( type="button" hidden aria-label="Install this application to your homescreen") Install
 		//- button.button-upgrade#button-upgrade( type="button" hidden aria-label="Upgrade this app to the latest version") Upgrade
 
-		button#button-help( type="button" aria-label="Show help screen" onclick="window.help.showModal();" ) Help!<span class="hide-text"> me</span>
+		button#button-help( type="button" aria-label=t('controls.shared.helpLabel') onclick="window.help.showModal();" )
+			= t('controls.shared.help')
+			span.hide-text= ' ' + t('controls.shared.helpHidden')
 		
-		button#button-command-palette.command-palette-launcher(type="button" aria-haspopup="dialog" aria-controls="command-palette" aria-label="Commands: open command palette" hidden)
-			| Commands
+		button#button-command-palette.command-palette-launcher(type="button" aria-haspopup="dialog" aria-controls="command-palette" aria-label=t('controls.shared.commandsLabel') hidden)
+			= t('controls.shared.commands')
 			kbd(aria-hidden="true") Ctrl K
 				
 		//- Equipment Settings 
 		//- TODO: Put into a dialog?
 		//- label#camera(for="select-camera") <span class="hide-text">Select </span>Camera
 		//- 	select(aria-label="Select a different camera")#select-camera
-		button#button-controls-list(type="button" aria-haspopup="dialog" aria-controls="control-panel" aria-expanded="false" aria-label="View controls as a list" hidden)
-			span.controls-view-caption View: List
-		label(for="button-settings") <span class="hide-text">Show quick </span>Options<span class="hide-text"> for behaviour and sound</span>
-			input(type="checkbox" aria-label="Show the options panel")#button-settings
+		button#button-controls-list(type="button" aria-haspopup="dialog" aria-controls="control-panel" aria-expanded="false" aria-label=t('controls.shared.viewListLabel') hidden)
+			span.controls-view-caption= t('controls.shared.viewList')
+		label(for="button-settings")
+			span.hide-text= t('controls.shared.optionsPrefix') + ' '
+			= t('controls.shared.options')
+			span.hide-text= ' ' + t('controls.shared.optionsSuffix')
+			input(type="checkbox" aria-label=t('controls.shared.optionsLabel'))#button-settings
 						
 
 		//- Record / Save / Load --------------------------------------------------------------
 		#control-panel-record(hidden).folder-menu.bottom.horizontal.right
-			a.folder-link(href="#folder-record" aria-label="Show Recording options") <span class="hide-text">Show </span>Record<span class="hide-text">Optionss </span>
+			a.folder-link(href="#folder-record" aria-label=t('controls.shared.recordLabel'))
+				span.hide-text= t('controls.shared.recordPrefix') + ' '
+				= t('controls.shared.record')
+				span.hide-text= ' ' + t('controls.shared.recordSuffix')
 			menu.folder-content.settings-folder#folder-record
-				a.button-close(href="#control-panel" aria-label="Close Recording panel" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.shared.recordClose') title=t('common.closeEsc'))= t('common.close')
 				include record-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 
 		//- label(for="button-midi-menu" ) MIDI<span class="hide-text"> Menu</span>
 		//- 	input#button-midi-menu(type="checkbox" aria-label="Show MIDI Options")
 		#control-panel-midi.folder-menu.bottom.horizontal.right(data-advanced-mode-only)
-			a.folder-link(href="#folder-midi" aria-label="Show MIDI instruments" aria-expanded="false" aria-controls="folder-midi")
-				| <span class="hide-text">Show </span>MIDI<span class="hide-text"> options</span>
+			a.folder-link(href="#folder-midi" aria-label=t('controls.shared.midiLabel') aria-expanded="false" aria-controls="folder-midi")
+				span.hide-text= t('controls.shared.midiPrefix') + ' '
+				| MIDI
+				span.hide-text= ' ' + t('controls.shared.midiSuffix')
 				span.midi-available-count(aria-hidden="true" hidden)
 			menu.folder-content.settings-folder#folder-midi(aria-labelledby="midi-panel-title")
 				include midi-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close MIDI panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('controls.shared.midiClose'))= t('common.returnToMenu')
 
-		label(for="button-points") Points<span class="hide-text"> and achievements</span>
-			input#button-points(type="checkbox" aria-label="Show and track points for players")
+		label(for="button-points")
+			= t('controls.shared.points')
+			span.hide-text= ' ' + t('controls.shared.pointsSuffix')
+			input#button-points(type="checkbox" aria-label=t('controls.shared.pointsLabel'))
 
 	
 		//- Percussion and background accompanyment 
-		label.keyboard-shortcut-control(for="button-percussion") Beats <span class="hide-text"> to jam along to</span>
+		label.keyboard-shortcut-control(for="button-percussion")
+			= t('controls.shared.beats') + ' '
+			span.hide-text= t('controls.shared.beatsSuffix')
 			kbd.keyboard-shortcut(aria-hidden="true") B
-			input#button-percussion(type="checkbox" aria-label="Play some background beats" aria-controls="percussion-settings")
-		label.snare-reverb-control(for="snare-reverb-range" hidden) Snare space
+			input#button-percussion(type="checkbox" aria-label=t('controls.shared.beatsLabel') aria-controls="percussion-settings")
+		label.snare-reverb-control(for="snare-reverb-range" hidden)= t('controls.shared.snareSpace')
 			input#snare-reverb-range(type="range" min="0" max="1" step="0.05" value="0.24" aria-describedby="snare-reverb-value")
 			output#snare-reverb-value(for="snare-reverb-range") 24%
 		
@@ -187,80 +201,89 @@ menu#control-panel
 
 		label.keyboard-shortcut-control(for="select-mtv") MTV
 			kbd.keyboard-shortcut(aria-hidden="true") D
-			select#select-mtv(aria-label="Choose MTV video effect")
-				option(value="off" selected) Off
-				option(value="fire") Light My Fire
-				option(value="disco") Face Brush Painting
+			select#select-mtv(aria-label=t('controls.shared.mtvLabel'))
+				option(value="off" selected)= t('common.off')
+				option(value="fire")= t('controls.shared.mtvFire')
+				option(value="disco")= t('controls.shared.mtvDisco')
 		span(hidden)
-			input#button-disco(type="checkbox" aria-label="Toggle MTV video effects")
+			input#button-disco(type="checkbox" aria-label=t('controls.shared.mtvToggleLabel'))
 		
-		label.keyboard-shortcut-control(for="select-viz") Viz
+		label.keyboard-shortcut-control(for="select-viz")= t('controls.shared.viz')
 			kbd.keyboard-shortcut(aria-hidden="true") Y
-			select#select-viz(aria-label="Viz: choose audio visualisation")
-				option(value="vu" selected) VU
-				option(value="spectrum") Spectrum
-				option(value="mirror") Mirror
-				option(value="wave") Waveform
-				option(value="radial") Radial
-				option(value="hybrid") Spectrum + Wave
-				option(value="curve") Spectrum Contour
-				option(value="peaks") Peak Hold
-				option(value="envelope") Waveform Envelope
-				option(value="wave-ring") Wave Ring
-				option(value="phase") Phase Scope
-				option(value="orbit") Harmonic Orbit
-				option(value="lattice") Spectral Mosaic
-				option(value="notes-horizontal") Notes Horizontal
-				option(value="notes-vertical") Notes Vertical
-				option(value="off") Off
+			select#select-viz(aria-label=t('controls.shared.vizLabel'))
+				option(value="vu" selected)= t('controls.shared.vizVu')
+				option(value="spectrum")= t('controls.shared.vizSpectrum')
+				option(value="mirror")= t('controls.shared.vizMirror')
+				option(value="wave")= t('controls.shared.vizWave')
+				option(value="radial")= t('controls.shared.vizRadial')
+				option(value="hybrid")= t('controls.shared.vizHybrid')
+				option(value="curve")= t('controls.shared.vizCurve')
+				option(value="peaks")= t('controls.shared.vizPeaks')
+				option(value="envelope")= t('controls.shared.vizEnvelope')
+				option(value="wave-ring")= t('controls.shared.vizWaveRing')
+				option(value="phase")= t('controls.shared.vizPhase')
+				option(value="orbit")= t('controls.shared.vizOrbit')
+				option(value="lattice")= t('controls.shared.vizLattice')
+				option(value="notes-horizontal")= t('controls.shared.vizNotesHorizontal')
+				option(value="notes-vertical")= t('controls.shared.vizNotesVertical')
+				option(value="off")= t('common.off')
 		span(hidden)
-			input#button-spectrogram(type="checkbox" aria-label="Toggle audio visualisation")
+			input#button-spectrogram(type="checkbox" aria-label=t('controls.shared.vizToggleLabel'))
 
 	
 
 		//- button#toggle-synth( aria-label="Swap between synth and samples" ) Swap Engines
 		
 		//- Metronome ---------------------------------------------------------------------
-		label.keyboard-shortcut-control(for="button-metronome") <span class="hide-text">Toggle </span>Metro&shy;nome
+		label.keyboard-shortcut-control(for="button-metronome")
+			span.hide-text= t('controls.shared.togglePrefix') + ' '
+			= t('controls.shared.metronome')
 			kbd.keyboard-shortcut(aria-hidden="true") M
-			input#button-metronome(type="checkbox" aria-label="Play a metronome to help you keep time")
+			input#button-metronome(type="checkbox" aria-label=t('controls.shared.metronomeLabel'))
 		
 		//- TEMPO -------------------------------------------------------------------------
 		//- Drop up / down list of tempos with typeable option too
 		//- Uses customizable <select> (appearance: base-select) with rich content
-		label(for="select-tempo", hidden) <span class="hide-text">Set </span>Tempo
-			select#select-tempo(aria-label="Choose a tempo from the list" name="select-tempo")
-				optgroup(label="Slow")
+		label(for="select-tempo", hidden)
+			span.hide-text= t('controls.shared.setPrefix') + ' '
+			= t('controls.shared.tempo')
+			select#select-tempo(aria-label=t('controls.shared.tempoSelectLabel') name="select-tempo")
+				optgroup(label=t('common.slow'))
 					option(value="45" data-detail="BPM") 45
 					option(value="60" data-detail="BPM") 60
 					option(value="75" data-detail="BPM") 75
-				optgroup(label="Medium")
+				optgroup(label=t('common.medium'))
 					option(value="85" data-detail="BPM") 85
 					option(value="90" data-detail="BPM") 90
 					option(value="100" data-detail="BPM") 100
 					option(value="110" data-detail="BPM") 110
 					option(value="120" data-detail="BPM" selected) 120
-				optgroup(label="Fast")
+				optgroup(label=t('common.fast'))
 					option(value="130" data-detail="BPM") 130
 					option(value="140" data-detail="BPM") 140
 					option(value="150" data-detail="BPM") 150
-				optgroup(label="Extreme")
+				optgroup(label=t('common.extreme'))
 					option(value="200" data-detail="BPM") 200
 					option(value="300" data-detail="BPM") 300
 					option(value="400" data-detail="BPM") 400
 					option(value="500" data-detail="BPM") 500
 		#control-panel-tempo.folder-menu.bottom.horizontal.right
-			a.folder-link(href="#folder-tempo" aria-label="Tempo: show timing options") <span class="hide-text">Show </span>tempo<span class="hide-text"> options</span>
+			a.folder-link(href="#folder-tempo" aria-label=t('controls.shared.tempoPanelLabel'))
+				span.hide-text= t('controls.shared.recordPrefix') + ' '
+				= t('controls.shared.tempoLower')
+				span.hide-text= ' ' + t('controls.shared.recordSuffix')
 			menu.folder-content.settings-folder#folder-tempo
-				a.button-close(href="#control-panel" aria-label="Close Tempo panel" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.shared.tempoClose') title=t('common.closeEsc'))= t('common.close')
 				include tempo-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 
 		include looking-glass-panel.pug
 
-		label(for="select-key") <span class="hide-text">Choose </span>Key
-			select#select-key(aria-label="Key: select global musical tonic")
-				option(value="free-range")&attributes({ 'data-detail': 'no shared key', 'data-icon': optionPath('M6 8a4 4 0 1 0 0 8c3.5 0 8.5-8 12-8a4 4 0 1 1 0 8c-3.5 0-8.5-8-12-8z') }) Free Range
+		label(for="select-key")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.shared.key')
+			select#select-key(aria-label=t('controls.shared.keyLabel'))
+				option(value="free-range")&attributes({ 'data-detail': t('controls.shared.freeRangeDetail'), 'data-icon': optionPath('M6 8a4 4 0 1 0 0 8c3.5 0 8.5-8 12-8a4 4 0 1 1 0 8c-3.5 0-8.5-8-12-8z') })= t('controls.shared.freeRange')
 				hr
 				option(value="C") C
 				option(value="Db") Db / C#
@@ -275,251 +298,293 @@ menu#control-panel
 				option(value="Bb") Bb / A#
 				option(value="B") B
 
-		label(for="select-key-scale") <span class="hide-text">Choose </span>Mode
-			select#select-key-scale(aria-label="Select global musical scale or mode")
-				+icon-group("Common", "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")
-					option(value="CHROMATIC_SCALE") Chromatic
-					option(value="MAJOR_SCALE") Major / Ionian
-					option(value="NATURAL_MINOR_SCALE") Natural Minor / Aeolian
-					option(value="HARMONIC_MINOR_SCALE") Harmonic Minor
-					option(value="MELODIC_MINOR_SCALE") Melodic Minor
-				+icon-group("Major Modes", "M3 20h4v-5h4v-5h4V5h6")
-					option(value="DORIAN_SCALE") Dorian
-					option(value="PHRYGIAN_SCALE") Phrygian
-					option(value="LYDIAN_SCALE") Lydian
-					option(value="MIXOLYDIAN_SCALE") Mixolydian
-					option(value="LOCRIAN_SCALE") Locrian
-				+icon-group("Pentatonic", "m12 3 9 7-3.5 11h-11L3 10z")
-					option(value="PENTATONIC_MAJOR_SCALE") Pentatonic Major
-					option(value="PENTATONIC_MINOR_SCALE") Pentatonic Minor
-				+icon-group("Symmetric", "M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13")
-					option(value="WHOLE_TONE_SCALE") Whole Tone
-					option(value="DIMINISHED_SCALE") Diminished
-					option(value="AUGMENTED_SCALE") Augmented
-				+icon-group("Other", "M3 12c3-7 6-7 9 0s6 7 9 0")
-					option(value="BLUES_SCALE") Blues
-					option(value="FIFTHS_SCALE") Circle of Fifths
+		label(for="select-key-scale")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.shared.mode')
+			select#select-key-scale(aria-label=t('controls.shared.modeLabel'))
+				+icon-group(t('controls.shared.scaleGroupCommon'), "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")
+					option(value="CHROMATIC_SCALE")= t('controls.shared.scaleChromatic')
+					option(value="MAJOR_SCALE")= t('controls.shared.scaleMajor')
+					option(value="NATURAL_MINOR_SCALE")= t('controls.shared.scaleNaturalMinor')
+					option(value="HARMONIC_MINOR_SCALE")= t('controls.shared.scaleHarmonicMinor')
+					option(value="MELODIC_MINOR_SCALE")= t('controls.shared.scaleMelodicMinor')
+				+icon-group(t('controls.shared.scaleGroupMajorModes'), "M3 20h4v-5h4v-5h4V5h6")
+					option(value="DORIAN_SCALE")= t('controls.shared.scaleDorian')
+					option(value="PHRYGIAN_SCALE")= t('controls.shared.scalePhrygian')
+					option(value="LYDIAN_SCALE")= t('controls.shared.scaleLydian')
+					option(value="MIXOLYDIAN_SCALE")= t('controls.shared.scaleMixolydian')
+					option(value="LOCRIAN_SCALE")= t('controls.shared.scaleLocrian')
+				+icon-group(t('controls.shared.scaleGroupPentatonic'), "m12 3 9 7-3.5 11h-11L3 10z")
+					option(value="PENTATONIC_MAJOR_SCALE")= t('controls.shared.scalePentatonicMajor')
+					option(value="PENTATONIC_MINOR_SCALE")= t('controls.shared.scalePentatonicMinor')
+				+icon-group(t('controls.shared.scaleGroupSymmetric'), "M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13")
+					option(value="WHOLE_TONE_SCALE")= t('controls.shared.scaleWholeTone')
+					option(value="DIMINISHED_SCALE")= t('controls.shared.scaleDiminished')
+					option(value="AUGMENTED_SCALE")= t('controls.shared.scaleAugmented')
+				+icon-group(t('controls.shared.scaleGroupOther'), "M3 12c3-7 6-7 9 0s6 7 9 0")
+					option(value="BLUES_SCALE")= t('controls.shared.scaleBlues')
+					option(value="FIFTHS_SCALE")= t('controls.shared.scaleFifths')
 
 
 		//- Volumes -------------------------------------------------------------------------------
 		include backing-melody-panel.pug
 
 		#control-panel-volume.folder-menu.inline.up
-			a.folder-link(href="#folder-volume" aria-label="Show volume or mixer controls")
-				span.volume-control-name Volume
-				span.mixer-control-name Mixer
+			a.folder-link(href="#folder-volume" aria-label=t('controls.shared.volumeLabel'))
+				span.volume-control-name= t('controls.shared.volume')
+				span.mixer-control-name= t('controls.shared.mixer')
 			menu.folder-content#folder-volume
-				a.button-close(href="#control-panel" aria-label="Close Volume panel" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.shared.volumeClose') title=t('common.closeEsc'))= t('common.close')
 				include volume-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 
 		//- put share and full screen at the end
-		button.hide-text#button-share( type="button" aria-label="Share this with your friends" onclick="document.getElementById('share-menu').share()" ) <span class="sr-only">Share</span>
+		button.hide-text#button-share( type="button" aria-label=t('controls.shared.shareLabel') onclick="document.getElementById('share-menu').share()" )
+			span.sr-only= t('controls.shared.share')
 		
-		label.hide-text.keyboard-shortcut-control(for="button-fullscreen") Toggle Fullscreen
+		label.hide-text.keyboard-shortcut-control(for="button-fullscreen")= t('controls.shared.fullscreen')
 			kbd.keyboard-shortcut(aria-hidden="true") F
-			input#button-fullscreen(type="checkbox"  aria-label="Toggle full screen mode")
+			input#button-fullscreen(type="checkbox"  aria-label=t('controls.shared.fullscreenLabel'))
 	
 
 	//- This covers the entire video and canvas elements
 	//- aria-label="Click screen to change instruments"
-	button#button-video.keyboard-shortcut-control(type="button" ) Swap instruments for all people
+	button#button-video.keyboard-shortcut-control(type="button" )= t('controls.shared.swapInstruments')
 		kbd.keyboard-shortcut(aria-hidden="true") Enter
 	
 	//- Once the user has taken some photos they appear here
 	output(hidden for="folder-record").recordings
 		#taken-photographs
 		#recorded-audio
-		button(type="button")#toggle-recordings.hide-text Toggle Recordings
+		button(type="button")#toggle-recordings.hide-text= t('controls.shared.toggleRecordings')
 
 
 
 	//- Percussion settings for all users ----------------------------------------------------
-	menu#percussion-settings.controls(aria-label="Beat and drum settings")
-		button#button-randomise-percussion(type="button") Remix<span class="hide-text"> backing beats</span>
+	menu#percussion-settings.controls(aria-label=t('controls.percussion.ariaLabel'))
+		button#button-randomise-percussion(type="button")
+			= t('controls.percussion.remix')
+			span.hide-text= ' ' + t('controls.percussion.remixSuffix')
 		
-		label(for="select-percussion-preset") <span class="hide-text">Choose </span>Drum Preset
-			select#select-percussion-preset(aria-label="Select a percussion preset" name="select-percussion-preset")
-				option(value="", selected) Random
+		label(for="select-percussion-preset")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.percussion.preset')
+			select#select-percussion-preset(aria-label=t('controls.percussion.presetLabel') name="select-percussion-preset")
+				option(value="", selected)= t('common.random')
 
-		label(for="select-percussion-pattern") <span class="hide-text">Choose </span>Drum Pattern
-			select#select-percussion-pattern(aria-label="Select a percussion pattern" name="select-percussion-pattern")
-				option(value="", selected) Random
+		label(for="select-percussion-pattern")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.percussion.pattern')
+			select#select-percussion-pattern(aria-label=t('controls.percussion.patternLabel') name="select-percussion-pattern")
+				option(value="", selected)= t('common.random')
 
-		label(for="select-percussion-sound") <span class="hide-text">Choose </span>Drum Sounds
-			select#select-percussion-sound(aria-label="Select a percussion sound preset" name="select-percussion-sound")
-				option(value="", selected) Random
+		label(for="select-percussion-sound")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.percussion.sound')
+			select#select-percussion-sound(aria-label=t('controls.percussion.soundLabel') name="select-percussion-sound")
+				option(value="", selected)= t('common.random')
 
-		label(for="button-rapid-percussion") Rapid Hits<span class="hide-text"> including triplets and subdivisions</span>
-			input#button-rapid-percussion(type="checkbox" aria-label="Enable rapid percussion triplets and subdivisions")
+		label(for="button-rapid-percussion")
+			= t('controls.percussion.rapidHits')
+			span.hide-text= ' ' + t('controls.percussion.rapidHitsSuffix')
+			input#button-rapid-percussion(type="checkbox" aria-label=t('controls.percussion.rapidHitsLabel'))
 
-		label(for="select-beat-viz") Beat Viz<span class="hide-text"> layout</span>
-			select#select-beat-viz(name="beat-viz" aria-label="Choose the percussion beat visualization")
-				option(value="summary") Beat Summary
-				option(value="grid") Instrument Rows
-				option(value="vertical") Falling Columns
-				option(value="clock") Beat Clock
-				option(value="ripples") Drum Ripples
-				option(value="disabled") Disabled
+		label(for="select-beat-viz")
+			= t('controls.percussion.beatViz')
+			span.hide-text= ' ' + t('controls.percussion.beatVizSuffix')
+			select#select-beat-viz(name="beat-viz" aria-label=t('controls.percussion.beatVizLabel'))
+				option(value="summary")= t('controls.percussion.beatVizSummary')
+				option(value="grid")= t('controls.percussion.beatVizGrid')
+				option(value="vertical")= t('controls.percussion.beatVizVertical')
+				option(value="clock")= t('controls.percussion.beatVizClock')
+				option(value="ripples")= t('controls.percussion.beatVizRipples')
+				option(value="disabled")= t('controls.percussion.beatVizDisabled')
 
-		label(data-advanced-mode-only for="select-percussion-panning") Drum Pan<span class="hide-text"> stereo layout</span>
-			select#select-percussion-panning(name="percussion-panning" aria-label="Choose the percussion stereo panning style")
-				option(value="vintage-jazz") Old Jazz Record
-				option(value="drummer") Drummer's Perspective
-				option(value="audience") Audience Perspective
-				option(value="seventies-wide") 70s Hard Pan
-				option(value="modern") Modern Balanced
-				option(value="mono") Mono / Centre
+		label(data-advanced-mode-only for="select-percussion-panning")
+			= t('controls.percussion.drumPan')
+			span.hide-text= ' ' + t('controls.percussion.drumPanSuffix')
+			select#select-percussion-panning(name="percussion-panning" aria-label=t('controls.percussion.drumPanLabel'))
+				option(value="vintage-jazz")= t('controls.percussion.panVintageJazz')
+				option(value="drummer")= t('controls.percussion.panDrummer')
+				option(value="audience")= t('controls.percussion.panAudience')
+				option(value="seventies-wide")= t('controls.percussion.panSeventiesWide')
+				option(value="modern")= t('controls.percussion.panModern')
+				option(value="mono")= t('controls.percussion.panMono')
 
-		label(for="button-performance-drums") Performance<span class="hide-text"> controls percussion activity</span>
-			input#button-performance-drums(type="checkbox" aria-label="Allow user performance to affect percussion")
+		label(for="button-performance-drums")
+			= t('controls.percussion.performance')
+			span.hide-text= ' ' + t('controls.percussion.performanceSuffix')
+			input#button-performance-drums(type="checkbox" aria-label=t('controls.percussion.performanceLabel'))
 
-		label(for="button-midi-percussion") Send MIDI<span class="hide-text"> drum arrangements</span>
-			input#button-midi-percussion(type="checkbox" aria-label="Send percussion to MIDI outputs")
+		label(for="button-midi-percussion")
+			= t('controls.percussion.sendMidi')
+			span.hide-text= ' ' + t('controls.percussion.sendMidiSuffix')
+			input#button-midi-percussion(type="checkbox" aria-label=t('controls.percussion.sendMidiLabel'))
 
 	//- Options for all users (the full-screen Settings dialog lives in dialogs.pug) ------------
 	section#settings.controls(aria-labelledby="settings-title")
-		span#settings-title(hidden) Options for all players
-		button#button-open-settings.primary.type-application.group-settings(type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog" aria-keyshortcuts="Control+Comma") All settings<span class="hide-text"> on one full screen</span>
+		span#settings-title(hidden)= t('controls.settings.title')
+		button#button-open-settings.primary.type-application.group-settings(type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog" aria-keyshortcuts="Control+Comma")
+			= t('controls.settings.allSettings')
+			span.hide-text= ' ' + t('controls.settings.allSettingsSuffix')
 		include music-factory-panel.pug
 
 		#control-panel-mtv.folder-menu.bottom.horizontal.right.secondary.type-visual.group-overlay
-			a.folder-link.secondary.type-visual.group-overlay(href="#folder-mtv" aria-label="Show MTV settings") MTV settings
+			a.folder-link.secondary.type-visual.group-overlay(href="#folder-mtv" aria-label=t('controls.settings.mtvSettingsLabel'))= t('controls.settings.mtvSettings')
 			menu.folder-content.settings-folder#folder-mtv
-				a.button-close(href="#control-panel" aria-label="Close MTV settings" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.settings.mtvSettingsClose') title=t('common.closeEsc'))= t('common.close')
 				fieldset.control-settings
 					legend MTV
-					label.control-settings-field(for="mtv-strength") Effect strength
+					label.control-settings-field(for="mtv-strength")= t('controls.settings.mtvStrength')
 						input#mtv-strength(type="range" min="0" max="100" step="1" value="50" aria-describedby="mtv-strength-help")
 						output#mtv-strength-value(for="mtv-strength") 50%
-					p#mtv-strength-help How strongly Butterchurn effects blend over the video. Face Brush Painting and Light My Fire are unaffected.
+					p#mtv-strength-help= t('controls.settings.mtvStrengthHelp')
 					fieldset#mtv-blend.mtv-blend
-						legend Blend style
-						p#mtv-blend-help How a Butterchurn effect mixes with the video. Each picture shows the result. Face Brush Painting, Light My Fire and Let It Snow are unaffected.
+						legend= t('controls.settings.mtvBlend')
+						p#mtv-blend-help= t('controls.settings.mtvBlendHelp')
 						ul.mtv-blend-list
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 
 		#control-panel-engine.folder-menu.bottom.horizontal.right.primary.type-sound.group-engine(data-advanced-mode-only)
-			a.folder-link.primary.type-sound.group-engine(href="#folder-engine" aria-label="Show engine settings") Engine
+			a.folder-link.primary.type-sound.group-engine(href="#folder-engine" aria-label=t('controls.settings.engineLabel'))= t('controls.settings.engine')
 			menu.folder-content.settings-folder#folder-engine
-				a.button-close(href="#control-panel" aria-label="Close Engine settings" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.settings.engineClose') title=t('common.closeEsc'))= t('common.close')
 				include engine-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 		#control-panel-lighting.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
-			a.folder-link.secondary.type-input.group-tracking(href="#folder-lighting" aria-label="Camera settings and lighting") Camera settings
+			a.folder-link.secondary.type-input.group-tracking(href="#folder-lighting" aria-label=t('controls.settings.cameraSettingsLabel'))= t('controls.settings.cameraSettings')
 			menu.folder-content.settings-folder#folder-lighting
-				a.button-close(href="#control-panel" aria-label="Close Camera settings" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.settings.cameraSettingsClose') title=t('common.closeEsc'))= t('common.close')
 				include camera-lighting.pug
-				a.folder-return(href="#control-panel" aria-label="Close camera settings") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('controls.settings.cameraSettingsClose'))= t('common.returnToMenu')
 		#control-panel-mouth.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
-			a.folder-link.secondary.type-input.group-tracking(href="#folder-mouth" aria-label="Show mouth dynamics settings") Mouth
+			a.folder-link.secondary.type-input.group-tracking(href="#folder-mouth" aria-label=t('controls.settings.mouthLabel'))= t('controls.settings.mouth')
 			menu.folder-content.settings-folder#folder-mouth
-				a.button-close(href="#control-panel" aria-label="Close Mouth dynamics" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.settings.mouthClose') title=t('common.closeEsc'))= t('common.close')
 				include mouth-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 		#accessibility-controls(hidden)
-			label(for="select-accessibility-preset") Accessibility preset
-				select#select-accessibility-preset(aria-label="Choose an accessibility preset")
-					option(value="default" selected) Standard (Site default)
-			label(for="select-font") Reading font
-				select#select-font(aria-label="Choose reading font")
-					option(value="default" selected) Oxanium (App default)
+			label(for="select-accessibility-preset")= t('a11y.preset')
+				select#select-accessibility-preset(aria-label=t('a11y.presetLabel'))
+					option(value="default" selected)= t('a11y.presetStandard')
+			label(for="select-font")= t('a11y.font')
+				select#select-font(aria-label=t('a11y.fontLabel'))
+					option(value="default" selected)= t('a11y.fontDefault')
 					option(value="readex") ReadexPro
 					option(value="dyslexic") OpenDyslexic
-					option(value="system") Plain system sans-serif
-			label(for="select-text-size") Text size
-				select#select-text-size(aria-label="Choose text size")
-					option(value="100" selected) Standard — 100%
-					option(value="125") Comfortable — 125%
-					option(value="150") Large — 150%
-					option(value="175") Larger — 175%
-					option(value="200") Extra large — 200%
-			label(for="button-photo-sensitive") Photosensitive-safe
-				input#button-photo-sensitive(type="checkbox" aria-label="Photosensitive-safe: reduce flashing visuals")
-			label(for="button-reduce-motion") Reduce motion
-				input#button-reduce-motion(type="checkbox" aria-label="Reduce interface motion and pause moving backgrounds")
-			label(for="button-text-spacing") Wider text spacing
-				input#button-text-spacing(type="checkbox" aria-label="Increase letter, word and line spacing")
-			label(for="button-large-targets") Larger touch targets
-				input#button-large-targets(type="checkbox" aria-label="Use larger 48px minimum buttons and touch targets")
-			label(for="button-strong-focus") Extra visible focus
-				input#button-strong-focus(type="checkbox" aria-label="Use extra visible keyboard focus outlines")
-			label(for="button-underline-links") Always underline links
-				input#button-underline-links(type="checkbox" aria-label="Always underline links")
-			label(for="button-disable-shortcuts") Disable single-key shortcuts
-				input#button-disable-shortcuts(type="checkbox" aria-label="Disable single-key app shortcuts")
-			label(for="button-disable-eye-gestures") Disable eye-blink instrument switching
-				input#button-disable-eye-gestures(type="checkbox" aria-label="Disable eye-closure instrument switching")
+					option(value="system")= t('a11y.fontSystem')
+			label(for="select-text-size")= t('a11y.textSize')
+				select#select-text-size(aria-label=t('a11y.textSizeLabel'))
+					option(value="100" selected)= t('a11y.textSize100')
+					option(value="125")= t('a11y.textSize125')
+					option(value="150")= t('a11y.textSize150')
+					option(value="175")= t('a11y.textSize175')
+					option(value="200")= t('a11y.textSize200')
+			label(for="button-photo-sensitive")= t('a11y.photoSensitive')
+				input#button-photo-sensitive(type="checkbox" aria-label=t('a11y.photoSensitiveLabel'))
+			label(for="button-reduce-motion")= t('a11y.reduceMotion')
+				input#button-reduce-motion(type="checkbox" aria-label=t('a11y.reduceMotionLabel'))
+			label(for="button-text-spacing")= t('a11y.textSpacing')
+				input#button-text-spacing(type="checkbox" aria-label=t('a11y.textSpacingLabel'))
+			label(for="button-large-targets")= t('a11y.largeTargets')
+				input#button-large-targets(type="checkbox" aria-label=t('a11y.largeTargetsLabel'))
+			label(for="button-strong-focus")= t('a11y.strongFocus')
+				input#button-strong-focus(type="checkbox" aria-label=t('a11y.strongFocusLabel'))
+			label(for="button-underline-links")= t('a11y.underlineLinks')
+				input#button-underline-links(type="checkbox" aria-label=t('a11y.underlineLinks'))
+			label(for="button-disable-shortcuts")= t('a11y.disableShortcuts')
+				input#button-disable-shortcuts(type="checkbox" aria-label=t('a11y.disableShortcutsLabel'))
+			label(for="button-disable-eye-gestures")= t('a11y.disableEyeGestures')
+				input#button-disable-eye-gestures(type="checkbox" aria-label=t('a11y.disableEyeGesturesLabel'))
 
-		label.secondary.type-input.group-keyboard.keyboard-shortcut-control(for="select-keyboard-mode") Keyboard Mode
+		label.secondary.type-input.group-keyboard.keyboard-shortcut-control(for="select-keyboard-mode")= t('controls.settings.keyboardMode')
 			kbd.keyboard-shortcut(aria-hidden="true") F1–F6
-			select#select-keyboard-mode(name="keyboard-mode" required aria-label="Choose whether the keyboard controls the app or plays notes, chords, drums or samples" aria-describedby="keyboard-mode-help")
-				option(value="operational") F1 · App shortcuts
-				option(value="notes") F2 · Notes
-				option(value="notes-high") F3 · Notes +1 Octave
-				option(value="chords") F4 · Chords
-				option(value="percussion") F5 · Percussion
-				option(value="samples") F6 · Samples
-			small#keyboard-mode-help.sr-only F1–F6, Page Up and Page Down also change keyboard mode.
+			select#select-keyboard-mode(name="keyboard-mode" required aria-label=t('controls.settings.keyboardModeLabel') aria-describedby="keyboard-mode-help")
+				option(value="operational")= t('controls.settings.keyboardModeF1')
+				option(value="notes")= t('controls.settings.keyboardModeF2')
+				option(value="notes-high")= t('controls.settings.keyboardModeF3')
+				option(value="chords")= t('controls.settings.keyboardModeF4')
+				option(value="percussion")= t('controls.settings.keyboardModeF5')
+				option(value="samples")= t('controls.settings.keyboardModeF6')
+			small#keyboard-mode-help.sr-only= t('controls.settings.keyboardModeHelp')
 
-		button#button-keyboard-guide.secondary.type-input.group-keyboard.keyboard-shortcut-control(type="button" aria-controls="keyboard-guide" aria-haspopup="dialog" aria-keyshortcuts="Space") Keyboard guide
+		button#button-keyboard-guide.secondary.type-input.group-keyboard.keyboard-shortcut-control(type="button" aria-controls="keyboard-guide" aria-haspopup="dialog" aria-keyshortcuts="Space")= t('controls.settings.keyboardGuide')
 			kbd.keyboard-shortcut(aria-hidden="true") Space
 
-		label.secondary.type-music.group-timing(for="button-quantise") Quantise
-			input(type="checkbox" aria-label="Quantise: ensure notes are played at regular intervals")#button-quantise
+		label.secondary.type-music.group-timing(for="button-quantise")= t('controls.settings.quantise')
+			input(type="checkbox" aria-label=t('controls.settings.quantiseLabel'))#button-quantise
 
-		label.tertiary.type-music.group-timing(for="select-arp-rate") ARP Rate
-			select#select-arp-rate(name="arp-rate" aria-label="ARP Rate: select global arpeggio rate")
-				option(value="auto") Auto
-				option(value="slow") Slow
-				option(value="medium") Medium
-				option(value="fast") Fast
+		label.tertiary.type-music.group-timing(for="select-arp-rate")= t('controls.settings.arpRate')
+			select#select-arp-rate(name="arp-rate" aria-label=t('controls.settings.arpRateLabel'))
+				option(value="auto")= t('common.auto')
+				option(value="slow")= t('common.slow')
+				option(value="medium")= t('common.medium')
+				option(value="fast")= t('common.fast')
 
-		label.tertiary.type-music.group-timing(for="button-mouth-repeat-rate") Mouth Repeats<span class="hide-text"> set the speed of repeated notes</span>
-			input#button-mouth-repeat-rate(type="checkbox" aria-label="Mouth repeats: open your mouth wider to repeat held notes faster")
+		label.tertiary.type-music.group-timing(for="button-mouth-repeat-rate")
+			= t('controls.settings.mouthRepeats')
+			span.hide-text= ' ' + t('controls.settings.mouthRepeatsSuffix')
+			input#button-mouth-repeat-rate(type="checkbox" aria-label=t('controls.settings.mouthRepeatsLabel'))
 
 		#control-panel-head.folder-menu.bottom.horizontal.right.secondary.type-input.group-tracking
-			a.folder-link.secondary.type-input.group-tracking(href="#folder-head" aria-label="Show head movement settings") Head
+			a.folder-link.secondary.type-input.group-tracking(href="#folder-head" aria-label=t('controls.settings.headLabel'))= t('controls.settings.head')
 			menu.folder-content.settings-folder#folder-head
-				a.button-close(href="#control-panel" aria-label="Close Head movement" title="Close (Esc)") Close
+				a.button-close(href="#control-panel" aria-label=t('controls.settings.headClose') title=t('common.closeEsc'))= t('common.close')
 				include head-panel.pug
-				a.folder-return(href="#control-panel" aria-label="Close panel") Return to the control menu
+				a.folder-return(href="#control-panel" aria-label=t('common.closePanel'))= t('common.returnToMenu')
 
 		//- only appears when there are multiple cameras on the computer?
 		//- FIXME: TODO: add a refresh button to enumerate if a device was plugged in?
-		label#camera.primary.type-input.group-camera(for="select-camera") <span class="hide-text">Select </span>Camera
-			select#select-camera(aria-label="Select a different camera")
+		label#camera.primary.type-input.group-camera(for="select-camera")
+			span.hide-text= t('controls.settings.selectPrefix') + ' '
+			= t('controls.settings.camera')
+			select#select-camera(aria-label=t('controls.settings.cameraLabel'))
 			//- Equipment Settings 
 			//- TODO: Put into a dialog?
 			//- 	label#camera(for="select-camera") <span class="hide-text">Select </span>Camera
 			//- 		select(aria-label="Select a different camera")#select-camera
 		
-		label.secondary.type-input.group-automation(data-advanced-mode-only hidden for="button-automate") Automate<span class="hide-text"> in supervised mode</span>
-			input#button-automate(type="checkbox" aria-label="Automate the buttons and supervise the music")
+		label.secondary.type-input.group-automation(data-advanced-mode-only hidden for="button-automate")
+			= t('controls.settings.automate')
+			span.hide-text= ' ' + t('controls.settings.automateSuffix')
+			input#button-automate(type="checkbox" aria-label=t('controls.settings.automateLabel'))
 	
-		label.primary.type-application.group-settings(for="button-toggle-advanced") Expert mode
-			input#button-toggle-advanced(type="checkbox" aria-label="Expert mode")
+		label.primary.type-application.group-settings(for="button-toggle-advanced")= t('onboarding.expert')
+			input#button-toggle-advanced(type="checkbox" aria-label=t('onboarding.expert'))
 	
 		
-		label.keyboard-shortcut-control.secondary.type-visual.group-video(for="button-clear") Clear<span class="hide-text"> Video</span>
+		label.keyboard-shortcut-control.secondary.type-visual.group-video(for="button-clear")
+			= t('controls.settings.clear')
+			span.hide-text= ' ' + t('controls.settings.clearSuffix')
 			kbd.keyboard-shortcut(aria-hidden="true") C
-			input#button-clear(type="checkbox" aria-label="Clear visuals & video")
+			input#button-clear(type="checkbox" aria-label=t('controls.settings.clearLabel'))
 	
-		label.keyboard-shortcut-control.tertiary.type-visual.group-video(for="button-sync-video") Synch<br>Video
+		label.keyboard-shortcut-control.tertiary.type-visual.group-video(for="button-sync-video")
+			= t('controls.settings.synch')
+			br
+			= t('controls.settings.video')
 			kbd.keyboard-shortcut(aria-hidden="true") N
-			input#button-sync-video(type="checkbox" aria-label="Toggle whether to try to synch video to performance")
+			input#button-sync-video(type="checkbox" aria-label=t('controls.settings.synchVideoLabel'))
 
-		label.secondary.type-visual.group-video(for="button-flood") Flood<span class="hide-text"> fill the screen</span>
-			input#button-flood(type="checkbox" aria-label="Flood: scale live video and overlays to fill the screen")
+		label.secondary.type-visual.group-video(for="button-flood")
+			= t('controls.settings.flood')
+			span.hide-text= ' ' + t('controls.settings.floodSuffix')
+			input#button-flood(type="checkbox" aria-label=t('controls.settings.floodLabel'))
 
-		label.secondary.type-visual.group-overlay(for="button-hud") HUD<span class="hide-text"> input device overlay</span>
-			input#button-hud(type="checkbox" aria-label="HUD: toggle input device overlay")
+		label.secondary.type-visual.group-overlay(for="button-hud")
+			= t('controls.settings.hud')
+			span.hide-text= ' ' + t('controls.settings.hudSuffix')
+			input#button-hud(type="checkbox" aria-label=t('controls.settings.hudLabel'))
 
-		label.tertiary.type-application.group-settings(for="button-stats") FPS<span class="hide-text"> performance profiler</span>
-			input#button-stats(type="checkbox" aria-label="FPS: toggle performance profiler HUD")
+		label.tertiary.type-application.group-settings(for="button-stats")
+			= t('controls.settings.fps')
+			span.hide-text= ' ' + t('controls.settings.fpsSuffix')
+			input#button-stats(type="checkbox" aria-label=t('controls.settings.fpsLabel'))
 
-		label.primary.type-visual.group-overlay(for="button-overlay" ) Overlay<span class="hide-text"> virtual reality</span>
-			input#button-overlay(type="checkbox" aria-label="Overlay: toggle augmented reality mode")
+		label.primary.type-visual.group-overlay(for="button-overlay" )
+			= t('controls.settings.overlay')
+			span.hide-text= ' ' + t('controls.settings.overlaySuffix')
+			input#button-overlay(type="checkbox" aria-label=t('controls.settings.overlayLabel'))
 
 		//- label(for="button-pattern") Drum Pattern
 		//- 		input#button-pattern(type="checkbox" aria-label="Change percussion arrangement")
@@ -527,93 +592,106 @@ menu#control-panel
 		//- label(for="button-transparent") Synch<span class="hide-text">ronise the movements (prevents judder)</span>
 		//- 	input#button-transparent(type="checkbox" aria-label="Synch video to movements")
 	
-		label.secondary.type-visual.group-overlay(data-overlay-control for="button-meshes") Faces<span class="hide-text"> have overlays</span>
-			input#button-meshes(type="checkbox" aria-label="Toggle Face overlays")
+		label.secondary.type-visual.group-overlay(data-overlay-control for="button-meshes")
+			= t('controls.settings.faces')
+			span.hide-text= ' ' + t('controls.settings.facesSuffix')
+			input#button-meshes(type="checkbox" aria-label=t('controls.settings.facesLabel'))
 	
-		label.keyboard-shortcut-control.secondary.type-visual.group-overlay(data-overlay-control for="button-subtitles") Subtitles<span class="hide-text"> text overlay</span>
+		label.keyboard-shortcut-control.secondary.type-visual.group-overlay(data-overlay-control for="button-subtitles")
+			= t('controls.settings.subtitles')
+			span.hide-text= ' ' + t('controls.settings.subtitlesSuffix')
 			kbd.keyboard-shortcut(aria-hidden="true") T
-			input#button-subtitles(type="checkbox" aria-label="Subtitles: toggle text overlays")
+			input#button-subtitles(type="checkbox" aria-label=t('controls.settings.subtitlesLabel'))
 
-		label.secondary.type-visual.group-overlay(data-overlay-control for="button-toggle-overlay") Text &amp; symbols
-			input#button-toggle-overlay(type="checkbox" aria-label="Text and symbols: toggle overlay canvas")
+		label.secondary.type-visual.group-overlay(data-overlay-control for="button-toggle-overlay")= t('controls.settings.textAndSymbols')
+			input#button-toggle-overlay(type="checkbox" aria-label=t('controls.settings.textAndSymbolsLabel'))
 		
-		label.tertiary.type-visual.group-overlay(data-overlay-control for="button-eyebrows") Brows
-			input#button-eyebrows(type="checkbox" aria-label="Brows: toggle eyebrow overlays")
+		label.tertiary.type-visual.group-overlay(data-overlay-control for="button-eyebrows")= t('controls.settings.brows')
+			input#button-eyebrows(type="checkbox" aria-label=t('controls.settings.browsLabel'))
 
-		label.tertiary.type-visual.group-overlay(data-overlay-control for="select-lips") Lips
-			select#select-lips(aria-label="Select a lip overlay style")
-				option(value="disabled" selected)&attributes({ 'data-icon': offIcon }) Disabled (no lipstick)
+		label.tertiary.type-visual.group-overlay(data-overlay-control for="select-lips")= t('controls.settings.lips')
+			select#select-lips(aria-label=t('controls.settings.lipsLabel'))
+				option(value="disabled" selected)&attributes({ 'data-icon': offIcon })= t('controls.settings.lipsDisabled')
 				hr
-				+swatch-option("Classic red", "hsl(350 85% 50%)")(value="red")
-				+swatch-option("Hot pink", "hsl(325 85% 55%)")(value="pink")
-				+swatch-option("Purple", "hsl(280 70% 50%)")(value="purple")
-				+swatch-option("Coral", "hsl(15 85% 60%)")(value="coral")
-				+swatch-option("Gold", "hsl(45 90% 55%)")(value="gold")
+				+swatch-option(t('controls.settings.lipsRed'), "hsl(350 85% 50%)")(value="red")
+				+swatch-option(t('controls.settings.lipsPink'), "hsl(325 85% 55%)")(value="pink")
+				+swatch-option(t('controls.settings.lipsPurple'), "hsl(280 70% 50%)")(value="purple")
+				+swatch-option(t('controls.settings.lipsCoral'), "hsl(15 85% 60%)")(value="coral")
+				+swatch-option(t('controls.settings.lipsGold'), "hsl(45 90% 55%)")(value="gold")
 				hr
-				+rich-option("Match the notes", optionPath("M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"))(value="music")
-				+rich-option("Music pulse", optionPath("M2 12h5l2-6 4 12 2-6h7"))(value="pulse")
-				+swatch-option("Rainbow flow", "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)")(value="rainbow")
-				+rich-option("Beat flash", optionPath("m13 2-8 12h6l-1 8 8-12h-6z"))(value="beat")
-				+swatch-option("Rainbow beat flash", "conic-gradient(red 0 60deg, yellow 0 120deg, lime 0 180deg, cyan 0 240deg, blue 0 300deg, magenta 0)")(value="beat-rainbow")
+				+rich-option(t('controls.settings.lipsMusic'), optionPath("M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"))(value="music")
+				+rich-option(t('controls.settings.lipsPulse'), optionPath("M2 12h5l2-6 4 12 2-6h7"))(value="pulse")
+				+swatch-option(t('controls.settings.lipsRainbow'), "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)")(value="rainbow")
+				+rich-option(t('controls.settings.lipsBeat'), optionPath("m13 2-8 12h6l-1 8 8-12h-6z"))(value="beat")
+				+swatch-option(t('controls.settings.lipsBeatRainbow'), "conic-gradient(red 0 60deg, yellow 0 120deg, lime 0 180deg, cyan 0 240deg, blue 0 300deg, magenta 0)")(value="beat-rainbow")
 
-		label.tertiary.type-visual.group-overlay(data-overlay-control for="select-eyes") <span class="hide-text">Choose </span>Eyes<span class="hide-text"> style</span>
-			select#select-eyes(aria-label="Select an eye overlay style")
-				+rich-option("Disabled (no eyes)", offIcon)(value="s:0,i:0,p:0,a:1")
+		label.tertiary.type-visual.group-overlay(data-overlay-control for="select-eyes")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.settings.eyes')
+			span.hide-text= ' ' + t('controls.settings.eyesSuffix')
+			select#select-eyes(aria-label=t('controls.settings.eyesLabel'))
+				+rich-option(t('controls.settings.eyesDisabled'), offIcon)(value="s:0,i:0,p:0,a:1")
 				hr
-				+eye-option("Tiny Eyes", 3, 1)(value="s:0.2,i:0.1,p:0.05,a:1")
-				+eye-option("Small Eyes", 5.5, 2)(value="s:0.5,i:0.2,p:0.1,a:1")
-				+eye-option("Regular Eyes", 8, 3.5)(value="s:1.2,i:1,p:0.4,a:1" data-default-eye-preset)
-				+eye-option("Sidebottom", 9.5, 4, 3)(value="s:4,i:3,p:2,a:0.8")
-				+eye-option("Googly Eyes", 10, 5.5, -2)(value="s:7,i:5,p:2,a:0.9")
+				+eye-option(t('controls.settings.eyesTiny'), 3, 1)(value="s:0.2,i:0.1,p:0.05,a:1")
+				+eye-option(t('controls.settings.eyesSmall'), 5.5, 2)(value="s:0.5,i:0.2,p:0.1,a:1")
+				+eye-option(t('controls.settings.eyesRegular'), 8, 3.5)(value="s:1.2,i:1,p:0.4,a:1" data-default-eye-preset)
+				+eye-option(t('controls.settings.eyesSidebottom'), 9.5, 4, 3)(value="s:4,i:3,p:2,a:0.8")
+				+eye-option(t('controls.settings.eyesGoogly'), 10, 5.5, -2)(value="s:7,i:5,p:2,a:0.9")
 				hr
-				+rich-option("Star Eyes", optionPath("m12 3 2.7 5.6 6.2.9-4.5 4.3 1.1 6.2-5.5-3-5.5 3 1.1-6.2-4.5-4.3 6.2-.9z"))(value="s:2,i:1.5,p:1.1,a:1" data-eye-design="star")
-				+rich-option("Heart Eyes", optionPath("M12 20.5S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11.5-8.5 11.5z"))(value="s:2.1,i:1.5,p:1,a:1" data-eye-design="heart")
-				+rich-option("Diamond Eyes", optionPath("m12 3 8 9-8 9-8-9z"))(value="s:2,i:1.4,p:1,a:1" data-eye-design="diamond")
-				+rich-option("Cat Eyes", optionSvg('<circle cx="12" cy="12" r="9"/><path d="M12 5c1.8 2.5 1.8 11.5 0 14-1.8-2.5-1.8-11.5 0-14z" fill="currentColor"/>'))(value="s:1.8,i:1.5,p:1.2,a:1" data-eye-design="cat")
-				+rich-option("Sunglasses", optionSvg('<path d="M1.5 9h21M11 11.5h2"/><rect x="3" y="9" width="8" height="6" rx="2" fill="currentColor"/><rect x="13" y="9" width="8" height="6" rx="2" fill="currentColor"/>'))(value="s:1,i:0,p:0,a:1" data-eye-design="sunglasses")
+				+rich-option(t('controls.settings.eyesStar'), optionPath("m12 3 2.7 5.6 6.2.9-4.5 4.3 1.1 6.2-5.5-3-5.5 3 1.1-6.2-4.5-4.3 6.2-.9z"))(value="s:2,i:1.5,p:1.1,a:1" data-eye-design="star")
+				+rich-option(t('controls.settings.eyesHeart'), optionPath("M12 20.5S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11.5-8.5 11.5z"))(value="s:2.1,i:1.5,p:1,a:1" data-eye-design="heart")
+				+rich-option(t('controls.settings.eyesDiamond'), optionPath("m12 3 8 9-8 9-8-9z"))(value="s:2,i:1.4,p:1,a:1" data-eye-design="diamond")
+				+rich-option(t('controls.settings.eyesCat'), optionSvg('<circle cx="12" cy="12" r="9"/><path d="M12 5c1.8 2.5 1.8 11.5 0 14-1.8-2.5-1.8-11.5 0-14z" fill="currentColor"/>'))(value="s:1.8,i:1.5,p:1.2,a:1" data-eye-design="cat")
+				+rich-option(t('controls.settings.eyesSunglasses'), optionSvg('<path d="M1.5 9h21M11 11.5h2"/><rect x="3" y="9" width="8" height="6" rx="2" fill="currentColor"/><rect x="13" y="9" width="8" height="6" rx="2" fill="currentColor"/>'))(value="s:1,i:0,p:0,a:1" data-eye-design="sunglasses")
 	
-		label.tertiary.type-visual.group-overlay(data-advanced-mode-only data-overlay-control hidden, for="select-palette") <span class="hide-text">Choose </span>Colours
-			select#select-palette(aria-label="Select different colours" name="select-palette")
-				option(value="s:80,l:80") Neon 
-				option(value="s:30,l:40") Pastel 
-				option(value="s:2,l:80") Monochrome (B&amp;W)
-				option(value="s:100,l:0") Dark
+		label.tertiary.type-visual.group-overlay(data-advanced-mode-only data-overlay-control hidden, for="select-palette")
+			span.hide-text= t('controls.shared.choosePrefix') + ' '
+			= t('controls.settings.colours')
+			select#select-palette(aria-label=t('controls.settings.coloursLabel') name="select-palette")
+				option(value="s:80,l:80")= t('controls.settings.paletteNeon')
+				option(value="s:30,l:40")= t('controls.settings.palettePastel')
+				option(value="s:2,l:80")= t('controls.settings.paletteMonochrome')
+				option(value="s:100,l:0")= t('controls.settings.paletteDark')
 			
 
 		//- DISPLAY ---------------------------------------------------------------
 		label.primary.type-visual.group-overlay(data-advanced-mode-only for="select-display")
-			span.settings-caption Display
-			select#select-display(name="select-display" aria-label="Select the display mode")
+			span.settings-caption= t('controls.settings.display')
+			select#select-display(name="select-display" aria-label=t('controls.settings.displayLabel'))
 				//- option.hidden(value="DISPLAY_COMPOSITE") DISPLAY_COMPOSITE
 				//- option(value="DISPLAY_CANVAS_2D") Regular 2D
 				//- option(value="DISPLAY_MEDIA_VISION_2D") Regular 2D+
 				//- option(value="DISPLAY_WEB_GL_3D") Regular 3D
 				//- option(value="DISPLAY_LOOKING_GLASS_3D" hidden) Looking Glass Portrait
-		label.secondary.type-visual.group-overlay(data-advanced-mode-only hidden for="select-composite-layout") Composite layout
-			select#select-composite-layout(aria-label="Choose the Composite layout")
-				option(value="layers") Layered
-				option(value="grid") Grid
-				option(value="row") Horizontal split
-				option(value="column") Vertical split
-		label.secondary.type-visual.group-overlay(data-advanced-mode-only hidden for="select-composite-displays") Composite displays
-			select#select-composite-displays(multiple size="5" data-native-select aria-label="Choose displays to show in Composite")
+		label.secondary.type-visual.group-overlay(data-advanced-mode-only hidden for="select-composite-layout")= t('controls.settings.compositeLayout')
+			select#select-composite-layout(aria-label=t('controls.settings.compositeLayoutLabel'))
+				option(value="layers")= t('controls.settings.layoutLayers')
+				option(value="grid")= t('controls.settings.layoutGrid')
+				option(value="row")= t('controls.settings.layoutRow')
+				option(value="column")= t('controls.settings.layoutColumn')
+		label.secondary.type-visual.group-overlay(data-advanced-mode-only hidden for="select-composite-displays")= t('controls.settings.compositeDisplays')
+			select#select-composite-displays(multiple size="5" data-native-select aria-label=t('controls.settings.compositeDisplaysLabel'))
 
-		label.tertiary.type-visual.group-overlay(for="select-subdivisions") Subdivisions
-			select#select-subdivisions(name="divisions" aria-label="Choose the number of face geometry subdivisions")
-				option(value="0") Off
-				option(value="1") 1 — 2× density
-				option(value="2") 2 — 4× density
-				option(value="3") 3 — 8× density
-				option(value="4") 4 — 16× density
+		label.tertiary.type-visual.group-overlay(for="select-subdivisions")= t('controls.settings.subdivisions')
+			select#select-subdivisions(name="divisions" aria-label=t('controls.settings.subdivisionsLabel'))
+				option(value="0")= t('common.off')
+				option(value="1")= t('controls.settings.subdivisions1')
+				option(value="2")= t('controls.settings.subdivisions2')
+				option(value="3")= t('controls.settings.subdivisions3')
+				option(value="4")= t('controls.settings.subdivisions4')
 
 		include theme-selector.pug
 	
 				
-		label.keyboard-shortcut-control.secondary.type-application.group-accessibility(for="button-speak") <span class="hide-text">Toggle </span>Speech
+		label.keyboard-shortcut-control.secondary.type-application.group-accessibility(for="button-speak")
+			span.hide-text= t('controls.shared.togglePrefix') + ' '
+			= t('controls.settings.speech')
 			kbd.keyboard-shortcut(aria-hidden="true") L
-			input#button-speak(type="checkbox" aria-label="Speech: read out instructions and help")
+			input#button-speak(type="checkbox" aria-label=t('controls.settings.speechLabel'))
 	
-		button#button-reset.tertiary.type-application.group-settings(data-advanced-mode-only  type="button" aria-label="Reset to Factory Defaults" ) Reset<span class="hide-text"> to Factory Defaults</span>
+		button#button-reset.tertiary.type-application.group-settings(data-advanced-mode-only type="button" aria-label=t('controls.settings.resetLabel'))
+			= t('common.reset')
+			span.hide-text= ' ' + t('controls.settings.resetSuffix')
 	
 		//- bit of a hack...
-		label.button-close(for="button-settings") Hide Options
+		label.button-close(for="button-settings")= t('controls.settings.hideOptions')

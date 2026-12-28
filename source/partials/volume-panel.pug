@@ -1,51 +1,51 @@
 fieldset#mixer-panel.volume-mixer
 	legend
-		span.volume-control-name Volume
-		span.mixer-control-name Mixer
+		span.volume-control-name= t('controls.shared.volume')
+		span.mixer-control-name= t('controls.shared.mixer')
 
 	fieldset.mixer-channel.mixer-channel-master
-		legend Master
-		label(for="mixer-master-volume") Master
+		legend= t('volume.master')
+		label(for="mixer-master-volume")= t('volume.master')
 		input#mixer-master-volume.vertical(type="range" min="0" max="1" step="0.01" list="volume-input-ticks" name="master-volume")
-		.volume-step-controls(role="group" aria-label="Master volume adjustment controls")
-			button.volume-step-button(type="button" data-volume-target="mixer-master-volume" data-volume-direction="decrease" aria-label="Decrease master volume") −
-			button.volume-step-button(type="button" data-volume-target="mixer-master-volume" data-volume-direction="increase" aria-label="Increase master volume") +
+		.volume-step-controls(role="group" aria-label=t('volume.masterControls'))
+			button.volume-step-button(type="button" data-volume-target="mixer-master-volume" data-volume-direction="decrease" aria-label=t('volume.masterDecrease')) −
+			button.volume-step-button(type="button" data-volume-target="mixer-master-volume" data-volume-direction="increase" aria-label=t('volume.masterIncrease')) +
 		output#mixer-master-output(for="mixer-master-volume") 0%
 
 	fieldset.mixer-channel.mixer-channel-percussion
-		legend Beats
-		label(for="mixer-percussion-volume") Percussion
+		legend= t('volume.beats')
+		label(for="mixer-percussion-volume")= t('volume.percussion')
 		input#mixer-percussion-volume.vertical(type="range" min="0" max="1" step="0.01" list="volume-input-ticks" name="percussion-volume")
-		.volume-step-controls(role="group" aria-label="Percussion volume adjustment controls")
-			button.volume-step-button(type="button" data-volume-target="mixer-percussion-volume" data-volume-direction="decrease" aria-label="Decrease percussion volume") −
-			button.volume-step-button(type="button" data-volume-target="mixer-percussion-volume" data-volume-direction="increase" aria-label="Increase percussion volume") +
+		.volume-step-controls(role="group" aria-label=t('volume.percussionControls'))
+			button.volume-step-button(type="button" data-volume-target="mixer-percussion-volume" data-volume-direction="decrease" aria-label=t('volume.percussionDecrease')) −
+			button.volume-step-button(type="button" data-volume-target="mixer-percussion-volume" data-volume-direction="increase" aria-label=t('volume.percussionIncrease')) +
 		output#mixer-percussion-output(for="mixer-percussion-volume") 0%
 
 	fieldset.mixer-channel.mixer-channel-melody
-		legend Melody
-		label(for="backing-melody-volume") Harmonies
+		legend= t('volume.melody')
+		label(for="backing-melody-volume")= t('volume.harmonies')
 		input#backing-melody-volume.vertical(type="range" min="0" max="1" step="0.01" value="0.25" list="volume-input-ticks" name="melody-volume")
-		.volume-step-controls(role="group" aria-label="Harmonies volume adjustment controls")
-			button.volume-step-button(type="button" data-volume-target="backing-melody-volume" data-volume-direction="decrease" aria-label="Decrease harmonies volume") −
-			button.volume-step-button(type="button" data-volume-target="backing-melody-volume" data-volume-direction="increase" aria-label="Increase harmonies volume") +
+		.volume-step-controls(role="group" aria-label=t('volume.harmoniesControls'))
+			button.volume-step-button(type="button" data-volume-target="backing-melody-volume" data-volume-direction="decrease" aria-label=t('volume.harmoniesDecrease')) −
+			button.volume-step-button(type="button" data-volume-target="backing-melody-volume" data-volume-direction="increase" aria-label=t('volume.harmoniesIncrease')) +
 		output#backing-melody-volume-output(for="backing-melody-volume") 25%
 
 	fieldset.mixer-channel.mixer-channel-sample
-		legend SFX
-		label(for="mixer-sample-volume") Samples
+		legend= t('volume.sfx')
+		label(for="mixer-sample-volume")= t('volume.samples')
 		input#mixer-sample-volume.vertical(type="range" min="0" max="1" step="0.01" list="volume-input-ticks" name="sample-volume")
-		.volume-step-controls(role="group" aria-label="Sample volume adjustment controls")
-			button.volume-step-button(type="button" data-volume-target="mixer-sample-volume" data-volume-direction="decrease" aria-label="Decrease sample volume") −
-			button.volume-step-button(type="button" data-volume-target="mixer-sample-volume" data-volume-direction="increase" aria-label="Increase sample volume") +
+		.volume-step-controls(role="group" aria-label=t('volume.samplesControls'))
+			button.volume-step-button(type="button" data-volume-target="mixer-sample-volume" data-volume-direction="decrease" aria-label=t('volume.samplesDecrease')) −
+			button.volume-step-button(type="button" data-volume-target="mixer-sample-volume" data-volume-direction="increase" aria-label=t('volume.samplesIncrease')) +
 		output#mixer-sample-output(for="mixer-sample-volume") 0%
 
 	fieldset.mixer-channel.mixer-channel-trim
-		legend Person Trim
-		label(for="mixer-trim-volume") Person Trim
+		legend= t('volume.personTrim')
+		label(for="mixer-trim-volume")= t('volume.personTrim')
 		input#mixer-trim-volume.vertical(type="range" min="0" max="1" step="0.01" value="0.91" list="volume-input-ticks" name="person-trim-volume")
-		.volume-step-controls(role="group" aria-label="Person trim volume adjustment controls")
-			button.volume-step-button(type="button" data-volume-target="mixer-trim-volume" data-volume-direction="decrease" aria-label="Decrease person trim volume") −
-			button.volume-step-button(type="button" data-volume-target="mixer-trim-volume" data-volume-direction="increase" aria-label="Increase person trim volume") +
+		.volume-step-controls(role="group" aria-label=t('volume.personTrimControls'))
+			button.volume-step-button(type="button" data-volume-target="mixer-trim-volume" data-volume-direction="decrease" aria-label=t('volume.personTrimDecrease')) −
+			button.volume-step-button(type="button" data-volume-target="mixer-trim-volume" data-volume-direction="increase" aria-label=t('volume.personTrimIncrease')) +
 		output#mixer-trim-output(for="mixer-trim-volume") 267%
 
 	datalist#volume-input-ticks
@@ -62,7 +62,7 @@ fieldset#mixer-panel.volume-mixer
 		option(value="1", label="1")
 
 .volume-panel-actions
-	label.volume-mute-control.button(for="button-mute") Mute
-		input#button-mute(type="checkbox" role="switch" aria-label="Toggle mute")
-	button#button-volume-mixer-mode.volume-mixer-mode-button(type="button" aria-label="Expand to full mixer" aria-controls="mixer-panel" aria-expanded="false")
+	label.volume-mute-control.button(for="button-mute")= t('volume.mute')
+		input#button-mute(type="checkbox" role="switch" aria-label=t('volume.muteLabel'))
+	button#button-volume-mixer-mode.volume-mixer-mode-button(type="button" aria-label=t('volume.expandMixer') aria-controls="mixer-panel" aria-expanded="false")
 		span(aria-hidden="true")

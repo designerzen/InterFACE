@@ -1,23 +1,25 @@
 section
 	article
-		h3 Credits & Acknowledgements
-		h4 Thank you
+		h3= t('credits.title')
+		h4= t('credits.thankYou')
 		ul.stacked
-			li: p Kate Allen from #[a(href="./purplestars.pug") Purple Stars]
+			li: p
+				| Kate Allen #{t('credits.from')} 
+				a(href="./purplestars.pug") Purple Stars
 			li: p #[a(href="./rix.pug") RIX Inclusive Research]
 			li: p <a href="https://www.drakemusic.org/technology/dmlab-community/">DMLab</a>
 			li: p <a href="https://gawainhewitt.co.uk/">Gawain Hewitt</a>
-			li: p Tim Yates from <a href="https://hackoustic.org/">Hackoustic</a>
-			li: p Rob Parton from <a href="https://www.drakemusic.org/technology/dmlab-community/">DMLab</a>
-			li: p Deborah Borg Brincat from <a href="https://www.drakemusic.org/technology/dmlab-community/">DMLab</a>
-			li: p Phil Burk from Google 
+			li: p
+				| Tim Yates #{t('credits.from')} 
+				a(href="https://hackoustic.org/") Hackoustic
+			li: p
+				| Rob Parton #{t('credits.from')} 
+				a(href="https://www.drakemusic.org/technology/dmlab-community/") DMLab
+			li: p
+				| Deborah Borg Brincat #{t('credits.from')} 
+				a(href="https://www.drakemusic.org/technology/dmlab-community/") DMLab
+			li: p Phil Burk #{t('credits.from')} Google
 			li: p <a href="https://futureeverything.org/">Future Everything</a>
 	
 	article 
-		small.
-			The MediaCity Immersive Technologies Innovation Hub is part of the pilot
-			Innovation Accelerator programme. Led by Innovate UK on behalf of UK
-			Research and Innovation, the pilot Innovation Accelerators programme is
-			investing £100m in 26 transformative R&D projects to accelerate the
-			growth of three high-potential innovation clusters – Glasgow City Region,
-			Greater Manchester and West Midlands.
+		small= t('credits.accelerator')

@@ -2,58 +2,58 @@
 	header.midi-panel-header
 		.midi-panel-heading
 			h2#midi-panel-title MIDI
-			span#midi-device-count.midi-device-badge(data-connected="false" aria-live="polite") 0 devices
+			span#midi-device-count.midi-device-badge(data-connected="false" aria-live="polite")= t('midi.zeroDevices')
 		.midi-toolbar
 			label.midi-enable(for="toggle-midi")
-				span Enable MIDI
-				input#toggle-midi.midi-switch(type="checkbox" role="switch" aria-label="Enable MIDI devices")
-			button#midi-cc-open.midi-button.midi-button-secondary(type="button" aria-haspopup="dialog" aria-controls="midi-cc-dialog") CC codes
-		button.button-close.midi-panel-close(type="button" data-midi-close aria-keyshortcuts="Escape" aria-label="Close MIDI panel" title="Close MIDI panel (Esc)") Close
+				span= t('midi.enable')
+				input#toggle-midi.midi-switch(type="checkbox" role="switch" aria-label=t('midi.enableLabel'))
+			button#midi-cc-open.midi-button.midi-button-secondary(type="button" aria-haspopup="dialog" aria-controls="midi-cc-dialog")= t('midi.ccCodes')
+		button.button-close.midi-panel-close(type="button" data-midi-close aria-keyshortcuts="Escape" aria-label=t('controls.shared.midiClose') title=t('controls.shared.midiClose') + ' (Esc)')= t('common.close')
 
-	div.tabs-list(role="tablist" aria-label="MIDI settings")
-		button#midi-devices-tab.tab(type="button" role="tab" aria-selected="true" aria-controls="midi-devices-tabpanel" tabindex="0") Devices
-		button#midi-controls-tab.tab(type="button" role="tab" aria-selected="false" aria-controls="midi-controls-tabpanel" tabindex="-1") Expression &amp; CC
+	div.tabs-list(role="tablist" aria-label=t('midi.settingsLabel'))
+		button#midi-devices-tab.tab(type="button" role="tab" aria-selected="true" aria-controls="midi-devices-tabpanel" tabindex="0")= t('midi.tabDevices')
+		button#midi-controls-tab.tab(type="button" role="tab" aria-selected="false" aria-controls="midi-controls-tabpanel" tabindex="-1")= t('midi.tabControls')
 
 	fieldset#midi-panel.control-settings
-		legend.sr-only MIDI routing
+		legend.sr-only= t('midi.routing')
 
 		//- MIDI Input options (legacy hidden hooks)
 		#midi-input-gadgets(hidden)
-			label(for="midi-inputs" hidden) MIDI Devices Inputs
+			label(for="midi-inputs" hidden)= t('midi.inputs')
 				select#midi-inputs(name="midi-inputs")
 
 		//- MIDI Output options (legacy hidden hooks)
 		#midi-output-gadgets(hidden)
-			label(for="midi-outputs" hidden) MIDI Devices Outputs
+			label(for="midi-outputs" hidden)= t('midi.outputs')
 				select#midi-outputs(name="midi-outputs" multiple)
 
 		#midi-devices-tabpanel.tabs-panel(role="tabpanel" aria-labelledby="midi-devices-tab")
 			section#midi-monitor(aria-labelledby="midi-monitor-title")
-				h3#midi-monitor-title.sr-only Connected MIDI devices
+				h3#midi-monitor-title.sr-only= t('midi.connectedDevices')
 				#midi-monitor-empty.midi-empty-state
 					.midi-empty-graphics(aria-hidden="true")
 						span.midi-empty-badge.midi-empty-badge-din
 						span.midi-empty-badge.midi-empty-badge-usb
-					p.midi-empty-title Connect MIDI devices — zero devices found
-					p.midi-empty-copy Plug in a USB or Bluetooth MIDI controller, hardware synth, or virtual MIDI port. Connected gear appears here automatically.
+					p.midi-empty-title= t('midi.emptyTitle')
+					p.midi-empty-copy= t('midi.emptyCopy')
 					p.midi-empty-listening(role="status")
 						span.midi-status-dot(aria-hidden="true")
-						| MIDI enabled · waiting for devices
-					button.midi-empty-enable.midi-button.midi-button-primary(type="button" data-midi-enable-cta) Enable MIDI &amp; scan
-				p#midi-routing-summary.info(hidden) Connect a MIDI output to send music.
-				#midi-monitor-devices(aria-live="polite" aria-label="Connected MIDI devices")
+						= t('midi.emptyListening')
+					button.midi-empty-enable.midi-button.midi-button-primary(type="button" data-midi-enable-cta)= t('midi.enableAndScan')
+				p#midi-routing-summary.info(hidden)= t('midi.routingSummary')
+				#midi-monitor-devices(aria-live="polite" aria-label=t('midi.connectedDevices'))
 
 		#midi-controls-tabpanel.tabs-panel(role="tabpanel" aria-labelledby="midi-controls-tab" hidden)
 			fieldset.midi-settings-group(aria-labelledby="midi-sympathiser-title")
-				legend#midi-sympathiser-title.midi-section-heading MIDI Sympathiser
+				legend#midi-sympathiser-title.midi-section-heading= t('midi.sympathiserTitle')
 				.midi-fields-grid
 					.control-settings-toggle.midi-toggle-row
-						label(for="midi-sympathiser") Pipe MIDI input into first active person
+						label(for="midi-sympathiser")= t('midi.sympathiserToggle')
 						input#midi-sympathiser.midi-switch(type="checkbox" role="switch" aria-describedby="midi-sympathiser-help")
-				p#midi-sympathiser-help.midi-help Uses incoming MIDI notes as the root note for the first active person’s chords and arpeggios. Held input notes are combed out of MIDI outputs to the same device to prevent feedback loops.
+				p#midi-sympathiser-help.midi-help= t('midi.sympathiserHelp')
 
 			fieldset.midi-settings-group(aria-labelledby="midi-eyebrow-title")
-				legend#midi-eyebrow-title.midi-section-heading.midi-heading-eyebrow Eyebrow expression
+				legend#midi-eyebrow-title.midi-section-heading.midi-heading-eyebrow= t('midi.eyebrowTitle')
 				.midi-eyebrow-layout
 					svg.midi-eyebrow-preview(viewBox="0 0 120 104" aria-hidden="true" focusable="false")
 						line.midi-eyebrow-guide(x1="14" y1="34" x2="106" y2="34")
@@ -67,103 +67,103 @@
 							path(d="M50 68 Q60 74 70 68")
 					.midi-fields-grid
 						.control-settings-field.midi-field
-							label(for="midi-eyebrow-mode") Eyebrow MIDI output
+							label(for="midi-eyebrow-mode")= t('midi.eyebrowOutput')
 							select#midi-eyebrow-mode(aria-describedby="midi-eyebrow-help")
-								+rich-option("MIDI CC", optionPath("M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"), "0–127 · relaxed 64")(value="cc")
-								+rich-option("Pitch bend", optionPath("M3 16c4-9 8-9 12 0s4 4 6-4"), "centred at 0")(value="pitchbend")
+								+rich-option(t('midi.eyebrowCc'), optionPath("M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"), t('midi.eyebrowCcDetail'))(value="cc")
+								+rich-option(t('midi.eyebrowPitchbend'), optionPath("M3 16c4-9 8-9 12 0s4 4 6-4"), t('midi.eyebrowPitchbendDetail'))(value="pitchbend")
 						.control-settings-field.midi-field.midi-stepper-field
-							label(for="midi-eyebrow-cc") Eyebrow CC number
+							label(for="midi-eyebrow-cc")= t('midi.eyebrowCcNumber')
 							.midi-stepper
-								button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-eyebrow-cc" data-midi-step="-1" aria-label="Decrease eyebrow CC number") −
+								button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-eyebrow-cc" data-midi-step="-1" aria-label=t('midi.decreaseEyebrowCc')) −
 								input#midi-eyebrow-cc(type="number" min="0" max="119" value="74" inputmode="numeric" aria-describedby="midi-eyebrow-help")
-								button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-eyebrow-cc" data-midi-step="1" aria-label="Increase eyebrow CC number") +
-				p#midi-eyebrow-help.midi-help Enable Eyebrow expression in each person’s instrument settings. Output follows that person’s MIDI device and channel; CC spans 0–127 (relaxed at 64) and pitch bend centres at 0.
+								button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-eyebrow-cc" data-midi-step="1" aria-label=t('midi.increaseEyebrowCc')) +
+				p#midi-eyebrow-help.midi-help= t('midi.eyebrowHelp')
 
 			fieldset.midi-settings-group(aria-labelledby="midi-cc-title")
-				legend#midi-cc-title.midi-section-heading.midi-heading-cc MIDI app controls
+				legend#midi-cc-title.midi-section-heading.midi-heading-cc= t('midi.appControlsTitle')
 				.midi-fields-grid
 					.control-settings-toggle.midi-toggle-row
-						label(for="midi-cc-enabled") Enable two-way CC control
+						label(for="midi-cc-enabled")= t('midi.enableTwoWay')
 						input#midi-cc-enabled.midi-switch(type="checkbox" role="switch" checked aria-describedby="midi-cc-help")
 					.control-settings-field.midi-field.midi-stepper-field
-						label(for="midi-cc-channel") App control channel
+						label(for="midi-cc-channel")= t('midi.appControlChannel')
 						.midi-stepper
-							button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-cc-channel" data-midi-step="-1" aria-label="Decrease app control channel") −
+							button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-cc-channel" data-midi-step="-1" aria-label=t('midi.decreaseAppChannel')) −
 							input#midi-cc-channel(type="number" min="1" max="16" value="16" inputmode="numeric" aria-describedby="midi-cc-help")
-							button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-cc-channel" data-midi-step="1" aria-label="Increase app control channel") +
-				p#midi-cc-help.midi-help Use values 0–63 for off and 64–127 for on. Faders span their full range; selectors span options in order. Changes send CC to all connected outputs on this channel.
+							button.volume-step-button.midi-step-button(type="button" data-midi-step-target="midi-cc-channel" data-midi-step="1" aria-label=t('midi.increaseAppChannel')) +
+				p#midi-cc-help.midi-help= t('midi.appControlsHelp')
 				.midi-cc-actions
-					button#midi-cc-sync.midi-button.midi-button-primary(type="button") Send current controls
-					button.midi-button.midi-button-secondary(type="button" data-midi-open-cc aria-haspopup="dialog" aria-controls="midi-cc-dialog") View CC codes
+					button#midi-cc-sync.midi-button.midi-button-primary(type="button")= t('midi.sendCurrentControls')
+					button.midi-button.midi-button-secondary(type="button" data-midi-open-cc aria-haspopup="dialog" aria-controls="midi-cc-dialog")= t('midi.viewCcCodes')
 
 			fieldset#midi-cmpsr-settings.midi-settings-group.midi-cmpsr-group(aria-labelledby="midi-cmpsr-title")
 				legend#midi-cmpsr-title.midi-section-heading
 					| DIGIT CMPSR
-					span#midi-cmpsr-status.midi-device-badge(data-connected="false" aria-live="polite") Not connected
-				p#midi-cmpsr-help.midi-help DIGIT CMPSR auto-configures to play its notes when connected. The joystick modulates music (default: pitch bend) and Smart Sustain (CC 64) holds chords cleanly without muting PhotoSYNTH.
+					span#midi-cmpsr-status.midi-device-badge(data-connected="false" aria-live="polite")= t('common.notConnected')
+				p#midi-cmpsr-help.midi-help= t('midi.cmpsrHelp')
 				.midi-fields-grid
 					.control-settings-toggle.midi-toggle-row
-						label(for="midi-cmpsr-sustain") Smart sustain (CC 64)
+						label(for="midi-cmpsr-sustain")= t('midi.cmpsrSustain')
 						input#midi-cmpsr-sustain.midi-switch(type="checkbox" role="switch" checked aria-describedby="midi-cmpsr-help")
 					.control-settings-field.midi-field
-						label(for="midi-cmpsr-joystick-target") Joystick modulation
+						label(for="midi-cmpsr-joystick-target")= t('midi.cmpsrJoystick')
 						select#midi-cmpsr-joystick-target(aria-describedby="midi-cmpsr-help")
-							option(value="pitchbend" selected) Pitch bend
-							option(value="filter") Filter brightness
-							option(value="expression") Expression (volume)
-							option(value="pan") Stereo pan
-							option(value="reverb") Reverb swell
-							option(value="delay") Delay swell
-							option(value="aftertouch") Aftertouch / pressure
-							option(value="off") Off
+							option(value="pitchbend" selected)= t('midi.eyebrowPitchbend')
+							option(value="filter")= t('midi.cmpsrFilter')
+							option(value="expression")= t('midi.cmpsrExpression')
+							option(value="pan")= t('midi.cmpsrPan')
+							option(value="reverb")= t('midi.cmpsrReverb')
+							option(value="delay")= t('midi.cmpsrDelay')
+							option(value="aftertouch")= t('midi.cmpsrAftertouch')
+							option(value="off")= t('common.off')
 					.control-settings-field.midi-field
-						label(for="midi-cmpsr-x-target") Sideways axis (Green / Red / Purple)
+						label(for="midi-cmpsr-x-target")= t('midi.cmpsrXTarget')
 						select#midi-cmpsr-x-target
-							option(value="pan" selected) Stereo pan (left / right)
-							option(value="pitchbend") Pitch bend (left = down, right = up)
-							option(value="filter") Filter brightness
-							option(value="same") Follow main joystick target
-							option(value="off") Off
+							option(value="pan" selected)= t('midi.cmpsrPanLR')
+							option(value="pitchbend")= t('midi.cmpsrPitchbendLR')
+							option(value="filter")= t('midi.cmpsrFilter')
+							option(value="same")= t('midi.cmpsrFollowMain')
+							option(value="off")= t('common.off')
 					.control-settings-field.midi-field
-						label(for="midi-cmpsr-intensity") Modulation strength
+						label(for="midi-cmpsr-intensity")= t('midi.cmpsrIntensity')
 						.midi-range-row
 							input#midi-cmpsr-intensity(type="range" min="0.1" max="1" step="0.05" value="1")
 							output#midi-cmpsr-intensity-value(for="midi-cmpsr-intensity") 100%
 					.control-settings-field.midi-field
-						label(for="midi-cmpsr-velocity-floor") Minimum note velocity
+						label(for="midi-cmpsr-velocity-floor")= t('midi.cmpsrVelocityFloor')
 						.midi-range-row
 							input#midi-cmpsr-velocity-floor(type="range" min="0" max="0.85" step="0.05" value="0.35")
 							output#midi-cmpsr-velocity-floor-value(for="midi-cmpsr-velocity-floor") 35%
 				.midi-cmpsr-telemetry(aria-live="off")
-					span#midi-cmpsr-live-direction Direction: Centre
-					span#midi-cmpsr-live-sustain Sustain: Off
-					span#midi-cmpsr-live-cc Last CC: —
+					span#midi-cmpsr-live-direction= t('midi.cmpsrLiveDirection')
+					span#midi-cmpsr-live-sustain= t('midi.cmpsrLiveSustain')
+					span#midi-cmpsr-live-cc= t('midi.cmpsrLiveCc')
 				section.midi-cmpsr-buttons-section(aria-labelledby="midi-cmpsr-buttons-title")
-					h4#midi-cmpsr-buttons-title Button CC controls
-					p.midi-field-hint Assign CMPSR button CCs (such as Pads 1 and 2) to control PhotoSYNTH. Press Learn, then press the pad on your CMPSR.
+					h4#midi-cmpsr-buttons-title= t('midi.cmpsrButtonsTitle')
+					p.midi-field-hint= t('midi.cmpsrButtonsHint')
 					p#midi-cmpsr-learn-status.midi-field-hint(role="status" aria-live="polite")
 					#midi-cmpsr-bindings.midi-cmpsr-bindings
 					.midi-cc-actions
-						button#midi-cmpsr-add-binding.midi-button.midi-button-secondary(type="button") Add button
-						button#midi-cmpsr-reset.midi-button.midi-button-ghost(type="button") Reset DIGIT CMPSR defaults
+						button#midi-cmpsr-add-binding.midi-button.midi-button-secondary(type="button")= t('midi.cmpsrAddButton')
+						button#midi-cmpsr-reset.midi-button.midi-button-ghost(type="button")= t('midi.cmpsrReset')
 				details.midi-cmpsr-yellow-details
-					summary Yellow mode CC learn (optional)
-					p.midi-field-hint Yellow mode sends two CCs centred at 64. Learn them here if you use Yellow mode on your CMPSR.
+					summary= t('midi.cmpsrYellowSummary')
+					p.midi-field-hint= t('midi.cmpsrYellowHint')
 					.midi-fields-grid
 						.control-settings-field.midi-field
-							label(for="midi-cmpsr-yellow-x") Yellow X-axis CC
+							label(for="midi-cmpsr-yellow-x")= t('midi.cmpsrYellowX')
 							.midi-cmpsr-cc-learn-row
-								input#midi-cmpsr-yellow-x(type="number" min="0" max="119" placeholder="Auto" inputmode="numeric")
-								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowXCC" data-cmpsr-learn-label="Yellow X-axis") Learn
+								input#midi-cmpsr-yellow-x(type="number" min="0" max="119" placeholder=t('common.auto') inputmode="numeric")
+								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowXCC" data-cmpsr-learn-label=t('midi.cmpsrYellowXLabel'))= t('common.learn')
 						.control-settings-field.midi-field
-							label(for="midi-cmpsr-yellow-y") Yellow Y-axis CC
+							label(for="midi-cmpsr-yellow-y")= t('midi.cmpsrYellowY')
 							.midi-cmpsr-cc-learn-row
-								input#midi-cmpsr-yellow-y(type="number" min="0" max="119" placeholder="Auto" inputmode="numeric")
-								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowYCC" data-cmpsr-learn-label="Yellow Y-axis") Learn
+								input#midi-cmpsr-yellow-y(type="number" min="0" max="119" placeholder=t('common.auto') inputmode="numeric")
+								button.midi-button.midi-button-secondary(type="button" data-cmpsr-learn="yellowYCC" data-cmpsr-learn-label=t('midi.cmpsrYellowYLabel'))= t('common.learn')
 
 		//- If there are no devices show this item instead (legacy hidden hooks)
 		fieldset#no-midi-devices(hidden)
-			p#no-midi-inputs.warning(hidden) No MIDI Input Devices were located!
-			p#no-midi-outputs.warning(hidden) No MIDI Output Devices were located!
-			label(for="waiting-for-midi-devices" hidden) Please connect a MIDI Device
+			p#no-midi-inputs.warning(hidden)= t('midi.noInputs')
+			p#no-midi-outputs.warning(hidden)= t('midi.noOutputs')
+			label(for="waiting-for-midi-devices" hidden)= t('midi.pleaseConnect')
 				progress#waiting-for-midi-devices

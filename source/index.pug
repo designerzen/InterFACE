@@ -48,7 +48,13 @@ block header
 		= t('intro.playTogether') + ' '
 		a(href="/room/shared")= t('intro.joinRoom')
 		| .<br>
-		small Improving human-machine relationships. Made with love by <a class="link-designerzen link-secret" href="https://designerzen.com" rel="noopener noreferrer" target="_blank">designer<wbr>zen</a>. 
+		small
+			= t('intro.credit') + ' '
+			a.link-designerzen.link-secret(href="https://designerzen.com" rel="noopener noreferrer" target="_blank")
+				| designer
+				wbr
+				| zen
+			| .
 		
 	p.warning
 		a.warning-link(href="#accessibility-inclusion" onclick="event.preventDefault(); const target = document.getElementById('accessibility-inclusion'); if (target) { target.scrollIntoView({ behavior: (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-reduce-motion')) ? 'auto' : 'smooth' }); target.focus({ preventScroll: true }); }")
@@ -73,7 +79,7 @@ block header
 	details#requirements-test
 		summary= t('intro.requirements')
 		table#compatibility
-			caption.sr-only Requirements for compatibility :
+			caption.sr-only= t('requirements.caption')
 			
 			//- tr.capability-face
 			//- 	th(scope="row") A Face
@@ -81,45 +87,61 @@ block header
 			//- 	td.result.available Available!
 			
 			tr.capability-camera
-				th(scope="row") Video Camera 
-					small Web camera / phone camera 
-				td.result.checking Checking...
+				th(scope="row")
+					= t('requirements.camera')
+					small= t('requirements.cameraDetail')
+				td.result.checking= t('requirements.checking')
 			
 			tr.capability-speakers
-				th(scope="row") Speakers / Headset
-					small Make sure that the volume is not too quiet or muted
+				th(scope="row")
+					= t('requirements.speakers')
+					small= t('requirements.speakersDetail')
 				//- td.not-available Not Available
 				//- td.available Available
-				td.result.checking Checking...
+				td.result.checking= t('requirements.checking')
 		
 			//- OR
 			tr.capability-midi
-				th(scope="row") <a href="https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus"><abbr title="Musical Instrument Digital Interface">MIDI</abbr></a>
-					small Optional Electronic musical instrument with MIDI ports
+				th(scope="row")
+					a(href="https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus")
+						abbr(title=t('requirements.midiTitle')) MIDI
+					small= t('requirements.midiDetail')
 				//- td.not-available Unavailable in Safari
-				td.result.checking Checking...
+				td.result.checking= t('requirements.checking')
 			
 			tr(hidden).capability-microphone
-				th(scope="row") Microphone
-					small Optional. Used for pitch detection for humming melodies.
-				td.result.checking Checking...
+				th(scope="row")
+					= t('requirements.microphone')
+					small= t('requirements.microphoneDetail')
+				td.result.checking= t('requirements.checking')
 
 			tr.capability-gpu
-				th(scope="row") Graphics Processing Unit <abbr title="Graphics Processing Unit">GPU</abbr>
-					small Powerful computer preferred, desktop or gaming machines work best
-				td.result.checking Checking...
+				th(scope="row")
+					= t('requirements.gpu') + ' '
+					abbr(title=t('requirements.gpu')) GPU
+					small= t('requirements.gpuDetail')
+				td.result.checking= t('requirements.checking')
 
 			tr.capability-view-transitions
-				th(scope="row") View transitions
-					small Optional animation between control layouts
-				td.result.checking Checking...
+				th(scope="row")
+					= t('requirements.viewTransitions')
+					small= t('requirements.viewTransitionsDetail')
+				td.result.checking= t('requirements.checking')
 
 			tr.capability-browser
-				th(scope="row") Optimised Web Browser <span class="browser-name"> </span>
-					small Not all features are available or are restricted in certain browsers. <br>Recommended browsers include <a href="https://www.google.com/chrome/">Chrome</a> / <a href="https://www.microsoft.com/en-us/edge/download">Edge</a>
+				th(scope="row")
+					= t('requirements.browser') + ' '
+					span.browser-name  
+					small
+						= t('requirements.browserDetail') + ' '
+						br
+						= t('requirements.browserRecommended') + ' '
+						a(href="https://www.google.com/chrome/") Chrome
+						|  / 
+						a(href="https://www.microsoft.com/en-us/edge/download") Edge
 				
 					details#alternate-browsers
-						summary Alternate Browsers in terms of recommended features
+						summary= t('requirements.alternateBrowsers')
 						ol
 							li: <a href="https://www.google.com/chrome/" rel="noopener noreferrer" target="_blank">Chrome</a>
 							li: <a href="https://www.microsoft.com/en-us/edge/download" rel="noopener noreferrer" target="_blank">Edge</a> 
@@ -131,4 +153,4 @@ block header
 							li: <a href="https://firefox.com" rel="noopener noreferrer" target="_blank">Firefox</a> 
 							li: <a href="https://www.zen-browser.app" rel="noopener noreferrer" target="_blank">Zen</a>
 
-				td.result.checking Checking...
+				td.result.checking= t('requirements.checking')

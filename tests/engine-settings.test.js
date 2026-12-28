@@ -1,10 +1,13 @@
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { setupEngineInterface } from '../source/dom/ui.engine.js'
+
+const t = catalogue.createTranslator('en')
 import VoiceEngineHost from '../source/audio/voice-engine-host.js'
 import { createVoiceBackend } from '../source/audio/voice-engines.js'
 
 test('engine page shows only active settings and saves edits before refreshing controls', async () => {
-	document.body.innerHTML = pug.renderFile('source/partials/control-panel.pug')
+	document.body.innerHTML = pug.renderFile('source/partials/control-panel.pug', { t })
 	const host = new VoiceEngineHost({}, {createBackend:async () => ({configure:async () => {}, destroy:async () => {}})})
 	await host.ensure()
 	const saved = jest.fn()

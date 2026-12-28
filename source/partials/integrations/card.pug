@@ -3,7 +3,7 @@ include device-connection.pug
 //- One integration as a closed card: the summary shows enough to recognise the device and its state,
 //- the body holds short steps, a connection tester and a link to the full guide.
 mixin integrationCard(guide)
-	- var setupLabel = { ready: "Plug & play", permission: "Allow access", setup: "Needs setup" }[guide.setup]
+	- var setupLabel = { ready: t('integration.setupReady'), permission: t('integration.setupPermission'), setup: t('integration.setupSetup') }[guide.setup]
 	details.integration-card(id=guide.id data-setup=guide.setup)
 		summary.with-image
 			img.hardware-summary-photo(class=guide.image.endsWith('.svg') ? 'integration-icon' : undefined src=guide.image width="96" height="96" loading="lazy" decoding="async" alt="")
@@ -13,14 +13,14 @@ mixin integrationCard(guide)
 				span.integration-badges
 					span.integration-setup-badge(data-setup=guide.setup)= setupLabel
 					if guide.driver
-						span.integration-status-badge(data-device-status="disconnected") Not connected
+						span.integration-status-badge(data-device-status="disconnected")= t('common.notConnected')
 		.details
 			p.integration-hint= guide.hint
 			ol.integration-steps
 				each step in guide.steps
 					li= step
 			block
-			p.integration-guide-link: a(href=`./integration-${guide.id}.pug`) See the full #{guide.title} guide
+			p.integration-guide-link: a(href=`./integration-${guide.id}.pug`)= t('integration.seeFullGuide', { title: guide.title })
 
 mixin integrationList(group)
 	include catalogue.pug

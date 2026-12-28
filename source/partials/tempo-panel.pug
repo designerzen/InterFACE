@@ -1,14 +1,14 @@
 #tempo-tabs.tabs
-	div.tabs-list(role="tablist" aria-label="Tempo settings")
-		button#tempo-tab.tab(type="button" role="tab" aria-selected="true" aria-controls="tempo-regular-panel" tabindex="0") Tempo
-		button#tempo-sync-tab.tab(type="button" role="tab" aria-selected="false" aria-controls="network-timing" tabindex="-1") Sync
+	div.tabs-list(role="tablist" aria-label=t('tempo.settingsLabel'))
+		button#tempo-tab.tab(type="button" role="tab" aria-selected="true" aria-controls="tempo-regular-panel" tabindex="0")= t('tempo.tabTempo')
+		button#tempo-sync-tab.tab(type="button" role="tab" aria-selected="false" aria-controls="network-timing" tabindex="-1")= t('tempo.tabSync')
 	fieldset#tempo-regular-panel.form-tempo.tabs-panel(role="tabpanel" aria-labelledby="tempo-tab")
-		legend Set Tempo
+		legend= t('tempo.setTempoLegend')
 	
-		label(for="tempo-input-text") Enter tempo
+		label(for="tempo-input-text")= t('tempo.enterTempo')
 		input(type="number" min="1" max="300" inputmode="numeric" pattern="[0-9]+")#tempo-input-text
 
-		label(for="tempo-input-range") Set tempo
+		label(for="tempo-input-range")= t('tempo.setTempo')
 		input(type="range" min="1" max="300" step="0.5" list="tempo-input-ticks")#tempo-input-range
 		datalist#tempo-input-ticks
 			option(value="1", label="1")
@@ -16,7 +16,7 @@
 			option(value="200", label="200")
 			option(value="300", label="300")
 
-		label(for="tempo-swing-range") Set swing
+		label(for="tempo-swing-range")= t('tempo.setSwing')
 		input(type="range" min="0" max="1" step="0.01" list="tempo-swing-ticks")#tempo-swing-range
 		datalist#tempo-swing-ticks
 			option(value="0", label="0%")
@@ -24,63 +24,66 @@
 			option(value="1", label="100%")
 		output(for="tempo-swing-range")#tempo-swing-output 0%
 
-		button(type="button" aria-keyshortcuts="ArrowRight" title="Increase tempo (Right arrow while the Tempo panel is focused)")#tempo-increase-button.button-bpm-up.keyboard-shortcut-control Tempo Increase
+		button(type="button" aria-keyshortcuts="ArrowRight" title=t('tempo.increaseTitle'))#tempo-increase-button.button-bpm-up.keyboard-shortcut-control
+			= t('tempo.increase')
 			kbd.keyboard-shortcut(aria-hidden="true") →
-		button(type="button" aria-keyshortcuts="ArrowLeft" title="Decrease tempo (Left arrow while the Tempo panel is focused)")#tempo-decrease-button.button-bpm-down.keyboard-shortcut-control Tempo Decrease
+		button(type="button" aria-keyshortcuts="ArrowLeft" title=t('tempo.decreaseTitle'))#tempo-decrease-button.button-bpm-down.keyboard-shortcut-control
+			= t('tempo.decrease')
 			kbd.keyboard-shortcut(aria-hidden="true") ←
 
-		button(type="button" aria-keyshortcuts="x" title="Tap tempo (X while the Tempo panel is focused)")#tempo-tap-button.button-bpm-tap.round.keyboard-shortcut-control Tap Tempo
+		button(type="button" aria-keyshortcuts="x" title=t('tempo.tapTitle'))#tempo-tap-button.button-bpm-tap.round.keyboard-shortcut-control
+			= t('tempo.tap')
 			kbd.keyboard-shortcut(aria-hidden="true") X
 
 		output#timing-feedback
 
 	fieldset#network-timing.form-network-timing.tabs-panel(role="tabpanel" aria-labelledby="tempo-sync-tab" hidden)
-		legend Play together
-		p Share tempo and swing directly with nearby machines on the same network.
-		label(for="timing-room-id") Room code
+		legend= t('transport.playTogether')
+		p= t('tempo.syncIntro')
+		label(for="timing-room-id")= t('tempo.roomCode')
 		input#timing-room-id(type="text" minlength="6" maxlength="80" autocomplete="off" spellcheck="false")
 		div.timing-room-actions
-			button#timing-room-host(type="button") Host a room
-			button#timing-room-invite(type="button" disabled) Invite another guest
-			button#timing-room-leave(type="button" disabled) Leave room
-		label(for="timing-room-pairing") Invitation or response link
-		textarea#timing-room-pairing(rows="3" autocomplete="off" spellcheck="false" placeholder="Paste the host’s invitation, or a guest’s response")
+			button#timing-room-host(type="button")= t('tempo.hostRoom')
+			button#timing-room-invite(type="button" disabled)= t('tempo.inviteGuest')
+			button#timing-room-leave(type="button" disabled)= t('tempo.leaveRoom')
+		label(for="timing-room-pairing")= t('tempo.pairingLabel')
+		textarea#timing-room-pairing(rows="3" autocomplete="off" spellcheck="false" placeholder=t('tempo.pairingPlaceholder'))
 		div.timing-room-actions
-			button#timing-room-join(type="button") Import link
-			button#timing-room-scan(type="button") Scan QR code
-		label(for="timing-room-image") Or read a QR image
+			button#timing-room-join(type="button")= t('tempo.importLink')
+			button#timing-room-scan(type="button")= t('tempo.scanQr')
+		label(for="timing-room-image")= t('tempo.readQrImage')
 		input#timing-room-image(type="file" accept="image/*")
 		div#timing-room-scanner(hidden)
-			video#timing-room-video(autoplay playsinline muted aria-label="QR scanner camera")
-			button#timing-room-stop-scan(type="button") Stop scanning
-		output#timing-room-status(role="status" aria-live="polite") Playing on my own
+			video#timing-room-video(autoplay playsinline muted aria-label=t('tempo.qrScannerLabel'))
+			button#timing-room-stop-scan(type="button")= t('tempo.stopScanning')
+		output#timing-room-status(role="status" aria-live="polite")= t('tempo.playingAlone')
 		p#timing-room-error(role="alert" hidden)
-		ul#timing-room-peers(aria-label="Connected machines")
+		ul#timing-room-peers(aria-label=t('tempo.connectedMachines'))
 		div.timing-room-actions
-			button#timing-room-start(type="button" disabled) Start together
-			button#timing-room-pause(type="button" disabled) Pause together
-		p The host controls tempo and swing. Changes take effect together at the next shared boundary.
-		p Each guest needs their own invitation. Return the response to the host to finish joining. Keep the host’s page open; refreshing requires pairing again. Guest Wi-Fi isolation can prevent connections.
+			button#timing-room-start(type="button" disabled)= t('tempo.startTogether')
+			button#timing-room-pause(type="button" disabled)= t('tempo.pauseTogether')
+		p= t('tempo.hostControlsNote')
+		p= t('tempo.pairingNote')
 		div#timing-room-share(hidden)
 			p#timing-room-share-help
-			div#timing-room-qr(role="img" aria-label="Pairing QR code")
+			div#timing-room-qr(role="img" aria-label=t('tempo.pairingQrLabel'))
 			p#timing-room-qr-warning(role="status")
 			a#timing-room-link(target="_blank" rel="noopener")
-			button#timing-room-copy(type="button") Copy pairing link
+			button#timing-room-copy(type="button")= t('tempo.copyPairingLink')
 
 fieldset(hidden).form-tempo-synch
-	label(for="tempo-clock-select") Synch Clock To
+	label(for="tempo-clock-select")= t('tempo.synchClockTo')
 	select#tempo-clock-select
-		option Internal clock
+		option= t('tempo.internalClock')
 
-	label(for="tempo-worker") Engine
+	label(for="tempo-worker")= t('controls.settings.engine')
 	select#tempo-worker
 		option(value="audio-worklet") Audio Worklet
 		option(value="set-timeout") SetTimeOut Loop
 		option(value="set-interval") SetInterval Loop
 		option(value="rolling") SetTimeOut Rolling
 
-	label(for="tempo-midi-synch") MIDI Toggle
+	label(for="tempo-midi-synch")= t('tempo.midiToggle')
 		input(type="checkbox" value="MIDI Synch")#tempo-midi-synch.toggle
 
 fieldset(hidden).form-tempo-output
@@ -89,10 +92,10 @@ fieldset(hidden).form-tempo-output
 	output#timing-beat-output
 	output#timing-bar-output
 
-	label(for="midi-inputs-output") MIDI Devices Inputs
+	label(for="midi-inputs-output")= t('midi.inputs')
 	output#midi-inputs-output
 
-	label(for="midi-outputs-output") MIDI Devices Outputs
+	label(for="midi-outputs-output")= t('midi.outputs')
 	output#midi-outputs-output
 
 	fieldset 
@@ -100,5 +103,4 @@ fieldset(hidden).form-tempo-output
 		output#tempo-drift-output
 		output#timer-elapsed-output
 
-	button(type="button")#tempo-reset Reset
-
+	button(type="button")#tempo-reset= t('common.reset')

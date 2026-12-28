@@ -9,10 +9,10 @@ div#mc_embed_shell(role="region" aria-labelledby="newsletter-title")
 		)
 			#mc_embed_signup_scroll
 				header.newsletter-header
-					h4#newsletter-title Stay in the loop
-					p#newsletter-description PhotoSYNTH news, project updates and upcoming events.
+					h4#newsletter-title= t('newsletter.title')
+					p#newsletter-description= t('newsletter.description')
 
-				label.newsletter-label(for="mce-EMAIL") Email address (required)
+				label.newsletter-label(for="mce-EMAIL")= t('newsletter.emailLabel')
 				.subscribe-fields
 					.mc-field-group
 						input#mce-EMAIL.required.email(
@@ -21,16 +21,16 @@ div#mc_embed_shell(role="region" aria-labelledby="newsletter-title")
 							autocomplete="email"
 							inputmode="email"
 							enterkeyhint="send"
-							placeholder="you@example.com"
+							placeholder=t('newsletter.emailPlaceholder')
 							aria-describedby="newsletter-reassurance"
 							required
 						)
 						#newsletter-required.indicates-required
 							span(aria-hidden="true") *
-							|  Please enter a valid email address.
-					input#mc-embedded-subscribe.button(type="submit" name="subscribe" value="Subscribe")
+							= ' ' + t('newsletter.emailRequired')
+					input#mc-embedded-subscribe.button(type="submit" name="subscribe" value=t('newsletter.subscribe'))
 
-				p#newsletter-reassurance Occasional emails. Unsubscribe anytime. Submitting opens Mailchimp in a new tab.
+				p#newsletter-reassurance= t('newsletter.reassurance')
 
 				#mce-responses.clear(aria-live="polite")
 					#mce-error-response.response(style="display: none;")
@@ -41,4 +41,4 @@ div#mc_embed_shell(role="region" aria-labelledby="newsletter-title")
 					input(type="text" name="b_11c8e5b59b7e1f6f2e6424570_f8c2e29707" tabindex="-1" value="")
 
 				p.mailchimp-referral
-					a(href="https://eepurl.com/jCZOAM" rel="noopener noreferrer" target="_blank") Powered by Mailchimp
+					a(href="https://eepurl.com/jCZOAM" rel="noopener noreferrer" target="_blank")= t('newsletter.poweredBy')

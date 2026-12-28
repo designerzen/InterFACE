@@ -5,10 +5,13 @@
  */
 import { readFileSync } from 'node:fs'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
+
+const t = catalogue.createTranslator('en')
 
 const render = path => {
 	const container = document.createElement('div')
-	container.innerHTML = pug.renderFile(path, { package: { version: 'test' } })
+	container.innerHTML = pug.renderFile(path, { package: { version: 'test' }, t })
 	return container
 }
 const usesBar = path => /@include close-bar\.bar;/.test(readFileSync(path, 'utf8'))

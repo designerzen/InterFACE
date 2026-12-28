@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { setupControlsList } from '../source/dom/controls-list.js'
 
+const t = catalogue.createTranslator('en')
+
 test('one toolbar View button switches list/grid and restores its caption and focus', () => {
- const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug')}</body></html>`, { pretendToBeVisual: true })
+ const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug', { t })}</body></html>`, { pretendToBeVisual: true })
  const { window } = dom, { document } = window
  window.scrollTo = () => {}
  window.HTMLElement.prototype.getClientRects = () => [{ width: 100, height: 44 }]
@@ -35,7 +38,7 @@ test('one toolbar View button switches list/grid and restores its caption and fo
 
 for (const name of ['tempo', 'volume', 'midi', 'engine', 'music-factory']) {
  test(`${name} takes keyboard focus until closed and restores the list`, () => {
-  const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug')}</body></html>`, { pretendToBeVisual: true })
+  const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug', { t })}</body></html>`, { pretendToBeVisual: true })
   const { window } = dom, { document } = window
   window.scrollTo = () => {}
   window.HTMLElement.prototype.getClientRects = () => [{ width: 100, height: 44 }]

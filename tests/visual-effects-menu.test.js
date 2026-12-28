@@ -58,7 +58,8 @@ test('Light My Fire is chosen and restored like the other effects', () => {
 })
 
 test('control panel provides a visible MTV selector and retains the device toggle', () => {
-	document.body.innerHTML = pug.renderFile('source/partials/control-panel.pug')
+	const { createTranslator } = require('../source/locales/catalogue.cjs')
+	document.body.innerHTML = pug.renderFile('source/partials/control-panel.pug', { t: createTranslator('en') })
 	expect(document.querySelector('label[for="select-mtv"] select#select-mtv')).not.toBe(null)
 	expect(document.getElementById('select-mtv').closest('[hidden]')).toBe(null)
 	expect(document.getElementById('button-disco').closest('[hidden]')).not.toBe(null)

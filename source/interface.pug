@@ -1,7 +1,7 @@
 extends _base.pug
 
 block top
-	a.a11y-skip-link(href="#app") Skip to instrument
+	a.a11y-skip-link(href="#app")= t('app.skipLink')
 
 //- block above 
 //- 	#load-progress
@@ -10,14 +10,19 @@ block top
 block above 
 	#load-progress
 		label(for="progress-bar")
-			span.load-message Please wait <br>loading may take a long time
+			span.load-message
+				= t('app.loadWait') + ' '
+				br
+				= t('app.loadLong')
 			span.load-percent(aria-hidden="true") 0%
-		progress(max=1 role="progressbar" title="Load progress" value=0 )#progress-bar.donut
-		
+		progress(max=1 role="progressbar" title=t('app.loadProgress') value=0 )#progress-bar.donut
+
 block nav
 	ul
-		li: a#link-about(href="#fund" role="button" aria-haspopup="dialog" aria-controls="fund" aria-label="About PhotoSYNTH and how to help fund it" onclick="event.preventDefault(); window.fund.showModal()" onkeydown="if(event.key===' '){event.preventDefault(); window.fund.showModal()}") About<span class="hide-text"> this project and how to help fund it</span>
-		li: a(href="#help" role="button" aria-haspopup="dialog" aria-controls="help" aria-label="Help: show helpful information" onclick="event.preventDefault(); window.help.showModal()" onkeydown="if(event.key===' '){event.preventDefault(); window.help.showModal()}") Help!
+		li: a#link-about(href="#fund" role="button" aria-haspopup="dialog" aria-controls="fund" aria-label=t('app.navAboutLabel') onclick="event.preventDefault(); window.fund.showModal()" onkeydown="if(event.key===' '){event.preventDefault(); window.fund.showModal()}")
+			= t('app.navAbout')
+			span.hide-text= ' ' + t('app.navAboutHidden')
+		li: a(href="#help" role="button" aria-haspopup="dialog" aria-controls="help" aria-label=t('app.navHelpLabel') onclick="event.preventDefault(); window.help.showModal()" onkeydown="if(event.key===' '){event.preventDefault(); window.help.showModal()}")= t('app.navHelp')
 
 block preload
 	script document.documentElement.classList.add("loading","app")
@@ -31,8 +36,8 @@ block main
 
 	main#app(tabindex="-1" aria-describedby="progress-bar")
 		
-		h3(screenreader-only)#title Emotionally Controlled Synthesizer
-		h4(screenreader-only)#subtitle Use your moods to make music.
+		h3(screenreader-only)#title= t('app.title')
+		h4(screenreader-only)#subtitle= t('app.subtitle')
 
 		p(role="status" aria-live="polite")#feedback
 		include partials/toast.pug		
@@ -40,9 +45,9 @@ block main
 		a(href="/")#share-code
 			// logo OR QR code
 			.qr 
-				img(src="/source/assets/qr/interface.place-red.png" alt="QR code linking to the PhotoSYNTH website")
+				img(src="/source/assets/qr/interface.place-red.png" alt=t('app.qrAlt'))
 			
-			p Share this app with friends
+			p= t('app.shareWithFriends')
 
 		#app-frame
 
@@ -51,12 +56,12 @@ block main
 
 			#stage
 				//- THE video element fed by video camera			
-				video#webcam(autoplay, playsinline, loop, muted="muted", oncanplay="this.muted=true", width="640", height="480", aria-label="Live camera feed for facial expression tracking")
-					p No Video available - unable to playback emoji
+				video#webcam(autoplay, playsinline, loop, muted="muted", oncanplay="this.muted=true", width="640", height="480", aria-label=t('app.webcamLabel'))
+					p= t('app.noVideo')
 
 				//- we clone the video onto the canvas every frame - this has a JS helper
 				//- that deletes this node and re-creates it with a different context
-				canvas#photosynth-canvas.canvas-full-size(width="640", height="480", role="img", aria-label="Interactive PhotoSYNTH musical performance stage")
+				canvas#photosynth-canvas.canvas-full-size(width="640", height="480", role="img", aria-label=t('app.stageLabel'))
 				canvas#photosynth-sandwich.canvas-full-size(width="640", height="480", aria-hidden="true")
 				canvas#photosynth-overlay.canvas-full-size(width="640", height="480", aria-hidden="true")
 				
@@ -65,24 +70,23 @@ block main
 			include partials/control-panel.pug
 
 			//- HUD : contains the input types + data
-			aside#input-status-overlay(hidden aria-label="Input devices, room connection and recording status")
+			aside#input-status-overlay(hidden aria-label=t('app.hudLabel'))
 				ul#input-status-list
 			
 			//- FILE Uploader
 			form#upload-midi-form
-				label(for="midi-upload-input") Upload a MIDI backing track!
+				label(for="midi-upload-input")= t('app.uploadMidiLabel')
 				input#midi-upload-input(type="file" hidden name="midi-upload")
-				button#button-midi-upload( type="button" ) Upload MIDI file
+				button#button-midi-upload( type="button" )= t('app.uploadMidiButton')
 			
 		//-  For users with javascript disabled 
 		noscript
-			p.
-				This application requires JavaScript to run. Please enable JavaScript in your browser settings to play PhotoSYNTH.
+			p= t('app.noscript')
 				
 	section#contact(aria-labelledby="contact-title")
 		.contact-intro
-			h4#contact-title Contact
-			p Questions, ideas or feedback? We'd love to hear from you.
+			h4#contact-title= t('contact.title')
+			p= t('contact.prompt')
 			a.contact-email(href="mailto:radio@awesomething.co.uk") radio@awesomething.co.uk
 
 		include partials/newsletter.pug
@@ -90,201 +94,261 @@ block main
 	include partials/integrations/card.pug
 
 	section#integration.connections.mixed-content(aria-labelledby="integration-title")
-		h3#integration-title Connect devices & music software
-		p Open a card to see how a device connects and to test it. Devices PhotoSYNTH can already reach are marked Connected.
-		p.integration-connected(data-connected-summary role="status") Looking for connected devices…
+		h3#integration-title= t('integration.title')
+		p= t('integration.intro')
+		p.integration-connected(data-connected-summary role="status")= t('integration.looking')
 		details#integration-hardware.accordion(open)
 			summary
-				h4 Hardware · Use external gear
+				h4= t('integration.hardwareHeading')
 			.details
 				+integrationList("hardware", true)
 		details#integration-software.accordion(open)
 			summary
-				h4 Software · Use your DAW & apps
+				h4= t('integration.softwareHeading')
 			.details
 				+integrationList("software", true)
-		p: a(href="./integrations.pug") Browse all hardware and software setup guides
+		p: a(href="./integrations.pug")= t('integration.browseAll')
 
 	section#accessibility-inclusion.mixed-content(tabindex="-1" aria-labelledby="accessibility-inclusion-title")
-		h3#accessibility-inclusion-title Accessibility & inclusion
+		h3#accessibility-inclusion-title= t('a11y.title')
 		block community
-		p PhotoSYNTH exists to make music possible for people who find traditional instruments hard to play. It grew out of monthly workshops with Drake Music (#DMLab), #[a(href="./rix.pug") RIX Inclusive Research] and the MIDI Association's Music Accessibility Standards group (MASSIG), where disabled musicians and technologists build instruments together.
-		p Explore the #[a(href="./rix.pug") RIX hackathon edition] or the #[a(href="./purplestars.pug") Purple Stars community music edition].
-		p Accessibility problems work against that purpose, so we treat them as bugs, not extras.
-		h4 Make it work for you
-		p Play hands-free with your face, or without a camera using six keyboard modes, #[a(href="#integration") DIGIT CMPSR, Arcana Strum, MIDI, gamepads, Stream Deck or Cosmo Dots].
+		p
+			= t('a11y.originBeforeRix') + ' '
+			a(href="./rix.pug") RIX Inclusive Research
+			= ' ' + t('a11y.originAfterRix')
+		p
+			= t('a11y.explorePrefix') + ' '
+			a(href="./rix.pug")= t('a11y.rixEdition')
+			= ' ' + t('a11y.exploreMiddle') + ' '
+			a(href="./purplestars.pug")= t('a11y.purpleStarsEdition')
+			| .
+		p= t('a11y.commitment')
+		h4= t('a11y.makeItWork')
+		p
+			= t('a11y.playWaysPrefix') + ' '
+			a(href="#integration")= t('a11y.playWaysLink')
+			| .
 		//- The modifier becomes Cmd on Apple devices (theme/theme.js)
-		p While playing, press #[kbd#settings-shortcut-modifier Ctrl] + #[kbd ,] to search every setting.
+		p
+			= t('a11y.shortcutPrefix') + ' '
+			kbd#settings-shortcut-modifier Ctrl
+			|  + 
+			kbd ,
+			= ' ' + t('a11y.shortcutSuffix')
 		//- Wired immediately on load in theme/theme.js to main config, :root tokens and Settings
 		.accessibility-controls
 			.accessibility-selects
 				.accessibility-field
-					label(for="home-accessibility-preset") Accessibility preset
-					select#home-accessibility-preset(aria-label="Choose an accessibility preset")
-						option(value="default" selected) Standard (Site default)
+					label(for="home-accessibility-preset")= t('a11y.preset')
+					select#home-accessibility-preset(aria-label=t('a11y.presetLabel'))
+						option(value="default" selected)= t('a11y.presetStandard')
 				.accessibility-field
-					label(for="home-select-theme") Theme &amp; colours
-					select#home-select-theme(aria-label="Choose interface theme and colours")
-						option(value="theme-default" selected) Default
+					label(for="home-select-theme")= t('a11y.themeColours')
+					select#home-select-theme(aria-label=t('a11y.themeColoursLabel'))
+						option(value="theme-default" selected)= t('a11y.themeDefault')
 				.accessibility-field
-					label(for="home-select-font") Reading font
-					select#home-select-font(aria-label="Choose reading font")
-						option(value="default" selected) Oxanium (App default)
+					label(for="home-select-font")= t('a11y.font')
+					select#home-select-font(aria-label=t('a11y.fontLabel'))
+						option(value="default" selected)= t('a11y.fontDefault')
 						option(value="readex") ReadexPro
 						option(value="dyslexic") OpenDyslexic
-						option(value="system") Plain system sans-serif
+						option(value="system")= t('a11y.fontSystem')
 				.accessibility-field
-					label(for="home-select-text-size") Text size
-					select#home-select-text-size(aria-label="Choose text size")
-						option(value="100" selected) Standard — 100%
-						option(value="125") Comfortable — 125%
-						option(value="150") Large — 150%
-						option(value="175") Larger — 175%
-						option(value="200") Extra large — 200%
+					label(for="home-select-text-size")= t('a11y.textSize')
+					select#home-select-text-size(aria-label=t('a11y.textSizeLabel'))
+						option(value="100" selected)= t('a11y.textSize100')
+						option(value="125")= t('a11y.textSize125')
+						option(value="150")= t('a11y.textSize150')
+						option(value="175")= t('a11y.textSize175')
+						option(value="200")= t('a11y.textSize200')
 			.accessibility-toggles
 				.accessibility-toggle-row
-					label(for="toggle-high-contrast") High contrast colours
+					label(for="toggle-high-contrast")= t('a11y.highContrast')
 					input#toggle-high-contrast.switch(type="checkbox" role="switch")
 				.accessibility-toggle-row
-					label(for="toggle-photo-sensitive") Photosensitive-safe: no flashing, strobing or colour cycling
+					label(for="toggle-photo-sensitive")= t('a11y.photoSensitiveLong')
 					input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
 				.accessibility-toggle-row
-					label(for="toggle-reduce-motion") Reduce motion: pause animations and moving backgrounds
+					label(for="toggle-reduce-motion")= t('a11y.reduceMotionLong')
 					input#toggle-reduce-motion.switch(type="checkbox" role="switch")
 				.accessibility-toggle-row
-					label(for="toggle-disable-shortcuts") Disable single-key shortcuts (for speech &amp; switch input)
+					label(for="toggle-disable-shortcuts")= t('a11y.disableShortcutsLong')
 					input#toggle-disable-shortcuts.switch(type="checkbox" role="switch")
 				.accessibility-toggle-row
-					label(for="toggle-disable-eye-gestures") Disable eye-blink instrument switching
+					label(for="toggle-disable-eye-gestures")= t('a11y.disableEyeGestures')
 					input#toggle-disable-eye-gestures.switch(type="checkbox" role="switch")
 			details.accessibility-more
-				summary More reading, target &amp; focus options
+				summary= t('a11y.moreOptions')
 				.accessibility-toggles
 					.accessibility-toggle-row
-						label(for="toggle-text-spacing") Wider letter, word and line spacing
+						label(for="toggle-text-spacing")= t('a11y.textSpacingLong')
 						input#toggle-text-spacing.switch(type="checkbox" role="switch")
 					.accessibility-toggle-row
-						label(for="toggle-large-targets") Larger buttons and touch targets (48px+)
+						label(for="toggle-large-targets")= t('a11y.largeTargetsLong')
 						input#toggle-large-targets.switch(type="checkbox" role="switch")
 					.accessibility-toggle-row
-						label(for="toggle-strong-focus") Extra visible keyboard focus outline
+						label(for="toggle-strong-focus")= t('a11y.strongFocusLong')
 						input#toggle-strong-focus.switch(type="checkbox" role="switch")
 					.accessibility-toggle-row
-						label(for="toggle-underline-links") Always underline links
+						label(for="toggle-underline-links")= t('a11y.underlineLinks')
 						input#toggle-underline-links.switch(type="checkbox" role="switch")
 			p#accessibility-status.accessibility-status(role="status" aria-live="polite" aria-atomic="true")
 		ul.accessibility-links(role="list")
-			li: a(href="./accessibility.pug") Read the accessibility & inclusion guide
-			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank") Report an accessibility barrier
-			li: a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank") Technical accessibility statement
+			li: a(href="./accessibility.pug")= t('a11y.readGuide')
+			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank")= t('a11y.reportBarrier')
+			li: a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank")= t('a11y.technicalStatement')
 
 	section#supported-by.connections
 		block supported
-			h3 Supported by
+			h3= t('supported.title')
 			ul.connection-list
 				li: a(href="./rix.pug")
 					figure
-						figcaption <small>Supported by </small>RIX
+						figcaption
+							small= t('supported.prefix') + ' '
+							| RIX
 						img(src="./assets/logos/rix.svg" alt="" aria-hidden="true")
 				li: a(href="./purplestars.pug")
 					figure
-						figcaption <small>Supported by </small>Purple Stars
+						figcaption
+							small= t('supported.prefix') + ' '
+							| Purple Stars
 						img(src="./assets/logos/purple-stars.svg" alt="" aria-hidden="true")
 				
 				//- li: a(href="https://www.drakemusic.org/pages-that-are-currently-not-live-on-the-site/instrument-led-projects/photosynth-by-zenon-olenski/" rel="noopener noreferrer" target="_blank")
 				li: a(href="https://www.drakemusic.org/blog/nickevans/accessible-instrument-development-fund-blog-zen-olenski-and-the-_photosynth-4d_/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Supported by </small>Drake Music
+						figcaption
+							small= t('supported.prefix') + ' '
+							| Drake Music
 						img(src="./assets/logos/drakemusic.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://www.sound-connections.org.uk/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Supported by </small>Sound Connections
+						figcaption
+							small= t('supported.prefix') + ' '
+							| Sound Connections
 						img(src="./assets/logos/sound-connections.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://midi.org/the-music-accessibility-standard-special-interest-group-massig" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Supported by </small>the MASSIG : MIDI Association Standards Special Interest Group
+						figcaption
+							small= t('supported.prefix') + ' '
+							= t('supported.massig')
 						img(src="./assets/logos/massig.svg" alt="" aria-hidden="true")
 	
 				li: a(href="https://browserstack.com/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Supported by </small>BrowserStack
+						figcaption
+							small= t('supported.prefix') + ' '
+							| BrowserStack
 						img(src="./assets/logos/browserstack.svg" alt="" aria-hidden="true")
 			
 				li: a(href="https://futureeverything.org" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Supported by </small>FutureEverything
+						figcaption
+							small= t('supported.prefix') + ' '
+							| FutureEverything
 						img(src="./assets/logos/future-everything.svg" alt="" aria-hidden="true")
 
 				li: a(href="https://royalsociety.org/science-events-and-lectures/summer-science-exhibition/all-exhibits/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Presented at </small>the Royal Society Summer Exhibition 2025
+						figcaption
+							small= t('supported.presentedAt') + ' '
+							= t('supported.royalSociety')
 						img(src="./assets/logos/royal_society-crest.svg" alt="" aria-hidden="true")
 
 	section#affiliates.connections
 		block affiliates
-			h3 Representation
+			h3= t('affiliates.title')
 			ul.connection-list
 				li: a(href="https://www.bbc.co.uk/sounds/play/m002f9g1" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Featured on </small>BBC Radio 4 Inside Science — How do you turn facial expressions into music?
+						figcaption
+							small= t('affiliates.featuredOn') + ' '
+							= t('affiliates.bbc')
 						img(src="./assets/logos/bbc.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://accessiblemusicalinstrumentcollection.org/case_studies/photosynth/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Available at </small>Accessible Musical Instrument Collection
+						figcaption
+							small= t('affiliates.availableAt') + ' '
+							= t('affiliates.amic')
 						img(src="./assets/logos/amic.svg" alt="" aria-hidden="true")
 					
 				li: a(href="https://youtu.be/hRglC84nWoc/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Featured at </small>Audio Developers Conference
+						figcaption
+							small= t('affiliates.featuredAt') + ' '
+							| Audio Developers Conference
 						img(src="./assets/logos/adc.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://audienceofthefuture.live/interface/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Represented by </small>Audience of the Future
+						figcaption
+							small= t('affiliates.representedBy') + ' '
+							| Audience of the Future
 						img(src="./assets/logos/aotf.svg" alt="" aria-hidden="true")
 				
 			
 				li: a(href="https://www.emfcamp.org/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Presented at </small>Electromagnetic Fields
+						figcaption
+							small= t('affiliates.presentedAt') + ' '
+							| Electromagnetic Fields
 						img(src="./assets/logos/emf.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://internetofsounds.net/1st-international-workshop-on-the-musical-metaverse/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Showcased at </small>IEEE 1st International Meeting of the Musical Metaverse
+						figcaption
+							small= t('affiliates.showcasedAt') + ' '
+							= t('affiliates.ieee')
 						img(src="./assets/logos/ieee-logo.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://www.midi.org/component/zoo/item/photosynth-interface?Itemid=1423" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Finalist at </small>MIDI Innovation Awards 2021
+						figcaption
+							small= t('affiliates.finalistAt') + ' '
+							| MIDI Innovation Awards 2021
 						img(src="./assets/logos/midi-innovation-finalist-21.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://www.makermusicfestival.com/projectdirectory/interface/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Presented at </small>Music Maker Festival
+						figcaption
+							small= t('affiliates.presentedAt') + ' '
+							| Music Maker Festival
 						img(src="./assets/logos/mmf.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://www.sxsw.com/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Showcased at </small>SXSW21<br>South By South West
+						figcaption
+							small= t('affiliates.showcasedAt') + ' '
+							| SXSW21
+							br
+							| South By South West
 						img(src="./assets/logos/sxsw-logo.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://wac2022.i3s.univ-cotedazur.fr/node/27" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Showcased at </small>Web Audio Conference
+						figcaption
+							small= t('affiliates.showcasedAt') + ' '
+							| Web Audio Conference
 						img(src="./assets/logos/wac.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://www.vam.ac.uk/event/oqmdb7zoY0/photosynth-oct-2025" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Showcased at </small>Victoria &amp; Albert Museum
+						figcaption
+							small= t('affiliates.showcasedAt') + ' '
+							| Victoria &amp; Albert Museum
 						img(src="./assets/logos/va.svg" alt="" aria-hidden="true")
 				
 				li: a(href="https://web.mit.edu/" rel="noopener noreferrer" target="_blank")
 					figure
-						figcaption <small>Showcased at </small>MIT<br>Massachusetts Institute of Technology
+						figcaption
+							small= t('affiliates.showcasedAt') + ' '
+							| MIT
+							br
+							| Massachusetts Institute of Technology
 						img(src="./assets/logos/mit-logo.svg" alt="" aria-hidden="true")
 
 	small#attributions

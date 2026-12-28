@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { inverseCrop } from '../source/models/camera-kernel.js'
+
+const translate = catalogue.createTranslator('en')
 import { getRegionCropTransform } from '../source/models/face-landmarks-gpu-maths.js'
 import { lighting, LIGHTING_KEY, applyLighting, adjustPixels, presets, parseLighting, matchLightingPreset, analyseLuminance } from '../source/models/camera-lighting.js'
 import { setupCameraLighting } from '../source/dom/ui.camera-lighting.js'
@@ -51,7 +54,7 @@ test('only complete, bounded camera adjustments can be imported', () => {
 })
 
 test('camera lighting restores locally, updates without URL changes and follows other tabs', () => {
-	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'))
+	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'), { t: translate })
 	document.body.innerHTML = '<div class="folder-menu"><a class="folder-link"></a>' + html + '<a class="folder-return"></a></div>'
 	jest.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null)
 	const original = location.href
@@ -91,7 +94,7 @@ test('analyseLuminance classifies dark, bright, backlit, flat and balanced frame
 })
 
 test('vertical faders, step buttons, presets with icons, real-time preview and camera options work together', async () => {
-	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'))
+	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'), { t: translate })
 	document.body.innerHTML = '<div class="folder-menu" id="control-panel-lighting"><a class="folder-link"></a><menu class="folder-content">' + html + '<a class="folder-return"></a></menu></div>'
 
 	const framePixels = new Uint8ClampedArray(16 * 4).fill(140)
@@ -226,7 +229,7 @@ test('YouTube URL parsing and direct video URL validation work safely', async ()
 })
 
 test('feed source selector switches panes and drives YouTube, tab capture, URL and live camera', async () => {
-	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'))
+	const html = pug.render(readFileSync('source/partials/camera-lighting.pug', 'utf8'), { t: translate })
 	document.body.innerHTML = '<div class="folder-menu" id="control-panel-lighting"><a class="folder-link"></a><menu class="folder-content">' + html + '<a class="folder-return"></a></menu></div>'
 	jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 	const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)

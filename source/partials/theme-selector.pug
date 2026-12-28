@@ -1,28 +1,31 @@
 //- theme selector - changes colour palette and fonts via :root tokens
 //- Rich preview cards and site-custom edition options are populated by theme/theme.js
-label.secondary.type-visual.group-theme(for="select-theme") <span class="hide-text">Choose </span>Theme<span class="hide-text"> and skin</span>
-	select#select-theme(aria-label="Change theme" name="select-theme")
-		optgroup(label="Accessible & Reading")
-			option(value="theme-high-contrast") High Contrast Dark
-			option(value="theme-high-contrast-light") High Contrast Light
-			option(value="theme-sepia") Warm Sepia
-			option(value="theme-calm") Calm Low-Glare
-			option(value="theme-colour-blind") Colour-Blind Safe
-			option(value="theme-light") Light Paper
-			option(value="theme-dark") Midnight Dark
-		optgroup(label="Standard & Expressive")
-			option(value="theme-default" selected) Default
-			option(value="theme-friendly") Friendly
-			option(value="theme-clash") Colour Clash
-			option(value="theme-neon") Neon
-			option(value="theme-pastel") Pastel
-		optgroup(label="Seasonal Editions")
-			option(value="theme-xmas") Christmas
-			option(value="theme-valentines") Valentine's Day
-			option(value="theme-easter") Easter
-			option(value="theme-halloween") Halloween
-			option(value="theme-newyear") New Year
-		optgroup(label="Partner Editions")
+label.secondary.type-visual.group-theme(for="select-theme")
+	span.hide-text= t('controls.shared.choosePrefix') + ' '
+	= t('theme.label')
+	span.hide-text= ' ' + t('theme.suffix')
+	select#select-theme(aria-label=t('theme.ariaLabel') name="select-theme")
+		optgroup(label=t('theme.groupAccessible'))
+			option(value="theme-high-contrast")= t('theme.highContrastDark')
+			option(value="theme-high-contrast-light")= t('theme.highContrastLight')
+			option(value="theme-sepia")= t('theme.sepia')
+			option(value="theme-calm")= t('theme.calm')
+			option(value="theme-colour-blind")= t('theme.colourBlind')
+			option(value="theme-light")= t('theme.lightPaper')
+			option(value="theme-dark")= t('theme.midnightDark')
+		optgroup(label=t('theme.groupStandard'))
+			option(value="theme-default" selected)= t('a11y.themeDefault')
+			option(value="theme-friendly")= t('theme.friendly')
+			option(value="theme-clash")= t('theme.clash')
+			option(value="theme-neon")= t('controls.settings.paletteNeon')
+			option(value="theme-pastel")= t('controls.settings.palettePastel')
+		optgroup(label=t('theme.groupSeasonal'))
+			option(value="theme-xmas")= t('theme.xmas')
+			option(value="theme-valentines")= t('theme.valentines')
+			option(value="theme-easter")= t('theme.easter')
+			option(value="theme-halloween")= t('theme.halloween')
+			option(value="theme-newyear")= t('theme.newyear')
+		optgroup(label=t('theme.groupPartner'))
 			option(value="theme-mit") MIT Reality Hack
-			option(value="theme-time") TiME (Music Education)
+			option(value="theme-time")= t('theme.time')
 			option(value="theme-wac") Web Audio Conference

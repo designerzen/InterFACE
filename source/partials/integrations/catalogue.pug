@@ -6,203 +6,203 @@
 		{
 			"id": "ableton",
 			"group": "software",
-			"title": "Ableton Live",
-			"tagline": "Record audio & MIDI in your DAW",
+			"title": t('integration.ableton.title'),
+			"tagline": t('integration.ableton.tagline'),
 			"image": "./assets/icons/music_note.svg",
 			"setup": "setup",
 			"driver": "midi-out",
-			"hint": "Send each person's notes to Live through a virtual MIDI port to play its instruments and record clips.",
+			"hint": t('integration.ableton.hint'),
 			"steps": [
-				"Create a virtual MIDI port: IAC Driver on macOS, or loopMIDI on Windows.",
-				"Connect below, choose the port and send a test note.",
-				"In Live's MIDI settings, turn on Track for that port, then arm a MIDI track that listens to it.",
-				"In PhotoSYNTH's MIDI routing, set each person's output to the port and play."
+				t('integration.ableton.step1'),
+				t('integration.ableton.step2'),
+				t('integration.ableton.step3'),
+				t('integration.ableton.step4')
 			]
 		},
 		{
 			"id": "opendaw",
 			"group": "software",
-			"title": "OpenDAW",
-			"tagline": "Make music in an open source workstation",
+			"title": t('integration.opendaw.title'),
+			"tagline": t('integration.opendaw.tagline'),
 			"image": "./assets/icons/music_video.svg",
 			"setup": "setup",
-			"hint": "Take a recorded performance into OpenDAW as editable notes. No connection is needed.",
+			"hint": t('integration.opendaw.hint'),
 			"steps": [
-				"Record a performance in PhotoSYNTH.",
-				"In Recordings, export the notes as a DAWproject file.",
-				"Open OpenDAW and import the file to edit and arrange it."
+				t('integration.opendaw.step1'),
+				t('integration.opendaw.step2'),
+				t('integration.opendaw.step3')
 			]
 		},
 		{
 			"id": "other-daws",
 			"group": "software",
-			"title": "Other DAWs & MIDI apps",
-			"tagline": "Logic, GarageBand, FL Studio, Reaper, Bitwig & more",
+			"title": t('integration.otherDaws.title'),
+			"tagline": t('integration.otherDaws.tagline'),
 			"image": "./assets/icons/equalizer.svg",
 			"setup": "setup",
 			"driver": "midi-out",
-			"hint": "Any app that accepts MIDI can play and record PhotoSYNTH through a virtual MIDI port.",
+			"hint": t('integration.otherDaws.hint'),
 			"steps": [
-				"Create a virtual MIDI port: IAC Driver on macOS, or loopMIDI on Windows.",
-				"Connect below, choose the port and send a test note.",
-				"In your app, enable the port as a MIDI input and arm an instrument track.",
-				"In PhotoSYNTH's MIDI routing, set each person's output to the port and play."
+				t('integration.otherDaws.step1'),
+				t('integration.otherDaws.step2'),
+				t('integration.otherDaws.step3'),
+				t('integration.otherDaws.step4')
 			]
 		},
 		{
 			"id": "cameras",
 			"group": "hardware",
-			"title": "Cameras & webcams",
-			"tagline": "Play with your face, built-in or USB",
+			"title": t('integration.cameras.title'),
+			"tagline": t('integration.cameras.tagline'),
 			"image": "./assets/icons/camera_enhance-24px.svg",
 			"setup": "permission",
 			"driver": "camera",
-			"hint": "PhotoSYNTH follows your face through any camera. Video never leaves your device.",
+			"hint": t('integration.cameras.hint'),
 			"steps": [
-				"Plug in a USB camera, or use the one built into your device.",
-				"Press Connect and allow camera access when your browser asks.",
-				"Check the preview: face the camera with your whole face lit and in view."
+				t('integration.cameras.step1'),
+				t('integration.cameras.step2'),
+				t('integration.cameras.step3')
 			]
 		},
 		{
 			"id": "midi-instruments",
 			"group": "hardware",
-			"title": "MIDI Keyboards & Sound Modules",
-			"tagline": "Play PhotoSYNTH from MIDI gear, or send notes out",
+			"title": t('integration.midiInstruments.title'),
+			"tagline": t('integration.midiInstruments.tagline'),
 			"image": "./assets/icons/piano-24px.svg",
 			"setup": "permission",
 			"driver": "midi-in",
-			"hint": "Play PhotoSYNTH from a keyboard or controller, or send each person's notes to a synth or sound module.",
+			"hint": t('integration.midiInstruments.hint'),
 			"steps": [
-				"Connect your device by USB, or through a MIDI interface for 5-pin DIN gear.",
-				"Press Connect and allow MIDI access when your browser asks.",
-				"Play a few notes: each one appears below.",
-				"In PhotoSYNTH, choose how the device plays: Play its notes, Set the key, Harmonise or Monitor only."
+				t('integration.midiInstruments.step1'),
+				t('integration.midiInstruments.step2'),
+				t('integration.midiInstruments.step3'),
+				t('integration.midiInstruments.step4')
 			]
 		},
 		{
 			"id": "arcana-strum",
 			"group": "hardware",
-			"title": "Arcana Strum",
-			"tagline": "Strum chords & melodies with an adaptive guitar",
+			"title": t('integration.arcanaStrum.title'),
+			"tagline": t('integration.arcanaStrum.tagline'),
 			"image": "./assets/hardware/arcana-strum-panel.svg",
 			"setup": "permission",
 			"driver": "strum",
-			"hint": "The Strum is an accessible guitar that plays PhotoSYNTH over USB MIDI.",
+			"hint": t('integration.arcanaStrum.hint'),
 			"steps": [
-				"Connect your Strum by USB and switch it on.",
-				"Press Connect and allow MIDI access when your browser asks.",
-				"Strum or press a chord button: each note appears below.",
-				"In PhotoSYNTH, choose Play its notes for the Strum."
+				t('integration.arcanaStrum.step1'),
+				t('integration.arcanaStrum.step2'),
+				t('integration.arcanaStrum.step3'),
+				t('integration.arcanaStrum.step4')
 			]
 		},
 		{
 			"id": "digit-cmpsr",
 			"group": "hardware",
-			"title": "DIGIT CMPSR",
-			"tagline": "Play notes, chords & pitch bend with an accessible joystick",
+			"title": t('integration.digitCmpsr.title'),
+			"tagline": t('integration.digitCmpsr.tagline'),
 			"image": "./assets/hardware/digit-cmpsr-panel.svg",
 			"setup": "permission",
 			"driver": "cmpsr",
-			"hint": "CMPSR is an accessible eight-direction joystick instrument from Digit Music that plays and modulates PhotoSYNTH over USB-C or Bluetooth MIDI.",
+			"hint": t('integration.digitCmpsr.hint'),
 			"steps": [
-				"Connect your CMPSR by USB-C or pair it over Bluetooth LE, then switch it on using the underside button.",
-				"Press Connect and allow MIDI access when your browser asks.",
-				"Move the joystick or press a pad: notes, Smart Sustain and CC messages appear below.",
-				"In PhotoSYNTH, CMPSR auto-configures to Play its notes with joystick pitch bend. Customise modulation and Pad CC controls in the MIDI panel."
+				t('integration.digitCmpsr.step1'),
+				t('integration.digitCmpsr.step2'),
+				t('integration.digitCmpsr.step3'),
+				t('integration.digitCmpsr.step4')
 			]
 		},
 		{
 			"id": "gamepads",
 			"group": "hardware",
-			"title": "Gamepads",
-			"tagline": "Play notes, beats & chords with a controller",
+			"title": t('integration.gamepads.title'),
+			"tagline": t('integration.gamepads.tagline'),
 			"image": "./assets/icons/gamepad_black_24dp.svg",
 			"setup": "ready",
 			"driver": "gamepad",
-			"hint": "Xbox, PlayStation, Switch Pro, adaptive and arcade controllers work by USB or Bluetooth.",
+			"hint": t('integration.gamepads.hint'),
 			"steps": [
-				"Pair your controller over Bluetooth, or plug it in by USB.",
-				"Press any button: browsers only reveal a controller after a press.",
-				"Press buttons and move the sticks to see them below."
+				t('integration.gamepads.step1'),
+				t('integration.gamepads.step2'),
+				t('integration.gamepads.step3')
 			]
 		},
 		{
 			"id": "qwerty-keyboards",
 			"group": "hardware",
-			"title": "QWERTY Keyboards",
-			"tagline": "Play & control PhotoSYNTH with your keyboard",
+			"title": t('integration.qwertyKeyboards.title'),
+			"tagline": t('integration.qwertyKeyboards.tagline'),
 			"image": "./assets/icons/keyboard.svg",
 			"setup": "ready",
 			"driver": "keyboard",
-			"hint": "Any computer keyboard plays notes, chords, drums and samples, and works the controls.",
+			"hint": t('integration.qwertyKeyboards.hint'),
 			"steps": [
-				"Press Connect below, then press some keys.",
-				"In PhotoSYNTH, choose a Keyboard Mode with F1–F6 or the on-screen controls.",
-				"Keep PhotoSYNTH focused and leave text fields while you play."
+				t('integration.qwertyKeyboards.step1'),
+				t('integration.qwertyKeyboards.step2'),
+				t('integration.qwertyKeyboards.step3')
 			]
 		},
 		{
 			"id": "stream-deck",
 			"group": "hardware",
-			"title": "Stream Deck (& XL)",
-			"tagline": "Dedicated buttons for notes, chords, drums & samples",
+			"title": t('integration.streamDeck.title'),
+			"tagline": t('integration.streamDeck.tagline'),
 			"image": "./assets/hardware/stream-deck-xl.jpg",
 			"setup": "setup",
 			"driver": "streamdeck",
-			"hint": "A ready-made profile turns every key into a PhotoSYNTH control.",
+			"hint": t('integration.streamDeck.hint'),
 			"steps": [
-				"Install Elgato's Stream Deck app and connect your Stream Deck.",
-				"Download the profile for your model below and open it to import.",
-				"Select the PhotoSYNTH profile in the Stream Deck app.",
-				"Press Connect below, then press a Stream Deck key to check the profile."
+				t('integration.streamDeck.step1'),
+				t('integration.streamDeck.step2'),
+				t('integration.streamDeck.step3'),
+				t('integration.streamDeck.step4')
 			]
 		},
 		{
 			"id": "cosmo-dots",
 			"group": "hardware",
-			"title": "Cosmo Dots",
-			"tagline": "Accessible wireless buttons for musical performance",
+			"title": t('integration.cosmoDots.title'),
+			"tagline": t('integration.cosmoDots.tagline'),
 			"image": "./assets/hardware/cosmo-dot.jpg",
 			"setup": "setup",
 			"driver": "cosmo",
-			"hint": "Each Dot sends a number key, so up to nine Dots can play notes, chords, drums or samples.",
+			"hint": t('integration.cosmoDots.hint'),
 			"steps": [
-				"Connect your Dots to this device using their keyboard configuration.",
-				"In your Cosmo setup, give each Dot a different number from 1 to 9.",
-				"Press Connect below, then press each Dot: its light shows here.",
-				"In PhotoSYNTH, choose a Keyboard Mode to change what the Dots play."
+				t('integration.cosmoDots.step1'),
+				t('integration.cosmoDots.step2'),
+				t('integration.cosmoDots.step3'),
+				t('integration.cosmoDots.step4')
 			]
 		},
 		{
 			"id": "picade-plasma-lights",
 			"group": "hardware",
-			"title": "Picade Max Input Plasma Lights",
-			"tagline": "Test button lights & configure their physical order",
+			"title": t('integration.picadePlasmaLights.title'),
+			"tagline": t('integration.picadePlasmaLights.tagline'),
 			"image": "./assets/hardware/picade-max-controller.jpg",
 			"setup": "permission",
 			"driver": "picade",
-			"hint": "Light up your arcade buttons as you play. Needs Chrome, Edge or the desktop app.",
+			"hint": t('integration.picadePlasmaLights.hint'),
 			"steps": [
-				"Connect the Picade Max Input board by USB.",
-				"Press Connect and choose the controller in your browser's list.",
-				"Watch each button light in turn, then use Flash lights to test again.",
-				"If the order looks wrong, use Configure lights to match your buttons."
+				t('integration.picadePlasmaLights.step1'),
+				t('integration.picadePlasmaLights.step2'),
+				t('integration.picadePlasmaLights.step3'),
+				t('integration.picadePlasmaLights.step4')
 			]
 		},
 		{
 			"id": "looking-glass-portrait",
 			"group": "hardware",
-			"title": "Looking Glass Portrait",
-			"tagline": "Show your scene on a holographic display",
+			"title": t('integration.lookingGlassPortrait.title'),
+			"tagline": t('integration.lookingGlassPortrait.tagline'),
 			"image": "./assets/icons/looking-glass-logo.svg",
 			"setup": "ready",
 			"driver": "looking-glass",
-			"hint": "Show the scene in 3D on a Looking Glass Portrait beside your computer.",
+			"hint": t('integration.lookingGlassPortrait.hint'),
 			"steps": [
-				"Connect your Portrait by USB-C and HDMI before starting PhotoSYNTH.",
-				"Press Open Looking Glass in the controls and allow the new window.",
-				"In the Portrait window, press Enter fullscreen."
+				t('integration.lookingGlassPortrait.step1'),
+				t('integration.lookingGlassPortrait.step2'),
+				t('integration.lookingGlassPortrait.step3')
 			]
 		}
 	]

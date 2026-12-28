@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { setupGadgetDescriptions } from '../source/dom/gadget-descriptions.js'
+
+const t = catalogue.createTranslator('en')
 import { setupControlsList } from '../source/dom/controls-list.js'
 import { setupSessionRecordingUI } from '../source/dom/ui.session-recording.js'
 
@@ -98,7 +101,7 @@ test('keeps descriptions linked when the recording UI replaces button text', asy
 })
 
 test('recording UI updates preserve description nodes instead of rebuilding them every tick', async () => {
-	const dom = new JSDOM(`<html class="loaded"><body><menu id="control-panel">${pug.renderFile('source/partials/transport-panel.pug')}</menu></body></html>`, { pretendToBeVisual: true })
+	const dom = new JSDOM(`<html class="loaded"><body><menu id="control-panel">${pug.renderFile('source/partials/transport-panel.pug', { t })}</menu></body></html>`, { pretendToBeVisual: true })
 	const previousWindow = globalThis.window
 	globalThis.window = dom.window
 	let ui
@@ -143,7 +146,7 @@ test('adds help to dynamic gadgets without duplicating existing descriptions', a
 })
 
 test('describes toolbar controls except tempo actions and mixer controls and keeps descriptions after closing the list', () => {
-	const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug')}</body></html>`, { pretendToBeVisual: true })
+	const dom = new JSDOM(`<html class="loaded"><body>${pug.renderFile('source/partials/control-panel.pug', { t })}</body></html>`, { pretendToBeVisual: true })
 	dom.window.scrollTo = () => {}
 	const document = dom.window.document
 	const panel = document.getElementById('control-panel')

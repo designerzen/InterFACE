@@ -1,104 +1,104 @@
 fieldset#transport.transport(hidden)
 
-	legend.sr-only Transport
-	a#network-timing-summary(href="#folder-tempo" hidden) Play together
+	legend.sr-only= t('transport.legend')
+	a#network-timing-summary(href="#folder-tempo" hidden)= t('transport.playTogether')
 
-	div.transport-session-controls(role="group" aria-label="Recording and replay")
+	div.transport-session-controls(role="group" aria-label=t('transport.sessionControlsLabel'))
 		button#button-record-session(type="button" aria-pressed="false" aria-haspopup="dialog")
 			span.session-record-text
-				span#session-capture-status Record
+				span#session-capture-status= t('transport.record')
 				time#session-recording-duration(datetime="PT0S" hidden) 00:00
-		div.transport-replay-controls(role="group" aria-label="Saved note replay")
-			button#session-rewind(type="button" hidden aria-label="Rewind replay 10 seconds" title="Rewind 10 seconds") Rewind
-			button#session-replay(type="button" hidden aria-pressed="false") Replay saved notes
-			button#session-forward(type="button" hidden aria-label="Fast forward replay 10 seconds" title="Forward 10 seconds") Forward
-		button#button-save-midi(type="button" hidden aria-haspopup="dialog") Recordings
+		div.transport-replay-controls(role="group" aria-label=t('transport.replayControlsLabel'))
+			button#session-rewind(type="button" hidden aria-label=t('transport.rewindLabel') title=t('transport.rewindTitle'))= t('transport.rewind')
+			button#session-replay(type="button" hidden aria-pressed="false")= t('transport.replaySavedNotes')
+			button#session-forward(type="button" hidden aria-label=t('transport.forwardLabel') title=t('transport.forwardTitle'))= t('transport.forward')
+		button#button-save-midi(type="button" hidden aria-haspopup="dialog")= t('transport.recordings')
 	div#session-replay-progress(hidden)
-		button#session-replay-choose(type="button" aria-haspopup="dialog") Change replay
-		label.sr-only(for="session-replay-position") Replay position
+		button#session-replay-choose(type="button" aria-haspopup="dialog")= t('transport.changeReplay')
+		label.sr-only(for="session-replay-position")= t('transport.replayPosition')
 		input#session-replay-position(type="range" min="0" max="0" step="100" value="0")
 		output#session-replay-time 00:00 / 00:00
 	div#session-recording-error(role="alert" hidden)
-		output#session-recording-status(aria-live="polite") Initialising recording…
+		output#session-recording-status(aria-live="polite")= t('transport.initialising')
 		div.session-actions
-			button#session-error-manage(type="button") Manage recordings
-			button#session-error-retry(type="button") Record again
-		button#session-error-dismiss.button-close(type="button" aria-label="Dismiss recording error")
+			button#session-error-manage(type="button")= t('transport.manageRecordings')
+			button#session-error-retry(type="button")= t('transport.recordAgain')
+		button#session-error-dismiss.button-close(type="button" aria-label=t('transport.dismissError'))
 
 	dialog#session-record-dialog.session-dialog(aria-labelledby="session-record-title")
 		header
-			h2#session-record-title Record a performance
-			button.button-close(type="button" data-session-close="session-record-dialog" aria-label="Close recording options")
+			h2#session-record-title= t('transport.recordTitle')
+			button.button-close(type="button" data-session-close="session-record-dialog" aria-label=t('transport.closeRecordOptions'))
 		p(data-session-error role="alert")
-		p MIDI notes are saved automatically. Choose what else to record.
+		p= t('transport.recordHint')
 		div.session-options
 			label.session-option(for="session-record-audio")
 				input#session-record-audio(type="checkbox" checked)
-				span Audio
+				span= t('transport.audio')
 			label.session-option(for="session-record-video")
 				input#session-record-video(type="checkbox")
-				span Video
+				span= t('transport.video')
 			label.session-option(for="session-auto-midi")
 				input#session-auto-midi(type="checkbox" checked)
-				span Keep MIDI recording automatically
+				span= t('transport.keepMidi')
 		footer.session-actions
-			button(type="button" data-session-close="session-record-dialog") Cancel
-			button#session-record-confirm.session-primary(type="button") Start recording
+			button(type="button" data-session-close="session-record-dialog")= t('common.cancel')
+			button#session-record-confirm.session-primary(type="button")= t('transport.startRecording')
 
 	dialog#session-replay-dialog.session-dialog(aria-labelledby="session-replay-title")
 		header
-			h2#session-replay-title Replay saved notes
-			button.button-close(type="button" data-session-close="session-replay-dialog" aria-label="Close replay")
+			h2#session-replay-title= t('transport.replaySavedNotes')
+			button.button-close(type="button" data-session-close="session-replay-dialog" aria-label=t('transport.closeReplay'))
 		p(data-session-error role="alert")
-		label(for="session-replay-library") Recording
+		label(for="session-replay-library")= t('transport.recording')
 		select#session-replay-library
-		p.session-hint Note preview uses a simple synthesizer, not the original instrument sounds.
+		p.session-hint= t('transport.replayHint')
 		footer.session-actions
-			button(type="button" data-session-close="session-replay-dialog") Cancel
-			button#session-replay-confirm.session-primary(type="button") Replay notes
+			button(type="button" data-session-close="session-replay-dialog")= t('common.cancel')
+			button#session-replay-confirm.session-primary(type="button")= t('transport.replayNotes')
 
 	dialog#session-export-dialog.session-dialog(aria-labelledby="session-export-title")
 		header
-			h2#session-export-title Recordings
-			button.button-close(type="button" data-session-close="session-export-dialog" aria-label="Close recordings")
+			h2#session-export-title= t('transport.recordings')
+			button.button-close(type="button" data-session-close="session-export-dialog" aria-label=t('transport.closeRecordings'))
 		div.session-storage
 			meter#session-storage-meter(min="0" max="1" value="0" hidden aria-labelledby="session-storage-status")
 			output#session-storage-status
 		p(data-session-error role="alert")
-		button#session-refresh(type="button" hidden) Try again
+		button#session-refresh(type="button" hidden)= t('common.tryAgain')
 		div#session-export-loading(role="status" hidden)
 			span.session-export-spinner(aria-hidden="true")
-			span Loading recordings…
+			span= t('transport.loadingRecordings')
 		div#session-export-menu
-			p#session-library-empty(hidden) No recordings yet. Record a performance to see it here.
+			p#session-library-empty(hidden)= t('transport.noRecordings')
 			div#session-library-picker
-				label(for="session-library") Recording
+				label(for="session-library")= t('transport.recording')
 				select#session-library
 				p#session-library-details.session-hint
 			div#session-active-warning.session-callout(hidden)
-				p This recording is still capturing. Stop recording before you delete it.
-				button#session-stop-all(type="button" hidden) Stop recording
+				p= t('transport.activeWarning')
+				button#session-stop-all(type="button" hidden)= t('transport.stopRecording')
 			section#session-export-section(aria-labelledby="session-export-heading")
-				h3#session-export-heading Export
-				label(for="session-export-type") Format
+				h3#session-export-heading= t('common.export')
+				label(for="session-export-type")= t('transport.format')
 				select#session-export-type
-				label(for="session-export-take") Take
+				label(for="session-export-take")= t('transport.take')
 				select#session-export-take
-				label(for="session-export-name") File name
+				label(for="session-export-name")= t('transport.fileName')
 				input#session-export-name(type="text" value="photosynth" maxlength="120")
 				footer.session-actions
-					button#session-export-confirm.session-primary(type="button") Export
+					button#session-export-confirm.session-primary(type="button")= t('common.export')
 			section#session-delete-section(aria-labelledby="session-delete-heading")
-				h3#session-delete-heading Free up storage
-				p.session-hint Deleting removes recordings from this browser. Export anything you want to keep first.
+				h3#session-delete-heading= t('transport.freeStorage')
+				p.session-hint= t('transport.deleteHint')
 				footer.session-actions
-					button#session-delete.session-danger(type="button") Delete recording
-					button#session-delete-all.session-danger(type="button" hidden) Delete all inactive recordings
+					button#session-delete.session-danger(type="button")= t('transport.deleteRecording')
+					button#session-delete-all.session-danger(type="button" hidden)= t('transport.deleteAllInactive')
 				div#session-delete-confirmation.session-callout(hidden role="group" aria-labelledby="session-delete-description")
 					p#session-delete-description
 					footer.session-actions
-						button#session-delete-cancel(type="button") Keep
-						button#session-delete-confirm.session-danger(type="button") Permanently delete
+						button#session-delete-cancel(type="button")= t('transport.keep')
+						button#session-delete-confirm.session-danger(type="button")= t('transport.permanentlyDelete')
 		div#session-media-library
 		output#session-library-notice(role="status")
 

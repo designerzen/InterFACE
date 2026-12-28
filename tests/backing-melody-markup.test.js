@@ -1,6 +1,9 @@
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 
-beforeEach(()=>{document.body.innerHTML=pug.renderFile('source/partials/control-panel.pug')})
+const t = catalogue.createTranslator('en')
+
+beforeEach(()=>{document.body.innerHTML=pug.renderFile('source/partials/control-panel.pug', { t })})
 
 test('melody uses one inline selector for None or the player to follow',()=>{
 	const select=document.getElementById('backing-melody-player')

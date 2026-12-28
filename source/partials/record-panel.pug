@@ -1,15 +1,22 @@
 fieldset#record-panel
-	legend.sr-only Recording
-	button#button-photograph(type="button" aria-label="Photo: take a photograph" ) <span class="hide-text">Take </span>Photo<span class="hide-text">graph</span>
+	legend.sr-only= t('record.legend')
+	button#button-photograph(type="button" aria-label=t('record.photoLabel'))
+		span.hide-text= t('record.photoPrefix') + ' '
+		= t('record.photo')
+		span.hide-text= t('record.photoSuffix')
 
-	label.button.keyboard-shortcut-control(for="button-record-audio" ) Audio<span class="hide-text"> Record</span>
+	label.button.keyboard-shortcut-control(for="button-record-audio")
+		= t('record.audio')
+		span.hide-text= ' ' + t('record.recordSuffix')
 		kbd.keyboard-shortcut(aria-hidden="true") R
-		input#button-record-audio(type="checkbox" aria-label="Audio: record your performance as an audio file")
+		input#button-record-audio(type="checkbox" aria-label=t('record.audioLabel'))
 
-	button#button-record(hidden type="button" aria-label="Record Loop: record a musical loop" ) Record Loop
+	button#button-record(hidden type="button" aria-label=t('record.loopLabel'))= t('record.loop')
 
-	label.button.hide(for="button-record-video" ) Video<span class="hide-text"> Record</span>
-		input#button-record-video(type="checkbox" aria-label="Video: record your performance as a video file")
+	label.button.hide(for="button-record-video")
+		= t('record.video')
+		span.hide-text= ' ' + t('record.recordSuffix')
+		input#button-record-video(type="checkbox" aria-label=t('record.videoLabel'))
 
 	//- button#button-midi( type="button" aria-label="Connect a MIDI instrument and click here") MIDI<span id="midi-device">Connected</span>
 	//- button#load-midi( aria-label="Load in a MIDI file" ) Load MIDI File

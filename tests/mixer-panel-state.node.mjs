@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { build } from 'esbuild'
+
+const t = catalogue.createTranslator('en')
 import { faderToGain, gainToFader } from '../source/audio/volume-curve.js'
 
 const script = await build({
@@ -23,7 +26,7 @@ const script = await build({
 
 for (const view of ['list', 'compact']) {
 	test(`mixer preserves its open state while adjusting channels in ${view} view`, () => {
-		const dom = new JSDOM(`<html class="loaded solo"><body>${pug.renderFile('source/partials/control-panel.pug')}</body></html>`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
+		const dom = new JSDOM(`<html class="loaded solo"><body>${pug.renderFile('source/partials/control-panel.pug', { t })}</body></html>`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
 		const { window } = dom, { document } = window
 		window.scrollTo = () => {}
 		window.requestAnimationFrame = callback => { callback(); return 0 }

@@ -1,6 +1,7 @@
 
 small.link-brand
-	a.link-copyright(href="copyright.pug" target="_blank") Copyright  
+	a.link-copyright(href="copyright.pug" target="_blank")
+		= t('footer.copyright') + ' '
 		span#year 2020-#{year||25}
 
 	a.brand(href="https://designerzen.com/" rel="noopener noreferrer" target="_blank") 
@@ -11,7 +12,7 @@ small.link-brand
 
 section.associates#associates
 	h4
-		span.sr-only Associates
+		span.sr-only= t('footer.associates')
 
 	ul(role="list").icon-list
 		li: a(href="https://amicdrakemusic.wordpress.com/" rel="noopener noreferrer" target="_blank") Accessible Musical Instrument Collection AMIC
@@ -44,9 +45,11 @@ section.associates#associates
 
 
 small.link-pages
-	a.educate(href="presentation.pug" target="_blank") ▶<span class="hide-text">Learn more about this project</span>
-	a.link-licenses(href="licenses.pug" target="_blank") Licenses
-	a.link-news(href="blog.pug" target="_blank") News
+	a.educate(href="presentation.pug" target="_blank")
+		| ▶
+		span.hide-text= t('footer.learnMore')
+	a.link-licenses(href="licenses.pug" target="_blank")= t('footer.licenses')
+	a.link-news(href="blog.pug" target="_blank")= t('footer.news')
 	a#version(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank") V #{package.version}
 			
 //- svg.filter(xmlns="http://www.w3.org/2000/svg")
@@ -63,4 +66,4 @@ small.link-pages
 
 
 //- Back to TOP
-a#scroll-to-top.back-to-top(href="#intro") Back to the top
+a#scroll-to-top.back-to-top(href="#intro")= t('footer.backToTop')

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { build } from 'esbuild'
+
+const t = catalogue.createTranslator('en')
 
 const script = await build({
 	stdin: { contents: `import { setupSessionRecordingUI } from './source/dom/ui.session-recording.js';
@@ -17,7 +20,7 @@ const script = await build({
 })
 
 test('HUD reflects media recording, elapsed time, MIDI capture and stopping while respecting visibility', async () => {
-	const dom = new JSDOM(`<aside hidden><ul id="input-status-list"></ul></aside>${pug.renderFile('source/partials/transport-panel.pug')}`, {
+	const dom = new JSDOM(`<aside hidden><ul id="input-status-list"></ul></aside>${pug.renderFile('source/partials/transport-panel.pug', { t })}`, {
 		url: 'https://interface.place/', runScripts: 'outside-only',
 	})
 	const { window } = dom

@@ -106,7 +106,7 @@ html(lang=locale.code dir=locale.dir data-locale=localeCode || undefined class=c
 			block header-tools
 
 			a.logo(href="#app") 
-				p Jump directly to the app
+				p= t('base.jumpToApp')
 				block logo
 					h1(translate="no")
 						block headline
@@ -130,14 +130,14 @@ html(lang=locale.code dir=locale.dir data-locale=localeCode || undefined class=c
 				h2
 					block tagline
 						sup(aria-hidden="true") *
-						|  Sympathetic Synthesizer
+						|  #{t('base.tagline')}
 						//- em Smile 
 						//- | Powered Synth<wbr>esizer
 						//- | Instant Musical Superpowers!
 
 			block header
 			
-		nav#nav-main(aria-label="Main navigation")
+		nav#nav-main(aria-label=t('base.mainNav'))
 			block nav
 
 		block above
@@ -157,8 +157,8 @@ html(lang=locale.code dir=locale.dir data-locale=localeCode || undefined class=c
 
 			//- Generally hidden aspects
 			share-menu#share-menu( 
-				title="Share your interFACE with friends and family!" 
-				text="Select your social platform to easily share the InterFACE with your friends and family" 
+				title=t('base.shareTitle') 
+				text=t('base.shareText') 
 				url=URL
 			)
 

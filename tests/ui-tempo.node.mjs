@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { build } from 'esbuild'
+
+const t = catalogue.createTranslator('en')
 
 const script = await build({
 	stdin: { contents: `import { setupTempoInterface } from './source/dom/ui.tempo.js'; setupTempoInterface({BPM:97,swing:0,totalBars:4},{},{},()=>{},()=>{});`, resolveDir: process.cwd() },
@@ -15,7 +18,7 @@ const script = await build({
 
 for (const tab of ['tempo-tab', 'tempo-sync-tab']) {
 	test(`${tab} closes, restores focus, reopens and closes with Escape`, () => {
-		const dom = new JSDOM(`<menu id="control-panel"><div class="folder-menu"><a class="folder-link" href="#folder-tempo">Tempo</a><menu id="folder-tempo">${pug.renderFile('source/partials/tempo-panel.pug')}<a class="folder-return" href="#control-panel">Return to the control menu</a></menu></div></menu><input id="timing-step">`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
+		const dom = new JSDOM(`<menu id="control-panel"><div class="folder-menu"><a class="folder-link" href="#folder-tempo">Tempo</a><menu id="folder-tempo">${pug.renderFile('source/partials/tempo-panel.pug', { t })}<a class="folder-return" href="#control-panel">Return to the control menu</a></menu></div></menu><input id="timing-step">`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
 		const { window } = dom, { document } = window
 		const timerToggle = document.createElement('input')
 		timerToggle.id = 'timer-toggle'
@@ -42,7 +45,7 @@ for (const tab of ['tempo-tab', 'tempo-sync-tab']) {
 }
 
 test('advertised tempo hotkeys work in the panel and preserve input editing', () => {
-	const dom = new JSDOM(`<menu id="control-panel"><div class="folder-menu"><a class="folder-link" href="#folder-tempo">Tempo</a><menu id="folder-tempo">${pug.renderFile('source/partials/tempo-panel.pug')}<a class="folder-return" href="#control-panel">Return</a></menu></div></menu><input id="timing-step"><input id="timer-toggle">`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
+	const dom = new JSDOM(`<menu id="control-panel"><div class="folder-menu"><a class="folder-link" href="#folder-tempo">Tempo</a><menu id="folder-tempo">${pug.renderFile('source/partials/tempo-panel.pug', { t })}<a class="folder-return" href="#control-panel">Return</a></menu></div></menu><input id="timing-step"><input id="timer-toggle">`, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true })
 	const { window } = dom, { document } = window
 	window.eval(script.outputFiles[0].text)
 	document.querySelector('.folder-link').click()

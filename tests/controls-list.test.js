@@ -287,8 +287,9 @@ describe('Expanded controls view', () => {
 			'dialog',
 		]
 
+		const { createTranslator } = require('../source/locales/catalogue.cjs')
 		const container = document.createElement('div')
-		container.innerHTML = pug.renderFile('source/partials/control-panel.pug')
+		container.innerHTML = pug.renderFile('source/partials/control-panel.pug', { t: createTranslator('en') })
 
 		const unmapped = []
 		for (const groupSelector of ['#shared-controls', '#settings', '#percussion-settings', '#transport']) {

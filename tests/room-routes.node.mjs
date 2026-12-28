@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { build } from 'esbuild'
+
+const t = catalogue.createTranslator('en')
 import { createRoomPages } from '../actions/room-pages.mjs'
 import { getPathRoomId, getRoomURL } from '../source/network/room-url.js'
 
@@ -97,7 +100,7 @@ const ui = await build({
 	} }],
 })
 const setup = (path, extra = '') => {
-	const dom = new JSDOM(`${extra}${pug.renderFile('source/partials/tempo-panel.pug')}`, { url: `https://interface.place${path}`, runScripts: 'outside-only' })
+	const dom = new JSDOM(`${extra}${pug.renderFile('source/partials/tempo-panel.pug', { t })}`, { url: `https://interface.place${path}`, runScripts: 'outside-only' })
 	const { window } = dom
 	window.CSS = { escape: value => value }
 	window.eval(ui.outputFiles[0].text)

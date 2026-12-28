@@ -70,7 +70,7 @@ test('delayed recording callbacks cannot outlive a stop, even after audio nodes 
 })
 
 const interfaceHarness = (initial={}) => {
-	document.body.innerHTML=pug.renderFile('source/partials/control-panel.pug') + pug.renderFile('source/partials/onboarding.pug', {t:createTranslator('en')})
+	document.body.innerHTML=pug.renderFile('source/partials/control-panel.pug', {t:createTranslator('en')}) + pug.renderFile('source/partials/onboarding.pug', {t:createTranslator('en')})
 	document.getElementById('timer-toggle').checked=true
 	const {context,oscillators}=audio()
 	const values=new Map(Object.entries({musicFactory:false,musicFactoryGenre:'ambient',musicFactorySeed:'saved',players:4,bpm:90,...initial}))

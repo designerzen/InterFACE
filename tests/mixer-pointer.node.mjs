@@ -59,7 +59,8 @@ try {
 		});
 		document.querySelectorAll('.controls').forEach(control=>control.style.opacity='1');
 	`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife' })
-	const markup = pug.renderFile('source/partials/control-panel.pug')
+	const { default: catalogue } = await import('../source/locales/catalogue.cjs')
+	const markup = pug.renderFile('source/partials/control-panel.pug', { t: catalogue.createTranslator('en') })
 	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
 	for (const view of ['compact', 'list']) {
 		for (const beginner of [false, true]) {

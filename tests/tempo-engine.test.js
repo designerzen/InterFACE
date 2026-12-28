@@ -4,11 +4,14 @@ jest.mock('../source/timing/timer-workers.js', () => ({
 }))
 
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { TIMING_WORKERS } from '../source/timing/timer-workers.js'
+
+const t = catalogue.createTranslator('en')
 import { setupTempoInterface, updateTempo, connectTempoControls } from '../source/dom/ui.tempo.js'
 
 const setup = () => {
-	document.body.innerHTML = `${pug.renderFile('source/partials/tempo-panel.pug')}<input type="checkbox" id="timer-toggle"><input type="range" id="timing-step">`
+	document.body.innerHTML = `${pug.renderFile('source/partials/tempo-panel.pug', { t })}<input type="checkbox" id="timer-toggle"><input type="range" id="timing-step">`
 	const timer = {
 		BPM: 90, swing: 0, totalBars: 16, isRunning: true, audioContext: {},
 		setTimingWorker: jest.fn(async () => ({})),

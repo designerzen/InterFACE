@@ -20,10 +20,12 @@ const MIME = {
 	'.css': 'text/css; charset=utf-8',
 }
 
+const { createTranslator } = require('../source/locales/catalogue.cjs')
+const t = createTranslator('en')
 const css = sass.compile('source/index.scss', { logger: sass.Logger.silent }).css
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-const controlPanelHTML = pug.renderFile('source/partials/control-panel.pug', { package: pkg })
-const dialogsHTML = pug.renderFile('source/partials/dialogs.pug', { package: pkg })
+const controlPanelHTML = pug.renderFile('source/partials/control-panel.pug', { package: pkg, t })
+const dialogsHTML = pug.renderFile('source/partials/dialogs.pug', { package: pkg, t })
 
 const contrastFromCss = (fg, bg) => {
 	const parse = color => {

@@ -1,136 +1,136 @@
 fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
-	legend Camera settings
-	p.camera-settings-intro Choose a feed source, adjust face-tracking lighting in real time, and configure capture options. Lighting stays in this browser and is excluded from shared links.
+	legend= t('controls.settings.cameraSettings')
+	p.camera-settings-intro= t('camera.intro')
 
 	.camera-workspace
 		.camera-stage-column
 			.camera-preview-frame
-				canvas#lighting-preview.is-mirrored(width="480" height="360" role="img" aria-label="Adjusted camera image used for tracking")
+				canvas#lighting-preview.is-mirrored(width="480" height="360" role="img" aria-label=t('camera.previewLabel'))
 				.camera-preview-badges(aria-hidden="true")
-					span#camera-preview-mode.camera-preview-badge Adjusted
+					span#camera-preview-mode.camera-preview-badge= t('camera.adjusted')
 					span#camera-stream-badge.camera-preview-badge(hidden)
 
 			.camera-telemetry
 				.camera-telemetry-row
-					p#lighting-face-status.camera-face-status(role="status" data-tracking="none") No face tracked
-					p#lighting-exposure-status.camera-exposure-status(role="status" data-exposure="idle") Waiting for camera
+					p#lighting-face-status.camera-face-status(role="status" data-tracking="none")= t('camera.noFaceTracked')
+					p#lighting-exposure-status.camera-exposure-status(role="status" data-exposure="idle")= t('camera.waitingForCamera')
 				.camera-histogram-wrap
 					canvas#lighting-histogram(width="192" height="36" aria-hidden="true")
 					span#lighting-brightness-value.camera-brightness-value(aria-hidden="true") —
 
-			.camera-preview-toolbar(role="group" aria-label="Preview controls")
+			.camera-preview-toolbar(role="group" aria-label=t('camera.previewControls'))
 				button#camera-compare-original.camera-tool-button(type="button" aria-pressed="false")
 					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 						path(d="M12 3v18M4 6h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4V6zm16 0h-5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-					span Compare original
+					span= t('camera.compareOriginal')
 				button#camera-mirror-preview.camera-tool-button(type="button" aria-pressed="true")
 					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 						path(d="M12 4v16M8 8l-5 4 5 4V8zm8 0 5 4-5 4V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-					span Mirror
+					span= t('camera.mirror')
 
-		.camera-transfer-bar(role="group" aria-label="Transfer lighting settings")
+		.camera-transfer-bar(role="group" aria-label=t('camera.transferLabel'))
 			.lighting-actions
 				button#lighting-import.camera-action-button(type="button")
 					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 						path(d="M12 4v11M8 11l4 4 4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-					span Import JSON
+					span= t('camera.importJson')
 				input#lighting-file(type="file" accept=".json,application/json" hidden)
 				button#lighting-export.camera-action-button(type="button")
 					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 						path(d="M12 15V4M8 8l4-4 4 4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-					span Export JSON
+					span= t('camera.exportJson')
 			p#lighting-status(role="status" aria-live="polite")
 
 		.camera-lighting-column
 			fieldset.camera-presets-group
-				legend Starting points
-				.lighting-presets(role="group" aria-label="Lighting presets")
+				legend= t('camera.startingPoints')
+				.lighting-presets(role="group" aria-label=t('camera.presetsLabel'))
 					button.camera-preset-button(type="button" data-lighting-preset="dim" aria-pressed="false")
 						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 							path(d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-						span Dim room
+						span= t('camera.dimRoom')
 					button.camera-preset-button(type="button" data-lighting-preset="bright" aria-pressed="false")
 						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 							circle(cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2")
 							path(d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
-						span Bright light
+						span= t('camera.brightLight')
 					button.camera-preset-button(type="button" data-lighting-preset="backlit" aria-pressed="false")
 						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 							circle(cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2")
 							path(d="M12 3a9 9 0 0 1 0 18z" fill="currentColor")
-						span Backlit
+						span= t('camera.backlit')
 					button.camera-preset-button(type="button" data-lighting-preset="neutral" aria-pressed="true")
 						svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 							path(d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7M4 4v4.7h4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-						span Reset
+						span= t('common.reset')
 
 			fieldset.camera-faders-group
-				legend Levels
+				legend= t('camera.levels')
 				.camera-fader-bank
-					each title, key in {lightness:'Lightness', contrast:'Contrast', shadows:'Shadows', highlights:'Highlights'}
+					each item in [{key:'lightness', title:t('camera.lightness'), controls:t('camera.lightnessControls'), dec:t('camera.lightnessDecrease'), inc:t('camera.lightnessIncrease')}, {key:'contrast', title:t('camera.contrast'), controls:t('camera.contrastControls'), dec:t('camera.contrastDecrease'), inc:t('camera.contrastIncrease')}, {key:'shadows', title:t('camera.shadows'), controls:t('camera.shadowsControls'), dec:t('camera.shadowsDecrease'), inc:t('camera.shadowsIncrease')}, {key:'highlights', title:t('camera.highlights'), controls:t('camera.highlightsControls'), dec:t('camera.highlightsDecrease'), inc:t('camera.highlightsIncrease')}]
 						fieldset.mixer-channel.camera-fader-channel
-							legend= title
-							label.sr-only(for='lighting-' + key)= title
-							input.vertical(type="range" id='lighting-' + key min="-100" max="100" step="1" value="0" list="lighting-fader-ticks" data-lighting=key aria-describedby="lighting-help")
-							.volume-step-controls(role="group" aria-label=title + ' adjustment controls')
-								button.volume-step-button(type="button" data-lighting-target='lighting-' + key data-lighting-step="-10" aria-label='Decrease ' + title.toLowerCase()) −
-								button.volume-step-button(type="button" data-lighting-target='lighting-' + key data-lighting-step="10" aria-label='Increase ' + title.toLowerCase()) +
-							output(id='lighting-' + key + '-output' for='lighting-' + key) 0
+							legend= item.title
+							label.sr-only(for='lighting-' + item.key)= item.title
+							input.vertical(type="range" id='lighting-' + item.key min="-100" max="100" step="1" value="0" list="lighting-fader-ticks" data-lighting=item.key aria-describedby="lighting-help")
+							.volume-step-controls(role="group" aria-label=item.controls)
+								button.volume-step-button(type="button" data-lighting-target='lighting-' + item.key data-lighting-step="-10" aria-label=item.dec) −
+								button.volume-step-button(type="button" data-lighting-target='lighting-' + item.key data-lighting-step="10" aria-label=item.inc) +
+							output(id='lighting-' + item.key + '-output' for='lighting-' + item.key) 0
 				datalist#lighting-fader-ticks
 					option(value="-100" label="-100")
 					option(value="-50" label="-50")
 					option(value="0" label="0")
 					option(value="50" label="+50")
 					option(value="100" label="+100")
-				p#lighting-help.camera-help-note Raise shadows to brighten a dark face; lower highlights to soften glare. Double-click a fader to zero it.
+				p#lighting-help.camera-help-note= t('camera.lightingHelp')
 
 		.camera-options-column
 			fieldset.camera-source-group
-				legend Feed source
+				legend= t('camera.feedSource')
 				label.control-settings-field(for="camera-feed-source")
-					span Source type
-					select#camera-feed-source(data-native-select aria-label="Choose video feed source")
-						option(value="camera" selected) Camera feed (default)
-						option(value="file") Video or image file
-						option(value="youtube") YouTube video
-						option(value="display") Browser tab or window
-						option(value="url") Direct video URL
+					span= t('camera.sourceType')
+					select#camera-feed-source(data-native-select aria-label=t('camera.sourceTypeLabel'))
+						option(value="camera" selected)= t('camera.sourceCamera')
+						option(value="file")= t('camera.sourceFile')
+						option(value="youtube")= t('camera.sourceYoutube')
+						option(value="display")= t('camera.sourceDisplay')
+						option(value="url")= t('camera.sourceUrl')
 
 				.camera-feed-pane(data-feed-pane="camera")
 					.camera-device-picker
 						label.control-settings-field(for="camera-panel-select")
-							span Active camera
-							select#camera-panel-select(data-native-select aria-label="Choose camera")
-								option(value="") Detecting cameras…
-						button#camera-refresh.camera-action-button(type="button" aria-label="Refresh cameras" title="Refresh cameras")
+							span= t('camera.activeCamera')
+							select#camera-panel-select(data-native-select aria-label=t('camera.chooseCamera'))
+								option(value="")= t('camera.detectingCameras')
+						button#camera-refresh.camera-action-button(type="button" aria-label=t('camera.refreshCameras') title=t('camera.refreshCameras'))
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M20 12a8 8 0 1 1-2.3-5.6L20 8.7M20 4v4.7h-4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-							span Refresh
+							span= t('camera.refresh')
 
 				.camera-feed-pane(data-feed-pane="file" hidden)
 					.camera-source-actions
 						button#camera-upload-trigger.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-							span Choose video or image
+							span= t('camera.chooseMedia')
 						input#camera-media-file(type="file" accept="video/*,image/*" hidden)
-					p.camera-help-note Supports MP4, WebM, MOV videos and PNG, JPG, WebP, GIF images.
+					p.camera-help-note= t('camera.mediaFormats')
 
 				.camera-feed-pane(data-feed-pane="youtube" hidden)
 					label.control-settings-field(for="camera-youtube-url")
-						span YouTube link or ID
-						input#camera-youtube-url(type="url" placeholder="youtube.com/watch?v=… (optional)" autocomplete="off" spellcheck="false")
+						span= t('camera.youtubeLink')
+						input#camera-youtube-url(type="url" placeholder=t('camera.youtubePlaceholder') autocomplete="off" spellcheck="false")
 					.camera-source-actions
 						button#camera-youtube-open.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								polygon(points="9,7 19,12 9,17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
-							span Open YouTube
+							span= t('camera.openYoutube')
 						button#camera-youtube-capture.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								rect(x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
 								path(d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
-							span Share YouTube tab
-					p.camera-help-note Open the video in a browser tab, then click Share YouTube tab and pick it.
+							span= t('camera.shareYoutubeTab')
+					p.camera-help-note= t('camera.youtubeHelp')
 
 				.camera-feed-pane(data-feed-pane="display" hidden)
 					.camera-source-actions
@@ -138,60 +138,60 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								rect(x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
 								path(d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
-							span Share tab or window
-					p.camera-help-note Capture any browser tab, app window, or screen for live face tracking.
+							span= t('camera.shareTabOrWindow')
+					p.camera-help-note= t('camera.displayHelp')
 
 				.camera-feed-pane(data-feed-pane="url" hidden)
 					label.control-settings-field(for="camera-media-url")
-						span Direct video URL
+						span= t('camera.sourceUrl')
 						input#camera-media-url(type="url" placeholder="https://example.com/clip.mp4" autocomplete="off" spellcheck="false")
 					.camera-source-actions
 						button#camera-media-url-load.camera-action-button(type="button")
 							svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 								path(d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 1 0 7.1 7.1L13 19.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-							span Load video URL
-					p.camera-help-note Uses a direct CORS-enabled MP4 or WebM stream.
+							span= t('camera.loadVideoUrl')
+					p.camera-help-note= t('camera.urlHelp')
 
 				button#camera-use-live.camera-action-button(type="button" hidden)
 					svg.camera-icon(viewBox="0 0 24 24" aria-hidden="true" focusable="false")
 						path(d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm13 2 5-3v10l-5-3v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round")
-					span Return to live camera
+					span= t('camera.returnToLive')
 				p#camera-source-status.camera-inline-status(role="status" aria-live="polite")
 
 			fieldset.camera-capture-group
-				legend Capture &amp; tracking
+				legend= t('camera.captureTracking')
 				.camera-options-grid
 					label.control-settings-field(for="camera-resolution")
-						span Resolution
-						select#camera-resolution(data-native-select aria-label="Preferred capture resolution")
-							option(value="auto") Auto
-							option(value="480p") 480p (fastest)
-							option(value="720p") 720p (balanced)
-							option(value="1080p") 1080p (sharpest)
+						span= t('camera.resolution')
+						select#camera-resolution(data-native-select aria-label=t('camera.resolutionLabel'))
+							option(value="auto")= t('common.auto')
+							option(value="480p")= t('camera.res480')
+							option(value="720p")= t('camera.res720')
+							option(value="1080p")= t('camera.res1080')
 					label.control-settings-field(for="camera-framerate")
-						span Frame rate
-						select#camera-framerate(data-native-select aria-label="Preferred capture frame rate")
-							option(value="auto") Auto
-							option(value="30") 30 fps
-							option(value="60") 60 fps
+						span= t('camera.frameRate')
+						select#camera-framerate(data-native-select aria-label=t('camera.frameRateLabel'))
+							option(value="auto")= t('common.auto')
+							option(value="30")= t('camera.fps30')
+							option(value="60")= t('camera.fps60')
 					label.control-settings-field.camera-option-wide(for="camera-face-model")
-						span Face tracking engine
-						select#camera-face-model(data-native-select aria-label="Face tracking engine")
-							option(value="auto") Auto (WebGPU when available)
-							option(value="gpu") LiteRT on WebGPU
+						span= t('camera.faceEngine')
+						select#camera-face-model(data-native-select aria-label=t('camera.faceEngine'))
+							option(value="auto")= t('camera.faceEngineAuto')
+							option(value="gpu")= t('camera.faceEngineGpu')
 							option(value="mediapipe") MediaPipe
 				#camera-hardware-controls.camera-hardware-group(hidden)
 					.camera-hardware-row#camera-hw-zoom-row(hidden)
 						label.control-settings-field(for="camera-hw-zoom")
-							span Camera zoom
+							span= t('camera.zoom')
 							input#camera-hw-zoom(type="range" min="1" max="1" step="0.1" value="1")
 							output#camera-hw-zoom-output(for="camera-hw-zoom") 1.0×
 					.camera-hardware-row#camera-hw-exposure-row(hidden)
 						label.control-settings-field(for="camera-hw-exposure")
-							span Hardware exposure
+							span= t('camera.hardwareExposure')
 							input#camera-hw-exposure(type="range" min="-2" max="2" step="0.1" value="0")
 							output#camera-hw-exposure-output(for="camera-hw-exposure") 0
 					.camera-hardware-row#camera-hw-torch-row(hidden)
 						label.camera-switch-field(for="camera-hw-torch")
-							span Camera light (torch)
+							span= t('camera.torch')
 							input#camera-hw-torch.camera-switch(type="checkbox" role="switch")

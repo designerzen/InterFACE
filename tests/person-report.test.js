@@ -1,7 +1,10 @@
 import fs from 'fs'
 import path from 'path'
 import pug from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import PersonActivity from '../source/people/person-activity.js'
+
+const t = catalogue.createTranslator('en')
 import PersonalProgress from '../source/people/person-progress.js'
 import { createPersonReport, personReportCSV } from '../source/people/person-report.js'
 import { openPersonReportDialog } from '../source/dom/person-report-dialog.js'
@@ -17,7 +20,7 @@ const player = () => {
 
 beforeEach(() => {
 	const source = fs.readFileSync(path.resolve(__dirname, '../source/partials/dialogs.pug'), 'utf8')
-	document.body.innerHTML = pug.render(source.slice(0, source.indexOf('dialog#midi-cc-dialog')))
+	document.body.innerHTML = pug.render(source.slice(0, source.indexOf('dialog#midi-cc-dialog')), { t })
 	HTMLDialogElement.prototype.showModal = function(){ this.setAttribute('open', '') }
 	HTMLDialogElement.prototype.close = function(){ this.removeAttribute('open'); this.dispatchEvent(new Event('close')) }
 })
