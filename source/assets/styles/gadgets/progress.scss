@@ -402,6 +402,12 @@ progress.donut{
 	}
 }
 
+// On the large loader, bring the trail in as the landing layer takes over.
+// Keep the small corner indicator's longer trail at its original scale.
+#load-progress:not(.player-selection *) > progress.donut{
+	--loader-catch-up: var(--loader-thicken);
+}
+
 // Option B: the line itself grows thicker as it lands. Truer, but the browser
 // redraws it every frame, so it can stutter while the app is busy.
 @property --loader-press{
@@ -504,29 +510,26 @@ progress.donut[value="1"]{
 	}
 }
 
-// Still pictures for anyone who asks for less motion
-@media (prefers-reduced-motion: reduce){
-	progress.donut{
-		&::before{
-			display: none;
-		}
-		&::after,
-		&::-moz-progress-bar{
-			animation: none;
-			rotate: calc(var(--loader-travel) / 2);
-		}
-	}
+@mixin loader-still-line{
+	animation: none;
+	rotate: calc(var(--loader-travel) / 2);
 }
 
-:root:is(.a11y-reduce-motion, .a11y-photoSensitive) progress.donut{
+@mixin loader-reduced-motion{
 	&::before{
 		display: none;
 	}
-	&::after,
-	&::-moz-progress-bar{
-		animation: none;
-		rotate: calc(var(--loader-travel) / 2);
-	}
+	// A Firefox-only pseudo-element invalidates a shared selector list in Chromium.
+	&:not([value="1"])::after{ @include loader-still-line; }
+	&::-moz-progress-bar{ @include loader-still-line; }
+}
+
+@media (prefers-reduced-motion: reduce){
+	progress.donut{ @include loader-reduced-motion; }
+}
+
+:root:is(.a11y-reduce-motion, .a11y-photoSensitive) progress.donut{
+	@include loader-reduced-motion;
 }
 
 // keep the line visible with Windows contrast themes
@@ -823,9 +826,7 @@ $hop-samples: 50;
 
 // The copy behind the line, over a hop there and back. In flight it lags
 // behind the line by a share of a hop (weighted by --loader-trail), so it is
-// left behind at take-off and catches up while the line is pressed into the
-// floor, and it fades a little at the top of the flight. A longer line spends
-// longer on the floor, so it can lag further: short line, long line.
+// left behind at take-off and fades a little at the top of the flight.
 $hop-trail-lag-short: 0.1;
 $hop-trail-lag-long: 0.25;
 
@@ -853,9 +854,15 @@ $hop-trail-lag-long: 0.25;
 		$fs: hop-path($mode, $t, $hop-ground-short);
 		$fl: hop-path($mode, $t, $hop-ground-long);
 		$top: hop-blend(4 * $fs * (1 - $fs), 4 * $fl * (1 - $fl));
+		// A long arc can spend more time squashing than flying. Only let the
+		// shadow stretch it in flight, with both ends aligned during the squash.
+		// Retain 40% of the original lag at the apex, easing to zero at contact.
+		$from-apex: math.min(1, math.div(math.abs($t - 0.5), 0.5 - $hop-ground-long));
+		$catch-up: hop-round(hop-ease(0.6, 1, $from-apex));
+		$lag: "(var(--loader-trail) * (1 - #{$catch-up} * var(--loader-catch-up, 0)))";
 		#{math.percentage($c)}{
 			transform: rotate(calc(
-				var(--loader-travel) * (#{$on-time} + (#{$late} - #{$on-time}) * var(--loader-trail)) +
+				var(--loader-travel) * (#{$on-time} + (#{$late} - #{$on-time}) * #{$lag}) +
 				var(--loader-dip) * #{hop-blend(hop-dip($t, $hop-ground-short), hop-dip($t, $hop-ground-long))}
 			));
 			opacity: calc(var(--loader-echo-opacity) * (1 - 0.45 * var(--loader-trail) * #{$top}));
