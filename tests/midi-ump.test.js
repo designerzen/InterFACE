@@ -111,6 +111,12 @@ describe('MIDIBridgeConnection native MIDI 2.0 adapter', () => {
 		output.sendClock()
 		expect(sendUMP).toHaveBeenCalledWith('ep-1', [0x10f80000], 0)
 
+		// Start is held until it is due
+		output.sendStart({ time:performance.now() + 20 })
+		expect(sendUMP).not.toHaveBeenCalledWith('ep-1', [0x10fa0000], 0)
+		await new Promise(resolve => setTimeout(resolve, 40))
+		expect(sendUMP).toHaveBeenCalledWith('ep-1', [0x10fa0000], 0)
+
 		const [input] = getMIDIInputs()
 		const noteOnListener = jest.fn()
 		const midiMessageListener = jest.fn()
@@ -126,6 +132,12 @@ describe('MIDIBridgeConnection native MIDI 2.0 adapter', () => {
 			note: expect.objectContaining({ number: 60 }),
 		}))
 		expect(midiMessageListener).toHaveBeenCalledTimes(1)
+
+		// Clock is followed from when it reached the app, not when the page got to it
+		const arrivedAt = performance.now() - 5
+		onMessageCallback({ endpointId: 'ep-1', timestamp: 987654321, receivedAt: performance.timeOrigin + arrivedAt, words: [0x10f80000] })
+		expect(midiMessageListener.mock.calls.at(-1)[0].type).toBe('clock')
+		expect(midiMessageListener.mock.calls.at(-1)[0].timestamp).toBeCloseTo(arrivedAt, 1)
 
 		// Preserves input wrapper instance and listeners across hot-plug updates
 		onPortsChangedCallback({

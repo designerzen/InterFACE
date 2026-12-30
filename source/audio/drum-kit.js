@@ -68,7 +68,8 @@ export const createDrumkit = ( audioContext, output, options={} ) => {
 		const midiVoice = (voiceOptions={}) => {
 			const result=voice(voiceOptions)
 			if(result!==false) recordPercussion(part,voiceOptions,audioContext)
-			if (options.midiPercussion)
+			// Hits that came in over MIDI stay here, or they could go round in a loop
+			if (options.midiPercussion && voiceOptions.sendMIDI !== false)
 			{
 				sendGeneralMIDIPercussion(part, voiceOptions, audioContext)
 			}

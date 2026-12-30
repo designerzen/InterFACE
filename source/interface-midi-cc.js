@@ -1,5 +1,6 @@
 import { getMIDIInputs, getMIDIOutputs, subscribeMIDIPorts } from './audio/midi/midi-ports.js'
 import { dispatchMIDIActivity } from './audio/midi/midi-echo-guard.js'
+import { getMIDIOutputSettings } from './audio/midi/midi-clock-sync.js'
 import { getPitchClassForKey, normaliseKeyName } from './audio/tuning/keys.js'
 import { optionLabel } from './dom/option-label.js'
 import { getCMPSRMIDILearn, getCMPSRSettings, isDigitCMPSRPort, isDigitCMPSRReservedMusicalCC } from './hardware/digit/cmpsr.js'
@@ -107,7 +108,7 @@ export const setupMIDICC = ({ stateMachine, root = document }) => {
 		if (!enabled() || applying || value === null || values.get(control.cc) === value) return
 		values.set(control.cc, value)
 		for (const output of getMIDIOutputs()) {
-			if (!output.sendControlChange) continue
+			if (!output.sendControlChange || !getMIDIOutputSettings(output).appControls) continue
 			const options = { channels: [channel()] }
 			// Record before sending: virtual ports can echo synchronously.
 			recent.set(`${channel()}:${control.cc}:${value}`, performance.now())

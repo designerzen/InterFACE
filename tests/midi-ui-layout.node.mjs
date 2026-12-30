@@ -55,6 +55,7 @@ test('MIDI panel is closable, scrollable, and AAA accessible; MIDI device guide 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${css}</style>
+<script type="importmap">{"imports":{"webmidi":"/node_modules/webmidi/dist/esm/webmidi.esm.js"}}</script>
 </head>
 <body>
 <main id="app">

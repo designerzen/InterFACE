@@ -29,7 +29,7 @@ jest.mock('../source/models/emoji-to-music.js', () => ({
 import { WebMidi } from 'webmidi'
 import { observeMIDIInputs } from '../source/interface-midi.js'
 import { recordMIDIInputNote, sendGuardedMIDIOutput } from '../source/audio/midi/midi-echo-guard.js'
-import { INTEGRATION_HARMONISE, INTEGRATION_NOTES, setMIDIDeviceIntegration } from '../source/audio/midi/midi-device-integration.js'
+import { getMIDIDeviceIntegration, INTEGRATION_HARMONISE, INTEGRATION_MONITOR, INTEGRATION_NOTES, INTEGRATION_ROOT, setMIDIDeviceIntegration, setMIDINotesSetKeyByDefault } from '../source/audio/midi/midi-device-integration.js'
 
 const createInput = id => {
 	const listeners = new Map()
@@ -120,10 +120,12 @@ const createHarness = (id, integration = { mode: INTEGRATION_HARMONISE }, extraS
 		stopBackgroundPercussion: jest.fn(),
 		toggleBackgroundPercussion: jest.fn(),
 		scheduleMIDIInput,
+		playMIDIDrum: jest.fn(),
 	}
 	observeMIDIInputs(options)
 
 	return {
+		enabledState,
 		globalChordPlayer,
 		input,
 		options,
@@ -214,13 +216,24 @@ describe('device integrations', () => {
 		return jest.fn()
 	}
 
-	test('observes a device without playing until it is given a mode', () => {
-		const harness = createHarness('unconfigured-device', null)
-		harness.input.emit('noteon', createNoteEvent(60))
+	test('plays notes automatically for a newly connected controller, and stays silent when overridden to monitor only', () => {
+		const autoHarness = createHarness('unconfigured-controller', null)
+		autoHarness.input.emit('noteon', createNoteEvent(60))
+		expect(autoHarness.scheduleMIDIInput).toHaveBeenCalledTimes(1)
 
-		expect(harness.scheduleMIDIInput).not.toHaveBeenCalled()
-		expect(harness.globalChordPlayer.chordOn).not.toHaveBeenCalled()
+		const monitorHarness = createHarness('monitored-device', { mode: INTEGRATION_MONITOR })
+		monitorHarness.input.emit('noteon', createNoteEvent(60))
+
+		expect(monitorHarness.scheduleMIDIInput).not.toHaveBeenCalled()
+		expect(monitorHarness.globalChordPlayer.chordOn).not.toHaveBeenCalled()
 		expect(sendGuardedMIDIOutput).not.toHaveBeenCalled()
+	})
+
+	test('defaults dedicated clock/sync ports to monitor only for notes', () => {
+		const clockHarness = createHarness('DAW MIDI Clock', null)
+		clockHarness.input.emit('noteon', createNoteEvent(60))
+
+		expect(clockHarness.scheduleMIDIInput).not.toHaveBeenCalled()
 	})
 
 	test("plays the device's own notes for each chosen person, onboard only", () => {
@@ -280,6 +293,83 @@ describe('device integrations', () => {
 		harness.input.emit('noteoff', { ...createNoteEvent(60, 0), type: 'noteoff' })
 		expect(recordMIDIInputNote).toHaveBeenCalledWith(harness.input, 60, false)
 		expect(harness.person.clearMIDIRootNoteOverride).toHaveBeenCalledWith(60)
+	})
+
+	test('MIDI Sympathiser shows in what a device does, but never overrules a choice of Monitor only', () => {
+		const automatic = createHarness('sympathiser-shown', null, ['midiSympathiser'])
+		expect(getMIDIDeviceIntegration(automatic.input).mode).toBe(INTEGRATION_ROOT)
+
+		const monitored = createHarness('sympathiser-monitored', { mode: INTEGRATION_MONITOR }, ['midiSympathiser'])
+		monitored.scheduleMIDIInput.mockImplementation(immediate)
+		monitored.input.emit('noteon', createNoteEvent(60))
+		expect(monitored.person.setMIDIRootNoteOverride).not.toHaveBeenCalled()
+
+		setMIDINotesSetKeyByDefault(false)
+		expect(getMIDIDeviceIntegration(automatic.input).mode).toBe(INTEGRATION_NOTES)
+	})
+
+	test('switching MIDI Sympathiser releases held notes', () => {
+		const harness = createHarness('sympathiser-switched', null)
+		harness.scheduleMIDIInput.mockImplementation(immediate)
+		harness.person.activeInstrument = { noteOn: jest.fn(), noteOff: jest.fn() }
+		harness.input.emit('noteon', createNoteEvent(60))
+		expect(harness.person.activeInstrument.noteOn).toHaveBeenCalled()
+
+		setMIDINotesSetKeyByDefault(true)
+		expect(harness.person.activeInstrument.noteOff).toHaveBeenCalledWith(60, 0.8)
+		setMIDINotesSetKeyByDefault(false)
+	})
+
+	test('a passed on note is stopped even if passing on is switched off while it is held', () => {
+		const harness = createHarness('relay-switched', { mode: INTEGRATION_NOTES, people: [1] }, ['midiRelay'])
+		harness.scheduleMIDIInput.mockImplementation(immediate)
+		WebMidi.outputs.push({ id: 'relay-out', name: 'Relay Synth' })
+		const sent = method => sendGuardedMIDIOutput.mock.calls.filter(([, name, note]) => name === method && note === 65)
+
+		harness.input.emit('noteon', createNoteEvent(65))
+		expect(sent('playNote')).toHaveLength(1)
+		harness.enabledState.delete('midiRelay')
+		harness.input.emit('noteoff', { ...createNoteEvent(65, 0), type: 'noteoff' })
+		expect(sent('stopNote')).toHaveLength(1)
+	})
+
+	describe('channel 10', () => {
+		const drumEvent = number => {
+			const event = createNoteEvent(number, 0.6)
+			event.message.channel = 10
+			return event
+		}
+
+		test('plays the drum kit, not pitches', () => {
+			const harness = createHarness('drum-machine', { mode: INTEGRATION_NOTES, people: [1] })
+			harness.scheduleMIDIInput.mockImplementation(immediate)
+			harness.input.emit('noteon', drumEvent(38))
+			harness.input.emit('noteoff', { ...drumEvent(38), type: 'noteoff' })
+			harness.input.emit('noteon', drumEvent(12))
+
+			expect(harness.options.playMIDIDrum.mock.calls).toEqual([[{ part: 'snare', open: false }, 0.6]])
+			expect(harness.scheduleMIDIInput).toHaveBeenCalledWith(expect.any(Function), 1234.5)
+			expect(harness.people[1].activeInstrument.noteOn).not.toHaveBeenCalled()
+		})
+
+		test('plays pitches when drums are switched off for the device', () => {
+			const harness = createHarness('channel-10-keys', { mode: INTEGRATION_NOTES, people: [1], drums: false })
+			harness.scheduleMIDIInput.mockImplementation(immediate)
+			harness.input.emit('noteon', drumEvent(38))
+
+			expect(harness.options.playMIDIDrum).not.toHaveBeenCalled()
+			expect(harness.people[1].activeInstrument.noteOn).toHaveBeenCalledWith(38, 0.6)
+		})
+
+		test('stays silent when only monitored', () => {
+			const harness = createHarness('monitored-drums', { mode: INTEGRATION_MONITOR })
+			harness.input.emit('noteon', drumEvent(38))
+			expect(harness.scheduleMIDIInput).not.toHaveBeenCalled()
+		})
+	})
+
+	test.each(['Launchkey MK3 DAW Port', 'Platform M+ MCU', 'X-Touch HUI'])('ignores button presses from %s', name => {
+		expect(getMIDIDeviceIntegration({ name }).mode).toBe(INTEGRATION_MONITOR)
 	})
 
 	test('respects a per-device input channel filter when configured', () => {

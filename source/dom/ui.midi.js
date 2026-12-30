@@ -17,10 +17,23 @@ import { dispatchMIDIActivity, MIDI_ACTIVITY_EVENT, sendGuardedMIDIOutput } from
 import { getPersonMIDIOutputs, getPersonMIDIChannel, getMIDIPortTransport } from '../audio/midi/midi-routing.js'
 import { stopMIDIEyebrowsForPerson } from '../audio/midi/person-eyebrow-expression.js'
 import { describeMIDIDeviceIntegration, getMIDIDeviceIntegration, INTEGRATION_MODES, INTEGRATION_MONITOR, INTEGRATION_NOTES, isMIDIDeviceConfigured, onMIDIDeviceIntegrationChanged, setMIDIDeviceIntegration } from '../audio/midi/midi-device-integration.js'
+import {
+	CLOCK_RECEIVE_AUTO,
+	CLOCK_RECEIVE_OFF,
+	getMIDIClockStatus,
+	getMIDIOutputSettings,
+	getMIDISyncSettings,
+	midiSyncPortKey,
+	onMIDIClockStatusChanged,
+	onMIDISyncSettingsChanged,
+	releaseExternalMIDIClock,
+	setMIDIOutputSettings,
+	setMIDISyncSettings,
+} from '../audio/midi/midi-clock-sync.js'
 import { showMIDIDeviceGuide } from './ui.midi-device-guide.js'
 import { findMIDIDeviceProfile, getMIDIDeviceCatalogue, getMIDIDeviceProfileChoice, setMIDIDeviceProfileChoice, groupMIDIPortsByDevice, loadMIDIDeviceCatalogue, onMIDIDeviceCatalogueLoaded, midiDeviceAssetURL, describeMIDIControlMessage, PROFILE_AUTOMATIC, PROFILE_NONE } from '../audio/midi/midi-device-profiles.js'
 
-const state = { people: [], outputs: [], inputs: [], statusAPI: null }
+const state = { people: [], outputs: [], inputs: [], statusAPI: null, clock: null, overrides: null }
 const monitoredInputs = new Map()
 const activityTimers = new Map()
 let connectedStatusIds = new Set()
@@ -63,6 +76,100 @@ const createRoutingPresets = (people, outputs) => {
 	return `<section class="midi-presets" aria-labelledby="midi-presets-title"><h3 id="midi-presets-title">Quick setup</h3><p>Apply a setup to everyone, then fine-tune if needed.</p><div class="midi-preset-grid">${buttons}</div>${outputs.length && active === 'Share one device' ? `<label class="midi-device-channel midi-shared-target">Shared output<select data-midi-shared-device>${optionsHTML(outputs.map((port, i) => [port.id ?? port.name, portLabel(port, 'Output', i)]), sharedId)}</select></label>` : ''}<p class="midi-preset-status" role="status">Current setup: ${people.length && outputs.length ? active : 'Waiting for people and MIDI outputs'}</p></section>`
 }
 
+// The device chosen as the clock, which can be unplugged at the moment
+const getChosenClock = () => {
+	const { clockReceive, clockReceiveName } = getMIDISyncSettings()
+	if (clockReceive === CLOCK_RECEIVE_AUTO || clockReceive === CLOCK_RECEIVE_OFF) return null
+	const index = state.inputs.findIndex(port => midiSyncPortKey(port) === clockReceive)
+	return {
+		key: clockReceive,
+		isConnected: index >= 0,
+		name: index >= 0 ? portLabel(state.inputs[index], 'Input', index) : clockReceiveName ?? clockReceive.slice(clockReceive.indexOf(':') + 1),
+	}
+}
+
+const describeClockStatus = () => {
+	const { externalActive, leaderName, bpm } = getMIDIClockStatus()
+	const tempo = externalActive ? bpm : (Number.isFinite(state.clock?.BPM) ? Math.round(state.clock.BPM * 10) / 10 : null)
+	const chosen = getChosenClock()
+	const waiting = chosen ? (chosen.isConnected ? ` · waiting for ${chosen.name}` : ` · ${chosen.name} is not connected`)
+		: getMIDISyncSettings().clockReceive === CLOCK_RECEIVE_AUTO && state.inputs.length ? ' · follows external clock automatically' : ''
+	return {
+		externalActive,
+		source: externalActive ? `Synced to ${leaderName}` : `Internal clock${waiting}`,
+		tempo: tempo ? ` · ${tempo} BPM` : '',
+	}
+}
+
+// In place, so that following a clock never disturbs whatever is in use. Only the
+// source is announced: the tempo can change several times a second.
+const updateClockStatus = monitor => {
+	const status = monitor.querySelector('.midi-sync-status')
+	if (!status) return
+	const { externalActive, source, tempo } = describeClockStatus()
+	const setText = (element, text) => { if (element.textContent !== text) element.textContent = text }
+	status.dataset.external = String(externalActive)
+	setText(status.querySelector('[data-midi-clock-source]'), source)
+	setText(status.querySelector('[data-midi-clock-tempo]'), tempo)
+	const release = monitor.querySelector('[data-midi-clock-release]')
+	if (!externalActive && document.activeElement === release) monitor.querySelector('[data-midi-sync-clock-receive]')?.focus()
+	release.hidden = !externalActive
+}
+
+const createClockSyncSection = (inputs, outputs) => {
+	const sync = getMIDISyncSettings()
+	const status = describeClockStatus()
+	const chosen = getChosenClock()
+	const clockChoices = [
+		[CLOCK_RECEIVE_AUTO, 'Automatic (follow external clock)'],
+		[CLOCK_RECEIVE_OFF, 'Internal clock only'],
+		...inputs.map((port, i) => [midiSyncPortKey(port), `Follow ${portLabel(port, 'Input', i)}`]),
+		...(chosen && !chosen.isConnected ? [[chosen.key, `Follow ${chosen.name} (not connected)`]] : []),
+	]
+	const hasOutputs = outputs.length > 0
+	return `<section class="midi-sync-card" aria-labelledby="midi-sync-title">
+		<div class="midi-sync-header">
+			<h3 id="midi-sync-title">Clock &amp; transport sync</h3>
+			<div class="midi-sync-status-row">
+				<span class="midi-sync-status" data-external="${status.externalActive}"><span role="status" data-midi-clock-source>${escapeHTML(status.source)}</span><span data-midi-clock-tempo>${escapeHTML(status.tempo)}</span></span>
+				<button type="button" class="midi-button midi-button-secondary" data-midi-clock-release${status.externalActive ? '' : ' hidden'}>Use internal clock</button>
+			</div>
+		</div>
+		<div class="midi-fields-grid">
+			<label class="midi-device-channel">Clock input
+				<select data-midi-sync-clock-receive aria-label="MIDI clock input source">${optionsHTML(clockChoices, sync.clockReceive)}</select>
+			</label>
+			<div class="control-settings-toggle midi-toggle-row">
+				<label for="midi-sync-transport-receive">Follow external Start / Stop</label>
+				<input id="midi-sync-transport-receive" class="midi-switch" type="checkbox" role="switch" data-midi-sync-transport-receive${sync.transportReceive ? ' checked' : ''}>
+			</div>
+			<div class="control-settings-toggle midi-toggle-row">
+				<label for="midi-sync-clock-send">Send MIDI Clock</label>
+				<input id="midi-sync-clock-send" class="midi-switch" type="checkbox" role="switch" data-midi-sync-clock-send${sync.clockSend ? ' checked' : ''}${hasOutputs ? '' : ' disabled'}>
+			</div>
+			<div class="control-settings-toggle midi-toggle-row">
+				<label for="midi-sync-transport-send">Send Start / Stop</label>
+				<input id="midi-sync-transport-send" class="midi-switch" type="checkbox" role="switch" data-midi-sync-transport-send${sync.transportSend ? ' checked' : ''}${hasOutputs ? '' : ' disabled'}>
+			</div>
+		</div>
+		${hasOutputs ? '<p class="midi-field-hint">PhotoSYNTH stops sending clock while it follows another device.</p>' : ''}
+	</section>`
+}
+
+// These change what every device does. Some can only be switched on by a link, so
+// without this the choices below would seem not to work.
+const GLOBAL_OVERRIDES = [
+	['midiSympathiser', 'MIDI Sympathiser is on', 'Notes from every device that plays also set the key.'],
+	['midiInputPersonRootNote', 'Notes set the key', 'Notes from every device that plays also set the key.'],
+	['midiRelay', 'Notes are passed on', 'Notes from every device that plays are also sent to all your MIDI outputs.'],
+]
+
+const createOverridesSection = () => {
+	const active = GLOBAL_OVERRIDES.filter(([key]) => state.overrides?.isOn(key))
+	if (!active.length) return ''
+	return `<section class="midi-sync-card" aria-labelledby="midi-overrides-title"><h3 id="midi-overrides-title">Changing every device</h3>${active.map(([key, title, detail]) => `<div class="midi-sync-header"><p class="midi-help"><strong>${title}</strong><br>${detail}</p><button type="button" class="midi-button midi-button-secondary" data-midi-global-override="${key}" aria-label="Turn off: ${title}">Turn off</button></div>`).join('')}</section>`
+}
+
 const createConnectionDiagram = (people, outputs, inputs) => {
 	const transportLabel = port => {
 		const transport = getMIDIPortTransport(port)
@@ -72,13 +179,15 @@ const createConnectionDiagram = (people, outputs, inputs) => {
 		const icon = portProfile(port, direction)?.assets?.icon
 		return icon ? `<img class="midi-map-node-icon" src="${escapeHTML(midiDeviceAssetURL(icon))}" alt="" loading="lazy" decoding="async">` : '<span class="midi-map-node-icon midi-map-icon-device" aria-hidden="true"></span>'
 	}
-	const node = (title, detail, kind = '', icon = '') => `<div class="midi-map-node ${kind}">${icon}<strong>${escapeHTML(title)}</strong>${detail ? `<small>${escapeHTML(detail)}</small>` : ''}</div>`
+	const node = (title, detail, kind = '', icon = '', extra = '') => `<div class="midi-map-node ${kind}">${icon}<strong>${escapeHTML(title)}</strong>${detail ? `<small>${escapeHTML(detail)}</small>` : ''}${extra}</div>`
 	const wire = label => `<div class="midi-map-wire"><span>${escapeHTML(label)}</span><i aria-hidden="true"></i></div>`
 	const personIcon = '<span class="midi-map-node-icon midi-map-icon-person" aria-hidden="true"></span>'
 	const appIcon = '<span class="midi-map-node-icon midi-map-icon-app" aria-hidden="true"></span>'
 	const incoming = inputs.map((port, i) => {
 		const integration = getMIDIDeviceIntegration(port)
-		return `<div class="midi-map-row midi-map-input">${node(portLabel(port, 'Input', i), transportLabel(port), '', portIcon(port, 'input'))}${wire(integration.channel === 'all' ? 'All channels' : channelLabel(integration.channel))}${node('PhotoSYNTH', describeMIDIDeviceIntegration(integration, people), '', appIcon)}</div>`
+		const label = portLabel(port, 'Input', i)
+		const inlineMode = `<select class="midi-map-mode-select" data-midi-map-integration data-midi-port-id="${escapeHTML(port.id)}" data-midi-port-name="${escapeHTML(port.name)}" aria-label="How ${escapeHTML(label)} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select>`
+		return `<div class="midi-map-row midi-map-input">${node(label, transportLabel(port), '', portIcon(port, 'input'))}${wire(integration.channel === 'all' ? 'All channels' : channelLabel(integration.channel))}${node('PhotoSYNTH', describeMIDIDeviceIntegration(integration, people), '', appIcon, inlineMode)}</div>`
 	}).join('')
 	const outgoing = people.map((person, index) => {
 		const targets = routeOutputs(person, outputs, index)
@@ -203,13 +312,24 @@ const createInputIntegrationHTML = (port, people, name, partner) => {
 	const choosers = integration.mode === INTEGRATION_MONITOR ? '' : `<fieldset class="midi-device-people"><legend>Play for</legend><div class="midi-chip-grid">${people.map((person, i) => `<label class="midi-check-chip"><input class="midi-checkbox" type="checkbox" data-midi-integration-person value="${person.playerNumber ?? i}"${integration.people.includes(person.playerNumber ?? i) ? ' checked' : ''}><span>${escapeHTML(personLabel(person, i))}</span></label>`).join('')}</div><p class="midi-field-hint">None ticked follows the active person.</p></fieldset>`
 	// Only devices PhotoSYNTH can send to could bounce notes back
 	const echo = partner ? `<label class="midi-check-row midi-device-echo"><input class="midi-checkbox" type="checkbox" data-midi-integration-echo${integration.echoes ? ' checked' : ''}><span class="midi-choice-copy"><strong>Loop protection (recommended)</strong><span class="midi-choice-desc">Assumes the device echoes MIDI back, so it is never sent a note it is holding. Only untick if MIDI thru and echo are off on the device.</span></span></label>` : ''
-	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><div class="midi-fields-grid"><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label><label class="midi-device-channel">Input channel<select data-midi-integration-channel aria-label="Input channel for ${name}">${optionsHTML(inputChannels, integration.channel)}</select></label></div>${choosers}${echo}`
+	const drums = integration.mode === INTEGRATION_MONITOR ? '' : `<label class="midi-check-row"><input class="midi-checkbox" type="checkbox" data-midi-integration-drums${integration.drums ? ' checked' : ''}><span class="midi-choice-copy"><strong>Channel 10 plays drums</strong><span class="midi-choice-desc">Drum machines and pads use channel 10. Untick to hear its notes as pitches.</span></span></label>`
+	return `<p>Device → PhotoSYNTH · ${escapeHTML(describeMIDIDeviceIntegration(integration, people))}</p><div class="midi-fields-grid"><label class="midi-device-channel">Plays<select data-midi-integration aria-label="How ${name} plays">${optionsHTML(INTEGRATION_MODES.map(([mode, title]) => [mode, title]), integration.mode)}</select></label><label class="midi-device-channel">Input channel<select data-midi-integration-channel aria-label="Input channel for ${name}">${optionsHTML(inputChannels, integration.channel)}</select></label></div>${choosers}${drums}${echo}`
 }
 
 const findCardGroup = card => {
 	const port = findCardPort(card)
 	if (!port) return null
 	return groupMIDIPortsByDevice(state.inputs, state.outputs).find(group => group[card.dataset.midiDirection] === port) ?? null
+}
+
+const createOutputOverridesHTML = (port, name) => {
+	const settings = getMIDIOutputSettings(port)
+	const items = [
+		['percussion', 'Drums (Ch 10)'],
+		['appControls', 'App CCs (Ch 16)'],
+		['clock', 'Clock & Start/Stop'],
+	]
+	return `<fieldset class="midi-output-overrides"><legend>Also send to ${name}</legend><div class="midi-chip-grid">${items.map(([key, label]) => `<label class="midi-check-chip"><input class="midi-checkbox" type="checkbox" data-midi-output-override="${key}"${settings[key] ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>`
 }
 
 const createDeviceCard = (port, direction, index, people, outputs, partner, openCards) => {
@@ -219,7 +339,7 @@ const createDeviceCard = (port, direction, index, people, outputs, partner, open
 	const { profile, matchedBy } = findMIDIDeviceProfile(port, direction)
 	const assignedChannels = people.map((person, i) => routeOutputs(person, outputs, i).includes(port) ? routeChannel(person, outputs, people, i) : null).filter(channel => channel !== null)
 	const routes = direction === 'input' ? createInputIntegrationHTML(port, people, name, partner) :
-		people.map((person, i) => routeOutputs(person, outputs, i).includes(port) ? `<p>${escapeHTML(personLabel(person, i))} <span aria-hidden="true">→</span> ${escapeHTML(label)} · ${channelLabel(routeChannel(person, outputs, people, i))}</p>` : '').join('') || '<p>No people assigned</p>'
+		(people.map((person, i) => routeOutputs(person, outputs, i).includes(port) ? `<p>${escapeHTML(personLabel(person, i))} <span aria-hidden="true">→</span> ${escapeHTML(label)} · ${channelLabel(routeChannel(person, outputs, people, i))}</p>` : '').join('') || '<p>No people assigned</p>') + createOutputOverridesHTML(port, name)
 	const identity = [
 		['Port name', port.name],
 		['Port ID', port.id],
@@ -306,6 +426,25 @@ const announceConnections = (inputs, outputs, feedback) => {
 	announcementTimer = timer
 }
 
+// Rendering replaces every control, including one in use when a device is plugged
+// in, so find its replacement by what it controls
+const describeControl = element => JSON.stringify([
+	element.tagName,
+	element.id,
+	element.closest('details')?.className,
+	element.closest('[data-midi-device-key]')?.dataset.midiDeviceKey,
+	element.closest('[data-midi-person]')?.dataset.midiPerson,
+	element.type === 'checkbox' ? element.value : '',
+	{ ...element.dataset },
+])
+const renderKeepingFocus = (container, html) => {
+	const focused = container.contains(document.activeElement) ? describeControl(document.activeElement) : null
+	container.innerHTML = html
+	if (!focused) return
+	const replacement = [...container.querySelectorAll('select, input, button, summary, a')].find(element => describeControl(element) === focused)
+	replacement?.focus({ preventScroll:true })
+}
+
 export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) => {
 	Object.assign(state, { people, outputs, inputs })
 	const devices = groupMIDIPortsByDevice(inputs, outputs)
@@ -345,7 +484,7 @@ export const renderMIDIDeviceMonitor = (people = [], outputs = [], inputs = []) 
 	}).join('')
 	const detailsOpen = container.querySelector('[data-midi-details]')?.open ?? false
 	const devicesOpen = container.querySelector('[data-midi-device-details]')?.open ?? false
-	container.innerHTML = (outputs.length ? createRoutingPresets(people, outputs) : '') + (outputs.length || inputs.length ? createConnectionDiagram(people, outputs, inputs) : '') + (outputs.length ? `<details class="accordion midi-person-routing" data-midi-details${detailsOpen ? ' open' : ''}><summary>Fine-tune devices and channels</summary><div class="midi-accordion-body">${routing || '<p>No people active</p>'}<button class="midi-button midi-button-secondary" type="button" data-midi-reset>Restore automatic routing</button></div></details>` : '') + (cards.length ? `<details class="accordion midi-port-details" data-midi-device-details${devicesOpen ? ' open' : ''}><summary>Device details · ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} · ${inputs.length} ${inputs.length === 1 ? 'input' : 'inputs'} · ${outputs.length} ${outputs.length === 1 ? 'output' : 'outputs'}</summary><div class="midi-port-cards">${cards.join('')}</div></details>` : '')
+	renderKeepingFocus(container, (inputs.length ? createOverridesSection() : '') + (outputs.length || inputs.length ? createClockSyncSection(inputs, outputs) : '') + (outputs.length ? createRoutingPresets(people, outputs) : '') + (outputs.length || inputs.length ? createConnectionDiagram(people, outputs, inputs) : '') + (outputs.length ? `<details class="accordion midi-person-routing" data-midi-details${detailsOpen ? ' open' : ''}><summary>Fine-tune devices and channels</summary><div class="midi-accordion-body">${routing || '<p>No people active</p>'}<button class="midi-button midi-button-secondary" type="button" data-midi-reset>Restore automatic routing</button></div></details>` : '') + (cards.length ? `<details class="accordion midi-port-details" data-midi-device-details${devicesOpen ? ' open' : ''}><summary>Device details · ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} · ${inputs.length} ${inputs.length === 1 ? 'input' : 'inputs'} · ${outputs.length} ${outputs.length === 1 ? 'output' : 'outputs'}</summary><div class="midi-port-cards">${cards.join('')}</div></details>` : ''))
 }
 
 const refreshRouting = () => {
@@ -389,7 +528,51 @@ export const setupMIDIMenu = () => {
 	monitor.dataset.ready = 'true'
 	onMIDIDeviceCatalogueLoaded(() => { if (monitor.isConnected) refreshRouting() })
 	onMIDIDeviceIntegrationChanged(() => { if (monitor.isConnected) refreshRouting() })
+	onMIDISyncSettingsChanged(() => { if (monitor.isConnected) renderMIDIDeviceMonitor(state.people, state.outputs, state.inputs) })
+	onMIDIClockStatusChanged(() => { if (monitor.isConnected) updateClockStatus(monitor) })
 	monitor.addEventListener('change', event => {
+		if (event.target.matches('[data-midi-sync-clock-receive]')) {
+			const next = event.target.value
+			if (next === CLOCK_RECEIVE_OFF) releaseExternalMIDIClock(state.clock)
+			const index = state.inputs.findIndex(port => midiSyncPortKey(port) === next)
+			setMIDISyncSettings({ clockReceive: next, clockReceiveName: index >= 0 ? portLabel(state.inputs[index], 'Input', index) : getChosenClock()?.name })
+			monitor.querySelector('[data-midi-sync-clock-receive]')?.focus()
+			return
+		}
+		if (event.target.matches('[data-midi-sync-transport-receive]')) {
+			setMIDISyncSettings({ transportReceive: event.target.checked })
+			monitor.querySelector('[data-midi-sync-transport-receive]')?.focus()
+			return
+		}
+		if (event.target.matches('[data-midi-sync-clock-send]')) {
+			setMIDISyncSettings({ clockSend: event.target.checked })
+			monitor.querySelector('[data-midi-sync-clock-send]')?.focus()
+			return
+		}
+		if (event.target.matches('[data-midi-sync-transport-send]')) {
+			setMIDISyncSettings({ transportSend: event.target.checked })
+			monitor.querySelector('[data-midi-sync-transport-send]')?.focus()
+			return
+		}
+		if (event.target.matches('[data-midi-map-integration]')) {
+			const portId = event.target.dataset.midiPortId
+			const portName = event.target.dataset.midiPortName
+			const port = state.inputs.find(item => String(item.id ?? '') === portId && String(item.name ?? '') === portName)
+			if (!port) return
+			const integration = getMIDIDeviceIntegration(port)
+			setMIDIDeviceIntegration(port, { ...integration, mode: event.target.value })
+			monitor.querySelector(`[data-midi-map-integration][data-midi-port-id="${escapeSelector(portId)}"][data-midi-port-name="${escapeSelector(portName)}"]`)?.focus()
+			return
+		}
+		if (event.target.matches('[data-midi-output-override]')) {
+			const card = event.target.closest('.midi-device-card')
+			const port = findCardPort(card)
+			if (!port) return
+			const key = event.target.dataset.midiOutputOverride
+			setMIDIOutputSettings(port, { [key]: event.target.checked })
+			monitor.querySelector(`.midi-device-card[data-midi-device-key="${escapeSelector(card.dataset.midiDeviceKey)}"] [data-midi-output-override="${escapeSelector(key)}"]`)?.focus()
+			return
+		}
 		if (event.target.matches('[data-midi-profile]')) {
 			const card = event.target.closest('.midi-device-card')
 			const port = findCardPort(card)
@@ -399,7 +582,7 @@ export const setupMIDIMenu = () => {
 			monitor.querySelector(`.midi-device-card[data-midi-device-key="${escapeSelector(card.dataset.midiDeviceKey)}"] [data-midi-profile]`)?.focus()
 			return
 		}
-		if (event.target.matches('[data-midi-integration], [data-midi-integration-channel], [data-midi-integration-person], [data-midi-integration-echo]')) {
+		if (event.target.matches('[data-midi-integration], [data-midi-integration-channel], [data-midi-integration-person], [data-midi-integration-echo], [data-midi-integration-drums]')) {
 			const card = event.target.closest('.midi-device-card')
 			const port = findCardPort(card)
 			if (!port) return
@@ -407,8 +590,9 @@ export const setupMIDIMenu = () => {
 			const people = event.target.matches('[data-midi-integration-person]') ? [...card.querySelectorAll('[data-midi-integration-person]:checked')].map(box => Number(box.value)) : integration.people
 			const channel = card.querySelector('[data-midi-integration-channel]')?.value ?? integration.channel
 			const echoes = card.querySelector('[data-midi-integration-echo]')?.checked ?? integration.echoes
-			const focus = event.target.matches('[data-midi-integration-person]') ? `[data-midi-integration-person][value="${event.target.value}"]` : event.target.matches('[data-midi-integration-echo]') ? '[data-midi-integration-echo]' : event.target.matches('[data-midi-integration-channel]') ? '[data-midi-integration-channel]' : '[data-midi-integration]'
-			setMIDIDeviceIntegration(port, { mode:card.querySelector('[data-midi-integration]').value, people, channel, echoes })
+			const drums = card.querySelector('[data-midi-integration-drums]')?.checked ?? integration.drums
+			const focus = event.target.matches('[data-midi-integration-person]') ? `[data-midi-integration-person][value="${event.target.value}"]` : event.target.matches('[data-midi-integration-echo]') ? '[data-midi-integration-echo]' : event.target.matches('[data-midi-integration-drums]') ? '[data-midi-integration-drums]' : event.target.matches('[data-midi-integration-channel]') ? '[data-midi-integration-channel]' : '[data-midi-integration]'
+			setMIDIDeviceIntegration(port, { mode:card.querySelector('[data-midi-integration]').value, people, channel, echoes, drums })
 			monitor.querySelector(`.midi-device-card[data-midi-device-key="${escapeSelector(card.dataset.midiDeviceKey)}"] ${focus}`)?.focus()
 			return
 		}
@@ -427,6 +611,20 @@ export const setupMIDIMenu = () => {
 		monitor.querySelector(`[data-midi-person="${row.dataset.midiPerson}"] [data-midi-option="${option}"]`)?.focus()
 	})
 	monitor.addEventListener('click', event => {
+		if (event.target.closest('[data-midi-clock-release]')) {
+			releaseExternalMIDIClock(state.clock)
+			// Releasing alone would lock on again at the very next pulse
+			setMIDISyncSettings({ clockReceive: CLOCK_RECEIVE_OFF })
+			monitor.querySelector('[data-midi-sync-clock-receive]')?.focus()
+			return
+		}
+		const override = event.target.closest('[data-midi-global-override]')
+		if (override) {
+			state.overrides?.turnOff(override.dataset.midiGlobalOverride)
+			renderMIDIDeviceMonitor(state.people, state.outputs, state.inputs)
+			;(monitor.querySelector('[data-midi-global-override]') ?? monitor.querySelector('[data-midi-sync-clock-receive]'))?.focus()
+			return
+		}
 		const guide = event.target.closest('[data-midi-guide]')
 		if (guide) {
 			const group = findCardGroup(guide.closest('.midi-device-card'))
@@ -820,9 +1018,9 @@ export const setupMIDIDialog = () => renderMIDIDeviceMonitor(state.people, state
 export const setMIDIControls = async (manager, classes, people, optionsOrFeedback, feedbackOrStatus, maybeStatus = null) => {
 	const feedback = typeof optionsOrFeedback === 'function' ? optionsOrFeedback : feedbackOrStatus
 	const statusAPI = typeof optionsOrFeedback === 'function' ? feedbackOrStatus : maybeStatus
-	const { autoConnect = false } = typeof optionsOrFeedback === 'object' && optionsOrFeedback ? optionsOrFeedback : {}
+	const { autoConnect = false, clock = null, overrides = null } = typeof optionsOrFeedback === 'object' && optionsOrFeedback ? optionsOrFeedback : {}
 	setupMIDIMenu()
-	Object.assign(state, { people, outputs:manager.outputs ?? [], inputs:manager.inputs ?? [], statusAPI })
+	Object.assign(state, { people, outputs:manager.outputs ?? [], inputs:manager.inputs ?? [], statusAPI, clock, overrides })
 	refreshRouting()
 	const toggle = document.getElementById('toggle-midi')
 	let enabled = false

@@ -144,11 +144,7 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 		{
 			estimateTempoFromTap()
 		}
-// timer.isRunning &&
-		console.info("External>MIDI>CLOCK:Devices", {event, timer} )
-
-		// TODO: Retreive clock event and proxy it to the Timer...
-		timer.externalTrigger( timer.now )
+		timer.externalTrigger( true, timer.now )
 	}
 	
 	/**
@@ -163,22 +159,18 @@ export const setupTempoInterface = (timer, midiManager, MIDIConnectionClasses, o
 			clockSource.removeListener("clock", onMIDIClockEvent)
 		}
 
-		// Never stack a second repeating timer on top of the previous source's.
 		clearInterval(interval)
 
 		const isInternal = !inputPort
 		if (!isInternal)
 		{
-			const trigger = timer.bypass(true)
+			timer.bypass(true)
 
 			// listen
 			clockSource = inputPort
 			clockSource.addListener("clock", onMIDIClockEvent)
-
-			// test
-			interval = setInterval( onMIDIClockEvent, 200 )
 			
-			timingFeedback.innerText = `Synched to ${inputPort.id}`
+			timingFeedback.innerText = `Synched to ${inputPort.name ?? inputPort.id}`
 
 			// update ui to prevent tempo input
 			document.querySelector(".form-tempo").setAttribute("disabled", true )

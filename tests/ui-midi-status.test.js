@@ -1,4 +1,14 @@
 import { createMIDIStatusEntries, enableMIDI, renderMIDIDeviceMonitor, setupMIDIMenu, setMIDIControls } from '../source/dom/ui.midi.js'
+import {
+	CLOCK_RECEIVE_AUTO,
+	handleIncomingMIDIClock,
+	midiSyncPortKey,
+	refreshMIDIClockStatus,
+	releaseExternalMIDIClock,
+	resetMIDIClockSync,
+	setMIDISyncSettings,
+} from '../source/audio/midi/midi-clock-sync.js'
+import { getMIDIDeviceIntegration } from '../source/audio/midi/midi-device-integration.js'
 import { isDigitCMPSRPort } from '../source/hardware/digit/cmpsr.js'
 
 jest.mock('../source/dom/tooltips.js', () => ({ setToast: jest.fn() }))
@@ -51,8 +61,8 @@ describe('MIDI HUD status entries', () => {
 		expect(input.id).toBe('midi-input-in-a')
 		expect(input.tooltipDetails).toEqual(expect.arrayContaining([
 			{ label: 'Channels', value: 'All channels (1–16)' },
-			// New inputs are observed without playing until given a mode
-			{ label: 'Plays', value: 'Monitor only' },
+			// New controllers default to playing their notes automatically for the active person
+			{ label: 'Plays', value: 'Play its notes · Active person' },
 		]))
 		expect(outputA.tooltipDetails).toEqual(expect.arrayContaining([
 			{ label: 'One', value: 'One → Synth A · Channel 1' },
@@ -413,5 +423,140 @@ describe('MIDI device monitor', () => {
 		expect(folder.classList.contains('open')).toBe(false)
 		expect(folder.classList.contains('midi-dismissed')).toBe(true)
 		expect(document.activeElement).toBe(link)
+	})
+
+	test('exposes Clock & transport sync controls, inline input mode override, and per-output overrides', () => {
+		document.body.innerHTML = '<div id="midi-monitor-devices"></div>'
+		const people = [{ name: 'Ada', playerNumber: 0, options: {} }]
+		const inputs = [{ id: 'in-sync', name: 'KeyStep', manufacturer: 'Arturia' }]
+		const outputs = [{ id: 'out-sync', name: 'Mono Synth', manufacturer: 'Acme' }]
+
+		renderMIDIDeviceMonitor(people, outputs, inputs)
+		setupMIDIMenu()
+
+		// Clock & transport sync card renders automatically
+		const clockSelect = document.querySelector('[data-midi-sync-clock-receive]')
+		expect(clockSelect).not.toBeNull()
+		expect(clockSelect.value).toBe('auto')
+		expect(document.querySelector('[data-midi-sync-transport-receive]').checked).toBe(true)
+		expect(document.querySelector('[data-midi-sync-clock-send]').checked).toBe(false)
+
+		// Inline mode selector in Your connections switches mode without opening Device details
+		const inlineSelect = document.querySelector('[data-midi-map-integration][data-midi-port-id="in-sync"]')
+		expect(inlineSelect).not.toBeNull()
+		expect(inlineSelect.value).toBe('notes')
+		inlineSelect.value = 'harmonise'
+		inlineSelect.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(document.querySelector('[data-midi-map-integration][data-midi-port-id="in-sync"]').value).toBe('harmonise')
+
+		// Per-output override checkboxes default to enabled and persist changes
+		const drumsBox = document.querySelector('[data-midi-port-id="out-sync"] [data-midi-output-override="percussion"]')
+		expect(drumsBox).not.toBeNull()
+		expect(drumsBox.checked).toBe(true)
+		drumsBox.checked = false
+		drumsBox.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(document.querySelector('[data-midi-port-id="out-sync"] [data-midi-output-override="percussion"]').checked).toBe(false)
+	})
+})
+
+describe('clock status and settings that change every device', () => {
+	const keys = { id: 'live-in', name: 'TR-8', manufacturer: 'Roland' }
+	const other = { id: 'other-in', name: 'Launchpad', manufacturer: 'Novation' }
+	const output = { id: 'live-out', name: 'Module', manufacturer: 'Acme' }
+	const find = selector => document.querySelector(selector)
+	const createClock = () => ({ BPM: 90, bar: 0, divisionsElapsed: 0, totalBars: 16, totalDivisions: 24, bypass: jest.fn(), externalTrigger: jest.fn() })
+	const setup = async (inputs, options = {}) => {
+		document.body.innerHTML = '<input id="toggle-midi" type="checkbox"><div id="midi-monitor-devices"></div>'
+		const clock = createClock()
+		const manager = { inputs, outputs: [output], enable: jest.fn().mockResolvedValue([{}]), disable: jest.fn() }
+		await setMIDIControls(manager, [], [{ name: 'Ada', playerNumber: 0, options: {} }], { clock, ...options }, jest.fn())
+		renderMIDIDeviceMonitor([{ name: 'Ada', playerNumber: 0, options: {} }], [output], inputs)
+		return clock
+	}
+	const follow = clock => {
+		const start = performance.now()
+		for (let i = 0; i < 10; i++) handleIncomingMIDIClock(keys, clock, { now: start + i * 60000 / (120 * 24) })
+		refreshMIDIClockStatus() // pulses this close together outrun the status
+	}
+
+	beforeEach(() => {
+		resetMIDIClockSync()
+		setMIDISyncSettings({ clockReceive: CLOCK_RECEIVE_AUTO, clockSend: false, transportSend: false })
+	})
+	afterEach(() => resetMIDIClockSync())
+
+	test('following a clock updates the status in place and only announces the source', async () => {
+		const clock = await setup([keys])
+		const select = find('[data-midi-sync-clock-receive]')
+		const release = find('[data-midi-clock-release]')
+		select.focus()
+		expect(release.hidden).toBe(true)
+
+		follow(clock)
+		expect(document.activeElement).toBe(select)
+		expect(select.isConnected).toBe(true)
+		expect(find('.midi-sync-status').textContent).toBe('Synced to TR-8 · 120 BPM')
+		expect(find('[role="status"]').textContent).toBe('Synced to TR-8')
+		expect(release.hidden).toBe(false)
+
+		// The button in use goes away, so focus moves to the choice beside it
+		release.focus()
+		releaseExternalMIDIClock(clock)
+		expect(release.hidden).toBe(true)
+		expect(document.activeElement).toBe(select)
+	})
+
+	test('shows a tempo changed in the app', async () => {
+		const clock = await setup([keys])
+		expect(find('[data-midi-clock-tempo]').textContent).toBe(' · 90 BPM')
+		clock.BPM = 132
+		refreshMIDIClockStatus()
+		expect(find('[data-midi-clock-tempo]').textContent).toBe(' · 132 BPM')
+	})
+
+	test('a chosen clock device that is unplugged stays chosen and says so', async () => {
+		await setup([keys, other])
+		const select = find('[data-midi-sync-clock-receive]')
+		select.value = midiSyncPortKey(keys)
+		select.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(find('[data-midi-clock-source]').textContent).toBe('Internal clock · waiting for TR-8')
+
+		renderMIDIDeviceMonitor([], [output], [other])
+		const unplugged = find('[data-midi-sync-clock-receive]')
+		expect(unplugged.value).toBe(midiSyncPortKey(keys))
+		expect(unplugged.selectedOptions[0].textContent).toBe('Follow TR-8 (not connected)')
+		expect(find('[data-midi-clock-source]').textContent).toBe('Internal clock · TR-8 is not connected')
+	})
+
+	test('keeps focus on the same control when another device is plugged in', async () => {
+		await setup([keys])
+		const channel = find('[data-midi-port-id="live-in"] [data-midi-integration-channel]')
+		channel.focus()
+		renderMIDIDeviceMonitor([], [output], [keys, other])
+		expect(channel.isConnected).toBe(false)
+		expect(document.activeElement).toBe(find('[data-midi-port-id="live-in"] [data-midi-integration-channel]'))
+	})
+
+	test('shows settings that change every device only while on, and switches them off', async () => {
+		const on = new Set(['midiRelay', 'midiSympathiser'])
+		await setup([keys], { overrides: { isOn: key => on.has(key), turnOff: key => on.delete(key) } })
+		expect([...document.querySelectorAll('[data-midi-global-override]')].map(button => button.dataset.midiGlobalOverride)).toEqual(['midiSympathiser', 'midiRelay'])
+
+		find('[data-midi-global-override="midiSympathiser"]').click()
+		expect(on.has('midiSympathiser')).toBe(false)
+		expect(document.activeElement).toBe(find('[data-midi-global-override="midiRelay"]'))
+		document.activeElement.click()
+		expect(find('[data-midi-global-override]')).toBeNull()
+		expect(document.activeElement).toBe(find('[data-midi-sync-clock-receive]'))
+	})
+
+	test('channel 10 drums can be switched off for a device', async () => {
+		await setup([keys])
+		const box = find('[data-midi-port-id="live-in"] [data-midi-integration-drums]')
+		expect(box.checked).toBe(true)
+		box.checked = false
+		box.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(getMIDIDeviceIntegration(keys).drums).toBe(false)
+		expect(document.activeElement.matches('[data-midi-integration-drums]')).toBe(true)
 	})
 })

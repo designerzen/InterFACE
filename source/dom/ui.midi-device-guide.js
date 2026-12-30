@@ -144,7 +144,7 @@ export const showMIDIDeviceGuide = (group, people = []) => {
 			const chosen = [...form.querySelectorAll('[name="midi-guide-person"]:checked')].map(box => Number(box.value))
 			const integration = setMIDIDeviceIntegration(port, { mode, people:chosen, echoes })
 			setToast(escapeHTML(`${element.querySelector('h2').textContent} · ${describeMIDIDeviceIntegration(integration, people)}`))
-		} else if (choice === 'monitor' || choice === 'seen') {
+		} else if (choice === 'monitor') {
 			setMIDIDeviceIntegration(port, { mode:INTEGRATION_MONITOR, echoes })
 		}
 	})

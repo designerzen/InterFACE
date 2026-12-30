@@ -131,6 +131,9 @@ export const encodeUMPSystemRealtime = (statusByte, { group = 0 } = {}) => [
 ]
 
 export const encodeUMPClock = (options = {}) => encodeUMPSystemRealtime(0xf8, options)
+export const encodeUMPStart = (options = {}) => encodeUMPSystemRealtime(0xfa, options)
+export const encodeUMPContinue = (options = {}) => encodeUMPSystemRealtime(0xfb, options)
+export const encodeUMPStop = (options = {}) => encodeUMPSystemRealtime(0xfc, options)
 
 const createNoteInfo = (noteNumber, velocity, rawVelocity, isNoteOn) => {
 	const name = NOTE_NAMES[noteNumber % 12]

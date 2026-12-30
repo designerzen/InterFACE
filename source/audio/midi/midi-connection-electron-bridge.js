@@ -3,12 +3,15 @@ import { requestElectronPort } from '../../electron/electron-port-client.js'
 import {
 	decodeUMPMessage,
 	encodeUMPClock,
+	encodeUMPContinue,
 	encodeUMPControlChange,
 	encodeUMPKeyAftertouch,
 	encodeUMPNoteOff,
 	encodeUMPNoteOn,
 	encodeUMPPitchBend,
 	encodeUMPProgramChange,
+	encodeUMPStart,
+	encodeUMPStop,
 } from './midi-ump.js'
 
 const ALL_CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
@@ -30,6 +33,13 @@ const resolveVelocity = (options, keys, fallback) => {
 		if (options?.[key] !== undefined && options[key] !== null) return options[key]
 	}
 	return fallback
+}
+
+// Listeners expect Web MIDI's timeline, milliseconds since this page started
+const getArrivalTime = message => {
+	const now = performance.now()
+	const arrivedAt = Number(message?.receivedAt) - performance.timeOrigin
+	return arrivedAt <= now ? arrivedAt : now
 }
 
 const createNativeInputPort = port => {
@@ -62,7 +72,7 @@ const createNativeInputPort = port => {
 			this.onumpmessage?.(message)
 			const decoded = decodeUMPMessage(message)
 			if (!decoded) return
-			const event = { ...decoded, target: this }
+			const event = { ...decoded, timestamp: getArrivalTime(message), target: this }
 			for (const listener of Array.from(listeners.get('midimessage') ?? [])) {
 				listener(event)
 			}
@@ -93,6 +103,13 @@ const createNativeOutputPort = (port, sendUMP) => {
 		} catch (error) {
 			console.warn('Native MIDI 2.0 send failed', port.name, error)
 		}
+	}
+
+	// The native services keep time of their own, so wait here until a message is due
+	const dispatchAt = (words, time) => {
+		const delay = time - performance.now()
+		if (delay >= 1) setTimeout(() => dispatch(words), delay)
+		else dispatch(words)
 	}
 
 	const output = {
@@ -162,8 +179,20 @@ const createNativeOutputPort = (port, sendUMP) => {
 			}
 			return this
 		},
-		sendClock() {
-			dispatch(encodeUMPClock())
+		sendClock(options) {
+			dispatchAt(encodeUMPClock(), options?.time)
+			return this
+		},
+		sendStart(options) {
+			dispatchAt(encodeUMPStart(), options?.time)
+			return this
+		},
+		sendContinue(options) {
+			dispatchAt(encodeUMPContinue(), options?.time)
+			return this
+		},
+		sendStop(options) {
+			dispatchAt(encodeUMPStop(), options?.time)
 			return this
 		},
 		sendAllNotesOff(options = {}) {

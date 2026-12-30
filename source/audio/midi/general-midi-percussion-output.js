@@ -1,5 +1,6 @@
 import { WebMidi } from "webmidi"
 import { sendGuardedMIDIOutput } from "./midi-echo-guard.js"
+import { getMIDIOutputSettings } from "./midi-clock-sync.js"
 import { getMIDIOutputs } from "./midi-ports.js"
 
 export const GENERAL_MIDI_PERCUSSION_CHANNEL = 10
@@ -68,6 +69,23 @@ export const GENERAL_MIDI_PERCUSSION_NOTES = Object.freeze({
 	metalHit:53,
 })
 
+// Several voices share a note, so the first listed is the one a note plays. Its
+// clack is the metronome's, where a drum machine means a rimshot.
+const PERCUSSION_PARTS_BY_NOTE = new Map([
+	[42, { part:"hat", open:false }],
+	[46, { part:"hat", open:true }],
+])
+for (const [part, noteNumber] of Object.entries(GENERAL_MIDI_PERCUSSION_NOTES))
+{
+	if (part !== "clack" && !PERCUSSION_PARTS_BY_NOTE.has(noteNumber)) PERCUSSION_PARTS_BY_NOTE.set(noteNumber, { part, open:false })
+}
+
+/**
+ * The drum voice a General MIDI percussion note stands for
+ * @returns {{part:String, open:Boolean}|null}
+ */
+export const getGeneralMIDIPercussionHit = noteNumber => PERCUSSION_PARTS_BY_NOTE.get(noteNumber) ?? null
+
 const clampVelocity = value => Math.min(1, Math.max(0, Number(value) || 0))
 
 const resolvePart = (part, options) => part === "hat" ?
@@ -103,6 +121,7 @@ export const sendGeneralMIDIPercussion = (part, options={}, audioContext) => {
 
 	for (const output of getMIDIOutputs())
 	{
+		if (!getMIDIOutputSettings(output).percussion) continue
 		const source = `general-midi-percussion-${resolvedPart}`
 		const noteOnOptions = {
 			channels:GENERAL_MIDI_PERCUSSION_CHANNEL,

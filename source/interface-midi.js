@@ -28,7 +28,14 @@ import {
 	isSameMIDIDevice,
 	onMIDIDeviceIntegrationChanged,
 	setMIDIDeviceIntegration,
+	setMIDINotesSetKeyByDefault,
 } from "./audio/midi/midi-device-integration.js"
+import { GENERAL_MIDI_PERCUSSION_CHANNEL, getGeneralMIDIPercussionHit } from "./audio/midi/general-midi-percussion-output.js"
+import {
+	handleIncomingMIDIClock,
+	handleIncomingMIDITransport,
+	handleMIDIPortDisconnected,
+} from "./audio/midi/midi-clock-sync.js"
 
 const midiInputCleanupCallbacks = new Set()
 const midiInputObservers = new Map()
@@ -297,9 +304,10 @@ const stopInstrumentNotes = (instrument, chordDetails, velocity) => {
 }
 
 // Changing how a device plays releases its held and pending notes
+// Without a port, the change is to what every device does by default
 onMIDIDeviceIntegrationChanged(port => {
 	midiInputObservers.forEach(observer => {
-		if (isSameMIDIDevice(observer.input, port))
+		if (!port || isSameMIDIDevice(observer.input, port))
 		{
 			observer.stopAllNotes()
 		}
@@ -319,6 +327,7 @@ const releaseMIDIInputObserver = (statusId, statusAPI = null) => {
 	observer.unsubscribeCMPSR?.()
 	observer.resetModulation?.()
 	observer.stopAllNotes()
+	handleMIDIPortDisconnected(observer.input, observer.clock)
 	forgetMIDIInputNotes(observer.input)
 	midiInputCleanupCallbacks.delete(observer.stopNotesForPerson)
 	midiInputObservers.delete(statusId)
@@ -342,7 +351,14 @@ export const observeMIDIInputs = ({
 	clock,
 	startBackgroundPercussion,
 	stopBackgroundPercussion,
+	continueBackgroundPercussion = null,
 	toggleBackgroundPercussion,
+	onBPMChanged = null,
+	onTransportRewind = null,
+	onTransportStart = null,
+	onTransportContinue = null,
+	onTransportStop = null,
+	playMIDIDrum = null,
 	scheduleMIDIInput = callback => {
 		callback()
 		return () => false
@@ -353,6 +369,8 @@ export const observeMIDIInputs = ({
 	{
 		return false
 	}
+
+	setMIDINotesSetKeyByDefault(stateMachine.get("midiSympathiser"))
 
 	const allInputs = getMIDIInputs()
 	const allOutputs = getMIDIOutputs()
@@ -440,10 +458,12 @@ export const observeMIDIInputs = ({
 			}
 		}
 
+		// Returns whether the notes were sent, as they then have to be stopped even
+		// if MIDI Sympathiser is switched off while they are held
 		const sendChordNotesOn = chordDetails => {
 			if (!stateMachine.get("midiSympathiser"))
 			{
-				return
+				return false
 			}
 
 			for (const chord of chordDetails)
@@ -461,14 +481,10 @@ export const observeMIDIInputs = ({
 					retainOutputNote(chord.noteNumber)
 				}
 			}
+			return true
 		}
 
 		const sendChordNotesOff = chordDetails => {
-			if (!stateMachine.get("midiSympathiser"))
-			{
-				return
-			}
-
 			for (const chord of chordDetails)
 			{
 				releaseOutputNote(chord.noteNumber)
@@ -493,7 +509,7 @@ export const observeMIDIInputs = ({
 
 			if (playingEntry.started)
 			{
-				sendChordNotesOff(playingEntry.chordDetails)
+				if (playingEntry.isChordSent) sendChordNotesOff(playingEntry.chordDetails)
 				stopInstrumentNotes(playingEntry.instrument, playingEntry.chordDetails, playingEntry.velocity)
 			}
 
@@ -502,7 +518,7 @@ export const observeMIDIInputs = ({
 
 			if (playingEntry.started)
 			{
-				sendChordNotesOn(nextChordDetails)
+				playingEntry.isChordSent = sendChordNotesOn(nextChordDetails)
 				startInstrumentNotes(playingEntry.instrument, nextChordDetails, playingEntry.person.noteVelocity || playingEntry.velocity)
 			}
 			return true
@@ -526,7 +542,8 @@ export const observeMIDIInputs = ({
 				person.setMIDIRootNoteOverride(noteNumber, velocity)
 			}
 
-			if (stateMachine.get("midiRelay"))
+			playingEntry.isRelayed = Boolean(stateMachine.get("midiRelay"))
+			if (playingEntry.isRelayed)
 			{
 				if (sendMIDIEventToAllDevices("noteon", noteNumber, 'midi-relay') > 0)
 				{
@@ -536,7 +553,7 @@ export const observeMIDIInputs = ({
 
 			if (mode === INTEGRATION_HARMONISE)
 			{
-				sendChordNotesOn(chordDetails)
+				playingEntry.isChordSent = sendChordNotesOn(chordDetails)
 			}
 
 			if (mode !== INTEGRATION_ROOT)
@@ -564,6 +581,8 @@ export const observeMIDIInputs = ({
 				chordDetails,
 				chordKey: getChordKey(chordDetails),
 				instrument: null,
+				isChordSent: false,
+				isRelayed: false,
 				key: getPlayingEntryKey(person, noteNumber),
 				mode,
 				noteNumber,
@@ -602,12 +621,12 @@ export const observeMIDIInputs = ({
 
 			if (playingEntry.started)
 			{
-				if (mode === INTEGRATION_HARMONISE)
+				if (playingEntry.isChordSent)
 				{
 					sendChordNotesOff(chordDetails)
 				}
 
-				if (stateMachine.get("midiRelay"))
+				if (playingEntry.isRelayed)
 				{
 					releaseOutputNote(noteNumber)
 					sendMIDIEventToAllDevices("noteoff", noteNumber, 'midi-relay')
@@ -680,7 +699,9 @@ export const observeMIDIInputs = ({
 		midiInputCleanupCallbacks.add(stopNotesForPerson)
 
 		const onMIDIMessage = event => {
-			const recentOutputEcho = isRecentMIDIOutputEcho(event, getMIDIEventType(event), input)
+			// Clock and transport echoes are told apart by their timing further on
+			const isRealTime = MIDI_REAL_TIME_STATUS_BYTES.has((event?.message?.data ?? event?.data)?.[0])
+			const recentOutputEcho = isRealTime ? null : isRecentMIDIOutputEcho(event, getMIDIEventType(event), input)
 			const debug = recordMIDIInputDebug(input, event, 'midimessage', { recentOutputEcho })
 			if (debug.isLooping)
 			{
@@ -695,33 +716,61 @@ export const observeMIDIInputs = ({
 				})
 				return
 			}
-			// Transport and clock only follow devices people have chosen to play with
-			if (getMIDIDeviceIntegration(input).mode === INTEGRATION_MONITOR)
-			{
-				return
-			}
+			// Real-time clock and transport work independently of note integration mode
+			// so DAWs, drum machines and clock boxes sync automatically even in Monitor mode.
 			switch(event.message.type){
 				case "start":
-					setMIDIInputStatus(statusAPI, input, statusId, 'Start', true)
-					startBackgroundPercussion()
+					if (handleIncomingMIDITransport("start", input, {
+						clock,
+						timestamp: event.timestamp,
+						startBackgroundPercussion,
+						stopBackgroundPercussion,
+						continueBackgroundPercussion,
+						onTransportRewind,
+						onTransportStart,
+					}))
+					{
+						setMIDIInputStatus(statusAPI, input, statusId, 'Start', true)
+					}
 					break
 				case "stop":
-					setMIDIInputStatus(statusAPI, input, statusId, 'Stop', true)
-					stopBackgroundPercussion()
+					if (handleIncomingMIDITransport("stop", input, {
+						clock,
+						timestamp: event.timestamp,
+						startBackgroundPercussion,
+						stopBackgroundPercussion,
+						continueBackgroundPercussion,
+						onTransportStop: () => {
+							stopAllNotes()
+							onTransportStop?.()
+						},
+					}))
+					{
+						setMIDIInputStatus(statusAPI, input, statusId, 'Stop', true)
+					}
 					break
 				case "continue":
-					setMIDIInputStatus(statusAPI, input, statusId, 'Continue', true)
-					toggleBackgroundPercussion()
+					if (handleIncomingMIDITransport("continue", input, {
+						clock,
+						timestamp: event.timestamp,
+						startBackgroundPercussion,
+						stopBackgroundPercussion,
+						continueBackgroundPercussion,
+						onTransportContinue,
+					}))
+					{
+						setMIDIInputStatus(statusAPI, input, statusId, 'Continue', true)
+					}
 					break
 				case "clock":
-					if (clock.networkTimingActive) break
-					if (performance.now() - lastClockStatusAt > MIDI_CLOCK_STATUS_TTL)
+					if (handleIncomingMIDIClock(input, clock, { timestamp: event.timestamp, onBPMChanged }))
 					{
-						lastClockStatusAt = performance.now()
-						setMIDIInputStatus(statusAPI, input, statusId, 'Clock', true, MIDI_CLOCK_STATUS_TTL)
+						if (performance.now() - lastClockStatusAt > MIDI_CLOCK_STATUS_TTL)
+						{
+							lastClockStatusAt = performance.now()
+							setMIDIInputStatus(statusAPI, input, statusId, 'Clock', true, MIDI_CLOCK_STATUS_TTL)
+						}
 					}
-					clock.bypass(true)
-					clock.externalTrigger()
 					break
 			}
 		}
@@ -730,18 +779,17 @@ export const observeMIDIInputs = ({
 			const noteNumber = event.note.number
 			const integration = getMIDIDeviceIntegration(input)
 			const sympathiser = Boolean(stateMachine.get("midiSympathiser"))
-			const effectiveMode = integration.mode === INTEGRATION_MONITOR && sympathiser ? INTEGRATION_ROOT : integration.mode
 			const firstActivePerson = personManager?.getActivePerson?.() ?? personManager?.people?.[0] ?? null
-			const people = effectiveMode === INTEGRATION_MONITOR
+			const people = integration.mode === INTEGRATION_MONITOR
 				? []
-				: integration.mode === INTEGRATION_MONITOR && sympathiser
+				: sympathiser && !integration.configured
 					? (firstActivePerson ? [firstActivePerson] : [])
 					: getMIDIDeviceIntegrationPeople(integration, personManager)
 			const recentOutputEcho = isRecentMIDIOutputEcho(event, 'noteon', input)
 			const debug = recordMIDIInputDebug(input, event, 'noteon', {
 				recentOutputEcho,
 				hasActiveOutputNote: activeOutputNotes.has(noteNumber),
-				mode: effectiveMode,
+				mode: integration.mode,
 				sympathiser,
 				personNumbers: people.map(person => person.playerNumber)
 			})
@@ -770,9 +818,18 @@ export const observeMIDIInputs = ({
 				return
 			}
 
-			if (effectiveMode === INTEGRATION_MONITOR)
+			if (integration.mode === INTEGRATION_MONITOR)
 			{
 				setMIDIInputStatus(statusAPI, input, statusId, `${getMIDINoteLabel(event)} · monitor only`, true)
+				return
+			}
+
+			// Drum machines and pads use channel 10, where a note is a drum and not a pitch
+			if (playMIDIDrum && integration.drums && getMIDIEventChannel(event) === GENERAL_MIDI_PERCUSSION_CHANNEL)
+			{
+				const hit = getGeneralMIDIPercussionHit(noteNumber)
+				if (hit) scheduleMIDIInput(() => playMIDIDrum(hit, event.value ?? event.velocity ?? 1), event.timestamp)
+				setMIDIInputStatus(statusAPI, input, statusId, hit ? `Drum ${noteNumber}` : `No drum for note ${noteNumber}`, true)
 				return
 			}
 
@@ -798,7 +855,7 @@ export const observeMIDIInputs = ({
 					noteNumber,
 					shapedVelocity,
 					event.timestamp,
-					effectiveMode
+					integration.mode
 				)
 			})
 
@@ -993,6 +1050,7 @@ export const observeMIDIInputs = ({
 
 		midiInputObservers.set(statusId, {
 			input,
+			clock,
 			onMIDIMessage,
 			onNoteOn,
 			onNoteOff,

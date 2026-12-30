@@ -92,6 +92,14 @@ test('recognises output echo returning on the matching IN half of the same hardw
 	expect(echo.outputName).toBe('MPK mini 3 OUT')
 })
 
+test('recognises an echo from the first of several devices sent the same note', () => {
+	const first = createOutput('echo-first', 'First Synth'), second = createOutput('echo-second', 'Second Synth')
+	for (const output of [first, second]) sendGuardedMIDIOutput(output, 'playNote', 71, { channels: 1 }, 'face')
+
+	const echo = isRecentMIDIOutputEcho({ note: { number: 71 } }, 'noteon', { id: 'echo-first-in', name: 'First Synth' })
+	expect(echo?.outputName).toBe('First Synth')
+})
+
 test('does not send stopNote back to a device currently holding that input note', () => {
 	const strumOutput = createOutput('strum-out-stop', 'Arcana Strum')
 	expect(sendGuardedMIDIOutput(strumOutput, 'playNote', 62, { channels: 1 }, 'face')).toBe(true)

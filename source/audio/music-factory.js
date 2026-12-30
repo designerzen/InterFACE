@@ -2,6 +2,7 @@ import {getMusicFactoryProfile} from './music-factory-profiles.js'
 import {clampFactory as clamp, factoryHash, createFactoryIdentity, combineFactoryPlayers, createFactoryArrangement, composeFactoryStep} from './music-factory-score.js'
 import {createDrumArranger} from '../timing/drum-arranger.js'
 import {getPitchClassForKey} from './tuning/keys.js'
+import {getJoiningPulse, getPulseTime, hasLostPulseGrid} from '../timing/pulse-grid.js'
 
 const MOVEMENT_THRESHOLD = 0.14
 
@@ -63,12 +64,12 @@ const createFactoryDrummer = (profile, seed, settings, music) => {
 export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=()=>{}, onMode=()=>{}, onProfile=()=>{}}) => {
 	const slots = new Map(), identities = new Map(), frozenIdentities = new Set(), playerState = new Map()
 	let settings = {}, enabled = false, profile = getMusicFactoryProfile(), arranger
-	let seed = '', nextAt = null, lastDuration = null, step = 0, planBar = -1, lastSection = null
+	let seed = '', nextAt = null, nextPulse = null, lastDuration = null, step = 0, planBar = -1, lastSection = null
 	let ensemble = combineFactoryPlayers([]), music = createFactoryArrangement()
 	let ending = false, finished = false, endingBar = null, paused = false, status = ''
 	const report = message => { if (message !== status) { status = message; onStatus(message) } }
 	const reset = () => {
-		player.stop(); nextAt = null; lastDuration = null; planBar = -1; lastSection = null
+		player.stop(); nextAt = null; nextPulse = null; lastDuration = null; planBar = -1; lastSection = null
 		ending = false; endingBar = null; step = 0; playerState.clear()
 		music = createFactoryArrangement()
 		arranger = enabled ? createFactoryDrummer(profile, seed, settings, music) : null
@@ -194,7 +195,7 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			}
 			if (finished && old && now() - old.lastSeen > 1800) { finished = false; reset() }
 		},
-		tick({at, bpm, audioNow, lookahead=0.06}) {
+		tick({at, bpm, audioNow, lookahead=0.06, grid=null}) {
 			if (!enabled || paused || settings.muted || !Number.isFinite(at) || !(bpm > 0) || !Number.isFinite(audioNow)) return
 			const current = activeEnsemble()
 			player.express(current.members)
@@ -206,12 +207,20 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 			if (!current.members.length) ending = true
 			const duration = 60 / bpm * profile.beats / profile.steps
 			const horizon = at + Math.max(0, Math.min(0.15, lookahead))
+			const stepPulses = grid ? grid.pulsesPerBeat * profile.beats / profile.steps : 0
+			if (grid) {
+				if (nextPulse == null || hasLostPulseGrid(grid, nextPulse, stepPulses)) {
+					nextPulse = getJoiningPulse(grid, at, nextPulse == null ? nextAt : null)
+				}
+				nextAt = getPulseTime(grid, at, nextPulse)
+			} else nextPulse = null
 			if (nextAt == null) nextAt = Math.max(audioNow + 0.005, horizon)
-			if (lastDuration && lastDuration !== duration) nextAt = horizon + Math.max(0, nextAt - horizon) * duration / lastDuration
+			if (!grid && lastDuration && lastDuration !== duration) nextAt = horizon + Math.max(0, nextAt - horizon) * duration / lastDuration
 			lastDuration = duration
 			if (nextAt < audioNow - 0.03) {
 				const missed = Math.ceil((audioNow + 0.005 - nextAt) / duration)
 				step += missed; nextAt += missed * duration
+				if (grid) nextPulse += missed * stepPulses
 			}
 			let budget = 32
 			while (nextAt <= horizon + 1e-6 && budget-- > 0) {
@@ -240,7 +249,8 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 				})
 				lastSection = slice.section
 				for (const event of slice.events) {
-					const eventTime = nextAt + (event.step - local) * duration
+					const eventTime = grid ? Math.max(audioNow, nextAt + (event.step - local) * duration)
+						: nextAt + (event.step - local) * duration
 					const eventDuration = event.length * duration
 					const played = player.play(event, eventTime, eventDuration)
 					if (event.person != null) {
@@ -252,6 +262,7 @@ export const createMusicFactory = ({player, now=()=>performance.now(), onStatus=
 					report(profile.title + ' · ' + slice.section + who)
 				}
 				step++; nextAt += duration
+				if (grid) nextPulse += stepPulses
 			}
 		},
 		finish() { if (enabled && music.lastAttackBar >= 0) ending = true },

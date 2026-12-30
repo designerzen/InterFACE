@@ -68,7 +68,9 @@ export const registerMIDI = (mainWindow: BrowserWindow, ipcMain: IpcMain) => {
 	if (binding) {
 		try {
 			setMIDIBackend(createNativeMIDIBackend(binding, {
-				onMessage: message => {
+				onMessage: received => {
+					// Epoch time, because the driver's own timestamps mean nothing to the renderer
+					const message = { ...received, receivedAt: performance.timeOrigin + performance.now() }
 					if (activePorts.size > 0) {
 						for (const port of activePorts) {
 							try { port.postMessage({ type: 'message', message }) } catch {}

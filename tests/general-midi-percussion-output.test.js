@@ -14,6 +14,7 @@ import { sendGuardedMIDIOutput } from '../source/audio/midi/midi-echo-guard.js'
 import {
 	GENERAL_MIDI_PERCUSSION_CHANNEL,
 	GENERAL_MIDI_PERCUSSION_NOTES,
+	getGeneralMIDIPercussionHit,
 	sendGeneralMIDIPercussion,
 } from '../source/audio/midi/general-midi-percussion-output.js'
 
@@ -106,6 +107,21 @@ test.each([
 			`general-midi-percussion-${part}`
 		)
 	})
+})
+
+test.each([
+	[36, 'kick', false],
+	[37, 'rimshot', false],
+	[42, 'hat', false],
+	[44, 'hatPedal', false],
+	[46, 'hat', true],
+	[49, 'crash', false],
+])('incoming note %i plays the %s', (noteNumber, part, open) => {
+	expect(getGeneralMIDIPercussionHit(noteNumber)).toEqual({ part, open })
+})
+
+test('incoming notes outside the drum map play nothing', () => {
+	expect(getGeneralMIDIPercussionHit(12)).toBeNull()
 })
 
 test('generic hats select the standard open or closed note', () => {

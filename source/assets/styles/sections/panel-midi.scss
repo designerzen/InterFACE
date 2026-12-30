@@ -1548,6 +1548,74 @@ dialog#midi-cc-dialog {
 	}
 }
 
+// Clock & transport sync card, inline map override & per-output overrides -----
+.midi-sync-card {
+	[hidden] { display: none; }
+
+	display: grid;
+	gap: calc(var(--midi-gap) * .75);
+	padding: var(--midi-gap);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: var(--midi-curve);
+	background: var(--midi-surface);
+
+	h3 {
+		margin: 0;
+		font-size: calc(var(--s1) * 1rem);
+		font-weight: 700;
+		color: var(--midi-ink);
+	}
+}
+
+.midi-sync-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(var(--midi-gap) * .5) var(--midi-gap);
+}
+
+.midi-sync-status-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--midi-gap) * .5);
+}
+
+.midi-sync-status {
+	padding: calc(var(--midi-gap) * .25) calc(var(--midi-gap) * .6);
+	border: var(--midi-stroke) solid var(--midi-rule);
+	border-radius: var(--midi-curve);
+	background: var(--midi-field);
+	color: var(--midi-ink);
+	font-size: var(--midi-text-small);
+
+	&[data-external="true"] {
+		border-color: var(--midi-accent);
+		background: var(--midi-ok-bg);
+		color: var(--midi-ok-ink);
+	}
+}
+
+.midi-map-mode-select {
+	margin-block-start: calc(var(--midi-gap) * .35);
+	inline-size: 100%;
+	min-block-size: var(--midi-target);
+}
+
+.midi-output-overrides {
+	margin: calc(var(--midi-gap) * .5) 0 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		margin-block-end: calc(var(--midi-gap) * .35);
+		font-size: var(--midi-text-small);
+		font-weight: 600;
+		color: var(--midi-muted);
+	}
+}
+
 // Reduced motion & photosensitive-safe mode ------------------------------------
 @media (prefers-reduced-motion: reduce) {
 	.midi-eyebrow-brows,

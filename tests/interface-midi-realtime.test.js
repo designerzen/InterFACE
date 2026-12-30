@@ -16,6 +16,7 @@ jest.mock('../source/audio/midi/midi-echo-guard.js', () => ({
 
 import { WebMidi } from 'webmidi'
 import { observeMIDIInputs } from '../source/interface-midi.js'
+import { resetMIDIClockSync } from '../source/audio/midi/midi-clock-sync.js'
 import { INTEGRATION_HARMONISE, setMIDIDeviceIntegration } from '../source/audio/midi/midi-device-integration.js'
 
 const observe = id => {
@@ -37,15 +38,18 @@ const observe = id => {
 		toggleBackgroundPercussion:jest.fn(),
 	}
 	observeMIDIInputs(options)
-	const send = (type, data, count) => {
-		for (let i = 0; i < count; i++) listeners.get('midimessage')({ type:'midimessage', message:{ type, data, dataBytes:data.slice(1) } })
+	const send = (type, data, count, timestamp) => {
+		for (let i = 0; i < count; i++) listeners.get('midimessage')({ type:'midimessage', timestamp, message:{ type, data, dataBytes:data.slice(1) } })
 	}
 	return { options, send }
 }
 
 const suppressed = () => globalThis.__photosynthMIDIDebug?.totals.suppressed ?? 0
 
-beforeEach(() => jest.spyOn(performance, 'now').mockReturnValue(1000))
+beforeEach(() => {
+	resetMIDIClockSync()
+	jest.spyOn(performance, 'now').mockReturnValue(1000)
+})
 afterEach(() => jest.restoreAllMocks())
 
 test('external clock and transport are never treated as a feedback loop', () => {
@@ -60,8 +64,9 @@ test('external clock and transport are never treated as a feedback loop', () => 
 	send('reset', [0xff], 30)
 
 	expect(options.clock.externalTrigger).toHaveBeenCalledTimes(200)
-	expect(options.startBackgroundPercussion).toHaveBeenCalledTimes(30)
-	expect(options.toggleBackgroundPercussion).toHaveBeenCalledTimes(30)
+	// Both start (30) and continue (30) idempotently start/resume percussion without toggling it off.
+	expect(options.startBackgroundPercussion).toHaveBeenCalledTimes(60)
+	expect(options.toggleBackgroundPercussion).not.toHaveBeenCalled()
 	expect(options.stopBackgroundPercussion).toHaveBeenCalledTimes(30)
 	expect(suppressed()).toBe(before)
 })
@@ -76,4 +81,13 @@ test.each([
 	send(type, data, 30)
 
 	expect(suppressed() - before).toBe(7)
+})
+
+test('external clock is timed from when each pulse arrived, not when it was handled', () => {
+	const { options, send } = observe('late-clock')
+	options.clock.audioTimeSeconds = 5
+
+	send('clock', [0xf8], 1, 980)
+
+	expect(options.clock.externalTrigger.mock.calls[0][2].scheduledContextTimeSeconds).toBeCloseTo(4.98)
 })

@@ -36,7 +36,7 @@ test('guides a new input and saves who it augments', async () => {
 	dialog.querySelector('[name="midi-guide-person"][value="1"]').checked = true
 	submit(dialog, 'save')
 
-	expect(getMIDIDeviceIntegration(input)).toEqual({ mode: INTEGRATION_NOTES, people: [1], channel: 'all', echoes: true, configured: true })
+	expect(getMIDIDeviceIntegration(input)).toEqual({ mode: INTEGRATION_NOTES, people: [1], channel: 'all', echoes: true, drums: true, configured: true })
 	expect(setToast).toHaveBeenCalledWith('Guide Strum connected · Play its notes · Grace')
 })
 
@@ -57,6 +57,13 @@ test('loop protection is on for a device that can be sent notes, and can be swit
 test('does not offer loop protection for a device PhotoSYNTH cannot send to', async () => {
 	showMIDIDeviceGuide({ input: { id: 'solo-in', name: 'Solo Pads', manufacturer: 'Acme' } }, people)
 	expect(document.querySelector('[name="midi-guide-echo"]')).toBeNull()
+})
+
+test('Done on a device that only receives does not silence its notes', () => {
+	const output = { id: 'module-out', name: 'Sound Module', manufacturer: 'Acme' }
+	showMIDIDeviceGuide({ output }, people)
+	submit(document.querySelector('dialog.midi-device-guide'), 'seen')
+	expect(getMIDIDeviceIntegration({ name: 'Sound Module', manufacturer: 'Acme' })).toMatchObject({ mode: INTEGRATION_NOTES, configured: false })
 })
 
 test('keeps identical devices on Windows apart', () => {

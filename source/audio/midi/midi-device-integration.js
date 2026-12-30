@@ -1,10 +1,11 @@
 /**
  * How each MIDI input device augments PhotoSYNTH, remembered per port name.
  *
- * Incoming MIDI is observed by default but plays nothing until a device is
- * given a mode, because routing unconfigured input into the instruments
- * (and from there back out to MIDI outputs) caused perpetual feedback loops.
- * Augmented notes only reach the onboard instruments, never MIDI outputs.
+ * Incoming MIDI inputs default to playing their notes automatically (with loop
+ * protection enabled via midi-echo-guard.js), except dedicated clock/sync ports
+ * which default to Monitor only (while still syncing clock and transport), and
+ * the ports controllers use to talk to a DAW, whose notes are button presses.
+ * Users can override any device's mode, channel, people, drums or loop protection.
  */
 const STORAGE_KEY = 'photosynth-midi-device-integrations'
 
@@ -49,33 +50,52 @@ const normaliseChannel = channel => {
 	return Number.isInteger(numeric) && numeric >= 1 && numeric <= 16 ? numeric : 'all'
 }
 
+const SILENT_PORT_PATTERN = /\b(clock|sync|mtc|mcu|hui|daw port)\b/i
+let notesSetKeyByDefault = false
+
+export const getDefaultMIDIDeviceMode = port => (
+	SILENT_PORT_PATTERN.test(String(port?.name ?? ''))
+		? INTEGRATION_MONITOR
+		: notesSetKeyByDefault ? INTEGRATION_ROOT : INTEGRATION_NOTES
+)
+
+/** MIDI Sympathiser changes what devices do until they are given a mode of their own */
+export const setMIDINotesSetKeyByDefault = enabled => {
+	if (notesSetKeyByDefault === Boolean(enabled)) return
+	notesSetKeyByDefault = Boolean(enabled)
+	listeners.forEach(listener => listener(null))
+}
+
 /**
  * @param {{name?:String, manufacturer?:String}} port
- * @returns {{mode:String, people:Array<Number>, channel:'all'|Number, echoes:Boolean, configured:Boolean}}
+ * @returns {{mode:String, people:Array<Number>, channel:'all'|Number, echoes:Boolean, drums:Boolean, configured:Boolean}}
  * 	people lists player numbers; an empty list follows the active person.
  * 	channel is 'all' or 1–16 to filter incoming note channels.
  * 	echoes is whether the device sends back what it receives (MIDI thru or
  * 	local echo), a setting on most devices, so assumed until switched off.
+ * 	drums is whether channel 10 plays the drum kit, as General MIDI devices expect.
  */
 export const getMIDIDeviceIntegration = port => {
 	const saved = readIntegrations()[integrationKey(port)]
 	return {
-		mode: MODES.has(saved?.mode) ? saved.mode : INTEGRATION_MONITOR,
+		mode: MODES.has(saved?.mode) ? saved.mode : getDefaultMIDIDeviceMode(port),
 		people: Array.isArray(saved?.people) ? saved.people.filter(Number.isInteger) : [],
 		channel: normaliseChannel(saved?.channel),
 		echoes: saved?.echoes !== false,
+		drums: saved?.drums !== false,
 		configured: Boolean(saved),
 	}
 }
 
 export const isMIDIDeviceConfigured = port => getMIDIDeviceIntegration(port).configured
 
-export const setMIDIDeviceIntegration = (port, { mode = INTEGRATION_MONITOR, people = [], channel = getMIDIDeviceIntegration(port).channel, echoes = getMIDIDeviceIntegration(port).echoes } = {}) => {
+export const setMIDIDeviceIntegration = (port, { mode = INTEGRATION_MONITOR, people = [], channel = getMIDIDeviceIntegration(port).channel, echoes = getMIDIDeviceIntegration(port).echoes, drums = getMIDIDeviceIntegration(port).drums } = {}) => {
 	readIntegrations()[integrationKey(port)] = {
 		mode: MODES.has(mode) ? mode : INTEGRATION_MONITOR,
 		people: [...new Set(people.map(Number).filter(Number.isInteger))].sort((a, b) => a - b),
 		channel: normaliseChannel(channel),
 		echoes: Boolean(echoes),
+		drums: Boolean(drums),
 	}
 	try { globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(integrations)) }
 	catch (error) { console.warn('[MIDI] Could not save device integration', error) }

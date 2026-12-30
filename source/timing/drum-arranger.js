@@ -697,6 +697,15 @@ export const createDrumArranger = (options={}) => {
 		getStepsPerBar: () => state.stepsPerBar,
 		getStepDuration:stepDuration,
 		getStepProgress: (audioTime, lastStepAt) => Math.min(1, Math.max(0, (audioTime - lastStepAt) / stepDuration())),
+		/** Back to the first step of the pattern, for when a transport starts again */
+		restart: () => {
+			Object.assign(state, {
+				step:-1, bar:0, phrase:-1, lastTriggerAt:null, needsPhrase:true,
+				fillUntilStep:-1, rollUntilStep:-1, lastFillPhrase:-8, colourBar:-1,
+				techniqueStartedAtStep:0, lastParts:{}
+			})
+			beatSequenceCache.clear()
+		},
 		skipSteps: count => {
 			state.step += Math.max(0, Math.floor(count))
 			state.needsPhrase = true

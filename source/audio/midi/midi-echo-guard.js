@@ -245,8 +245,6 @@ const ECHO_TYPES = new Map([
 	['stopNote', ['stopNote', 'noteoff']],
 	['noteon', ['noteon', 'playNote']],
 	['noteoff', ['noteoff', 'stopNote']],
-	['sendClock', ['sendClock', 'clock']],
-	['clock', ['clock', 'sendClock']],
 	['sendAllNotesOff', ['sendAllNotesOff', 'allnotesoff']],
 	['allnotesoff', ['allnotesoff', 'sendAllNotesOff']],
 	['sendAllSoundOff', ['sendAllSoundOff', 'allnotesoff']],
@@ -376,7 +374,10 @@ export const recordMIDIOutputForEchoGuard = (output, type, note, source = 'unkno
 	{
 		for (const noteKey of noteKeys)
 		{
-			debugState.recentOutputs.set(`${echoType}|${noteKey}`, {
+			const key = `${echoType}|${noteKey}`
+			// The same note often goes to several devices, any of which can echo it
+			const byPort = debugState.recentOutputs.get(key) ?? new Map()
+			byPort.set(portId, {
 				type: echoType,
 				note: noteKey,
 				portId,
@@ -385,6 +386,7 @@ export const recordMIDIOutputForEchoGuard = (output, type, note, source = 'unkno
 				source,
 				at: now
 			})
+			debugState.recentOutputs.set(key, byPort)
 		}
 	}
 }
@@ -396,17 +398,27 @@ export const isRecentMIDIOutputEcho = (event, type, input = null) => {
 	{
 		for (const noteKey of getEventNoteKeys(event))
 		{
-			const recentOutput = debugState.recentOutputs.get(`${echoType}|${noteKey}`)
-			if (recentOutput && now - recentOutput.at <= MIDI_ECHO_GUARD_TTL && isSameMIDIDevice(input, recentOutput))
+			for (const recentOutput of debugState.recentOutputs.get(`${echoType}|${noteKey}`)?.values() ?? [])
 			{
-				return recentOutput
+				if (now - recentOutput.at <= MIDI_ECHO_GUARD_TTL && isSameMIDIDevice(input, recentOutput))
+				{
+					return recentOutput
+				}
 			}
 		}
 	}
 	return null
 }
 
+const MIDI_REAL_TIME_OUTPUT_METHODS = new Set(['sendClock', 'sendStart', 'sendContinue', 'sendStop'])
+
 export const shouldSuppressMIDIOutput = (output, type, note, source = 'unknown') => {
+	// MIDI real-time clock runs 24 times per beat (96+ Hz at 240 BPM); never treat it as a loop.
+	// Its echoes are recognised by their timing instead, in midi-clock-sync.js
+	if (MIDI_REAL_TIME_OUTPUT_METHODS.has(type))
+	{
+		return false
+	}
 	const debugState = getMIDIDebugState()
 	const now = performance.now()
 	const portId = getPortId(output)
@@ -545,8 +557,10 @@ export const sendGuardedMIDIOutput = (output, method, note, options, source = 'u
 	}
 	dispatchMIDIActivity({ direction:'app', type:method, note, options, source })
 
-	if (note === undefined && options === undefined)
+	if (MIDI_REAL_TIME_OUTPUT_METHODS.has(method))
 	{
+		output[method](options)
+	}else if (note === undefined && options === undefined){
 		output[method]()
 	}else if (options === undefined){
 		output[method](note)

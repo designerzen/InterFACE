@@ -1,3 +1,5 @@
+import { getJoiningPulse, getPulseTime, hasLostPulseGrid, PULSE_GRID_LATE_SECONDS, PULSE_GRID_SAFETY_SECONDS } from './pulse-grid.js'
+
 const gcd = (a, b) => b ? gcd(b, a % b) : a
 export const lcm = (a, b) => a / gcd(a, b) * b
 
@@ -68,15 +70,44 @@ export const getDrumPartTime = (parts, lane, triggerAt) => triggerAt
 // Reuse existing clock callbacks. Missed steps advance phase without replaying
 // stale audio. The same small output array is reused even on empty clock ticks.
 export const createDrumStepScheduler = () => {
-	let source, nextAt, previousDuration
+	let source, nextAt, previousDuration, nextPulse, joinPulse
 	const times = []
+	const advanceOnGrid = ({arranger, tickAt, bpm, now, horizon, grid}) => {
+		const stepPulses = arranger.getStepDuration(bpm) * bpm / 60 * grid.pulsesPerBeat
+		if (source !== arranger || nextPulse === undefined || hasLostPulseGrid(grid, nextPulse, stepPulses)) {
+			nextPulse = joinPulse >= grid.pulse ? joinPulse :
+				getJoiningPulse(grid, tickAt, source === arranger && nextPulse === undefined ? nextAt : undefined)
+			joinPulse = undefined
+			source = arranger
+		}
+		const lateBy = now - getPulseTime(grid, tickAt, nextPulse)
+		if (lateBy > PULSE_GRID_LATE_SECONDS) {
+			const missed = Math.ceil((lateBy + PULSE_GRID_SAFETY_SECONDS) / (stepPulses * grid.pulseDuration))
+			arranger.skipSteps(missed)
+			nextPulse += missed * stepPulses
+		}
+		nextAt = getPulseTime(grid, tickAt, nextPulse)
+		while (nextAt <= horizon + 1e-6 && times.length < 4) {
+			times.push(Math.max(nextAt, now + PULSE_GRID_SAFETY_SECONDS))
+			nextPulse += stepPulses
+			nextAt = getPulseTime(grid, tickAt, nextPulse)
+		}
+		return times
+	}
 	return {
-		reset() { source = undefined; nextAt = undefined },
-		advance({arranger, tickAt, bpm, now, lookahead=0}) {
+		/** @param {Number} [joinAt] beat of a pulse grid to begin on, instead of the next one */
+		reset(joinAt) { source = undefined; nextAt = undefined; nextPulse = undefined; joinPulse = joinAt },
+		/** @param {import('./pulse-grid.js').PulseGrid} [options.grid] follow counted clock pulses */
+		advance({arranger, tickAt, bpm, now, lookahead=0, grid=null}) {
 			times.length = 0
 			if (!arranger || !Number.isFinite(tickAt) || !(bpm > 0)) return times
-			const duration = arranger.getStepDuration(bpm)
 			const horizon = tickAt + lookahead
+			if (grid) return advanceOnGrid({arranger, tickAt, bpm, now, horizon, grid})
+			const duration = arranger.getStepDuration(bpm)
+			if (nextPulse !== undefined) {
+				nextPulse = undefined
+				previousDuration = duration
+			}
 			if (source !== arranger) {
 				source = arranger
 				nextAt = horizon
