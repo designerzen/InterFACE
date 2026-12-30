@@ -217,8 +217,10 @@ export const DEFAULT_OPTIONS = {
 	// falls back to MediaPipe if it cannot start. Also ?faceModel=gpu
 	faceModel:'auto',
 
-	// TODO: track hand movements
-	trackHands:true,
+	trackHands:false,
+	trackBody:false,
+	handCount:1,
+	handRegion:'full',
 
 	// we can split the face clouds into more dots
 	// TODO: if this is negative, that makes it dynamic 
@@ -309,8 +311,7 @@ export const DEFAULT_OPTIONS = {
 	// instead of the tracked head position
 	midiInputPersonRootNote:false,
 
-	// if there is a midi clock incoming, replace the
-	// internal clock with it
+	// send outbound MIDI clock pulses (24 PPQN) when using the internal clock
 	midiClock:false,
 
 	// allow MIDI to control the onboard sound engine's instrument

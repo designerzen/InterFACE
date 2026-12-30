@@ -160,16 +160,28 @@ const steadyFrames = Array.from({ length: STEADY_CYCLE }, (_, f) => {
 })
 
 // Pre-build Chaos workload (crossing + 2-frame occlusion + dropout steal + double dropout + leave/return opposite sides)
-const buildChaosFrames = () => {
+const buildChaosFrames = ({ embeddings = false, similar = false, lighting = 1, head = 0, jitter = 0, identical = false, reverseReturn = false } = {}) => {
 	const frames = []
 	let now = 1000
 	const push = (list, dt = 33) => {
 		now += dt
+		list = list.map(actor => ({
+			...actor,
+			...(identical && actor.id === 'Bob' ? { prop: ACTORS[0].prop } : {}),
+			...(similar && actor.id === 'Bob' ? { shirt: ACTORS[0].shirt, hair: ACTORS[0].hair, skin: ACTORS[0].skin } : {}),
+			cy: actor.cy + head * Math.sin(frames.length / 3)
+		}))
 		const preds = list.map(a => ({
 			...makeSkull(a.cx, a.cy, 0.09, a.yaw ?? 0, a.prop),
 			truthId: a.id,
-			faceEmbedding: a.emb
+			...(embeddings ? { faceEmbedding: a.emb } : {})
 		}))
+		if (jitter) for (const pred of preds) {
+			for (const k of [1, 10, 33, 152, 234, 263, 454]) {
+				pred.keypoints[k].x += jitter * Math.sin(k + frames.length * 2)
+				pred.keypoints[k].y += jitter * Math.cos(k + frames.length * 3)
+			}
+		}
 		frames.push({ now, preds, rgba160: makeRgbaFrame(160, 120, list), rgba80: makeRgbaFrame(80, 60, list) })
 	}
 
@@ -189,8 +201,11 @@ const buildChaosFrames = () => {
 	}
 	// Segment 4: Both drop out completely for 4 seconds, return on opposite sides!
 	push([], 4000)
-	push([{ ...ACTORS[1], cx: 0.16 }, { ...ACTORS[0], cx: 0.82 }], 100)
-	push([{ ...ACTORS[1], cx: 0.16 }, { ...ACTORS[0], cx: 0.82 }], 33)
+	push([{ ...ACTORS[1], cx: reverseReturn ? 0.82 : 0.16 }, { ...ACTORS[0], cx: reverseReturn ? 0.16 : 0.82 }], 100)
+	push([{ ...ACTORS[1], cx: reverseReturn ? 0.82 : 0.16 }, { ...ACTORS[0], cx: reverseReturn ? 0.16 : 0.82 }], 33)
+	if (lighting !== 1) for (const frame of frames.slice(6)) {
+		for (let i = 0; i < frame.rgba80.length; i++) if (i % 4 !== 3) frame.rgba80[i] *= lighting
+	}
 	return frames
 }
 const chaosFrames = buildChaosFrames()
@@ -313,12 +328,12 @@ const resP3 = profileSteadyState('Proto 3: + Float32 Profiles + Appearance', i =
 // 5. Shipped PredictionMatcher (with compact profiles + on-demand 80x60 appearance)
 const liveWithProfiles = new PredictionMatcher()
 const liveWithProfilesPeople = createSlots()
-const liveProfileScratch = new Int8Array(46)
+const liveProfileScratch = Array.from({length: 4}, () => new Int8Array(46))
 const resLiveProfiles = profileSteadyState('Shipped PredictionMatcher (+ Profiles)', i => {
 	const f = steadyFrames[i % STEADY_CYCLE]
 	liveWithProfiles.matchPredictionsToPeople(f.preds, liveWithProfilesPeople, {
 		now: 1000 + i * 33,
-		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, liveProfileScratch),
+		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, liveProfileScratch[f.preds.indexOf(pred)]),
 		profileStore: compactProfiles
 	})
 })
@@ -326,12 +341,12 @@ const resLiveProfiles = profileSteadyState('Shipped PredictionMatcher (+ Profile
 // 6. Shipped PredictionMatcher (tracking only, live app default)
 const liveM = new PredictionMatcher()
 const livePeople = createSlots()
-const liveAppScratch = new Int8Array(46)
+const liveAppScratch = Array.from({length: 4}, () => new Int8Array(46))
 const resLive = profileSteadyState('Shipped PredictionMatcher (Live Default)', i => {
 	const f = steadyFrames[i % STEADY_CYCLE]
 	liveM.matchPredictionsToPeople(f.preds, livePeople, {
 		now: 1000 + i * 33,
-		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, liveAppScratch)
+		sampleAppearance: (pred) => extractCompactAppearance(f.rgba80, 80, 60, pred.box, liveAppScratch[f.preds.indexOf(pred)])
 	})
 })
 
@@ -424,10 +439,49 @@ const results = [
 	{ ...resLive, chaosSwaps: swapsLive }
 ]
 
+// Compare each observation to the initial instrument, even after a persistent swap.
+const evaluate = (scenario, config, threshold) => {
+	const matcher = new PredictionMatcher({returnAgreeDistance: threshold})
+	const roster = createSlots()
+	const lost = new Map()
+	let flagged = 0, wrong = 0, missed = 0, wrongMs = 0, recoveryMs = 0, inherited = 0, visible = 0
+	let previous = 1000
+	for (const f of buildChaosFrames(config)) {
+		const matches = matcher.matchPredictionsToPeople(f.preds, roster, {
+			now: f.now,
+			sampleAppearance: pred => extractCompactAppearance(f.rgba80, 80, 60, pred.box, new Int8Array(46))
+		})
+		for (const pred of f.preds) {
+			visible++
+			const match = matches.find(m => m.prediction === pred)
+			const index = ACTORS.findIndex(a => a.id === pred.truthId)
+			if (!match) missed++
+			else if (match.personIndex !== index) {
+				wrong++
+				if (matcher.getSlotState(match.personIndex).needsConfirmation) flagged++
+				wrongMs += Math.min(33, f.now - previous)
+			}
+			if (match?.profileId && match.profileId !== pred.truthId) inherited++
+			if (match?.personIndex !== index) {
+				if (!lost.has(index)) lost.set(index, f.now)
+			} else if (lost.has(index)) {
+				recoveryMs = Math.max(recoveryMs, f.now - lost.get(index))
+				lost.delete(index)
+			}
+			if (previous === 1000 && match) matcher.bindProfileToSlot(index, { id: pred.truthId, name: pred.truthId })
+		}
+		previous = f.now
+	}
+	return { scenario, threshold, visible, wrong, flagged, missed, wrongMs, recoveryMs, unresolved: lost.size, inherited }
+}
+const calibration = [0.1, 0.13, 0.16, 0.19, 0.22].flatMap(t =>
+	Object.entries({ camera: {}, similar: {similar:true}, dim: {lighting:0.75}, vertical: {head:0.13}, noisy: {jitter:0.001}, switchedSeats: {reverseReturn:true}, indistinguishable: {similar:true, identical:true, reverseReturn:true}, syntheticEmbedding: {embeddings:true} })
+		.map(([name, config]) => evaluate(name, config, t)))
+console.table(calibration)
 const storageBench = [1, 4, 20].map(n => measureStorageBytes(n, 5))
 
 console.log('\n=== FACE IDENTITY BENCHMARK (4-face 478-landmark steady state, 3000 frames) ===')
 console.table(results)
 console.log('\n=== PROFILE STORAGE FOOTPRINT (5 poses each: 3D geom + appearance + 128-D embedding) ===')
 console.table(storageBench)
-console.log('\nJSON_SUMMARY:' + JSON.stringify({ results, storageBench }))
+console.log('\nJSON_SUMMARY:' + JSON.stringify({ results, storageBench, calibration }))

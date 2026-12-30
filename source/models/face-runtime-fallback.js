@@ -16,13 +16,18 @@ export const createFallbackPredictor = (primary, loadFallback, maxFailures = MAX
 	let failures = 0
 	let switching = null
 	let canSwitch = true
+	let disposed = false
 
 	const switchToFallback = cause => {
 		canSwitch = false
 		console.warn('Face tracking failed, switching to fallback', cause)
 		switching = Promise.resolve()
 			.then(loadFallback)
-			.then(fallback => { primary.dispose?.(); active = fallback })
+			.then(fallback => {
+				if (disposed) return fallback.dispose?.()
+				primary.dispose?.()
+				active = fallback
+			})
 			.catch(error => console.error('Fallback face tracking could not start', error))
 			.finally(() => { switching = null })
 	}
@@ -42,6 +47,11 @@ export const createFallbackPredictor = (primary, loadFallback, maxFailures = MAX
 
 	Object.defineProperty(predict, 'lastMetrics', { get: () => active.lastMetrics, enumerable: true })
 	predict.setOptions = (...args) => active.setOptions?.(...args)
+	predict.dispose = () => {
+		disposed = true
+		canSwitch = false
+		active.dispose?.()
+	}
 	predict.setTrackingInterval = interval => active.setTrackingInterval?.(interval)
 	Object.defineProperty(predict, 'streaming', { get: () => active.streaming ?? false })
 	return predict

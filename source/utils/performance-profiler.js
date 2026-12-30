@@ -67,6 +67,8 @@ export const createPerformanceProfiler = ({
 		inferenceHeight: 0,
 		trackingLatencyMs: null,
 		trackingRoundTripMs: null,
+		handsRoundTripMs: null,
+		bodyRoundTripMs: null,
 		qualityLevel: 0,
 		trackingWorker: false, preprocessing: 'unknown',
 		activePlayers: 0,

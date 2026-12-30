@@ -147,14 +147,14 @@ export const SETTINGS_TABS = [
 	{
 		id: 'playing',
 		label: 'Playing',
-		summary: 'Camera, mouth, head and keyboard',
+		summary: 'Camera, movement and keyboard',
 		icon: icon('M12 2a7 7 0 0 0-7 7v3a7 7 0 0 0 14 0V9a7 7 0 0 0-7-7zm-2.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 17.5a3.5 3.5 0 0 1-3.2-2h6.4a3.5 3.5 0 0 1-3.2 2zM5 21h14v1H5z'),
 		sections: [
 			{
 				id: 'playing-camera',
 				title: 'Camera and lighting',
-				intro: 'Choose a feed source (camera, video file, YouTube, browser tab or URL), adjust face-tracking lighting in real time, and configure capture options.',
-				keywords: ['webcam', 'video', 'camera', 'feed', 'source', 'youtube', 'tab', 'window', 'screen', 'url', 'upload', 'file', 'resolution', 'frame rate', 'zoom', 'torch', 'mirror', 'brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking', 'mediapipe', 'webgpu'],
+				intro: 'Choose a feed, adjust lighting and capture, or map face, hand, finger and body movements to music.',
+				keywords: ['hands', 'finger', 'pinch', 'body', 'pose', 'movement', 'learn', 'modulation', 'MIDI CC', 'webcam', 'video', 'camera', 'feed', 'source', 'youtube', 'tab', 'window', 'screen', 'url', 'upload', 'file', 'resolution', 'frame rate', 'zoom', 'torch', 'mirror', 'brightness', 'lightness', 'shadows', 'contrast', 'highlights', 'dark', 'face tracking', 'mediapipe', 'webgpu'],
 				host: 'camera-lighting-settings',
 				container: 'control-panel-lighting',
 			},

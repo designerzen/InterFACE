@@ -105,6 +105,38 @@
 
 	.camera-options-column {
 		grid-area: options;
+		overflow-y: auto;
+	}
+
+	#movement-settings {
+		.camera-switch-field {
+			inline-size: 100%;
+			block-size: auto;
+			padding: 0;
+			margin: 0;
+		}
+		#movement-controls:not([hidden]), #movement-list, .movement-row {
+			display: flex;
+			flex-direction: column;
+			gap: var(--camera-gap);
+		}
+		.movement-row {
+			padding-block: var(--camera-gap);
+			border-block-start: var(--stroke) solid var(--panel-rule);
+		}
+		summary {
+			cursor: pointer;
+			padding-block: var(--camera-gap);
+			font-size: var(--panel-text-small);
+			font-weight: 700;
+		}
+		meter { inline-size: 100%; }
+		details { align-self: stretch; }
+		// Avoid resizing the whole camera workspace on every animation frame.
+		details::details-content { transition: none; }
+		details > .control-settings-field { margin-block: var(--camera-gap); }
+		.control-settings-field { min-inline-size: 0; }
+		select { max-inline-size: 100%; }
 	}
 
 	.camera-preview-frame {
@@ -446,7 +478,16 @@
 	}
 }
 
-// Fill the full drawer height cleanly on desktop so the 3-column workspace never scrolls
+// The settings dialog owns the scroll area. Avoid stretching the faders
+// to match an arbitrary number of movement mappings.
+#settings-dialog .settings-host > #camera-lighting-settings {
+	display: block;
+	contain: inline-size layout;
+	.camera-workspace { align-items: start; }
+	.camera-options-column { overflow: visible; }
+}
+
+// The desktop drawer scrolls its options column independently.
 #control-panel .settings-folder #camera-lighting-settings {
 	grid-template-rows: auto auto minmax(0, 1fr);
 	align-content: stretch;
@@ -485,9 +526,12 @@
 			grid-template-rows: auto;
 			grid-template-areas:
 				"stage"
-				"lighting"
 				"options"
+				"lighting"
 				"transfer";
+		}
+		.camera-workspace:has(#movement-controls:not([hidden]) details[open]) .camera-stage-column {
+			position: static;
 		}
 		.camera-stage-column {
 			position: sticky;

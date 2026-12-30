@@ -93,6 +93,7 @@ const PROFILE_OPTION_KEYS = [
 	'mouthDynamicsOverride', 'lipRangeOverride',
 	'headNoteRangeOverride', 'headVerticalRangeOverride', 'headPoseSmoothing',
 	'strumRootController', 'strumStrings', 'strumQuantise',
+	'movementRoutes',
 	'autoRepeat', 'repetitionRate', 'mouthRepeatRate',
 	'instrumentGestures', 'stereoPan',
 	'midiDevice', 'midiPort',
@@ -170,6 +171,7 @@ export const applyProfileToPerson = async (person, profile) => {
 const createMemoryStorage = () => {
 	const map = new Map()
 	return {
+		volatile: true,
 		getItem: k => (map.has(k) ? map.get(k) : null),
 		setItem: (k, v) => map.set(k, String(v)),
 		removeItem: k => map.delete(k)
@@ -260,8 +262,9 @@ export class PlayerProfileStore {
 		const encoded = this.serialise()
 		try {
 			this.storage.setItem(this.storageKey, encoded)
+			this.persistenceFailed = !!this.storage.volatile
 		} catch {
-			// Storage full or restricted
+			this.persistenceFailed = true
 		}
 		return encoded
 	}
@@ -350,7 +353,13 @@ export class PlayerProfileStore {
 				if (sim && sim.score > 0.96) {
 					if (tpl.g && old.g) blendInt8InPlace(old.g, tpl.g, 0.25)
 					if (tpl.a && old.a && tpl.a.length === old.a.length) blendInt8InPlace(old.a, tpl.a, 0.25)
-					if (tpl.e && old.e && tpl.e.length === old.e.length) blendInt8InPlace(old.e, tpl.e, 0.25)
+					if (tpl.e && !old.e) {
+						old.e = tpl.e
+						old.m = tpl.m
+					} else if (tpl.e && old.e) {
+						if (tpl.m !== old.m || tpl.e.length !== old.e.length) continue
+						blendInt8InPlace(old.e, tpl.e, 0.25)
+					}
 					merged = true
 					break
 				}
@@ -385,12 +394,12 @@ export class PlayerProfileStore {
 	}
 
 	clear() {
+		this.storage.removeItem(this.storageKey)
 		this.profiles.clear()
 		if (this._saveTimer) {
 			clearTimeout(this._saveTimer)
 			this._saveTimer = null
 		}
-		this.storage.removeItem(this.storageKey)
 	}
 
 	scoreTemplate(sample, tpl) {

@@ -284,10 +284,6 @@ export class PersonManager extends EventTarget{
 	}
 	matchPredictionsToPeople(predictions = [], activePeople = this.getPeople(), context) {
 		// runs every frame, including all those without a face
-		if (!predictions?.length)
-		{
-			return []
-		}
 		return this.matcher.matchPredictionsToPeople(predictions, activePeople, context)
 	}
 	swapPeopleSlots(indexA, indexB) {

@@ -216,12 +216,18 @@ export const decodeLocationState = (defaultState={}, params) => {
 	try {
 		if (params.has(STATE_QUERY_PARAM))
 		{
-			Object.assign(state, decodeState(params.get(STATE_QUERY_PARAM)))
+			const decoded = decodeState(params.get(STATE_QUERY_PARAM))
+			// The frozen v1 dictionary listed a dormant hand demo as enabled.
+			// Links before the movement controls existed must stay face-only.
+			if (!('handCount' in decoded)) decoded.trackHands = false
+			Object.assign(state, decoded)
 		}else if (params.has(ENCODED_QUERY_PARAM)){
-			for (const [key, value] of new URLSearchParams(uncompressQueryString(params.get(ENCODED_QUERY_PARAM))))
+			const legacy = new URLSearchParams(uncompressQueryString(params.get(ENCODED_QUERY_PARAM)))
+			for (const [key, value] of legacy)
 			{
 				state[key] = parseQueryValue(value)
 			}
+			if (legacy.has('trackHands') && !legacy.has('handCount')) state.trackHands = false
 		}
 	} catch (error) {
 		// a truncated or unknown link falls back to the defaults

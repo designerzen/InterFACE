@@ -28,6 +28,11 @@ export declare class PredictionMatcher {
     constructor(options?: Record<string, any>);
     readonly stats: PredictionMatcherStats;
     reset(): void;
+    trackingMode: 'automatic' | 'performance' | 'locked' | null;
+    lockedSlots: Set<number>;
+    ownership(index: number, count: number): { mode: string; locked: boolean; status: string; needsConfirmation: boolean };
+    confirmOwner(index: number): boolean;
+    recalibrate(index: number): boolean;
     swapSlots(slotIndexA: number, slotIndexB: number): void;
     bindProfileToSlot(slotIndex: number, profile: any): void;
     unbindProfileFromSlot(slotIndex: number): void;

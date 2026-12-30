@@ -2,6 +2,7 @@ jest.mock('../source/audio/instrument-factory.js', () => ({ createInstrumentFrom
 jest.mock('../source/audio/sound-font-instruments.js', () => ({}))
 jest.mock('../source/dom/person-report-dialog.js', () => ({ openPersonReportDialog: jest.fn() }))
 
+import { createFaceInference } from '../source/people/face-inference.js'
 import { PredictionMatcher } from '../packages/photosynth/src/matcher.js'
 import { PlayerProfileStore, applyProfileToPerson, snapshotPersonProfileSettings } from '../source/people/face-profiles.js'
 import { extractCompactAppearance, createLiveAppearanceSampler } from '../source/people/face-appearance.js'
@@ -237,6 +238,7 @@ describe('profile controls in the player menu', () => {
 			saveName: (person, name) => { names[person.storageKey] = name },
 			refreshControls: person => updateProfileControls(person.controls, person)
 		})
+		for (const person of people) person.trackingInfo = () => actions.info(person)
 		for (const person of people) await populateInstrumentPanel(person.controls, { name: 'Oscillator', getPresets: async () => [] }, person)
 
 		let now = 1000
@@ -252,6 +254,32 @@ describe('profile controls in the player menu', () => {
 		const find = (person, action) => person.controls.querySelector(`[data-person-action="${action}"]`)
 		return { actions, find, names, notify, people, personManager, profiles, show, wait: ms => { now += ms } }
 	}
+
+	test('manual controls update the group, lock, swap and undo without changing setups', async () => {
+		const { actions, find, people, show, personManager } = await setup()
+		const [first, second] = people
+		show([face(ALICE, 0.2), face(BOB, 0.8)])
+		expect(find(first, 'trackingMode').value).toBe('performance')
+		await actions.handle('trackingMode', first, 'automatic')
+		expect(find(second, 'trackingMode').value).toBe('automatic')
+		await actions.handle('playerLock', first, true)
+		expect(actions.info(first).locked).toBe(true)
+		await actions.handle('swap', second, '0')
+		expect(personManager.getSlotState(0).cx).toBeCloseTo(0.8)
+		expect(find(first, 'undoSwap').disabled).toBe(false)
+		await actions.handle('undoSwap', first)
+		expect(personManager.getSlotState(0).cx).toBeCloseTo(0.2)
+		expect(find(second, 'undoSwap').disabled).toBe(true)
+	})
+
+	test('restricted storage reports session-only use', async () => {
+		const { actions, people, profiles, show, notify } = await setup()
+		profiles.storage.setItem = () => { throw new Error('quota') }
+		show([face(ALICE, 0.2)])
+		people[0].setDisplayName('Alice')
+		await actions.handle('save', people[0])
+		expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('session only'))
+	})
 
 	test('asks for a name before remembering an unnamed player', async () => {
 		const { actions, find, notify, people: [person], profiles, show } = await setup()
@@ -565,4 +593,73 @@ describe('anti-lockout, EMA convergence, appearance bounds and multi-player swap
 		await actions.handle('swap', people[2])
 		expect(swapSpy).toHaveBeenLastCalledWith(2, 0)
 	})
+})
+
+describe('instrument ownership', () => {
+	test('without neural input, a newcomer cannot take a blinking musician’s slot', () => {
+		const { matcher, show } = createStage(4)
+		show([face(ALICE, 0.15), face(BOB, 0.45)], 6)
+		show([face(BOB, 0.45)])
+		const newcomer = face(BOB.map(v => v + 20), 0.85)
+		expect(show([face(BOB, 0.45), newcomer])).toEqual([1, 2])
+		expect(matcher.ownership(0, 4).status).toBe('Away')
+		expect(show([newcomer, face(ALICE, 0.15), face(BOB, 0.45)])).toEqual([2, 0, 1])
+	})
+	test.each(['individual', 'locked'])('%s reserves an instrument across a long absence', mode => {
+		const { matcher, show, wait } = createStage(1)
+		expect(matcher.ownership(0, 1).status).toBe('Available')
+		show([face(ALICE, 0.3)], 4)
+		if (mode === 'individual') matcher.lockedSlots.add(0)
+		else matcher.trackingMode = mode
+		show([])
+		expect(matcher.ownership(0, 1).status).toBe('Away')
+		expect(show([face(BOB, 0.3)])).toEqual([undefined])
+		wait(5000)
+		expect(show([face(BOB, 0.3)])).toEqual([undefined])
+		expect(show([face(ALICE, 0.8)])).toEqual([0])
+		expect(matcher.ownership(0, 1).status).toBe('Uncertain')
+		show([face(ALICE, 0.8)], 3)
+		expect(matcher.ownership(0, 1).status).toBe('Playing')
+		expect(matcher.recalibrate(0)).toBe(true)
+		show([face(ALICE, 0.8)], 4)
+		expect(matcher.getSlotState(0).hasGeom).toBe(true)
+	})
+	test('performance requires three consistent observations to replace a recent owner', () => {
+		const { matcher, show, wait } = createStage(1)
+		matcher.trackingMode = 'performance'
+		show([face(ALICE, 0.4)], 5)
+		wait(600)
+		expect(show([face(BOB, 0.4)], 2)).toEqual([undefined])
+		expect(show([face(BOB, 0.4)])).toEqual([0])
+	})
+	test('neural results follow the crop across changes of detector order and expire on reset', async () => {
+		const vector = new Float32Array([1, 0])
+		const model = { embed: async () => ({vector}), close: jest.fn() }
+		const engine = createFaceInference(model, jest.fn())
+		const a = face(ALICE, 0.15), b = face(BOB, 0.8)
+		engine.update({}, [a,b], 1000)
+		await Promise.resolve()
+		engine.update({}, [b,a], 1033)
+		expect(engine.sample(a)).toBe(vector)
+		expect(engine.sample(b)).toBeUndefined()
+		engine.reset()
+		expect(engine.sample(a)).toBeUndefined()
+		engine.close()
+	})
+})
+
+test('ambiguous returns stay uncertain until confirmed or manually swapped', () => {
+	const { matcher, show, wait } = createStage(2)
+	const pair = [face(ALICE, 0.2), face(ALICE, 0.8)]
+	show(pair, 5)
+	wait(4000)
+	show(pair, 6)
+	expect(matcher.ownership(0, 2)).toMatchObject({ status: 'Uncertain', needsConfirmation: true })
+	expect(matcher.ownership(1, 2).needsConfirmation).toBe(true)
+	expect(matcher.confirmOwner(0)).toBe(true)
+	show(pair, 4)
+	expect(matcher.ownership(0, 2).status).toBe('Playing')
+	expect(matcher.ownership(1, 2).status).toBe('Uncertain')
+	matcher.swapSlots(0, 1)
+	expect(matcher.ownership(0, 2).needsConfirmation).toBe(false)
 })

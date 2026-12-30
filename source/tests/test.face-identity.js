@@ -15,8 +15,7 @@ import { createFrameAppearanceSampler, appearanceDistance } from './face-identit
 import { FaceProfileStore } from './face-profile-store.js'
 import {
 	createMediaPipeFaceEmbedder,
-	createLiteRtFaceEmbedder,
-	shouldComputeNeuralEmbedding
+	createLiteRtFaceEmbedder
 } from './face-neural-embedder.js'
 
 // Preserved legacy greedy matcher for apples-to-apples lab comparison against the prototypes
@@ -157,7 +156,6 @@ const state = {
 	lastVideoTime: -1,
 	trackers: createTrackers(),
 	latestFaces: [],
-	embeddingCache: new Map(), // slotKey -> { vector, at, modelId }
 	logs: []
 }
 
@@ -416,27 +414,11 @@ const runVideoLoop = async () => {
 	const appearanceDescriptors = appearanceSampler(el.video, predictions)
 	const embeddings = new Array(predictions.length).fill(null)
 
-	// Event-driven neural embeddings (only refresh periodically or when new)
-	if (state.embedder && predictions.length > 0) {
-		const isCrowded = predictions.length > 1
+	// Evaluate the exact detection. Detector ordering can change on every frame.
+	if (state.embedder) {
 		for (let i = 0; i < predictions.length; i++) {
-			const cached = state.embeddingCache.get(i)
-			const need = shouldComputeNeuralEmbedding({
-				isNew: !cached,
-				isCrowded,
-				lastEmbeddedAt: cached?.at ?? -Infinity,
-				now,
-				refreshIntervalMs: 1200
-			})
-			if (need) {
-				const out = await state.embedder.embed(el.video, predictions[i])
-				if (out?.vector) {
-					state.embeddingCache.set(i, { vector: out.vector, at: now, modelId: out.modelId })
-					embeddings[i] = out.vector
-				}
-			} else if (cached) {
-				embeddings[i] = cached.vector
-			}
+			const out = await state.embedder.embed(el.video, predictions[i])
+			embeddings[i] = out?.vector ?? null
 		}
 	}
 
@@ -470,6 +452,7 @@ const runVideoLoop = async () => {
 		now,
 		frameSize,
 		sampleAppearance: (pred, ts) => compactAppearanceSampler(pred, ts),
+		sampleEmbedding: pred => embeddings[predictions.indexOf(pred)],
 		profileStore: compactProfileStore
 	})
 	state.trackers.hybrid.totalUs += (performance.now() - t0) * 1000; state.trackers.hybrid.frames++
@@ -683,7 +666,6 @@ el.loadMpEmbedder.addEventListener('click', async () => {
 		el.embedderStatus.value = 'Loading MediaPipe ImageEmbedder (~4 MB)...'
 		state.embedder?.close?.()
 		state.embedder = await createMediaPipeFaceEmbedder()
-		state.embeddingCache.clear()
 		el.embedderStatus.value = `Neural embedder ready: ${state.embedder.modelId}`
 		appendLog(`Loaded ${state.embedder.modelId}.`)
 	} catch (error) {
@@ -699,7 +681,6 @@ el.loadTfliteModel.addEventListener('change', async () => {
 		const bytes = new Uint8Array(await file.arrayBuffer())
 		state.embedder?.close?.()
 		state.embedder = await createLiteRtFaceEmbedder({ modelBytes: bytes, modelName: file.name })
-		state.embeddingCache.clear()
 		el.embedderStatus.value = `LiteRT face embedder ready: ${file.name} (${state.embedder.inputSize}px)`
 		appendLog(`Compiled local TFLite embedder "${file.name}".`)
 	} catch (error) {
@@ -761,7 +742,6 @@ el.swap01.addEventListener('click', () => {
 
 el.resetTracks.addEventListener('click', () => {
 	state.trackers = createTrackers()
-	state.embeddingCache.clear()
 	renderComparisonTable()
 	appendLog('Reset all tracker states.')
 })

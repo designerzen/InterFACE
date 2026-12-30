@@ -85,6 +85,40 @@ fieldset#camera-lighting-settings.camera-settings.control-settings.app-inputs
 				p#lighting-help.camera-help-note= t('camera.lightingHelp')
 
 		.camera-options-column
+			fieldset#movement-settings
+				legend Movement tracking
+				each caption, key in {trackFace:'Face',trackHands:'Hands and fingers',trackBody:'Body'}
+					label.camera-switch-field.control-settings-toggle
+						span= caption
+						input.camera-switch(type="checkbox" role="switch" data-tracker=key)
+				each kind in ['face','hands','body']
+					p.camera-inline-status(role="status" data-movement-status=kind hidden)
+				#movement-controls(hidden)
+					.camera-options-grid
+						label.control-settings-field
+							span Hands in view
+							select(data-native-select data-tracker="handCount")
+								option(value=1) One
+								option(value=2) Two
+						label.control-settings-field
+							span Hand focus
+							select(data-native-select data-tracker="handRegion")
+								option(value="full") Full frame
+								option(value="left") Left · 2×
+								option(value="centre") Centre · 2×
+								option(value="right") Right · 2×
+					p.camera-help-note Focus uses the middle half of the camera height. Left and right follow the mirrored view. Without faces, players sit from left to right.
+					details
+						summary Map and learn movements
+						p.camera-help-note Note and chord mappings replace the mouth trigger. Head pitch uses the selected note when no face is visible. Select pitch spans two octaves above that note. Mappings are saved on this device.
+						label.control-settings-field
+							span Player
+							select#movement-player(data-native-select)
+						#movement-list
+						.camera-source-actions
+							button.camera-action-button(type="button" data-add="hands") Add hand
+							button.camera-action-button(type="button" data-add="body") Add body
+						p.camera-inline-status(role="status" data-movement-status="learn")
 			fieldset.camera-source-group
 				legend= t('camera.feedSource')
 				label.control-settings-field(for="camera-feed-source")

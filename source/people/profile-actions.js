@@ -1,3 +1,4 @@
+import { int8CosineSimilarity } from '../../packages/photosynth/src/matcher.js'
 import { applyProfileToPerson, extractProfileGeometryInt8, snapshotPersonProfileSettings } from './face-profiles.js'
 
 const getPlayerLabel = person => person.displayName || `Player ${person.playerNumber + 1}`
@@ -17,7 +18,7 @@ const isPlaceholderName = name => !name || /^player\s*\d+$/i.test(name.trim())
  * @param {Function} dependencies.notify (message) => void
  * @param {Function} dependencies.refreshControls (person) => void
  */
-export const createProfileActions = ({ profiles, personManager, sampleAppearance, frameSize, saveName, notify, refreshControls, onSwap }) => {
+export const createProfileActions = ({ profiles, personManager, sampleAppearance, frameSize, saveName, notify, refreshControls, onSwap, embeddingModel = () => null }) => {
 
 	const setInlineStatus = (person, message) => {
 		const status = person.controls?.querySelector('[data-profile-status]')
@@ -74,6 +75,10 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		}
 
 		const slot = personManager.getSlotState(person.personIndex)
+		if (slot?.needsConfirmation) {
+			setStatus(person, 'Confirm this player or swap faces before saving.')
+			return null
+		}
 		let result
 		try {
 			result = profiles.saveProfile({
@@ -84,7 +89,8 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 				sample: {
 					geometryInt8: extractProfileGeometryInt8(prediction, frameSize) ?? (slot?.hasGeom ? slot.geom : null),
 					appearanceInt8: sampleAppearance(prediction, performance.now()) ?? (slot?.hasApp ? slot.app : null),
-					embeddingInt8: slot?.hasEmb ? slot.emb : null
+					embeddingInt8: slot?.hasEmb && !slot.missed && slot.stableFrames >= 3 ? slot.emb : null,
+					embeddingModel: embeddingModel()
 				}
 			})
 		} catch (error) {
@@ -99,7 +105,7 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		personManager.bindProfileToSlot(person.personIndex, profile)
 		refreshAllControls()
 		const count = profile.templates.length
-		setStatus(person, updated
+		setStatus(person, profiles.persistenceFailed ? 'Profile available for this session only. Local storage is unavailable.' : updated
 			? `Updated ${profile.name} (${count} pose${count === 1 ? '' : 's'} saved locally, no photo stored).`
 			: `Remembered ${profile.name} locally (no photo stored).`)
 		return profile
@@ -109,6 +115,7 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		if (other && other !== person && other.matchedProfileId === profileId)
 		{
 			other.matchedProfileId = null
+			if (other.displayName === profiles.get(profileId)?.name) rename(other, '')
 			personManager.unbindProfileFromSlot(other.personIndex)
 		}
 	})
@@ -116,6 +123,7 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 	const assign = async (person, profileId) => {
 		if (!profileId)
 		{
+			if (person.displayName === profiles.get(person.matchedProfileId)?.name) rename(person, '')
 			person.matchedProfileId = null
 			personManager.unbindProfileFromSlot(person.personIndex)
 			refreshAllControls()
@@ -124,12 +132,20 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		}
 		const profile = profiles.get(profileId)
 		if (!profile) return null
+		const slot = personManager.getSlotState(person.personIndex)
+		const model = embeddingModel()
+		const comparable = model && slot?.hasEmb && !slot.missed && slot.stableFrames >= 3
+			? profile.templates.filter(t => t.e && t.m === model) : []
+		const mismatch = comparable.length && comparable.every(t =>
+			(int8CosineSimilarity(t.e, slot.emb) ?? 0) < profiles.minEmbeddingSim)
 		detachFromOthers(person, profile.id)
 		personManager.bindProfileToSlot(person.personIndex, profile)
 		await applyProfileToPerson(person, profile)
 		saveName(person, profile.name)
 		refreshAllControls()
-		setStatus(person, `Loaded profile ${profile.name}.`)
+		setStatus(person, mismatch
+			? `Loaded ${profile.name} manually. Face measurements differ from the saved profile.`
+			: `Loaded profile ${profile.name}.`)
 		return profile
 	}
 
@@ -138,9 +154,17 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		if (!id) return false
 		const name = profiles.get(id)?.name
 		profiles.remove(id)
+		if (profiles.persistenceFailed) {
+			profiles.load()
+			setStatus(person, 'Could not delete the saved profile. Check local storage.')
+			return false
+		}
 		personManager.clearProfileBindings(id)
 		personManager.people.forEach(other => {
-			if (other?.matchedProfileId === id) other.matchedProfileId = null
+			if (other?.matchedProfileId === id) {
+				other.matchedProfileId = null
+				if (other.displayName === name) rename(other, '')
+			}
 		})
 		refreshAllControls()
 		setStatus(person, name ? `Forgot ${name}.` : 'Forgot saved profile.')
@@ -151,7 +175,12 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		const existing = profiles.list()
 		if (!existing.length) return false
 		const namesById = new Map(existing.map(profile => [profile.id, profile.name]))
-		profiles.clear()
+		try {
+			profiles.clear()
+		} catch {
+			setStatus(person, 'Could not delete saved profiles. Check local storage.')
+			return false
+		}
 		personManager.people.forEach(other => {
 			if (!other) return
 			const prevName = other.matchedProfileId ? namesById.get(other.matchedProfileId) : null
@@ -164,14 +193,42 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 		return true
 	}
 
-	const swap = person => {
-		const other = findSwapTarget(person)
+	let lastSwap = null
+	const matcher = personManager.matcher
+	const info = person => ({
+		...matcher.ownership(person.personIndex, personManager.people.length),
+		individual: matcher.lockedSlots.has(person.personIndex),
+		undo: !!lastSwap?.includes(person),
+		targets: personManager.people.flatMap((other, i) => other && other !== person
+			? [[i, `Player ${i + 1}${other.displayName ? ' — ' + other.displayName : ''}`]] : [])
+	})
+	let lastUpdate = -Infinity
+	const updateTracking = now => {
+		if (now - lastUpdate < 250) return
+		lastUpdate = now
+		personManager.people.forEach(person => {
+			const output = person?.controls?.querySelector('[data-tracking-status]')
+			if (!output) return
+			const { status, locked, needsConfirmation } = matcher.ownership(person.personIndex, personManager.people.length)
+			const confirm = person.controls.querySelector('[data-person-action="confirmOwner"]')
+			if (confirm) confirm.hidden = !needsConfirmation || status === 'Away'
+			const label = needsConfirmation && status !== 'Away'
+				? 'Tracking uncertain. Confirm this player or swap faces.'
+				: `Tracking: ${status}${locked ? ' (locked)' : ''}`
+			if (output.textContent !== label) output.textContent = label
+		})
+	}
+	const swap = (person, target, undo = false) => {
+		const other = target == null || target === '' ? findSwapTarget(person) : personManager.people[Number(target)]
+		if (other === person || !personManager.people.includes(person)) return false
 		if (!other) return false
 		const from = person.personIndex
 		personManager.swapPeopleSlots(from, other.personIndex)
 		resetPersonTrackingTransientState(person)
 		resetPersonTrackingTransientState(other)
+		lastSwap = undo ? null : [person, other]
 		onSwap?.(person, other)
+		refreshAllControls()
 		setInlineStatus(other, `Swapped face with ${getPlayerLabel(person)}.`)
 		setStatus(person, `Swapped face with ${getPlayerLabel(other)}.`)
 		return true
@@ -208,7 +265,8 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 	}
 
 	return {
-		syncPerson,
+		info, updateTracking, syncPerson,
+		reset: () => { lastSwap = null; refreshAllControls() },
 		handle: async (action, person, value) => {
 			switch (action)
 			{
@@ -216,7 +274,36 @@ export const createProfileActions = ({ profiles, personManager, sampleAppearance
 				case 'assign': return assign(person, value)
 				case 'forget': return forget(person)
 				case 'forgetAll': return forgetAll(person)
-				case 'swap': return swap(person)
+				case 'swap': return swap(person, value)
+				case 'undoSwap': {
+					if (!lastSwap?.includes(person) || !lastSwap.every(p => personManager.people.includes(p))) return false
+					return swap(person, lastSwap.find(p => p !== person).personIndex, true)
+				}
+				case 'trackingMode':
+					if (!['performance', 'automatic', 'locked'].includes(value)) return false
+					matcher.trackingMode = value
+					refreshAllControls()
+					onSwap?.()
+					return true
+				case 'playerLock':
+					if (value === true || value === 'true') matcher.lockedSlots.add(person.personIndex)
+					else matcher.lockedSlots.delete(person.personIndex)
+					refreshAllControls()
+					onSwap?.()
+					return true
+				case 'confirmOwner': {
+					const ok = matcher.confirmOwner(person.personIndex)
+					if (ok) {
+						setStatus(person, 'Player confirmed.')
+						person.controls?.querySelector('[data-person-action="recalibrateFace"]')?.focus()
+					}
+					return ok
+				}
+				case 'recalibrateFace': {
+					const ok = matcher.recalibrate(person.personIndex)
+					setStatus(person, ok ? 'Refreshing face measurements.' : 'Wait until tracking says Playing.')
+					return ok
+				}
 				default: return null
 			}
 		}

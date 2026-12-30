@@ -137,6 +137,8 @@ const addReference = (fromUrl, value) => {
 		return
 	}
 	if (!installableExtensions.test(decodedValue)) return
+	// Optional trackers are cached by the service worker after first use.
+	if (/(?:hand_landmarker|pose_landmarker_lite)(?:\.[\w-]+)?\.task$/i.test(decodedValue)) return
 
 	const candidate = toOutputUrl(decodedValue.startsWith('/')
 		? resolve(outputRoot, decodedValue.slice(1))

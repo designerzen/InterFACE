@@ -320,6 +320,10 @@ const solveFlatAssignment = (costFlat, rows, cols, outAssign) => {
 
 const createSlotRecord = () => ({
 	active: false,
+	stableFrames: 0,
+	needsConfirmation: false,
+	replacementVotes: 0,
+	missed: false,
 	cx: 0, cy: 0, w: 0, h: 0, area: 0,
 	vx: 0, vy: 0, vw: 0, vh: 0, speed: 0,
 	lastSeenAt: -Infinity,
@@ -450,6 +454,7 @@ const updateSlotKinematics = (slot, cx, cy, w, h, now, opts) => {
 	}
 	slot.cx = cx; slot.cy = cy; slot.w = w; slot.h = h; slot.area = w * h
 	slot.lastSeenAt = now
+	slot.candidateTime = -Infinity
 	slot.confirmedFrames++
 }
 
@@ -461,6 +466,35 @@ export class PredictionMatcher {
 	_ensureState() {
 		if (!this._state) this._state = createInternalState()
 		return this._state
+	}
+
+	trackingMode = null
+	lockedSlots = new Set()
+
+	ownership(index, count) {
+		const slot = this.getSlotState(index)
+		const mode = this.trackingMode ?? (count > 1 ? 'performance' : 'automatic')
+		const locked = mode === 'locked' || this.lockedSlots.has(index)
+		const status = !slot?.active ? 'Available' : slot.missed ? 'Away' :
+			slot.needsConfirmation || slot.stableFrames < 3 ? 'Uncertain' : 'Playing'
+		return { mode, locked, status, needsConfirmation: !!slot?.needsConfirmation }
+	}
+
+	confirmOwner(index) {
+		const slot = this.getSlotState(index)
+		if (!slot?.active || slot.missed || !slot.needsConfirmation) return false
+		slot.needsConfirmation = false
+		slot.stableFrames = 0
+		return true
+	}
+
+	recalibrate(index) {
+		const slot = this.getSlotState(index)
+		if (!slot?.active || slot.missed || slot.stableFrames < 3) return false
+		slot.recalibrating = true
+		slot.lastAppearanceAt = slot.lastNeuralAt = -Infinity
+		slot.stableFrames = 0
+		return true
 	}
 
 	reset() {
@@ -493,6 +527,7 @@ export class PredictionMatcher {
 		slotA.profileName = slotB.profileName
 		slotB.profileId = profileId
 		slotB.profileName = profileName
+		slotA.needsConfirmation = slotB.needsConfirmation = false
 		slots[slotIndexA] = slotB
 		slots[slotIndexB] = slotA
 		// The arrangement was made by hand, so recognition must not rearrange it
@@ -518,7 +553,7 @@ export class PredictionMatcher {
 		const tpl = profile.templates?.[0]
 		if (tpl?.g && !slot.hasGeom) seedSlotGeom(slot, tpl.g)
 		if (tpl?.a && !slot.hasApp) seedSlotApp(slot, tpl.a)
-		if (tpl?.e && !slot.hasEmb) seedSlotEmb(slot, tpl.e)
+		if (tpl?.e && !tpl.m && !slot.hasEmb) seedSlotEmb(slot, tpl.e)
 	}
 
 	/** Make a slot's player a guest until they leave. */
@@ -635,7 +670,7 @@ export class PredictionMatcher {
 	matchPredictionsToPeople(predictions = [], activePeople = [], context = {}) {
 		const pCount = Math.min(predictions?.length ?? 0, MAX_SLOTS)
 		const sCount = Math.min(activePeople?.length ?? 0, MAX_SLOTS)
-		if (pCount === 0 || sCount === 0) return []
+		if (!sCount) return []
 
 		const state = this._ensureState()
 		const opts = state.options
@@ -654,6 +689,18 @@ export class PredictionMatcher {
 		const { px, py, pw, ph, pValid, pCrowded, pHasGeom, pGeomPool, pAppPool, pEmbPool,
 			predSlot, slotPred, eligibleSlots, sx, sy, sw, sh, costFlat, assignOut, swapVotes, slots, stats } = state
 
+		const mode = this.trackingMode ?? (sCount > 1 ? 'performance' : 'automatic')
+		const locked = s => mode === 'locked' || this.lockedSlots.has(s)
+		let spare = false
+		for (let s = 0; s < sCount; s++) {
+			const slot = slots[s]
+			if (!slot.active && activePeople[s] && !slot.profileId) spare = true
+			if (slot.missed || now - slot.lastSeenAt > opts.graceWindowMs) {
+				slot.stableFrames = 0
+				slot.recalibrating = false
+			}
+			slot.missed = true
+		}
 		let validPredCount = 0
 		for (let p = 0; p < pCount; p++) {
 			const ok = fillRobustBoxFlat(predictions[p], p, px, py, pw, ph)
@@ -699,7 +746,7 @@ export class PredictionMatcher {
 		slotPred.fill(-1, 0, sCount)
 
 		// --- TIER 0: ZERO-ALLOCATION KINEMATIC CONTINUITY FAST PATH ---
-		if (!anyCrowded) {
+		if (!anyCrowded && mode !== "locked" && !this.lockedSlots.size) {
 			let activeSlotCount = 0
 			let allRecent = true
 			for (let s = 0; s < sCount; s++) {
@@ -708,7 +755,7 @@ export class PredictionMatcher {
 				const age = now - slot.lastSeenAt
 				if (age <= opts.graceWindowMs) {
 					activeSlotCount++
-					if (age > 120) allRecent = false
+					if (age > 120 || slot.needsConfirmation || !slot.stableFrames || slot.recalibrating || (sampleEmbedding && !slot.hasEmb)) allRecent = false
 				}
 			}
 
@@ -732,6 +779,14 @@ export class PredictionMatcher {
 						fastOk = false
 						break
 					}
+					// Recheck an apparent same-seat handover before learning from it.
+					const owner = slots[bestS]
+					if (mode === 'performance' && owner.hasGeom &&
+						extractGeometryIntoInt8(predictions[p], pGeomPool[p], aspect) &&
+						int8GeometryDistance(pGeomPool[p], owner.geom) > opts.returnContradictDistance) {
+						fastOk = false
+						break
+					}
 					predSlot[p] = bestS
 					slotPred[bestS] = p
 				}
@@ -744,10 +799,12 @@ export class PredictionMatcher {
 						const s = predSlot[p]
 						if (s < 0) continue
 						const slot = slots[s]
+						slot.missed = false
+						slot.stableFrames++
 						updateSlotKinematics(slot, px[p], py[p], pw[p], ph[p], now, opts)
 
 						// Low-rate background template maintenance (1 in ~45 frames)
-						if (slot.confirmedFrames <= 2 || now - slot.lastAppearanceAt >= opts.appearanceRefreshMs) {
+						if (slot.stableFrames >= 3 && (slot.confirmedFrames <= 3 || now - slot.lastAppearanceAt >= opts.appearanceRefreshMs)) {
 							const alpha = slot.confirmedFrames <= 3 ? 0.35 : opts.templateAlpha
 							if (extractGeometryIntoInt8(predictions[p], pGeomPool[p], aspect)) {
 								if (!slot.hasGeom) seedSlotGeom(slot, pGeomPool[p])
@@ -906,7 +963,17 @@ export class PredictionMatcher {
 
 				const graceExp = elapsedMs > 80 ? Math.min(0.18, elapsedMs * 0.00014) : 0
 				const passesGate = overlap >= opts.minGateOverlap || distance <= opts.maxGateDistance + graceExp
-				if (!passesGate && !strongId) {
+				// A permissive re-ID score must never let a distant newcomer steal a
+				// reserved seat. Require positive agreement for discontinuous motion.
+				// Strong geometric agreement can survive a sudden exposure change.
+				const consistentShape = gDist !== null && gDist < 0.06 && eDist === null
+				const agrees = consistentShape || (idDist !== null && idDist <= opts.returnAgreeDistance)
+				const contradicts = !consistentShape && idDist !== null && idDist > opts.returnContradictDistance
+				const discontinuity = distance > opts.fastPathMinSeparation || elapsedMs > 120
+				if ((!passesGate && !strongId && !consistentShape) ||
+					(locked(s) && (contradicts || (discontinuity && !agrees))) ||
+					((spare || mode === 'performance') && discontinuity && !agrees && idDist !== null) ||
+					((spare || mode === 'performance') && contradicts)) {
 					costFlat[rowOff + ei] = unmatchedCost + 10
 					continue
 				}
@@ -917,6 +984,7 @@ export class PredictionMatcher {
 				const absPenalty = elapsedMs > 120 ? Math.min(0.06, (elapsedMs / opts.graceWindowMs) * 0.04) : 0
 				let total = kinCost + absPenalty
 				if (idDist !== null) total += idDist * Math.min(1.4, idWeight)
+				if (consistentShape && mode === 'performance') total *= 0.45
 
 				if (slot.speed > 0.08 && elapsedMs <= 250) {
 					const stepX = px[p] - slot.cx
@@ -1042,7 +1110,7 @@ export class PredictionMatcher {
 					const nearby = distance <= opts.maxGateDistance ||
 						iouFlat(px[p], py[p], pw[p], ph[p], slot.cx, slot.cy, slot.w, slot.h) >= opts.minGateOverlap
 					const agrees = identity !== null && identity <= opts.returnAgreeDistance
-					const plausible = !recognised[p] && (nearby || alone) &&
+					const plausible = !locked(vacated[col]) && !recognised[p] && (nearby || alone) &&
 						(identity === null || identity <= opts.returnContradictDistance)
 					costFlat[row * returnCols + col] = agrees || plausible
 						? (identity ?? opts.returnContradictDistance) * 2 + distance * 0.5
@@ -1059,7 +1127,15 @@ export class PredictionMatcher {
 					// instrument and let go of the previous player's name and appearance
 					slots[s] = createSlotRecord()
 				} else {
-					stats.reidentifications++
+					// Position can break a tie for playing, but cannot verify ownership
+					// when two equally plausible musicians return after an absence.
+					slots[s].needsConfirmation ||= vacated.some(other => {
+						if (other === s) return false
+						const alternative = distanceToSlot(p, slots[other])
+						return alternative !== null && alternative <= opts.returnAgreeDistance &&
+							Math.abs(alternative - identity) < 0.035
+					})
+					if (!slots[s].needsConfirmation) stats.reidentifications++
 					if (slots[s].profileOptOut) recognised[p] = null
 				}
 				assignSlot(p, s)
@@ -1083,7 +1159,7 @@ export class PredictionMatcher {
 			if (chosenSlot < 0) {
 				let oldestAge = opts.graceWindowMs
 				for (let s = 0; s < sCount; s++) {
-					if (!activePeople[s] || slotPred[s] >= 0) continue
+					if (!activePeople[s] || slotPred[s] >= 0 || locked(s) || slots[s].candidateTime === now) continue
 					const age = now - slots[s].lastSeenAt
 					if (age > oldestAge) {
 						oldestAge = age
@@ -1094,11 +1170,11 @@ export class PredictionMatcher {
 			}
 
 			// Solo face continuity fallback (identity-aware)
-			if (chosenSlot < 0 && validPredCount === 1) {
+			if (chosenSlot < 0 && validPredCount === 1 && mode === 'automatic') {
 				let bestS = -1, bestScore = Infinity
 				for (let s = 0; s < sCount; s++) {
 					const slot = slots[s]
-					if (!activePeople[s] || slotPred[s] >= 0 || !slot.active) continue
+					if (!activePeople[s] || slotPred[s] >= 0 || !slot.active || locked(s)) continue
 					let score = Math.hypot(px[p] - slot.cx, py[p] - slot.cy)
 					if (pAppPool[p] && slot.hasApp && slot.app && pAppPool[p].length === slot.app.length) {
 						const aSim = int8CosineSimilarity(pAppPool[p], slot.app)
@@ -1125,7 +1201,7 @@ export class PredictionMatcher {
 				const minAbsence = sCount === 1 ? 0 : opts.reclaimMinAbsenceMs
 				let oldestAge = minAbsence - 1
 				for (let s = 0; s < sCount; s++) {
-					if (!activePeople[s] || slotPred[s] >= 0) continue
+					if (!activePeople[s] || slotPred[s] >= 0 || locked(s) || slots[s].candidateTime === now) continue
 					const age = now - slots[s].lastSeenAt
 					if (age > oldestAge) {
 						oldestAge = age
@@ -1135,6 +1211,17 @@ export class PredictionMatcher {
 				if (chosenSlot >= 0) {
 					const identity = distanceToSlot(p, slots[chosenSlot])
 					if (identity === null || identity > opts.returnAgreeDistance) {
+						const candidate = slots[chosenSlot]
+						if (mode === 'performance' && candidate.confirmedFrames >= 3 &&
+							identity !== null && identity > opts.returnContradictDistance) {
+							const same = now - candidate.candidateTime < 200 &&
+								Math.hypot(px[p] - candidate.candidateX, py[p] - candidate.candidateY) < 0.1
+							candidate.replacementVotes = same ? candidate.replacementVotes + 1 : 1
+							candidate.candidateTime = now
+							candidate.candidateX = px[p]
+							candidate.candidateY = py[p]
+							if (candidate.replacementVotes < 3) continue
+						}
 						slots[chosenSlot] = createSlotRecord()
 					}
 				}
@@ -1157,7 +1244,21 @@ export class PredictionMatcher {
 			const slot = slots[s]
 			updateSlotKinematics(slot, px[p], py[p], pw[p], ph[p], now, opts)
 
-			if (!pCrowded[p]) {
+			slot.missed = false
+			if (slot.confirmedFrames === 1 && pCrowded[p] && pHasGeom[p] && !slot.hasGeom) {
+				// An isolated landmark sample can seed an empty seat. Never learn overlapping pixels.
+				seedSlotGeom(slot, pGeomPool[p])
+			}
+			const uncertain = slot.needsConfirmation || pCrowded[p] || (slot.confirmedFrames > 1 &&
+				(distanceToSlot(p, slot) ?? 0) > opts.returnContradictDistance)
+			slot.stableFrames = uncertain ? 0 : slot.stableFrames + 1
+			if (!uncertain && (slot.confirmedFrames === 1 || slot.stableFrames >= 3)) {
+				if (slot.recalibrating) {
+					if (pHasGeom[p]) slot.hasGeom = false
+					if (pAppPool[p]) slot.hasApp = false
+					if (pEmbPool[p]) slot.hasEmb = false
+					slot.recalibrating = false
+				}
 				const alpha = slot.confirmedFrames <= 3 ? 0.35 : opts.templateAlpha
 				if (pHasGeom[p]) {
 					if (!slot.hasGeom) seedSlotGeom(slot, pGeomPool[p])

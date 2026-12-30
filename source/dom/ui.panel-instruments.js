@@ -142,6 +142,8 @@ export const formatInstrumentDefaultPlayModeLabel = defaultPlayMode => {
 
 const createSummaryContent = (label) => `<span class="instrument-summary-title">${label}</span>`
 
+const swapOptions = person => [["", "Next available player"], ...(person.trackingInfo?.().targets ?? [])]
+
 const getProfileOptions = person => [
 	["", "Guest (not linked)"],
 	...(person.getSavedProfiles?.() ?? []).map(({ id, name, templates }) => {
@@ -158,6 +160,14 @@ const getProfileOptions = person => [
 export const updateProfileControls = (controls, person) => {
 	const select = controls?.querySelector('[data-person-action="assignProfile"]')
 	if (!select) return
+	const info = person.trackingInfo?.()
+	if (info) {
+		const field = action => controls.querySelector(`[data-person-action="${action}"]`)
+		if (field("trackingMode")) field("trackingMode").value = info.mode
+		if (field("playerLock")) field("playerLock").value = String(info.individual)
+		if (field("swapTarget")) field("swapTarget").innerHTML = createOptions(swapOptions(person), field("swapTarget").value)
+		if (field("undoSwap")) field("undoSwap").disabled = !info.undo
+	}
 	const saved = person.getSavedProfiles?.() ?? []
 	select.innerHTML = createOptions(getProfileOptions(person), person.matchedProfileId ?? "")
 	const forgetBtn = controls.querySelector('[data-person-action="forgetProfile"]')
@@ -247,8 +257,25 @@ const createPersonOptionsHTML = (person) => {
 					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="forgetAllProfiles"${savedProfileCount ? "" : " disabled"}>Forget all</button>
 				</div>
 				<div class="person-option-button-row">
-					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="swapPlayerSlot"${canSwapPlayer ? "" : " disabled"}>Swap with next player</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="recalibrateFace">Recalibrate face</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="confirmOwner"${person.trackingInfo?.().needsConfirmation ? "" : " hidden"}>Confirm this player</button>
 				</div>
+				${createSelectControl("Tracking for all players", "trackingMode", person.trackingInfo?.().mode ?? "automatic", [["automatic","Automatic"],["performance","Performance"],["locked","Locked"]], "data-person-action", "person-option-wide")}
+				${createSelectControl("Lock player", "playerLock", String(person.trackingInfo?.().individual ?? false), [["false","Follow group setting"],["true","Always lock"]], "data-person-action", "person-option-wide")}
+				<small data-tracking-status role="status" aria-live="polite">${person.trackingInfo?.().status ?? "Available"}</small>
+				${createSelectControl("Swap with", "swapTarget", "", swapOptions(person), "data-person-action", "person-option-wide")}
+				<div class="person-option-button-row">
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="swapPlayerSlot"${canSwapPlayer ? "" : " disabled"}>Swap faces</button>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="undoSwap"${person.trackingInfo?.().undo ? "" : " disabled"}>Undo swap</button>
+				</div>
+				<details>
+					<summary>Experimental on-device face matching</summary>
+					<small>Remember face also saves the model’s face measurements locally. Saved profiles are always selected manually.</small>
+					<label>Local RGB face embedding model (.tflite, float32, −1 to 1)
+						<input class="${PERSON_OPTION_CLASS}" type="file" accept=".tflite" data-person-action="faceModel">
+					</label>
+					<button class="${PERSON_OPTION_CLASS} person-action-button" type="button" data-person-action="disableFaceModel">Disable face model</button>
+				</details>
 				<small data-profile-status role="status" aria-live="polite"></small>
 			</div>
 			${createToggleControl("Mute", "muted", options.muted)}

@@ -76,11 +76,12 @@ import { DEFAULT_OPTIONS_DISPLAY_COMPOSITE } from './display/display-options.js'
 import { DEFAULT_PEOPLE_OPTIONS, NAMES, EYE_COLOURS, IDENTIFIERS } from './settings/options.people.js'
 import { loadMLModels } from './models/load-models.js'
 import { resolveFaceModelType } from './models/face-engine-choice.js'
-import { setFaceLandmarkerOptions } from './models/face-landmarks.js'
+import { createMovementSession } from './people/movement-session.js'
 
 import { MAX_PERSON_TRIM, PersonManager } from './people/person-manager.js'
 import { createLiveAppearanceSampler } from './people/face-appearance.js'
 import { PlayerProfileStore } from './people/face-profiles.js'
+import { createFaceInference } from './people/face-inference.js'
 import { createProfileActions } from './people/profile-actions.js'
 import { updateProfileControls } from './dom/ui.panel-instruments.js'
 import Person, { getRandomPresetForPerson } from './people/person.js'
@@ -284,6 +285,7 @@ import { showCameraUploadDialog } from './dom/camera-upload-dialog.js'
 import MIDIConnectionManager from './audio/midi/midi-connection-manager.js'
 import WebMIDIClass from './audio/midi/midi-connection-webmidi.js'
 import { getMIDIOutputs, isMIDIEnabled } from './audio/midi/midi-ports.js'
+import { setMIDINotesSetKeyByDefault } from './audio/midi/midi-device-integration.js'
 import { WebMidi } from 'webmidi'
 
 // FIXME: 
@@ -316,6 +318,18 @@ import { updtateDrumkitWithPerson } from './audio/instrumentMediators/mediator.p
 import { stopWebMIDIForPerson, updateWebMIDIWithPerson } from './audio/instrumentMediators/mediator.person-webmidi.js'
 import { stopMIDIEyebrowsForPerson } from './audio/midi/person-eyebrow-expression.js'
 import { sendGuardedMIDIOutput, stopActiveMIDIOutputNotes, stopAllActiveMIDIOutputNotes } from './audio/midi/midi-echo-guard.js'
+import {
+	getMIDIClockStatus,
+	getMIDISyncSettings,
+	isFollowingMIDIClock,
+	isMIDIClockTempoKnown,
+	onMIDISyncSettingsChanged,
+	queueMIDIStart,
+	refreshMIDIClockStatus,
+	sendMIDIPulsesToOutputs,
+	sendMIDITransportToOutputs,
+	setMIDISyncSettings,
+} from './audio/midi/midi-clock-sync.js'
 
 import { setupReporting, track, trackError, trackExit } from './reporting.js'
 import { getCameraErrorCode, showError, showErrorCode } from './dom/errors.js'
@@ -350,6 +364,9 @@ class PhotoSYNTH{
 // proportions accept too many strangers. Turn on once a face recognition model
 // feeds matchContext.sampleEmbedding.
 const RECOGNISE_FACES_AUTOMATICALLY = false
+
+// Seconds of percussion to schedule ahead of an external MIDI clock
+const MIDI_SYNC_LOOKAHEAD = 0.2
 
 /**
  * This is the actual method "app" that acts as a 
@@ -852,7 +869,7 @@ export const createInterface = (
 	} = recordAudio(sessionController)
 	
 	const personManager = new PersonManager()
-	const playerProfiles = new PlayerProfileStore()
+	const playerProfiles = new PlayerProfileStore({ saveDebounceMs: 0 })
 	const liveAppearanceSampler = createLiveAppearanceSampler(() => inputElement, 80)
 	const matchFrameSize = { width: 0, height: 0 }
 	const matchContext = {
@@ -862,13 +879,47 @@ export const createInterface = (
 		profileStore: RECOGNISE_FACES_AUTOMATICALLY ? playerProfiles : null
 	}
 	const matchFaces = createMatchCache(personManager)
+	let inference = null, modelRequest = 0, modelId = null
+	const loadFaceModel = async file => {
+		const request = ++modelRequest
+		inference?.close()
+		inference = null
+		matchContext.sampleEmbedding = null
+		modelId = null
+		personManager.people.forEach((_, index) => {
+			const slot = personManager.getSlotState(index)
+			if (slot) slot.hasEmb = false
+		})
+		matchFaces.invalidate()
+		if (!file) return setToast('Face model disabled.')
+		try {
+			const { createLiteRtFaceEmbedder } = await import('./people/face-embedder.js')
+			const modelBytes = new Uint8Array(await file.arrayBuffer())
+			const digest = await crypto.subtle.digest('SHA-256', modelBytes)
+			const model = await createLiteRtFaceEmbedder({ modelBytes })
+			if (request !== modelRequest) return model.close()
+			modelId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+			inference = createFaceInference(model, () => {
+				loadFaceModel(null)
+				setToast('Face model inference failed. Using standard tracking.')
+			})
+			matchContext.sampleEmbedding = inference.sample
+			setToast('Local face model enabled for this session.')
+		} catch {
+			if (request === modelRequest) setToast('Could not load this face model. Using standard tracking.')
+		}
+	}
 	const resetFaceTrackingState = () => {
+		movement?.reset()
 		personManager.resetFaceTracking()
+		profileActions.reset()
 		matchFaces.invalidate?.()
 		liveAppearanceSampler.reset?.()
+		inference?.reset()
 	}
 	const profileActions = createProfileActions({
 		profiles: playerProfiles,
+		embeddingModel: () => modelId,
 		personManager,
 		sampleAppearance: liveAppearanceSampler,
 		frameSize: matchFrameSize,
@@ -965,7 +1016,45 @@ export const createInterface = (
 	// Machine Learning Model connections
 	let isPredictionEngineBusy = false
 	let fetchPredictionFromEngine
-	let peoplePredictions
+	let peoplePredictions = []
+	let movement, receiveFaces, rejectFaces
+	let faceRequest = 0
+	const installFaceEngine = engine => {
+		fetchPredictionFromEngine = engine
+		isPredictionEngineBusy = false
+		// Ignore late replies after a switch without a closure per frame.
+		receiveFaces = data => { if (engine===fetchPredictionFromEngine) onPredictionResolved(data) }
+		rejectFaces = error => { if (engine===fetchPredictionFromEngine) onPredictionRejected(error) }
+	}
+	const switchFaceTracking = async enabled => {
+		const request = ++faceRequest
+		if (!enabled) {
+			fetchPredictionFromEngine?.dispose?.()
+			installFaceEngine(null)
+			peoplePredictions = []
+			performanceProfiler.updateMetadata({trackingLatencyMs:null,trackingRoundTripMs:null})
+			personManager.people.forEach(person=>{
+				if (!movement.ownsGate(person)) stopPersonAudio(person)
+			})
+			resetFaceTrackingState()
+			movement.status('face','')
+			return
+		}
+		if (fetchPredictionFromEngine) return
+		movement.status('face','Starting face tracking…')
+		try {
+			const type = await resolveFaceModelType(stateMachine.get('faceModel'))
+			const models = await loadMLModels([type])
+			const engine = await models.face(inputElement,modelOptions)
+			if (request!==faceRequest) return engine.dispose?.()
+			installFaceEngine(engine)
+			movement.status('face','Face tracking ready')
+		} catch (error) {
+			if (request!==faceRequest) return
+			console.warn('Face tracking unavailable',error)
+			movement.status('face','Face tracking unavailable. Switch off and on to retry.')
+		}
+	}
 	const frameStallMonitor = createFrameStallMonitor({
 		onGap: () => {
 			if (!display?.animationLoopRunning) return false
@@ -1661,6 +1750,20 @@ export const createInterface = (
 		}
 	}
 
+	// A drum hit that came in over MIDI, already quantised if it should be
+	const CHOKED_BY = { triangleMute:'triangleOpen', cuicaMute:'cuicaOpen', surdoMute:'surdoOpen', hatPedal:'hat' }
+	const playMIDIDrum = ({ part, open }, velocity=1) => {
+		if (!kit?.[part] || stateMachine.get("muted")) return
+		const triggerAt = audioContext.currentTime
+		const timbre = part === 'hat' ? (open ? openHatTimbreOptions : closedHatTimbreOptions)
+			: part === 'cowbell' ? cowbellTimbreOptions
+			: createEyeControlledDrumTimbres()[part] ?? getAuxiliaryPercussionTimbre(part)
+		if (CHOKED_BY[part]) kit[CHOKED_BY[part]].choke(0.006, triggerAt)
+		setPercussionPartPan(part, getCurrentPercussionPanPositions(), triggerAt)
+		notifyDrumPart(part, { velocity, triggerAt, source:'midi', open })
+		kit[part]({ ...timbre, ...(part === 'hat' && { open }), velocity, triggerAt, sendMIDI:false })
+	}
+
 	const setPercussionInput = (inputId, part, pressed, options={}) => {
 		if (!pressed) {
 			percussionHoldRepeater.release(inputId)
@@ -1675,20 +1778,36 @@ export const createInterface = (
 	const releasePercussionInputs = prefix =>
 		percussionHoldRepeater.releasePrefix(prefix)
 
+	const getClockPulse = () => clock.totalBarsElapsed * clock.totalDivisions + clock.divisionsElapsed
+
+	// Start tells devices to play from the top on the next beat, so the drums
+	// join them there
+	const startMIDIDevices = () => {
+		if (!isMIDIEnabled()) return
+		const beat = queueMIDIStart(getClockPulse() + 1)
+		if (beat === null) return
+		drumArranger?.restart()
+		drumStepScheduler.reset(beat)
+	}
+
 	/**
 	 * Toggle the background synthesized percussion
 	 */
 	const startBackgroundPercussion = (updateGUI=true) => {
-		stateMachine.set( 'backingTrack', true, buttonPercussion )
+		stateMachine.set( 'backingTrack', true, updateGUI ? buttonPercussion : null )
+		startMIDIDevices()
 		setFeedback( "Backing track starting", 0, 'beats'  )
 	}	
 	
 	const stopBackgroundPercussion = (updateGUI=true) => {
-		stateMachine.set( 'backingTrack', false )
+		stateMachine.set( 'backingTrack', false, updateGUI ? buttonPercussion : null )
+		if (isMIDIEnabled()) sendMIDITransportToOutputs('stop', getMIDIOutputs())
 		setFeedback( "Ending Backing Track", 0, 'silence' )
 	}
 	const toggleBackgroundPercussion = (updateGUI=true) => {
 		const isEnabled = stateMachine.toggle( 'backingTrack', updateGUI ? buttonPercussion : null )
+		if (isEnabled) startMIDIDevices()
+		else if (isMIDIEnabled()) sendMIDITransportToOutputs('stop', getMIDIOutputs())
 		setFeedback( isEnabled ? "Backing track starting" : "Ending Backing Track", 0, isEnabled ? 'beats' : 'silence' )
 	}
 	const isPhotosensitiveSafe = () => Boolean(
@@ -1756,6 +1875,8 @@ export const createInterface = (
 		return Promise.resolve(audioContext?.state)
 	}
 
+	const explainMIDITempo = () => setFeedback( `Tempo follows ${getMIDIClockStatus().leaderName}. Choose the internal clock in MIDI to set it here`, 0, 'tempo' )
+
 	/**
 	 *  This sets the rate of the master clock that gets transported 
 	 *  through the app in order to perform time based actions
@@ -1770,8 +1891,14 @@ export const createInterface = (
 			if (networkTiming.room.canEdit && Number.isFinite(requested) && requested >= 10 && requested <= 300) networkTiming.room.setTransport({ bpm: requested })
 			return clock.BPM
 		}
+		if (isFollowingMIDIClock())
+		{
+			explainMIDITempo()
+			return clock.BPM
+		}
 		clock.BPM = bpm
 		sessionController.setTempo(bpm)
+		refreshMIDIClockStatus()
 		if (save)
 		{
 			stateMachine.set( 'bpm', bpm, selects.tempo )
@@ -2012,7 +2139,9 @@ export const createInterface = (
 		person.getBarDuration = () => clock?.timePerBar
 		person.getSavedProfiles = () => playerProfiles.list()
 		person.canSwapPlayerSlot = () => personManager.people.length > 1
+		person.loadFaceModel = loadFaceModel
 		person.onProfileAction = profileActions.handle
+		person.trackingInfo = () => profileActions.info(person)
 		// each player has their own hue and octave range
 		const defaultOptions = DEFAULT_PEOPLE_OPTIONS[person.personIndex] ?? DEFAULT_PEOPLE_OPTIONS[0]
 		const queryPersonOptions = Person.getQueryOptions(
@@ -2139,7 +2268,7 @@ export const createInterface = (
 		person.addEventListener( EVENT_PERSON_DEAD,  (event) => {
 			const {detail} = event.data
 			const deadPerson = detail?.person
-			stopUnavailablePersonNotes(deadPerson)
+			if (!movement?.ownsGate(deadPerson)) stopUnavailablePersonNotes(deadPerson)
 			// console.info("Person has died!", detail)
 			// dispatchEvent(event)
 			dispatchEvent(event.type, detail)
@@ -2337,7 +2466,7 @@ export const createInterface = (
 	 * @returns {Object} of metadata
 	 */
 	const playPersonAudio = ( person, repeatTick, scheduledTime, arpeggioStepDue = false ) => {
-		if (musicFactory?.enabled) return
+		if (musicFactory?.enabled || movement?.ownsGate(person)) return
 		
 		// Quantised calls carry a clock pulse; free play runs repeats from the last hit
 		const isQuantisedCall = Number.isInteger(repeatTick)
@@ -2607,6 +2736,7 @@ export const createInterface = (
 	}
 
 	const stopAllPersonAudio = () => {
+		movement?.reset()
 		backingMelody?.stop()
 		musicFactory?.stop()
 		const amountOfPeople = personManager.quantityOfPlayers
@@ -3354,9 +3484,10 @@ export const createInterface = (
 	const cameraRate = createCameraRate()
 	const hasNewVideoTime = () => inputElement.currentTime !== lastSubmittedTime
 	const shouldLoopBeAllowed = controlsOnly => {
-		if (isCameraLoading || isLoading) return false
+		if (!fetchPredictionFromEngine || isCameraLoading || isLoading) return false
 		const now = performance.now()
-		const interval = controlsOnly ? 0 : getTrackingInterval({ qualityLevel, players:quantityOfActivePlayers, idleMs:now - lastFaceSeenAt })
+		const interval = controlsOnly ? 0 : Math.max(movement?.enabled ? 33 : 0,
+			getTrackingInterval({ qualityLevel, players:peoplePredictions.length, idleMs:now - lastFaceSeenAt }))
 		if (!controlsOnly) fetchPredictionFromEngine.setTrackingInterval?.(interval)
 		// The worker is already reading the camera, so only wait for its next result
 		if (fetchPredictionFromEngine.streaming) return true
@@ -3512,7 +3643,10 @@ export const createInterface = (
 			matchContext.now = frameTime
 			matchFrameSize.width = inputElement?.videoWidth || inputElement?.naturalWidth || inputElement?.width || 0
 			matchFrameSize.height = inputElement?.videoHeight || inputElement?.naturalHeight || inputElement?.height || 0
+			inference?.update(inputElement, predictions, frameTime, matchFrameSize,
+				activePeople.some(person => person?.isFormShowing))
 			const personPredictionMatches = matchFaces(predictions, matchContext)
+			profileActions.updateTracking(frameTime)
 			if (!controlsOnly) qualityLevel = frameBudget(frameTime, audioGlitches?.underruns)
 			if (overlayDisplay) overlayDisplay.qualityLevel = qualityLevel
 			if (display) display.qualityLevel = qualityLevel
@@ -3594,7 +3728,7 @@ export const createInterface = (
 					}
 	
 					// then whenever you fancy it,
-					if (!stateMachine.get("muted"))
+					if (!stateMachine.get("muted") && !movement?.ownsGate(person))
 					{
 						const quantiseOn = Boolean(stateMachine.get("quantise"))
 						if (!quantiseOn || (person.isStrumInputMode && !person.options?.strumQuantise))
@@ -3649,10 +3783,10 @@ export const createInterface = (
 				const wasAvailable = person.alive && person.deadForDuration === 0
 				if ( person.setAsLost() )
 				{
-					stopPersonAudio( person )
+					if (!movement?.ownsGate(person)) stopPersonAudio( person )
 					//console.info(index, "Person "+person.name+" dead", person.percentageDead * 100 + "%")
 				}else{
-					if (wasAvailable)
+					if (wasAvailable && !movement?.ownsGate(person))
 					{
 						stopUnavailablePersonNotes(person)
 					}
@@ -3720,7 +3854,11 @@ export const createInterface = (
 			let textInstructionStyle = "none"
 
 			// No faces were detected
-			if (quantityOfActivePlayers === 0 || !predictions)
+			if (!predictions?.length && movement?.enabled)
+			{
+				textInstruction = quantityOfActivePlayers ? 'Movement detected' : 'Move into view to play'
+			}
+			else if (quantityOfActivePlayers === 0 || !predictions)
 			{
 				if (!haveFacesBeenDetected)
 				{
@@ -3869,7 +4007,7 @@ export const createInterface = (
 			isPredictionEngineBusy = true
 			const inferenceStartedAt = performance.now()
 			try {
-				Promise.resolve(fetchPredictionFromEngine( clock.now )).then(onPredictionResolved, onPredictionRejected)
+				Promise.resolve(fetchPredictionFromEngine( clock.now )).then(receiveFaces, rejectFaces)
 			} catch (error) {
 				onPredictionRejected(error)
 			}
@@ -3901,10 +4039,7 @@ export const createInterface = (
 			frameStallMonitor.phase('render', performance.now() - renderStartedAt)
 		
 			// first check to see if we have new people or people have left...
-			if (quantityOfActivePlayers !== peoplePredictions.length )
-			{
-				quantityOfActivePlayers = peoplePredictions.length
-			}
+			quantityOfActivePlayers = movement?.count(peoplePredictions.length) ?? peoplePredictions.length
 		}else{
 			quantityOfActivePlayers = 0
 		}
@@ -3989,23 +4124,6 @@ export const createInterface = (
 			}
 		}
 
-
-		// If we are using MIDI clock and it stops, then there is no
-		// event sent so that we can alter behaviour, so instead we
-		// have a time out that can be used to reinstate automatic
-		// timing and then when MIDI starts again we can reassess
-		// 3 seconds seems like a good amount of time to wait for
-		// set via tempo to 1 period!
-		// NB. Clock may be undefined if the backend is still loading
-		// so we ensure that the clock exists before continuing
-		if ( clock && !networkTiming?.room.active && clock.isUsingExternalTrigger && clock.elapsedSinceLastTick > clock.timePerBar )
-		{
-			// we want to undo any external clock as there hasn't 
-			// been a clock tick for a whole bar!
-			clock.bypass(false)
-			// console.warn("MIDI CLOCK DISCONNECTED!")
-		}
-
 		return peoplePredictions
 	}
 
@@ -4066,6 +4184,7 @@ export const createInterface = (
 			tickDuration: clock.timeBetween / 1000,
 		})
 		percussionHoldRepeater.advance()
+		movement?.tick()
 
 		// const tempo = tapTempo(true, 1000, 3)
 		// console.log( tempo, "start", clock.isAtStart, 'qn', clock.isQuarterNote, clock.now, clock.bpm, "PhotoSYNTH Clock", clock.divisionsElapsed, clock.totalDivisions, { clock }, values)
@@ -4086,11 +4205,27 @@ export const createInterface = (
 		const isHalfNote = clock.isHalfNote
 		const isBar = clock.isAtStart
 		const isMuted = stateMachine.get("muted")
-		const beatLookahead = networkTiming?.room.active ? 0.03 :
-			Math.max(0, getBeatTriggerTime(audioContext, clock, scheduledContextTimeSeconds) - scheduledContextTimeSeconds)
+		const isNetworked = Boolean(networkTiming?.room.active)
+		const isMIDISynced = !isNetworked && isFollowingMIDIClock()
+		const midiSync = getMIDISyncSettings()
+		const isSendingMIDIClock = isMIDIEnabled() && !clock.isUsingExternalTrigger && midiSync.clockSend
+		const isMIDILeading = !isNetworked && isMIDIEnabled() && (isSendingMIDIClock || midiSync.transportSend)
+		const clockPulse = getClockPulse()
+		// Count MIDI pulses rather than trusting an estimated tempo to stay in step.
+		// Devices we send to count them too, whatever happens to the tempo.
+		const grid = isMIDISynced || isMIDILeading ? {
+			pulse:clockPulse,
+			pulseDuration:clock.timeBetween / 1000,
+			pulsesPerBeat:clock.totalDivisions
+		} : null
+		// Only look ahead once the tempo is known, and not so far that Stop or a
+		// tempo change arrives after the notes it affects were scheduled
+		const beatLookahead = isNetworked ? 0.03 : isMIDISynced ?
+			Math.max(0, audioContext.currentTime - scheduledContextTimeSeconds) + (isMIDIClockTempoKnown() ? MIDI_SYNC_LOOKAHEAD : 0.02) :
+			Math.min(grid ? 60 / clock.BPM : Infinity, Math.max(0, getBeatTriggerTime(audioContext, clock, scheduledContextTimeSeconds) - scheduledContextTimeSeconds))
 		// Keep both Factory clocks together, close enough to follow short gestures.
 		const factoryLookahead = Math.min(0.06, beatLookahead)
-		musicFactory?.tick({at:scheduledContextTimeSeconds, bpm:clock.BPM, audioNow:audioContext.currentTime, lookahead:factoryLookahead})
+		musicFactory?.tick({at:scheduledContextTimeSeconds, bpm:clock.BPM, audioNow:audioContext.currentTime, lookahead:factoryLookahead, grid})
 		backingMelody?.tick({isBar,at:scheduledContextTimeSeconds,bpm:clock.BPM})
 
 		// const isBarStart = divisionsElapsed===0
@@ -4219,7 +4354,7 @@ export const createInterface = (
 
 				// console.info("quantise:person", person, "measure", measure, "arp", arp )
 
-				if (measure === true)
+				if (measure === true && !movement?.ownsGate(person))
 				{
 					// this is a promise but we dont care how it resolves
 					if (person.alive)
@@ -4288,7 +4423,7 @@ export const createInterface = (
 			}
 			const lookahead = musicFactory?.enabled ? factoryLookahead : beatLookahead
 			const drumTimes = drumStepScheduler.advance({arranger:activeDrumArranger, tickAt:scheduledContextTimeSeconds,
-				bpm:clock.BPM, now:audioContext.currentTime, lookahead})
+				bpm:clock.BPM, now:audioContext.currentTime, lookahead, grid})
 			for (const triggerAt of drumTimes)
 			{
 				//console.log(slower,barsElapsed, clock.BPM * 0.001,  divisionsElapsed % slower )
@@ -4375,20 +4510,16 @@ export const createInterface = (
 		// timePassed
 		// }
 
-		// Send MIDI clock
-		if (isMIDIEnabled() && !clock.isUsingExternalTrigger && stateMachine.get("midiClock"))
+		// Send MIDI clock when running on the internal clock, timed so that each
+		// pulse leaves as the sound it belongs to is heard
+		if (isSendingMIDIClock || midiSync.transportSend)
 		{
-			// value=0] {number} The MIDI beat to cue to (integer between 0 and 16383).
-			// midi.setSongPosition( clock.barProgress * 16383 , {})
-			// SEND OUT Midi to every connected MIDI device
-			//sendMIDIEventToAllDevices("clock")
-			// Runs 24 times a beat, so a plain loop rather than a closure per tick
-			const midiOutputs = getMIDIOutputs()
-			for (let i = 0, l = midiOutputs.length; i < l; ++i)
-			{
-				sendGuardedMIDIOutput(midiOutputs[i], 'sendClock', 'clock', undefined, 'interface-midiClock')
-			}
-			//console.info("midi clock",  WebMidi.time)
+			sendMIDIPulsesToOutputs(getMIDIOutputs(), {
+				pulse:clockPulse,
+				pulseMs:clock.timeBetween,
+				at:clock.audioToPerformanceTimeMs(scheduledContextTimeSeconds),
+				sendClock:isSendingMIDIClock
+			})
 		}
 
 		// we can actually play a midi file here as an accompanying voice!
@@ -4490,7 +4621,7 @@ export const createInterface = (
 		offlineAudioContext = OfflineAudioContext ?? new OfflineAudioContext(2, 44100 * 40, 44100)
 
 		// MOTION TRACKING --------------------------------------------------------------------------------
-		fetchPredictionFromEngine = fetchPredictions
+		installFaceEngine(fetchPredictions)
 		cameraReady = watchCamera(inputElement)
 		body.classList.toggle("initialising", true)
 
@@ -4503,20 +4634,30 @@ export const createInterface = (
 			clock.swing = initialSwing
 
 			const saveTimingState = () => {
+				// Moving a tempo control has no lasting effect while MIDI sets the tempo
+				if (isFollowingMIDIClock())
+				{
+					stateMachine.set( 'swing', clock.swing )
+					explainMIDITempo()
+					return
+				}
 				sessionController.setTempo(clock.BPM)
 				stateMachine.set( 'bpm', clock.BPM )
 				stateMachine.set( 'swing', clock.swing )
+				refreshMIDIClockStatus()
 				setFeedback( `Tempo set to ${Math.ceil(clock.BPM)} BPM, swing ${Math.round(clock.swing * 100)}%`, 0, 'tempo' )
 			}
 
 			networkTiming = setupNetworkTiming(clock, stateMachine, transport => {
 				sessionController.setTempo(transport.bpm)
 				stateMachine.set('bpm', transport.bpm)
+				refreshMIDIClockStatus()
 				stateMachine.set('swing', transport.swing)
 				syncTempoControls()
 				if (!transport.playing) {
 					backingMelody?.stop()
 					musicFactory?.pause(true)
+					movement?.reset()
 					personManager.people.forEach(person => stopPersonAudio(person))
 				} else musicFactory?.pause(false)
 			}, inputStatusOverlay)
@@ -4953,6 +5094,14 @@ export const createInterface = (
 		syncDisplayToMedia( video )
 
 		// Wire MIDI inputs & controls now that audio, clock and globalChordPlayer are ready
+		if (stateMachine.get("midiClock"))
+		{
+			// The link asks for it this time, which is no reason to do it every time
+			setMIDISyncSettings({ clockSend: true }, { save: false })
+		}
+		onMIDISyncSettingsChanged(({ clockSend }) => {
+			if (!clockSend && stateMachine.get("midiClock")) stateMachine.set("midiClock", false)
+		})
 		if ((hasNativeElectronMIDI || capabilities.webMIDIAvailable) && stateMachine.get("midi") && !isMIDIRefused && stateMachine.get("midiInput"))
 		{
 			const midiInputOptions = {
@@ -4963,6 +5112,31 @@ export const createInterface = (
 				startBackgroundPercussion,
 				stopBackgroundPercussion,
 				toggleBackgroundPercussion,
+				onBPMChanged: bpm => {
+					sessionController.setTempo(bpm)
+					syncTempoControls()
+				},
+				onTransportRewind: () => {
+					// Drop anything the internal clock had already scheduled
+					kit?.cancel()
+					drumArranger?.restart()
+					drumStepScheduler.reset()
+					// Pausing takes the Factory back to its first bar
+					musicFactory?.pause?.(true)
+					musicFactory?.pause?.(false)
+				},
+				onTransportStart: () => {
+					musicFactory?.pause?.(false)
+				},
+				onTransportContinue: () => {
+					musicFactory?.pause?.(false)
+				},
+				onTransportStop: () => {
+					kit?.cancel()
+					backingMelody?.stop?.()
+					musicFactory?.pause?.(true)
+				},
+				playMIDIDrum,
 				scheduleMIDIInput,
 				statusAPI: inputStatusOverlay
 			}
@@ -4973,11 +5147,16 @@ export const createInterface = (
 		// This first tests for functions to exist
 		if (!isMIDIRefused && stateMachine.get("midi") && midiManager.available)
 		{
+			// Settings that change every device, for the MIDI panel to show
+			const midiOverrides = {
+				isOn: key => Boolean(stateMachine.get(key)),
+				turnOff: key => key === 'midiSympathiser' ? toggles.midiSympathiser?.click() : stateMachine.set(key, false)
+			}
 			try{
-				let hasMIDI = await setMIDIControls( midiManager, activeMIDIConnectionClasses, personManager.people, { autoConnect:isMIDIAvailable }, setFeedback, inputStatusOverlay )
+				let hasMIDI = await setMIDIControls( midiManager, activeMIDIConnectionClasses, personManager.people, { autoConnect:isMIDIAvailable, clock, overrides:midiOverrides }, setFeedback, inputStatusOverlay )
 				if (!hasMIDI && hasNativeElectronMIDI && capabilities.webMIDIAvailable)
 				{
-					hasMIDI = await setMIDIControls( midiManager, [WebMIDIClass], personManager.people, { autoConnect:true }, setFeedback, inputStatusOverlay )
+					hasMIDI = await setMIDIControls( midiManager, [WebMIDIClass], personManager.people, { autoConnect:true, clock, overrides:midiOverrides }, setFeedback, inputStatusOverlay )
 				}
 				
 				console.info("MIDIManager", {hasMIDI,midiManager})
@@ -5097,6 +5276,20 @@ export const createInterface = (
 			// so that we can show the next app parts  
 			isLoading = false
 
+			movement = createMovementSession({
+				video:inputElement, state:stateMachine, people:()=>personManager.people, face:switchFaceTracking,
+				playing:()=>!document.hidden && !isLoading && !isCameraLoading && display?.animationLoopRunning,
+				quality:()=>qualityLevel,
+				metrics:(type,ms)=>performanceProfiler.updateMetadata({[type+'RoundTripMs']:ms}),
+				muted:()=>stateMachine.get('muted') || musicFactory?.enabled,
+				midi:()=>isMIDIEnabled() && stateMachine.get('midiControl'),
+				audio:()=>!stateMachine.get('midiOnly'),
+				feedback:(note,velocity)=>{
+					if (!stateMachine.get('showPiano')) return
+					if (velocity) musicalKeyboard?.noteOn(note,velocity)
+					else musicalKeyboard?.noteOff(note,0)
+				}
+			})
 			return true
 		}
 	
@@ -5152,7 +5345,7 @@ export const createInterface = (
 			setFeedback(`Points ${status ? 'enabled' : 'disabled'}`, 0, 'points')
 		}, stateMachine.get('showPoints'))
 
-		cameraPanel = setupCameraLighting(inputElement, () => quantityOfActivePlayers, {
+		cameraPanel = setupCameraLighting(inputElement, () => peoplePredictions.length, {
 			getDevices: () => cameraRuntime.devices.length ? cameraRuntime.devices : fetchVideoCameras(),
 			refreshDevices: () => cameraRuntime.refreshDevices ? cameraRuntime.refreshDevices() : fetchVideoCameras(),
 			selectCamera: (deviceId, label) => cameraRuntime.selectCamera?.(deviceId, label),
@@ -5266,6 +5459,7 @@ export const createInterface = (
 
 		toggles.midiSympathiser = setToggle( "midi-sympathiser", status => {
 			stateMachine.set( 'midiSympathiser', status )
+			setMIDINotesSetKeyByDefault(status)
 			if (!status)
 			{
 				personManager.people.forEach(person => {
@@ -5814,8 +6008,7 @@ export const createInterface = (
 		const elementToAnalyse = inputElement
 		const faceModelPromise = (async () => {
 			const modelTypes = []
-			// Hand tracking is not yet wired into the prediction loop; avoid importing
-			// its MediaPipe bundle/WASM runtime during startup until it is active.
+			// Movement workers start separately once player slots are ready.
 			if (trackFace)
 			{
 				// ?faceModel=gpu runs LiteRT on WebGPU, ?faceModel=mediapipe runs MediaPipe,
@@ -5835,7 +6028,13 @@ export const createInterface = (
 			})
 			advanceProgress("Loaded Brains")
 			return faceModel
-		})()
+		})().catch(error=>{
+			if (!stateMachine.get('trackHands') && !stateMachine.get('trackBody')) throw error
+			console.warn('Face tracker unavailable, continuing with movement controls',error)
+			stateMachine.set('trackFace',false)
+			setToast('Face tracking unavailable. Other movement controls are still enabled.')
+			return null
+		})
 
 		const instructionsPromise = loadInstructionSet( language ).then(result => {
 			advanceProgress("Instructions Available")
@@ -6012,14 +6211,19 @@ export const createInterface = (
 	const lookForUser = () => {
 		const SEARCHING_FOR_USERS_CLASS = "searching-for-user"
 		const waitForUser = () => {
-			if (!isPersonLocatable)
+			if (!stateMachine.get('trackFace') && !movement?.enabled)
+			{
+				body.classList.remove(SEARCHING_FOR_USERS_CLASS)
+				return
+			}
+			if (!isPersonLocatable && !quantityOfActivePlayers)
 			{
 				requestAnimationFrame( waitForUser ) 
 
 			}else{
 
 				// change this depending on whether a face is detected
-				speak("Hello! Open your mouth to begin!")
+				speak(movement?.enabled ? 'Movement detected. Ready to play!' : "Hello! Open your mouth to begin!")
 				body.classList.toggle(SEARCHING_FOR_USERS_CLASS, false)
 				return personManager.getActivePerson()
 			}	
@@ -6270,7 +6474,7 @@ export const createInterface = (
 		observeWeblink()
 		notifyObserversThatWeblinkIsAvailable()
 		
-		speak("Welcome, Now looking for a human friend")
+		if (stateMachine.get('trackFace') || movement?.enabled) speak("Welcome, Now looking for a human friend")
 
 		// wait here until a user shows their face...
 		const user = await lookForUser()
@@ -6533,7 +6737,7 @@ export const createInterface = (
 		if (needsModelReconfigure)
 		{
 			// MediaPipe and GPU face tracking each provide their own setter
-			await (fetchPrediction?.setOptions ?? setFaceLandmarkerOptions)( modelOptions )
+			await fetchPrediction?.setOptions?.(modelOptions)
 		}
 		// console.info("Players", stateMachine.get('players'), modelOptions )
 		

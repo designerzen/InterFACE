@@ -180,7 +180,7 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 
 			const stats = analyseLuminance(pixels.data, 24, 4)
 			drawHistogram(stats)
-			if (brightnessValue) brightnessValue.textContent = `${stats.mean}%`
+			if (brightnessValue && brightnessValue.textContent !== `${stats.mean}%`) brightnessValue.textContent = `${stats.mean}%`
 			if (exposureLabel) {
 				if (exposureLabel.dataset.exposure !== stats.state) exposureLabel.dataset.exposure = stats.state
 				if (exposureLabel.textContent !== stats.label) exposureLabel.textContent = stats.label
@@ -204,10 +204,16 @@ export const setupCameraLighting = (video, getCount, options = {}) => {
 		}
 	}
 
-	const tickPreview = () => {
+	// Reading the canvas back for the histogram competes with tracking on
+	// the same GPU. Keep the lighting monitor independent of camera cadence.
+	let lastPreview = -Infinity
+	const tickPreview = (now = performance.now()) => {
 		rafId = 0
 		if (!previewActive || !isPanelVisible()) return
-		renderPreview({ force: true })
+		if (now-lastPreview>=1000/15-2) {
+			lastPreview = now
+			renderPreview({ force: true })
+		}
 		if (typeof requestAnimationFrame === 'function') {
 			rafId = requestAnimationFrame(tickPreview)
 		}
