@@ -1,3 +1,4 @@
+import catalogue from '../source/locales/catalogue.cjs'
 import { readFileSync } from 'fs'
 import { render } from 'pug'
 import { createNoteCircleData } from '../source/display/note-circle.js'
@@ -161,7 +162,7 @@ describe('head note range controls', () => {
 		expect(globalPanel).not.toContain('.head-note-range-control')
 		expect(globalPanel).not.toContain('.head-vertical-range-control')
 		const panel = document.createElement('div')
-		panel.innerHTML = render(headPanel)
+		panel.innerHTML = render(headPanel, { t: catalogue.createTranslator('en') })
 		for (const name of ['head-note-range', 'head-vertical-range', 'head-vertical-offset']) {
 			expect(panel.querySelector(`#${name}`).type).toBe('range')
 			expect(panel.querySelector(`#${name}-output`)).not.toBeNull()

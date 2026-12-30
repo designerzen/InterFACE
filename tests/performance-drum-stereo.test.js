@@ -1,3 +1,5 @@
+import { render } from 'pug'
+import catalogue from '../source/locales/catalogue.cjs'
 import { readFileSync } from 'node:fs'
 import {
 	DEFAULT_PERCUSSION_PANNING_PRESET,
@@ -80,9 +82,11 @@ describe('performative drum stereo separation', () => {
 		const panel = readFileSync('source/partials/control-panel.pug', 'utf8')
 		const states = readFileSync('source/assets/styles/states.scss', 'utf8')
 		expect(panel).toMatch(/label\(data-advanced-mode-only for="select-percussion-panning"\)/)
+		const container = document.createElement('div')
+		container.innerHTML = render(panel, { filename: 'source/partials/control-panel.pug', t: catalogue.createTranslator('en') })
 		for (const preset of PERCUSSION_PANNING_PRESETS)
 		{
-			expect(panel).toContain(`option(value="${preset.id}") ${preset.title}`)
+			expect(container.querySelector(`#select-percussion-panning option[value="${preset.id}"]`)?.textContent).toBe(preset.title)
 		}
 		expect(states).toMatch(/#percussion-settings \[data-advanced-mode-only\]/)
 	})

@@ -1,3 +1,4 @@
+import catalogue from '../source/locales/catalogue.cjs'
 jest.mock('../packages/looking-glass/src/detect.js', () => ({ probeLookingGlassPortraits: jest.fn() }))
 
 import { render } from 'pug'
@@ -11,7 +12,7 @@ const renderCard = () => render([
   "- var guide = integrationGuides.find(item => item.id === 'looking-glass-portrait')",
   '+integrationCard(guide)',
   '  +deviceConnectionFor(guide)',
-].join('\n'), { basedir: 'source', filename: 'source/looking-glass-card.pug' })
+].join('\n'), { t: catalogue.createTranslator('en'), basedir: 'source', filename: 'source/looking-glass-card.pug' })
 
 beforeEach(() => {
   document.body.innerHTML = `<details id="integration-hardware">${renderCard()}</details>`

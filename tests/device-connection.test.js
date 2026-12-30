@@ -1,3 +1,4 @@
+import catalogue from '../source/locales/catalogue.cjs'
 import { render } from 'pug'
 import { DEVICE_STATUSES } from '../source/dom/device-connection.js'
 import { describeMIDIMessage, describeKeys, noteName } from '../source/dom/device-drivers.js'
@@ -12,7 +13,7 @@ const renderCards = (...ids) => {
 		`  each guide in integrationGuides.filter(item => ${JSON.stringify(ids)}.includes(item.id))`,
 		'    +integrationCard(guide)',
 		'      +deviceConnectionFor(guide)',
-	].join('\n'), { basedir: 'source', filename: 'source/device-card.pug' })
+	].join('\n'), { t: catalogue.createTranslator('en'), basedir: 'source', filename: 'source/device-card.pug' })
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 const connectionOf = id => document.querySelector(`#${id} device-connection`)
