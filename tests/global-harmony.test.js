@@ -1,6 +1,6 @@
 import { getChromaticIntervalsForEmoji, getDiatonicChordInKey, getMusicalDetailsFromEmoji, getPrimaryIntervalsForEmoji } from '../source/models/emoji-to-music.js'
 import { getKeyScaleNotes, getPitchClassForKey, getScaleFormula, normaliseKeyName } from '../source/audio/tuning/keys.js'
-import { HARMONY_MODE_FREE_RANGE, HARMONY_MODE_GLOBAL_KEY, PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS, PERSON_TYPE_DATA, PERSON_TYPE_HARP, PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS, configurePersonByOperatingMode, normalisePersonOperatingMode } from '../source/people/person.presets.js'
+import { HARMONY_MODE_FREE_RANGE, HARMONY_MODE_GLOBAL_KEY, PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS, PERSON_TYPE_DATA, PERSON_TYPE_HARP, PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS, PERSON_TYPE_SINGLE_NOTE, PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS, PERSON_TYPE_STRUM, PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS, configurePersonByOperatingMode, normalisePersonOperatingMode } from '../source/people/person.presets.js'
 import { POINTS_OVERRIDE_INHERIT, POINTS_OVERRIDE_OFF, POINTS_OVERRIDE_ON, resolvePointsEnabled } from '../source/settings/options.people.js'
 import { CHROMATIC_SCALE, INTERVAL_LIBRARY, MAJOR_SCALE, NATURAL_MINOR_SCALE } from '../source/audio/tuning/scales.js'
 import * as EMOJIS from '../source/models/emoji.js'
@@ -153,10 +153,14 @@ describe('person operating modes', () => {
 		expect(PERSON_TYPE_DATA.every(mode => !mode.isPlayer)).toBe(true)
 	})
 
-	test('places harp configurations directly after both regular arpeggio modes', () => {
+	test('places harp, strum and single-note configurations in the operating mode cycle', () => {
 		expect(PERSON_TYPE_HARP).toBe(PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS + 1)
 		expect(PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS).toBe(PERSON_TYPE_HARP + 1)
-		expect(PERSON_TYPE_DATA.map(mode => mode.name)).toEqual(['〇', '12', 'ARP', '⯂', 'HARP', 'H◯'])
+		expect(PERSON_TYPE_STRUM).toBe(PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS + 1)
+		expect(PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS).toBe(PERSON_TYPE_STRUM + 1)
+		expect(PERSON_TYPE_SINGLE_NOTE).toBe(PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS + 1)
+		expect(PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS).toBe(PERSON_TYPE_SINGLE_NOTE + 1)
+		expect(PERSON_TYPE_DATA.map(mode => mode.name)).toEqual(['〇', '12', 'ARP', '⯂', 'HARP', 'H◯', 'STRUM', 'STRUM ◯', '1', '1◯'])
 
 		const person = {
 			options:{ harmonyMode:HARMONY_MODE_FREE_RANGE },
@@ -172,16 +176,23 @@ describe('person operating modes', () => {
 		expect(PERSON_TYPE_DATA[PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS].noteSequence).toBe('circle-of-fifths')
 	})
 
-	test('restores single note play from the person options in the chord modes only', () => {
+	test('configures strum and single-note operating modes directly and returns to chord mode cleanly', () => {
 		const person = {
-			options:{ harmonyMode:HARMONY_MODE_FREE_RANGE, singleNote:true },
+			options:{ harmonyMode:HARMONY_MODE_FREE_RANGE },
 			activeInstrument:{ performanceMode:'chord' }
 		}
-		configurePersonByOperatingMode(person, 1)
+		configurePersonByOperatingMode(person, PERSON_TYPE_STRUM)
+		expect(person.activeInstrument.performanceMode).toBe('strum')
+		expect(person.options.noteSequence).toBe('chromatic')
+		configurePersonByOperatingMode(person, PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS)
+		expect(person.activeInstrument.performanceMode).toBe('strum')
+		expect(person.options.noteSequence).toBe('circle-of-fifths')
+		configurePersonByOperatingMode(person, PERSON_TYPE_SINGLE_NOTE)
 		expect(person.activeInstrument.performanceMode).toBe('single-note')
-		configurePersonByOperatingMode(person, PERSON_TYPE_HARP)
-		expect(person.activeInstrument.performanceMode).toBe('harp')
-		person.options.singleNote = false
+		expect(person.options.noteSequence).toBe('chromatic')
+		configurePersonByOperatingMode(person, PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS)
+		expect(person.activeInstrument.performanceMode).toBe('single-note')
+		expect(person.options.noteSequence).toBe('circle-of-fifths')
 		configurePersonByOperatingMode(person, 1)
 		expect(person.activeInstrument.performanceMode).toBe('chord')
 	})

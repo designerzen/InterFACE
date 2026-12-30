@@ -6,15 +6,12 @@ export declare const PERSON_TYPE_ARPEGGIO = 2;
 export declare const PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS = 3;
 export declare const PERSON_TYPE_HARP = 4;
 export declare const PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS = 5;
-export declare const PERSON_TYPE_DATA: ({
-    name: string;
-    description: string;
-    arpeggiate: boolean;
-    noteSequence: string;
-    leftFacingKeys: string[];
-    rightFacingKeys: string[];
-    performanceMode?: undefined;
-} | {
+export declare const PERSON_TYPE_STRUM = 6;
+export declare const PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS = 7;
+export declare const PERSON_TYPE_SINGLE_NOTE = 8;
+export declare const PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS = 9;
+export declare const PERSON_TYPE_DATA: {
+    id: string;
     name: string;
     description: string;
     arpeggiate: boolean;
@@ -22,7 +19,8 @@ export declare const PERSON_TYPE_DATA: ({
     noteSequence: string;
     leftFacingKeys: string[];
     rightFacingKeys: string[];
-})[];
+}[];
+export declare const getPersonOperatingMode: (performanceMode?: string, noteSequence?: string) => number;
 export declare const normalisePersonOperatingMode: (operatingMode?: number) => number;
 export declare const configurePersonKey: (person: any) => void;
 /**

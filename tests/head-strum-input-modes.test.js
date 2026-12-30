@@ -245,6 +245,7 @@ describe('strum overhead HUD and performance routing', () => {
 			headNoteRangeDegrees: 90,
 			hsl: 'hsl(120, 80%, 50%)',
 			inputHud: { noteArc: { visible: false }, sideRail },
+			syncOperatingModePreview: jest.fn(),
 			getMouthParticleOrigin: jest.fn(() => ({ x: 0, y: 0 }))
 		}
 		const display = {

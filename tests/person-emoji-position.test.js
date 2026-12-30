@@ -11,6 +11,7 @@ describe('emoji and head-angle overlay top edge', () => {
 		const person = {
 			options:{}, emoticon:'😀', emojiDetector:{},
 			emojiControls:document.createElement('div'),
+			syncOperatingModePreview:jest.fn(),
 			getMouthParticleOrigin:jest.fn(() => ({x:0, y:0}))
 		}
 		for (const [width, height] of [[640, 480], [1280, 720]])
@@ -36,6 +37,7 @@ describe('emoji and head-angle overlay top edge', () => {
 	test.each([39, 57])('sticks to the top together, including the octave indicator (offset %s)', offset => {
 		const person = {
 			options:{}, emoticon:'😀', emojiDetector:{},
+			syncOperatingModePreview:jest.fn(),
 			getMouthParticleOrigin:jest.fn(() => ({x:0, y:0}))
 		}
 		const display = {drawEmoticon:jest.fn(), drawOctaveIndicator:jest.fn()}
@@ -55,6 +57,7 @@ describe('emoji and head-angle overlay top edge', () => {
 		const height = octaveIndicatorScale => {
 			const person = {
 				options:{}, emoticon:'😀', emojiDetector:{}, octaveIndicatorScale,
+				syncOperatingModePreview:jest.fn(),
 				getMouthParticleOrigin:jest.fn(() => ({x:0, y:0}))
 			}
 			const display = {drawEmoticon:jest.fn(), drawOctaveIndicator:jest.fn()}
@@ -69,6 +72,7 @@ describe('emoji and head-angle overlay top edge', () => {
 		const y = octaveIndicatorOffset => {
 			const person = {
 				options:{}, emoticon:'😀', emojiDetector:{}, octaveIndicatorOffset,
+				syncOperatingModePreview:jest.fn(),
 				getMouthParticleOrigin:jest.fn(() => ({x:0, y:0}))
 			}
 			const display = {drawEmoticon:jest.fn(), drawOctaveIndicator:jest.fn()}

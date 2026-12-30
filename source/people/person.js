@@ -129,6 +129,7 @@ import { drawNotation } from '../audio/notation.js'
 import { 
 	configurePersonKey,
 	configurePersonByOperatingMode,
+	getPersonOperatingMode,
 	normalisePersonOperatingMode,
 	PERSON_TYPE_ARPEGGIO, 
 	PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS, 
@@ -136,8 +137,13 @@ import {
 	PERSON_TYPE_DATA, 
 	PERSON_TYPE_HARP,
 	PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_SINGLE_NOTE,
+	PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_STRUM,
+	PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS,
 	PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS 
 } from "./person.presets.js"
+import { getOperatingModeIconSVG } from "./operating-mode-icons.js"
 
 import { STATE_INSTRUMENT_SILENT, STATE_INSTRUMENT_ATTACK, STATE_INSTRUMENT_SUSTAIN, STATE_INSTRUMENT_PITCH_BEND, STATE_INSTRUMENT_DECAY, STATE_INSTRUMENT_RELEASE } from './person-states.js'
 
@@ -171,6 +177,10 @@ export {
 	PERSON_TYPE_CHROMATIC,
 	PERSON_TYPE_HARP,
 	PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_SINGLE_NOTE,
+	PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_STRUM,
+	PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS,
 	PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS
 } from "./person.presets.js"
 
@@ -415,6 +425,7 @@ export default class Person extends EventTarget{
 	isUserSelectingInputType = false
 	hoveredPersonButton = null
 	focusedPersonButton = null
+	#renderedOperatingModePreviewId = null
 	isMouseOver = false
 	
 	// Head orientation
@@ -551,8 +562,8 @@ export default class Person extends EventTarget{
 
 	get userModeDesicription(){
 		const base = this.userModeData.description
-		if (this.playMode === "strum") return `Strum (${base})`
-		if (this.playMode === "single-note") return `Single note (${base})`
+		if (this.playMode === "strum" && !/strum/i.test(base)) return `Strum (${base})`
+		if (this.playMode === "single-note" && !/single note/i.test(base)) return `Single note (${base})`
 		return base
 	}
 
@@ -577,11 +588,29 @@ export default class Person extends EventTarget{
 		return playModes[(currentIndex + 1) % playModes.length]
 	}
 
-	get personButtonHint(){
+	get activePersonButton(){
 		// Clicking a button leaves DOM focus behind after the pointer has left.
 		// Only keyboard focus should keep an action hint visible without hover.
-		const focusedButton = this.focusedPersonButton?.matches(':focus-visible') ? this.focusedPersonButton : null
-		const button = this.hoveredPersonButton ?? focusedButton
+		const focusedButton = this.focusedPersonButton?.matches?.(':focus-visible') ? this.focusedPersonButton : null
+		return this.hoveredPersonButton ?? focusedButton
+	}
+
+	get hoveredOperatingModePreview(){
+		const button = this.activePersonButton
+		if (!button) return null
+
+		const classes = button.classList
+		const direction = classes.contains("previous-operating-mode-button") ? -1 :
+			classes.contains("next-operating-mode-button") ? 1 : 0
+		if (!direction) return null
+
+		const index = normalisePersonOperatingMode(this.userMode + direction)
+		const mode = PERSON_TYPE_DATA[index]
+		return mode ? { direction, index, mode } : null
+	}
+
+	get personButtonHint(){
+		const button = this.activePersonButton
 		if (!button) return null
 
 		const classes = button.classList
@@ -591,14 +620,69 @@ export default class Person extends EventTarget{
 		if (classes.contains("note-button")) return this.options.showChordNames ? "Labels -> notes" : "Labels -> chords"
 		if (classes.contains("mode-button")) return `Play mode -> ${this.nextPlayMode}`
 
-		const direction = classes.contains("previous-operating-mode-button") ? -1 :
-			classes.contains("next-operating-mode-button") ? 1 : 0
-		if (direction)
+		const preview = this.hoveredOperatingModePreview
+		if (preview)
 		{
-			const mode = PERSON_TYPE_DATA[normalisePersonOperatingMode(this.userMode + direction)]
-			return `${direction < 0 ? "Previous" : "Next"} mode -> ${mode.description}`
+			return `${preview.direction < 0 ? "Previous" : "Next"} mode -> ${preview.mode.description}`
 		}
 		return null
+	}
+
+	syncOperatingModePreview(){
+		if (!this.emojiControls) return
+		const preview = this.hoveredOperatingModePreview
+		let iconHost = this.buttonChangeInputMode?.querySelector?.('.operating-mode-preview') ?? null
+		if (!preview)
+		{
+			if (this.emojiControls.classList.contains('is-previewing-operating-mode'))
+			{
+				this.emojiControls.classList.remove('is-previewing-operating-mode')
+				delete this.emojiControls.dataset.previewMode
+				delete this.emojiControls.dataset.previewDirection
+			}
+			if (iconHost && iconHost.innerHTML)
+			{
+				iconHost.innerHTML = ''
+			}
+			this.#renderedOperatingModePreviewId = null
+			return
+		}
+
+		if (!iconHost && this.buttonChangeInputMode)
+		{
+			iconHost = document.createElement('span')
+			iconHost.className = 'operating-mode-preview'
+			iconHost.setAttribute('aria-hidden', 'true')
+			this.buttonChangeInputMode.appendChild(iconHost)
+		}
+
+		const modeId = preview.mode.id ?? String(preview.index)
+		this.emojiControls.classList.add('is-previewing-operating-mode')
+		this.emojiControls.dataset.previewMode = modeId
+		this.emojiControls.dataset.previewDirection = preview.direction < 0 ? 'previous' : 'next'
+		if (iconHost && this.#renderedOperatingModePreviewId !== modeId)
+		{
+			iconHost.innerHTML = getOperatingModeIconSVG(preview.mode)
+			this.#renderedOperatingModePreviewId = modeId
+		}
+	}
+
+	syncOperatingModeButtonLabels(){
+		if (!this.personControls) return
+		for (const [selector, direction] of [
+			[".previous-operating-mode-button", -1],
+			[".next-operating-mode-button", 1]
+		])
+		{
+			const button = this.personControls.querySelector(selector)
+			if (!button) continue
+			const mode = PERSON_TYPE_DATA[normalisePersonOperatingMode(this.userMode + direction)]
+			if (!mode) continue
+			const prefix = direction < 0 ? "Previous mode" : "Next mode"
+			const label = `${prefix}: ${mode.description}`
+			button.setAttribute('aria-label', label)
+			button.setAttribute('title', label)
+		}
 	}
 
 	get pointsEnabled(){
@@ -1085,6 +1169,8 @@ export default class Person extends EventTarget{
 	set userMode( mode ){
 		const normalisedMode = normalisePersonOperatingMode(mode)
 		this.#userMode = normalisedMode
+		this.syncOperatingModeButtonLabels?.()
+		this.syncOperatingModePreview?.()
 		this.dispatchPersonEvent( EVENT_USER_MODE_CHANGED, {
 			mode:normalisedMode,
 			person:this,
@@ -1461,18 +1547,32 @@ export default class Person extends EventTarget{
 			for (const button of this.personControls.querySelectorAll('button'))
 			{
 				const options = {signal:this.abortController.signal}
-				button.addEventListener('pointerenter', () => { this.hoveredPersonButton = button }, options)
+				button.addEventListener('pointerenter', () => {
+					this.hoveredPersonButton = button
+					this.syncOperatingModePreview()
+				}, options)
 				const clearHover = () => {
-					if (this.hoveredPersonButton === button) this.hoveredPersonButton = null
+					if (this.hoveredPersonButton === button)
+					{
+						this.hoveredPersonButton = null
+						this.syncOperatingModePreview()
+					}
 				}
 				button.addEventListener('pointerleave', clearHover, options)
 				button.addEventListener('pointercancel', clearHover, options)
 				button.addEventListener('pointerup', event => {
 					if (event.pointerType === 'touch') clearHover()
 				}, options)
-				button.addEventListener('focus', () => { this.focusedPersonButton = button }, options)
+				button.addEventListener('focus', () => {
+					this.focusedPersonButton = button
+					this.syncOperatingModePreview()
+				}, options)
 				button.addEventListener('blur', () => {
-					if (this.focusedPersonButton === button) this.focusedPersonButton = null
+					if (this.focusedPersonButton === button)
+					{
+						this.focusedPersonButton = null
+						this.syncOperatingModePreview()
+					}
 				}, options)
 			}
 
@@ -1483,7 +1583,9 @@ export default class Person extends EventTarget{
 				this.isUserSelectingInputMode = false
 				this.isUserSelectingMode = false
 				this.isUserSelectingInputType = false
+				this.syncOperatingModePreview()
 			}
+			this.syncOperatingModeButtonLabels()
 			const hintOptions = {signal:this.abortController.signal}
 			document.documentElement.addEventListener('pointerleave', clearButtonHints, hintOptions)
 			window.addEventListener('blur', clearButtonHints, hintOptions)
@@ -2287,11 +2389,10 @@ export default class Person extends EventTarget{
 		const requestedMode = typeof playMode === "string" ? playMode : "chord"
 		const isAutoSelection = !automatic && requestedMode === PLAY_MODE_AUTO
 		const performanceMode = isAutoSelection ? this.defaultPlayMode : requestedMode
-		const nextMode = performanceMode === "harp" ?
-			(this.usesCircleOfFifthsSequence ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP) :
-			performanceMode === "arpeggio" ?
-				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO) :
-				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC)
+		const nextMode = getPersonOperatingMode(
+			performanceMode,
+			this.usesCircleOfFifthsSequence ? "circle-of-fifths" : "chromatic"
+		)
 		if (!automatic)
 		{
 			this.options.playMode = isAutoSelection ? PLAY_MODE_AUTO : normalisePlayModeOption(performanceMode)
@@ -2314,6 +2415,8 @@ export default class Person extends EventTarget{
 			this.#applyingAutomaticPlayMode = false
 		}
 		this.syncPlayModeControls()
+		this.syncOperatingModeButtonLabels()
+		this.syncOperatingModePreview()
 		if (!automatic)
 		{
 			this.dispatchPersonEvent(EVENT_PERSON_OPTIONS_CHANGED, {
@@ -2327,16 +2430,17 @@ export default class Person extends EventTarget{
 	applyInstrumentPlayMode(){
 		const requestedMode = normalisePlayModeOption(this.options?.playMode)
 		const targetMode = requestedMode === PLAY_MODE_AUTO ? this.defaultPlayMode : requestedMode
-		const nextMode = targetMode === "harp" ?
-			(this.usesCircleOfFifthsSequence ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP) :
-			targetMode === "arpeggio" ?
-				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO) :
-				(this.usesCircleOfFifthsSequence ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC)
+		const nextMode = getPersonOperatingMode(
+			targetMode,
+			this.usesCircleOfFifthsSequence ? "circle-of-fifths" : "chromatic"
+		)
 		if (this.playMode !== targetMode || this.userMode !== nextMode)
 		{
 			this.setPlayMode(targetMode, { automatic:true })
 		}else{
 			this.syncPlayModeControls()
+			this.syncOperatingModeButtonLabels()
+			this.syncOperatingModePreview()
 		}
 		return targetMode
 	}
@@ -2347,6 +2451,8 @@ export default class Person extends EventTarget{
 		this.options.playMode = normalisePlayModeOption(playMode)
 		this.options.singleNote = playMode === "single-note"
 		this.syncPlayModeControls()
+		this.syncOperatingModeButtonLabels()
+		this.syncOperatingModePreview()
 		this.dispatchPersonEvent(EVENT_PERSON_OPTIONS_CHANGED, {
 			person:this,
 			options:{ playMode:this.options.playMode, singleNote:this.options.singleNote }
@@ -2357,11 +2463,7 @@ export default class Person extends EventTarget{
 	setNoteSequence(noteSequence){
 		const keyScale = NOTE_SEQUENCE_TO_KEY_SCALE.get(noteSequence) ?? "MAJOR_SCALE"
 		const performanceMode = this.playMode
-		const nextMode = performanceMode === "harp" ?
-			(noteSequence === "circle-of-fifths" ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP) :
-			performanceMode === "arpeggio" ?
-				(noteSequence === "circle-of-fifths" ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO) :
-				(noteSequence === "circle-of-fifths" ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC)
+		const nextMode = getPersonOperatingMode(performanceMode, noteSequence)
 
 		this.setOptions({ noteSequence, keyScale })
 		configurePersonByOperatingMode(this, nextMode)
@@ -2370,6 +2472,8 @@ export default class Person extends EventTarget{
 			this.activeInstrument.performanceMode = performanceMode
 		}
 		this.syncPlayModeControls()
+		this.syncOperatingModeButtonLabels()
+		this.syncOperatingModePreview()
 		return this.noteSequence
 	}
 
@@ -2585,8 +2689,16 @@ export default class Person extends EventTarget{
 				return this.onProfileAction?.("forget", this)
 			case "forgetAllProfiles":
 				return this.onProfileAction?.("forgetAll", this)
-			case "swapPlayerSlot":
-				return this.onProfileAction?.("swap", this)
+			case "trackingMode":
+			case "playerLock":
+			case "undoSwap":
+			case "confirmOwner":
+			case "recalibrateFace":
+				return this.onProfileAction?.(action, this, value)
+			case "swapPlayerSlot": {
+				const target = this.controls?.querySelector('[data-person-action="swapTarget"]')?.value
+				return target ? this.onProfileAction?.("swap", this, target) : this.onProfileAction?.("swap", this)
+			}
 			default:
 				return null
 		}
@@ -2709,7 +2821,9 @@ export default class Person extends EventTarget{
 		const showNoteArc = hud?.noteArc ? hud.noteArc.visible !== false : true
 		const noteArcIndex = showNoteArc ? this.noteIndex : -1
 		const noteArcCount = showNoteArc ? this.quantityOfPlayableNotes : 0
-		display.drawEmoticon( textX, emojiY, this.emoticon, emojiRotationZ, emojiRotationY, emojiRotationX, noteArcIndex, noteArcCount, this.emojiDetector?.isMirrored ?? false, this.headNoteRangeDegrees, this.hsl )
+		const modePreview = this.hoveredOperatingModePreview
+		this.syncOperatingModePreview()
+		display.drawEmoticon( textX, emojiY, modePreview ? "" : this.emoticon, emojiRotationZ, emojiRotationY, emojiRotationX, noteArcIndex, noteArcCount, this.emojiDetector?.isMirrored ?? false, this.headNoteRangeDegrees, this.hsl )
 		const octaveIndicatorHeight = 54 * emojiRotationY
 		const sideIndicatorY = emojiY - octaveIndicatorHeight * (this.octaveIndicatorOffset ?? 0)
 		const sideIndicatorHeight = octaveIndicatorHeight * (this.octaveIndicatorScale ?? 1)
@@ -4310,6 +4424,13 @@ export default class Person extends EventTarget{
 		}
 		if (option || action)
 		{
+			if (action === "faceModel") {
+				const file = target.files?.[0]
+				target.value = ""
+				if (file) this.loadFaceModel?.(file)
+				return
+			}
+			if (action === "disableFaceModel") return this.loadFaceModel?.(null)
 			const value = action === "displayName" ? target.value : this.parsePanelOptionValue(target)
 			if (option)
 			{

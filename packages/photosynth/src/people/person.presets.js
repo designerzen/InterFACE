@@ -11,29 +11,39 @@ export const PERSON_TYPE_ARPEGGIO = 2
 export const PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS = 3
 export const PERSON_TYPE_HARP = 4
 export const PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS = 5
+export const PERSON_TYPE_STRUM = 6
+export const PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS = 7
+export const PERSON_TYPE_SINGLE_NOTE = 8
+export const PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS = 9
 
 export const PERSON_TYPE_DATA = [
 	{
 		// This is how we represent the above on screen
+		id:"chord-circle-of-fifths",
 		name:"〇",
 		description:"Sympathetic Circle of Fifths",
 		arpeggiate:false,
+		performanceMode:"chord",
 		noteSequence:"circle-of-fifths",
 		leftFacingKeys:NOTES_CIRCLE_OF_FIFTHS_SHARPS,
 		rightFacingKeys:NOTES_CIRCLE_OF_FIFTHS_NO_SHARPS,
 	},
 	{
+		id:"chord-chromatic",
 		name:"12",
 		description:"Classical Chromatic",
 		arpeggiate:false,
+		performanceMode:"chord",
 		noteSequence:"chromatic",
 		leftFacingKeys:NOTES_BLACK,
 		rightFacingKeys:NOTES_WHITE,
 	},
 	{
+		id:"arpeggio-chromatic",
 		name:"ARP",
 		description:"Arpeggio",
 		arpeggiate:true,
+		performanceMode:"arpeggio",
 		noteSequence:"chromatic",
 		// leftFacingKeys:SCALE_LIBRARY.get("C MAJOR"),
 		// rightFacingKeys:SCALE_LIBRARY.get("C MINOR"),
@@ -41,14 +51,17 @@ export const PERSON_TYPE_DATA = [
 		rightFacingKeys:NOTES_WHITE,
 	},
 	{
+		id:"arpeggio-circle-of-fifths",
 		name:"⯂",
 		description:"Arpeggio Circle of Fifths",
 		arpeggiate:true,
+		performanceMode:"arpeggio",
 		noteSequence:"circle-of-fifths",
 		leftFacingKeys:NOTES_CIRCLE_OF_FIFTHS_SHARPS,
 		rightFacingKeys:NOTES_CIRCLE_OF_FIFTHS_NO_SHARPS
 	},
 	{
+		id:"harp-chromatic",
 		name:"HARP",
 		description:"Harp arpeggio",
 		arpeggiate:true,
@@ -58,6 +71,7 @@ export const PERSON_TYPE_DATA = [
 		rightFacingKeys:NOTES_WHITE
 	},
 	{
+		id:"harp-circle-of-fifths",
 		name:"H◯",
 		description:"Harp Circle of Fifths",
 		arpeggiate:true,
@@ -65,8 +79,66 @@ export const PERSON_TYPE_DATA = [
 		noteSequence:"circle-of-fifths",
 		leftFacingKeys:NOTES_CIRCLE_OF_FIFTHS_SHARPS,
 		rightFacingKeys:NOTES_CIRCLE_OF_FIFTHS_NO_SHARPS
+	},
+	{
+		id:"strum-chromatic",
+		name:"STRUM",
+		description:"Strum",
+		arpeggiate:false,
+		performanceMode:"strum",
+		noteSequence:"chromatic",
+		leftFacingKeys:NOTES_BLACK,
+		rightFacingKeys:NOTES_WHITE
+	},
+	{
+		id:"strum-circle-of-fifths",
+		name:"STRUM ◯",
+		description:"Strum Circle of Fifths",
+		arpeggiate:false,
+		performanceMode:"strum",
+		noteSequence:"circle-of-fifths",
+		leftFacingKeys:NOTES_CIRCLE_OF_FIFTHS_SHARPS,
+		rightFacingKeys:NOTES_CIRCLE_OF_FIFTHS_NO_SHARPS
+	},
+	{
+		id:"single-note-chromatic",
+		name:"1",
+		description:"Single note",
+		arpeggiate:false,
+		performanceMode:"single-note",
+		noteSequence:"chromatic",
+		leftFacingKeys:NOTES_BLACK,
+		rightFacingKeys:NOTES_WHITE
+	},
+	{
+		id:"single-note-circle-of-fifths",
+		name:"1◯",
+		description:"Single note Circle of Fifths",
+		arpeggiate:false,
+		performanceMode:"single-note",
+		noteSequence:"circle-of-fifths",
+		leftFacingKeys:NOTES_CIRCLE_OF_FIFTHS_SHARPS,
+		rightFacingKeys:NOTES_CIRCLE_OF_FIFTHS_NO_SHARPS
 	}
 ]
+
+export const getPersonOperatingMode = (performanceMode="chord", noteSequence="circle-of-fifths") => {
+	const isCircleOfFifths = noteSequence === "circle-of-fifths"
+	switch (performanceMode)
+	{
+		case "harp":
+			return isCircleOfFifths ? PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS : PERSON_TYPE_HARP
+		case "arpeggio":
+			return isCircleOfFifths ? PERSON_TYPE_ARPEGGIO_CIRCLE_OF_FIFTHS : PERSON_TYPE_ARPEGGIO
+		case "strum":
+			return isCircleOfFifths ? PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS : PERSON_TYPE_STRUM
+		case "single-note":
+			return isCircleOfFifths ? PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS : PERSON_TYPE_SINGLE_NOTE
+		case "chord":
+		default:
+			return isCircleOfFifths ? PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS : PERSON_TYPE_CHROMATIC
+	}
+}
 
 export const normalisePersonOperatingMode = (operatingMode=0) => {
 	const parsedMode = Number.parseInt(operatingMode, 10)
@@ -121,11 +193,7 @@ export const configurePersonByOperatingMode = (person, operatingMode=0 ) => {
 	if (person.activeInstrument) {
 		if ("performanceMode" in person.activeInstrument)
 		{
-			const performanceMode = data.performanceMode ?? (data.arpeggiate ? "arpeggio" : "chord")
-			// single note and strum are variations of the chord modes kept in the options
-			const chordVariation = person.options?.singleNote ? "single-note" :
-				(person.options?.playMode === "strum" ? "strum" : "chord")
-			person.activeInstrument.performanceMode = performanceMode === "chord" ? chordVariation : performanceMode
+			person.activeInstrument.performanceMode = data.performanceMode ?? (data.arpeggiate ? "arpeggio" : "chord")
 		}else{
 			person.activeInstrument.arpeggiate = data.arpeggiate
 		}

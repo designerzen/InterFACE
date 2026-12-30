@@ -458,17 +458,19 @@ export default class Display2D extends AbstractDisplay{
 	 */
 	drawEmoticon( x, y, emoji, rotationZ=0, rotationY=0, rotationX=0, activeCircleIndex=-1, numberOfNotesInKey=12, flipX=false, noteRangeDegrees=90, activeNoteColour='#fff' ){
 		const size = 54
-		const context = this.canvasContext
-		context.save()
-		context.transform(0, rotationY, rotationX, 0, x, y + EMOJI_VISUAL_OFFSET_Y)
-		context.rotate(rotationZ)
-		const drawnFromSprite = this.emojiSprites?.draw(context, emoji, 0, 0, {
-			font:`900 ${size}px "noto-emoji"`,
-			mirrored:flipX
-		})
-		context.restore()
-		if (!drawnFromSprite) {
-			drawRotatedText(context, x, y + EMOJI_VISUAL_OFFSET_Y, emoji, size, rotationZ, rotationX, rotationY, "center", "noto-emoji", false, flipX)
+		if (emoji) {
+			const context = this.canvasContext
+			context.save()
+			context.transform(0, rotationY, rotationX, 0, x, y + EMOJI_VISUAL_OFFSET_Y)
+			context.rotate(rotationZ)
+			const drawnFromSprite = this.emojiSprites?.draw(context, emoji, 0, 0, {
+				font:`900 ${size}px "noto-emoji"`,
+				mirrored:flipX
+			})
+			context.restore()
+			if (!drawnFromSprite) {
+				drawRotatedText(context, x, y + EMOJI_VISUAL_OFFSET_Y, emoji, size, rotationZ, rotationX, rotationY, "center", "noto-emoji", false, flipX)
+			}
 		}
 	
 		if (numberOfNotesInKey > 0)

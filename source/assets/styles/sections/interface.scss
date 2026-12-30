@@ -1323,17 +1323,54 @@ html:has(#control-panel-looking-glass:is(.open, .controls-list-folder-open, :foc
 		}
 	}
 
+	.emoji-button{
+		display: grid;
+		place-items: center;
+		position: relative;
+	}
+
+	.operating-mode-preview{
+		display: none;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		color: var(--shade-white);
+		filter: drop-shadow(0 2px 4px var(--shade-dark));
+	}
+
+	.emoji-controls.is-previewing-operating-mode .operating-mode-preview{
+		display: grid;
+	}
+
+	.operating-mode-icon-svg{
+		display: block;
+		width: min(100%, 48px);
+		height: min(100%, 48px);
+	}
+
 	.previous-operating-mode-button,
 	.next-operating-mode-button{
-		opacity: 0;
-		pointer-events: none;
-		color: var(--col-cream, white);
-		font-size: 24px;
-		text-shadow: 0 1px 3px black;
+		opacity: 0.45;
+		pointer-events: auto;
+		cursor: pointer;
+		color: var(--shade-white);
+		font-size: var(--s3, 24px);
+		text-shadow: 0 1px 3px var(--shade-dark);
+		transition: opacity 150ms var(--ease-out, ease-out), transform 150ms var(--ease-out, ease-out), color 150ms var(--ease-out, ease-out);
+
+		&:hover,
+		&:focus-visible{
+			opacity: 1;
+			color: var(--focus-ring, var(--shade-yellow));
+			transform: scale(1.16);
+		}
 	}
 
 	.person:hover,
-	.person:focus-within{
+	.person:focus-within,
+	.emoji-controls:hover,
+	.emoji-controls:focus-within{
 		opacity: 1;
 
 		.previous-operating-mode-button,
@@ -1344,8 +1381,20 @@ html:has(#control-panel-looking-glass:is(.open, .controls-list-folder-open, :foc
 	}
 
 	.emoji-controls button:focus-visible{
-		outline: 2px solid var(--col-cream, white);
+		outline: calc(var(--stroke, 1px) * 2) solid var(--focus-ring, var(--shade-yellow));
 		outline-offset: -2px;
+	}
+
+	@media (prefers-reduced-motion: reduce){
+		.previous-operating-mode-button,
+		.next-operating-mode-button{
+			transition: none;
+
+			&:hover,
+			&:focus-visible{
+				transform: none;
+			}
+		}
 	}
 
 	// .note-button,

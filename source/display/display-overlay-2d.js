@@ -982,7 +982,9 @@ export default class DisplayOverlay2d {
 
 		const size = 54
 		this.prepareDraw()
-		this.drawEmoji(x, y + EMOJI_VISUAL_OFFSET_Y, emoji, size, rotationZ, rotationX, rotationY, flipX)
+		if (emoji) {
+			this.drawEmoji(x, y + EMOJI_VISUAL_OFFSET_Y, emoji, size, rotationZ, rotationX, rotationY, flipX)
+		}
 
 		if (numberOfNotesInKey > 0) {
 			const data = this.getNoteCircleData(x, y + EMOJI_VISUAL_OFFSET_Y - 4, noteRangeDegrees, size * 0.67, numberOfNotesInKey)

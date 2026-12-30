@@ -27,8 +27,13 @@ import Person, {
 	PERSON_TYPE_CHROMATIC,
 	PERSON_TYPE_HARP,
 	PERSON_TYPE_HARP_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_SINGLE_NOTE,
+	PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS,
+	PERSON_TYPE_STRUM,
+	PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS,
 	PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS
 } from '../source/people/person.js'
+import { PERSON_TYPE_DATA } from '../source/people/person.presets.js'
 import { PersonManager } from '../source/people/person-manager.js'
 import { DEFAULT_PERSON_OPTIONS, PLAY_MODE_AUTO } from '../source/settings/options.people.js'
 import { exportPersonQueryOptions } from '../source/people/person.query.js'
@@ -170,6 +175,77 @@ describe('instrument default play modes', () => {
 		person.activeInstrument.defaultPlayMode = 'arpeggio'
 		person.applyInstrumentPlayMode()
 		expect(person.playMode).toBe('chord')
+	})
+
+	test('triangle buttons cycle all operating modes, update hover hint text, and replace the emoji with the next/previous mode icon while hovered', () => {
+		const person = createRealPerson(0)
+		person.emoticon = '😀'
+		person.setOperatingMode(PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS)
+
+		const prevBtn = person.personControls.querySelector('.previous-operating-mode-button')
+		const nextBtn = person.personControls.querySelector('.next-operating-mode-button')
+		const emojiControls = person.emojiControls
+		const display = {
+			width: 640,
+			height: 480,
+			drawEmoticon: jest.fn(),
+			drawOctaveIndicator: jest.fn()
+		}
+
+		// At rest: emoji is drawn and no mode preview icon is active
+		person.drawEmojiText(display, 320, 200, 0, 0, 0, {})
+		expect(display.drawEmoticon).toHaveBeenLastCalledWith(
+			320, expect.any(Number), '😀',
+			expect.any(Number), expect.any(Number), expect.any(Number),
+			expect.any(Number), expect.any(Number), false, expect.any(Number), expect.any(String)
+		)
+		expect(emojiControls.classList.contains('is-previewing-operating-mode')).toBe(false)
+
+		// Hovering Next updates the text hint and replaces the emoji with the next mode's SVG icon
+		nextBtn.dispatchEvent(new Event('pointerenter'))
+		expect(person.personButtonHint).toBe('Next mode -> Classical Chromatic')
+		expect(emojiControls.classList.contains('is-previewing-operating-mode')).toBe(true)
+		expect(emojiControls.dataset.previewMode).toBe('chord-chromatic')
+		expect(person.buttonChangeInputMode.querySelector('[data-operating-mode-icon="chord-chromatic"]')).not.toBeNull()
+
+		person.drawEmojiText(display, 320, 200, 0, 0, 0, {})
+		expect(display.drawEmoticon.mock.calls.at(-1)[2]).toBe('')
+
+		// Clicking Next while still hovered advances the mode and updates both text and icon to the new next mode
+		nextBtn.click()
+		expect(person.userMode).toBe(PERSON_TYPE_CHROMATIC)
+		expect(person.personButtonHint).toBe('Next mode -> Arpeggio')
+		expect(emojiControls.dataset.previewMode).toBe('arpeggio-chromatic')
+		expect(person.buttonChangeInputMode.querySelector('[data-operating-mode-icon="arpeggio-chromatic"]')).not.toBeNull()
+
+		// Cycling through every operating mode reaches Strum and Single note and wraps back to 0
+		const visited = [person.userMode]
+		for (let i = 1; i < PERSON_TYPE_DATA.length; i++)
+		{
+			nextBtn.click()
+			visited.push(person.userMode)
+		}
+		expect(visited).toContain(PERSON_TYPE_STRUM)
+		expect(visited).toContain(PERSON_TYPE_STRUM_CIRCLE_OF_FIFTHS)
+		expect(visited).toContain(PERSON_TYPE_SINGLE_NOTE)
+		expect(visited).toContain(PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS)
+		expect(new Set(visited).size).toBe(PERSON_TYPE_DATA.length)
+
+		// Leaving Next and hovering Previous shows the previous mode's text and icon
+		nextBtn.dispatchEvent(new Event('pointerleave'))
+		expect(person.personButtonHint).toBeNull()
+		expect(emojiControls.classList.contains('is-previewing-operating-mode')).toBe(false)
+		person.drawEmojiText(display, 320, 200, 0, 0, 0, {})
+		expect(display.drawEmoticon.mock.calls.at(-1)[2]).toBe('😀')
+
+		person.setOperatingMode(PERSON_TYPE_SYMPATHETIC_SYNTH_CIRCLE_OF_FIFTHS)
+		prevBtn.dispatchEvent(new Event('pointerenter'))
+		expect(person.personButtonHint).toBe('Previous mode -> Single note Circle of Fifths')
+		expect(emojiControls.dataset.previewMode).toBe('single-note-circle-of-fifths')
+		expect(person.buttonChangeInputMode.querySelector('[data-operating-mode-icon="single-note-circle-of-fifths"]')).not.toBeNull()
+		prevBtn.click()
+		expect(person.userMode).toBe(PERSON_TYPE_SINGLE_NOTE_CIRCLE_OF_FIFTHS)
+		expect(person.playMode).toBe('single-note')
 	})
 
 	test('PersonManager.configurePerson applies instrument defaults while respecting URL overrides', () => {
