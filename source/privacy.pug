@@ -1,0 +1,128 @@
+extends _page.pug
+
+block top
+	a.a11y-skip-link(href="#privacy-policy") Skip to privacy policy
+
+block title
+	+title('Privacy Policy')
+
+block page-nav
+	+pageNav("./index.pug", "./privacy.pug")
+
+block nav
+
+block preload
+
+block main
+	main#privacy-page(aria-labelledby="privacy-policy-title")
+		section#privacy-policy.mixed-content
+			h3#privacy-policy-title Privacy Policy
+			p.privacy-lead PhotoSYNTH is built to be private by design. All camera tracking, facial and body movement detection, and music synthesis run entirely on your own device. No camera footage, audio, or personal data ever leaves your computer, tablet or phone.
+			p.privacy-meta
+				| Last updated: 
+				time(datetime="2026-12-30") 30 December 2026
+				|  · Applies to 
+				a(href="https://interface.place/") interface.place
+				|  and the PhotoSYNTH desktop app.
+
+			h4 Privacy at a glance
+			ul.privacy-highlights(role="list")
+				li
+					h5 Zero data leaves your device
+					p Camera frames, face/hand/body tracking and audio processing happen locally in real time inside your browser or desktop app. Nothing is uploaded to any server.
+				li
+					h5 No accounts, trackers or ads
+					p PhotoSYNTH has no user accounts, no login, no analytics scripts, no advertising trackers, no crash telemetry and sets zero tracking cookies.
+				li
+					h5 No camera footage stored
+					p By default, PhotoSYNTH never saves photos, video or audio to your computer. Camera frames exist only momentarily in device memory to play music.
+				li
+					h5 Minimal, local-only preferences
+					p Only small settings you choose (such as your accessibility theme, language or optional features you explicitly enable) are kept locally on your device, and you can erase them at any time.
+
+			h4 Camera, audio &amp; on-device processing
+			p When you allow camera access, PhotoSYNTH analyses video frames locally using on-device machine-learning models (MediaPipe, TensorFlow.js and optional local LiteRT) to turn head, face, hand and body movements into music.
+			ul.privacy-list
+				li Video frames are processed transiently in your device’s working memory and discarded immediately after each frame is read.
+				li No video, images, microphone input or synthesised audio are ever transmitted to designerzen ltd. or any third party.
+				li PhotoSYNTH works offline once loaded: you can disconnect from the internet and continue playing with full camera tracking and sound.
+				li PhotoSYNTH does not record video, audio or MIDI unless you explicitly start a recording yourself.
+
+			h4 What is (and isn’t) stored on your computer
+			p PhotoSYNTH does not store personal data on any remote server. On your own computer or device, no camera footage or photos are stored by default. A small amount of strictly local data is stored in your browser (or local desktop app folder) only to remember your preferences, enable offline play, or save optional items you explicitly create:
+			.privacy-table-wrap
+				table.privacy-table
+					caption Local on-device storage used by PhotoSYNTH
+					thead
+						tr
+							th(scope="col") Data type
+							th(scope="col") Where it lives
+							th(scope="col") Why it exists
+							th(scope="col") Leaves device?
+					tbody
+						tr
+							th(scope="row") Camera video &amp; photos
+							td Not stored (transient RAM only)
+							td Real-time musical control
+							td Never
+						tr
+							th(scope="row") Tracking cookies &amp; analytics IDs
+							td Not used
+							td PhotoSYNTH does not track you
+							td Never
+						tr
+							th(scope="row") Accessibility, theme, language &amp; device preferences
+							td Browser #[code localStorage]
+							td Remember your chosen theme, font, text size, photosensitive-safe mode, language, camera lighting and MIDI/controller settings
+							td Never
+						tr
+							th(scope="row") Opt-in player face profiles (off by default)
+							td Browser #[code localStorage]
+							td Created only if you choose “Remember face”. Stores a display name, musical/motor calibration settings and compact numeric pose descriptors (~1.5 KB) with #[strong zero raw photos]. Never included in shareable URLs.
+							td Never
+						tr
+							th(scope="row") Session recordings (only when you press Record)
+							td Browser Origin Private File System (OPFS) or local desktop folder
+							td Store MIDI note events or recordings you explicitly initiate until you export or delete them
+							td Never
+						tr
+							th(scope="row") Offline app cache
+							td Browser Service Worker Cache Storage
+							td Stores app code, soundfonts and on-device AI models so PhotoSYNTH loads quickly and works offline. Contains no personal data.
+							td Never
+			p
+				strong How to delete all local data: 
+				| You can delete saved player profiles at any time using “Forget profile” or “Forget all” in a player’s Options menu, delete recordings from the Record panel, or clear all site data for #[code interface.place] in your browser settings (or uninstall / clear app data for the desktop app).
+
+			h4 Network activity &amp; optional external services
+			p While playing PhotoSYNTH, no personal or musical data is sent over the internet. Network connections occur only in these limited cases:
+			ul.privacy-list
+				li #[strong Loading the web app:] When you visit #[code interface.place], your browser downloads static application files, soundfonts and AI models from our web host. Standard web hosting infrastructure may briefly process technical request data (such as IP address and requested file) to deliver the page; PhotoSYNTH does not collect, analyse or retain server logs for tracking.
+				li #[strong Direct peer-to-peer timing rooms (optional):] If you explicitly host or join a multi-device timing room, devices connect directly over your local network using WebRTC with no discovery or relay server to synchronise tempo and transport only. No camera or audio data is sent.
+				li #[strong Optional email newsletter:] If you choose to subscribe on the website, your email address is submitted directly to Mailchimp (Intuit) solely to send PhotoSYNTH updates. Subscribing is completely optional and you can unsubscribe at any time using the link in any email.
+				li #[strong External links, embeds &amp; desktop updates:] Clicking links to external websites (such as GitHub, YouTube tutorials, PayPal, Patreon or partner organisations) or using the optional YouTube tab-capture source in Camera settings connects you to third-party services governed by their own privacy policies. Embedded videos on news posts use a privacy-friendly player that only contacts YouTube if you press play. The optional desktop app may check GitHub Releases for software updates.
+
+			h4 GDPR, UK GDPR &amp; international privacy rights
+			p PhotoSYNTH is operated from the United Kingdom by #[strong designerzen ltd.] (the data controller for the website and any direct correspondence you send us).
+			ul.privacy-list
+				li #[strong Privacy by Design &amp; Default (Article 25):] Because camera tracking, audio and interaction processing stay entirely on your device, designerzen ltd. never receives, holds or processes your camera feed, musical performances or local settings.
+				li #[strong Biometric &amp; special category data (Article 9):] Real-time facial landmark detection runs momentarily in your device’s memory solely to trigger musical notes and expressions. No server-side biometric data or facial recognition database exists. Optional local face profiles are strictly opt-in, stay solely on your device, do not automatically identify strangers, and can be erased in one click.
+				li #[strong Lawful basis (Article 6) &amp; Cookies (UK PECR / EU ePrivacy):] No personal data is transmitted to us while using the instrument. Local storage used for accessibility preferences and offline caching is strictly necessary for the features you choose, and because PhotoSYNTH uses zero non-essential or tracking cookies, no cookie-consent banner is needed. If you subscribe to our optional newsletter, we rely on your #[strong consent] (Article 6(1)(a)), which you can withdraw at any time. If you email us for support, we process your message under #[strong legitimate interests] (Article 6(1)(f)) solely to respond to you.
+				li #[strong Your rights (UK GDPR, EU GDPR, CCPA/CPRA &amp; equivalent laws):] You have the right to be informed, to access, rectify or erase your personal data, to restrict or object to processing, to data portability, and to withdraw consent. For on-device data, you can inspect or erase everything immediately in the app or your browser settings. For newsletter subscriptions or emails you have sent us, contact us below and we will respond promptly.
+				li #[strong No sale or sharing of personal information:] PhotoSYNTH never sells, rents or shares personal information for advertising or profiling (including under California’s CCPA/CPRA).
+				li #[strong International transfers:] No instrument, camera or audio data leaves your device. If you opt into the Mailchimp newsletter, Intuit/Mailchimp processes your email address under its published international transfer safeguards.
+				li #[strong Right to complain:] If you have a concern about how we handle data, please contact us first so we can help. You also have the right to lodge a complaint with the UK #[a(href="https://ico.org.uk/" rel="noopener noreferrer" target="_blank") Information Commissioner’s Office (ICO)] or your local EU/EEA data protection authority.
+
+			h4 Children, schools &amp; inclusive workshops
+			p PhotoSYNTH is used in schools, museums and community music workshops with children and disabled musicians. Because no camera footage leaves the device and there are no accounts, ads or trackers, it is designed to be safe in educational and safeguarding-sensitive settings.
+			p Event organisers and facilitators can also review our #[a(href="./safety.pug") Safety &amp; Risk Assessment] for workshop privacy procedures and our #[a(href="./accessibility.pug") Accessibility &amp; inclusion guide].
+
+			h4 Verify it yourself &amp; contact us
+			p PhotoSYNTH is open-source software (AGPL-3.0). Anyone—including school IT teams, data protection officers, parents and musicians—can inspect the full source code to verify how camera data and local storage are handled.
+			p.privacy-note Please do not send sensitive personal health details or camera recordings of people in public GitHub issues.
+			ul.privacy-links(role="list")
+				li: a(href="mailto:radio@awesomething.co.uk") Email radio@awesomething.co.uk
+				li: a(href="https://designerzen.com/" rel="noopener noreferrer" target="_blank") Contact via designerzen.com
+				li: a(href="https://github.com/designerzen/InterFACE" rel="noopener noreferrer" target="_blank") Inspect the source code on GitHub
+				li: a(href="./accessibility.pug") Accessibility &amp; inclusion
+				li: a(href="./safety.pug") Safety &amp; Risk Assessment

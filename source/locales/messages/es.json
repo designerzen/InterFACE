@@ -312,6 +312,7 @@
   "footer.associates": "Colaboradores",
   "footer.learnMore": "Más información sobre este proyecto",
   "footer.licenses": "Licencias",
+  "footer.privacy": "Privacidad",
   "footer.news": "Noticias",
   "footer.backToTop": "Volver arriba",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "Ajustes",
   "settingsDialog.description": "Todos los ajustes de todos los jugadores en un solo lugar. Los cambios se aplican al instante y Deshacer revierte lo que hayas modificado.",
   "settingsDialog.searchLabel": "Buscar ajustes",
-  "settingsDialog.searchPlaceholder": "Por ejemplo: tempo, cámara o tema",
+  "settingsDialog.searchPlaceholder": "Buscar",
   "settingsDialog.close": "Cerrar ajustes",
   "settingsDialog.closeEsc": "Cerrar ajustes (Esc)",
   "settingsDialog.categories": "Categorías de ajustes",

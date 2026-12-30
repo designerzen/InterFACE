@@ -312,6 +312,7 @@
   "footer.associates": "Partner",
   "footer.learnMore": "Scopri di più su questo progetto",
   "footer.licenses": "Licenze",
+  "footer.privacy": "Privacy",
   "footer.news": "Notizie",
   "footer.backToTop": "Torna in cima",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "Impostazioni",
   "settingsDialog.description": "Tutte le impostazioni per tutti i giocatori in un unico posto. Le modifiche si applicano subito e Annulla ripristina tutto ciò che hai cambiato.",
   "settingsDialog.searchLabel": "Cerca impostazioni",
-  "settingsDialog.searchPlaceholder": "Ad esempio tempo, videocamera o tema",
+  "settingsDialog.searchPlaceholder": "Cerca",
   "settingsDialog.close": "Chiudi Impostazioni",
   "settingsDialog.closeEsc": "Chiudi Impostazioni (Esc)",
   "settingsDialog.categories": "Categorie impostazioni",

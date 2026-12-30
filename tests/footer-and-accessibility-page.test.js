@@ -68,6 +68,30 @@ describe('accessibility & inclusion section and page', () => {
 		}
 		expect(pkg.targets.web.source).toContain('source/accessibility.pug')
 	})
+
+	test('privacy.pug renders with site navigation, skip link, clear on-device & GDPR disclosures and valid local links', () => {
+		renderPage('privacy.pug')
+		const main = document.querySelector('main#privacy-page')
+		expect(main).not.toBeNull()
+		expect(document.getElementById(main.getAttribute('aria-labelledby'))).not.toBeNull()
+		expect(document.querySelector('a.a11y-skip-link').getAttribute('href')).toBe('#privacy-policy')
+		expect(document.querySelector('.page-nav a[href="./privacy.pug"]').getAttribute('aria-current')).toBe('page')
+		expect(main.textContent).toMatch(/no camera footage/i)
+		expect(main.textContent).toMatch(/UK GDPR/i)
+		expect(main.textContent).toMatch(/localStorage/i)
+		expect(main.querySelector('table.privacy-table caption')).not.toBeNull()
+		for (const link of main.querySelectorAll('a[href^="."]')) {
+			const file = link.getAttribute('href').split('#')[0]
+			expect(existsSync(resolve(sourceRoot, file))).toBe(true)
+		}
+		expect(pkg.targets.web.source).toContain('source/privacy.pug')
+	})
+
+	test('index.pug links to privacy.pug from the footer and About dialog', () => {
+		renderPage('index.pug')
+		expect(document.querySelector('#foot a.link-privacy[href="privacy.pug"]')).not.toBeNull()
+		expect(document.querySelector('#fund a.link-privacy[href="privacy.pug"]')).not.toBeNull()
+	})
 })
 
 describe('upgrade changelog loading and version sync', () => {

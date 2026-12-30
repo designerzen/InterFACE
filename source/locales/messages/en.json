@@ -312,6 +312,7 @@
   "footer.associates": "Associates",
   "footer.learnMore": "Learn more about this project",
   "footer.licenses": "Licenses",
+  "footer.privacy": "Privacy",
   "footer.news": "News",
   "footer.backToTop": "Back to the top",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "Settings",
   "settingsDialog.description": "Every setting for all players in one place. Changes apply straight away, and Undo puts back anything you changed.",
   "settingsDialog.searchLabel": "Search settings",
-  "settingsDialog.searchPlaceholder": "For example tempo, camera or theme",
+  "settingsDialog.searchPlaceholder": "Search",
   "settingsDialog.close": "Close Settings",
   "settingsDialog.closeEsc": "Close Settings (Esc)",
   "settingsDialog.categories": "Settings categories",

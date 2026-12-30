@@ -101,9 +101,10 @@ dialog#settings-dialog {
 // Themes override :root semantic tokens directly; panel-engine.scss forwards them here.
 
 #settings-dialog .settings-shell {
+	--settings-nav-width: 18rem;
 	display: grid;
 	block-size: 100%;
-	grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+	grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr) auto auto;
 	grid-template-areas:
 		"header header"
@@ -115,40 +116,48 @@ dialog#settings-dialog {
 // Header: title, search and a second close button -------------------------------
 
 #settings-dialog .settings-header {
+	--header-pad: calc(var(--settings-gap) * .5);
 	grid-area: header;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(14rem, 26rem) auto;
+	grid-template-columns: calc(var(--settings-nav-width) - var(--settings-gap)) minmax(0, 1fr) auto;
 	align-items: center;
-	gap: calc(var(--settings-gap) * .75) calc(var(--settings-gap) * 1.5);
-	padding: var(--settings-gap) var(--settings-gutter);
-	padding-top: max(var(--settings-gap), env(safe-area-inset-top));
+	gap: var(--settings-gap);
+	padding: var(--header-pad) var(--settings-gutter);
+	padding-top: max(var(--header-pad), env(safe-area-inset-top));
 	border-block-end: var(--settings-stroke) solid var(--settings-line);
 }
 
 #settings-dialog .settings-heading {
-	display: grid;
-	gap: calc(var(--settings-gap) * .15);
 	min-inline-size: 0;
+	font-size: calc(var(--s2) * 1rem);
+	font-weight: 700;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
 	// states.scss hides every h2 once the app has loaded
-	h2 { font-size: calc(var(--s3) * 1rem); font-weight: 700; line-height: 1.15; visibility: inherit; }
-	p { color: var(--settings-muted); font-size: var(--settings-text-small); }
+	visibility: inherit;
 }
 
 #settings-dialog .settings-search {
 	display: grid;
-	gap: calc(var(--settings-gap) * .25);
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
 	position: relative;
-	label {
-		font-size: var(--settings-text-tiny);
-		font-weight: 600;
+	svg {
+		position: absolute;
+		z-index: 1;
+		inset-inline-start: calc(var(--settings-gap) * .75);
+		inline-size: calc(var(--s1) * 1rem);
+		block-size: calc(var(--s1) * 1rem);
 		color: var(--settings-muted);
-		text-shadow: none;
+		pointer-events: none;
 	}
 	input {
+		min-inline-size: 0;
 		inline-size: 100%;
 		min-block-size: var(--settings-target);
-		padding: calc(var(--settings-gap) * .5) var(--settings-gap);
-		border: calc(var(--settings-stroke) * 2) solid var(--settings-line);
+		padding: calc(var(--settings-gap) * .25) calc(var(--settings-gap) * .75);
+		padding-inline-start: calc(var(--settings-gap) * 1.5 + var(--s1) * 1rem);
+		border: var(--settings-stroke) solid var(--settings-line);
 		border-radius: var(--settings-curve);
 		background: var(--settings-field);
 		color: inherit;
@@ -160,9 +169,7 @@ dialog#settings-dialog {
 	}
 }
 #settings-dialog .settings-search-summary {
-	position: absolute;
-	inset-block-start: 100%;
-	inset-inline-start: var(--settings-gap);
+	&:not(:empty) { margin-inline-start: var(--settings-gap); }
 	font-size: var(--settings-text-tiny);
 	color: var(--settings-accent);
 }
@@ -448,11 +455,20 @@ dialog#settings-dialog {
 		grid-template-areas: "header" "nav" "panels" "footer" "return";
 	}
 	#settings-dialog .settings-header {
-		grid-template-columns: minmax(0, 1fr) auto;
-		.settings-search { grid-column: 1 / -1; grid-row: 2; }
-		.settings-heading p { display: none; }
+		grid-template-columns: fit-content(42%) minmax(0, 1fr) auto;
+		gap: calc(var(--settings-gap) * .85);
+		padding-inline: calc(var(--settings-gutter) * .75);
+		.settings-heading { font-size: calc(var(--s1) * 1rem); }
+		// Tabs show their own counts. Announce the total without shifting the controls.
+		.settings-search-summary {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
-	#settings-dialog .settings-search-summary { position: static; }
 	#settings-dialog .settings-nav {
 		padding: calc(var(--settings-gap) * .5) var(--settings-gutter);
 		border-inline-end: 0;
@@ -485,6 +501,15 @@ dialog#settings-dialog {
 	#settings-dialog .settings-row-toggle {
 		grid-template-columns: minmax(0, 1fr) auto;
 		.settings-row-control { justify-content: flex-end; }
+	}
+}
+
+// Leave room for translated titles and prompts on the smallest screens.
+@media (max-width: 23rem) {
+	#settings-dialog .settings-header {
+		.settings-heading { font-size: calc(var(--s0) * 1rem); }
+		.settings-search svg { display: none; }
+		.settings-search input { padding-inline-start: calc(var(--settings-gap) * .75); }
 	}
 }
 

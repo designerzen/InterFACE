@@ -1,0 +1,157 @@
+// Standalone Privacy Policy page.
+// Styled strictly with :root design tokens so every app theme applies automatically.
+#privacy-page {
+	width: 100%;
+	max-width: min(var(--viewport-max-width, 1080px), calc(100% - 2 * var(--pad)));
+	margin-inline: auto;
+	box-sizing: border-box;
+}
+
+#privacy-policy {
+	--privacy-surface: var(--card-tint);
+	--privacy-border: var(--card-border);
+	--privacy-ink: var(--surface-card-ink);
+	--privacy-muted: var(--surface-card-muted);
+	--privacy-accent: var(--link-ink);
+
+	line-height: var(--line-height, 1.6);
+	overflow-wrap: anywhere;
+	color: var(--privacy-ink);
+	background-color: var(--surface-card);
+	scroll-margin-top: calc(var(--pad) * 2);
+
+	&.mixed-content {
+		padding: clamp(1rem, 3vw, 2.5rem);
+	}
+
+	> p {
+		max-width: 72ch;
+	}
+
+	h4 {
+		margin: calc(var(--pad) * 1.75) 0 calc(var(--pad) * 0.75);
+		font-size: calc(var(--s2) * 1rem);
+	}
+
+	h5 {
+		margin: 0 0 calc(var(--pad) * 0.4);
+		font-size: calc(var(--s1) * 1rem);
+		color: var(--privacy-ink);
+	}
+
+	code {
+		padding: 0.1em 0.35em;
+		border: var(--stroke) solid var(--privacy-border);
+		border-radius: calc(var(--curve) * 0.25);
+		background-color: var(--privacy-surface);
+		font-size: 0.92em;
+	}
+
+	.privacy-lead {
+		font-size: calc(var(--s1) * 1rem);
+	}
+
+	.privacy-meta,
+	.privacy-note {
+		color: var(--privacy-muted);
+		font-size: calc(var(--s0) * 1rem);
+	}
+
+	.privacy-highlights {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: var(--pad);
+		margin: var(--pad) 0 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			margin: 0;
+			padding: calc(var(--pad) * 1.1);
+			border: var(--stroke) solid var(--privacy-border);
+			border-radius: calc(var(--curve) * 0.6);
+			background-color: var(--privacy-surface);
+
+			p {
+				margin: 0;
+				color: var(--privacy-muted);
+			}
+		}
+	}
+
+	.privacy-list {
+		max-width: 72ch;
+		padding-inline-start: 1.5em;
+		margin: var(--pad) 0;
+
+		li + li {
+			margin-top: calc(var(--pad) * 0.5);
+		}
+	}
+
+	.privacy-table-wrap {
+		margin: var(--pad) 0;
+		overflow-x: auto;
+		border: var(--stroke) solid var(--privacy-border);
+		border-radius: calc(var(--curve) * 0.6);
+		background-color: var(--privacy-surface);
+	}
+
+	.privacy-table {
+		width: 100%;
+		border-collapse: collapse;
+		text-align: start;
+		font-size: calc(var(--s0) * 1rem);
+
+		caption {
+			padding: calc(var(--pad) * 0.75) var(--pad);
+			font-weight: 700;
+			text-align: start;
+			color: var(--privacy-ink);
+			border-bottom: var(--stroke) solid var(--privacy-border);
+		}
+
+		th,
+		td {
+			padding: calc(var(--pad) * 0.65) calc(var(--pad) * 0.85);
+			vertical-align: top;
+			border-bottom: var(--stroke) solid var(--privacy-border);
+		}
+
+		thead th {
+			font-weight: 700;
+			color: var(--privacy-ink);
+			background-color: var(--surface-card);
+		}
+
+		tbody tr:last-child th,
+		tbody tr:last-child td {
+			border-bottom: 0;
+		}
+
+		tbody th {
+			font-weight: 700;
+			color: var(--privacy-ink);
+		}
+
+		tbody td {
+			color: var(--privacy-muted);
+		}
+	}
+
+	.privacy-links {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: calc(var(--pad) * 0.5) calc(var(--pad) * 1.5);
+		margin: calc(var(--pad) * 1.25) 0 0;
+		padding: 0;
+		list-style: none;
+
+		li,
+		li + li {
+			width: auto;
+			margin: 0;
+		}
+	}
+}

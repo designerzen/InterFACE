@@ -312,6 +312,7 @@
   "footer.associates": "Partenaires",
   "footer.learnMore": "En savoir plus sur ce projet",
   "footer.licenses": "Licences",
+  "footer.privacy": "Confidentialité",
   "footer.news": "Actualités",
   "footer.backToTop": "Haut de page",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "Réglages",
   "settingsDialog.description": "Tous les réglages pour tous les joueurs au même endroit. Les changements s’appliquent immédiatement, et Annuler rétablit tout ce que vous avez modifié.",
   "settingsDialog.searchLabel": "Rechercher un réglage",
-  "settingsDialog.searchPlaceholder": "Par exemple tempo, caméra ou thème",
+  "settingsDialog.searchPlaceholder": "Rechercher",
   "settingsDialog.close": "Fermer les réglages",
   "settingsDialog.closeEsc": "Fermer les réglages (Échap)",
   "settingsDialog.categories": "Catégories de réglages",

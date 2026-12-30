@@ -312,6 +312,7 @@
   "footer.associates": "Parceiros",
   "footer.learnMore": "Saber mais sobre este projeto",
   "footer.licenses": "Licenças",
+  "footer.privacy": "Privacidade",
   "footer.news": "Notícias",
   "footer.backToTop": "Voltar ao topo",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "Definições",
   "settingsDialog.description": "Todas as definições de todos os jogadores num só lugar. As alterações aplicam-se de imediato e Desfazer repõe tudo o que alteraste.",
   "settingsDialog.searchLabel": "Pesquisar definições",
-  "settingsDialog.searchPlaceholder": "Por exemplo tempo, câmara ou tema",
+  "settingsDialog.searchPlaceholder": "Pesquisar",
   "settingsDialog.close": "Fechar Definições",
   "settingsDialog.closeEsc": "Fechar Definições (Esc)",
   "settingsDialog.categories": "Categorias de definições",

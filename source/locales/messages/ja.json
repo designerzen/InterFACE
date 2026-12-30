@@ -312,6 +312,7 @@
   "footer.associates": "関連団体",
   "footer.learnMore": "このプロジェクトについて詳しく見る",
   "footer.licenses": "ライセンス",
+  "footer.privacy": "プライバシー",
   "footer.news": "ニュース",
   "footer.backToTop": "ページの先頭へ戻る",
 
@@ -1033,7 +1034,7 @@
   "settingsDialog.title": "設定",
   "settingsDialog.description": "全プレイヤーのすべての設定を1か所にまとめています。変更は即座に反映され、「すべて元に戻す」で変更前に戻せます。",
   "settingsDialog.searchLabel": "設定を検索",
-  "settingsDialog.searchPlaceholder": "例：テンポ、カメラ、テーマ",
+  "settingsDialog.searchPlaceholder": "検索",
   "settingsDialog.close": "設定を閉じる",
   "settingsDialog.closeEsc": "設定を閉じる (Esc)",
   "settingsDialog.categories": "設定カテゴリ",

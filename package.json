@@ -108,6 +108,7 @@
 				"source/index.pug",
 				"source/app.pug",
 				"source/accessibility.pug",
+				"source/privacy.pug",
 				"source/rix.pug",
 				"source/purplestars.pug",
 				"source/integrations.pug",

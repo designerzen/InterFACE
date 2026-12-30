@@ -52,11 +52,13 @@ dialog#midi-cc-dialog.midi-dialog.midi-cc-dialog(aria-labelledby="midi-cc-dialog
 dialog#settings-dialog.settings-dialog(aria-labelledby="settings-dialog-title" aria-describedby="settings-dialog-description")
 	.settings-shell
 		header.settings-header
-			.settings-heading
-				h2#settings-dialog-title= t('settingsDialog.title')
-				p#settings-dialog-description= t('settingsDialog.description')
+			h2#settings-dialog-title.settings-heading= t('settingsDialog.title')
+			p#settings-dialog-description.sr-only= t('settingsDialog.description')
 			.settings-search
-				label(for="settings-search")= t('settingsDialog.searchLabel')
+				label.sr-only(for="settings-search")= t('settingsDialog.searchLabel')
+				svg(viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false")
+					circle(cx="10" cy="10" r="7")
+					path(d="M15 15l6 6")
 				input#settings-search(type="search" autocomplete="off" spellcheck="false" placeholder=t('settingsDialog.searchPlaceholder') aria-describedby="settings-search-summary")
 				p#settings-search-summary.settings-search-summary(role="status")
 			button.settings-close.button-close(type="button" data-settings-close aria-label=t('settingsDialog.close') title=t('settingsDialog.closeEsc'))
@@ -188,6 +190,7 @@ dialog#fund(aria-labelledby="fund-title")
 
 				nav.links(aria-label=t('about.projectLinks'))
 					a(href="accessibility.pug" rel="noopener noreferrer" target="_blank")= t('about.accessibility')
+					a.link-privacy(href="privacy.pug" rel="noopener noreferrer" target="_blank")= t('footer.privacy')
 					a.link-copyright(href="copyright.pug" rel="noopener noreferrer" target="_blank")= t('footer.copyright')
 					a.link-licenses(href="licenses.pug" rel="noopener noreferrer" target="_blank")= t('footer.licenses')
 					a.github(href="https://github.com/designerzen/interface" rel="noopener noreferrer" target="_blank")= t('about.sources')
