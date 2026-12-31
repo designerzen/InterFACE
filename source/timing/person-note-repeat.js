@@ -1,1 +1,1 @@
-export * from "../../packages/photosynth/src/timing/person-note-repeat.js"
+export * from "audiobus/timing/person-note-repeat.ts"

@@ -8,19 +8,25 @@
  * can pick a different profile for a port and that choice is remembered per
  * port name.
  */
+import {
+	PROFILE_AUTOMATIC,
+	PROFILE_NONE,
+	DEVICE_PORT_NAME_PATTERNS,
+	compilePortNamePattern,
+	describeMidiControlMessage,
+} from "audiobus/hardware/midi-devices/device-profiles.ts"
+
 const CATALOGUE_URL = 'midi-devices/catalogue.json'
 const STORAGE_KEY = 'photosynth-midi-device-profiles'
 const RETRY_AFTER = 30000
 
-export const PROFILE_AUTOMATIC = 'auto'
-export const PROFILE_NONE = 'none'
-
-// Extra regex patterns for devices whose OS/Bluetooth port names vary from
-// the catalogue's literal portNames (e.g. "CMPSR MIDI 1", "Digit Composer").
-export const DEVICE_PORT_NAME_PATTERNS = Object.freeze({
-	'digit-cmpsr': [/\bcmpsr\b/i, /\bdigit(?: audio| music)?\b.*\bcomposer\b/i],
-	'arcana-strum': [/\barcana\b.*\bstrum\b/i],
-})
+export {
+	PROFILE_AUTOMATIC,
+	PROFILE_NONE,
+	DEVICE_PORT_NAME_PATTERNS,
+	compilePortNamePattern,
+	describeMidiControlMessage as describeMIDIControlMessage,
+}
 
 let catalogue = null
 let pending = null
@@ -30,22 +36,6 @@ const listeners = new Set()
 const normalise = value => String(value ?? '').trim().toLowerCase()
 const slug = value => normalise(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/**
- * Compile a regex port pattern from a RegExp instance or a "/pattern/flags" string.
- * Returns null for ordinary literal names or malformed regex strings.
- */
-export const compilePortNamePattern = entry => {
-	if (entry instanceof RegExp) return entry
-	if (typeof entry !== 'string') return null
-	const match = /^\/(.+)\/([dgimsuvy]*)$/.exec(entry.trim())
-	if (!match) return null
-	try {
-		return new RegExp(match[1], match[2] || 'i')
-	} catch {
-		return null
-	}
-}
 
 const getExplicitPatterns = device => {
 	const raw = [
@@ -168,27 +158,6 @@ export const findMIDIDeviceProfile = (port, direction) => {
 	}
 
 	return { profile:null, matchedBy:'unmatched' }
-}
-
-const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
-const noteName = number => `${NOTE_NAMES[number % 12]}${Math.floor(number / 12) - 1} (${number})`
-
-/**
- * Describe the MIDI message a hardware control sends
- * @param {{type?:String, number?:Number, channel?:Number}|null} message
- * @returns {String}
- */
-export const describeMIDIControlMessage = message => {
-	if (!message?.type) return 'Assignable'
-	const channel = message.channel ? ` · ch ${message.channel}` : ''
-	switch (message.type) {
-		case 'cc': return `CC ${message.number ?? '?'}${channel}`
-		case 'note': return `${message.number === undefined ? 'Notes' : `Note ${noteName(message.number)}`}${channel}`
-		case 'pitchBend': return `Pitch bend${channel}`
-		case 'channelPressure': return `Channel pressure${channel}`
-		case 'programChange': return `Program change${channel}`
-		default: return `${message.type}${channel}`
-	}
 }
 
 /**

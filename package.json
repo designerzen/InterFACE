@@ -386,6 +386,7 @@
 		"abcjs": "^6.7.3",
 		"audio-decode": "^3.12.0",
 		"audiobus": "github:designerzen/audiobus",
+		"audiobus-output-percussion": "github:designerzen/audiobus-output-percussion",
 		"audioworklet-polyfill": "^1.1.2",
 		"bonjour-service": "^1.4.4",
 		"butterchurn": "^2.6.7",

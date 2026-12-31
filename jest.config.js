@@ -5,12 +5,16 @@
 
 /** @type {import('jest').Config} */
 const config = {
-  transformIgnorePatterns: [String.raw`[/\\]node_modules[/\\](?!@tanstack[/\\]hotkeys[/\\]|netronome[/\\]dist[/\\])`],
+  transformIgnorePatterns: [
+    String.raw`[/\\]node_modules[/\\](?!@tanstack[/\\]hotkeys[/\\]|netronome[/\\]dist[/\\]|audiobus(?:-output-percussion)?[/\\])`,
+  ],
   transform: {
     // .babelrc does not reach into node_modules, so this ES module package brings its own preset
     [String.raw`@tanstack[/\\]hotkeys[/\\].+\.[cm]?jsx?$`]: ['babel-jest', { babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }],
     // netronome is an ES module that also finds its workers through import.meta
     [String.raw`netronome[/\\]dist[/\\].+\.js$`]: '<rootDir>/tests/data/netronome-transform.cjs',
+    // audiobus & audiobus-output-percussion ship ESM TypeScript source files
+    [String.raw`(?:node_modules|packages)[/\\]audiobus(?:-output-percussion)?[/\\].+\.[cm]?[jt]sx?$`]: '<rootDir>/tests/data/audiobus-transform.cjs',
     // Jest's default, which setting transform would otherwise replace: it covers TypeScript files too
     [String.raw`\.[jt]sx?$`]: 'babel-jest',
   },

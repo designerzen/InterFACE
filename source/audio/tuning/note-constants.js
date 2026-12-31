@@ -1,1 +1,4 @@
-export * from "../../../packages/photosynth/src/audio/tuning/note-constants.js"
+export {
+	NOTES_ALPHABETICAL,
+	NOTES_ALPHABETICAL_FRIENDLY,
+} from "audiobus/tuning/note-tables.ts"

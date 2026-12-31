@@ -41,6 +41,7 @@ allowBuilds:
   protobufjs: false
   netronome@https://codeload.github.com/designerzen/netronome/tar.gz/b3af4196336cb901c74832cb3a9ef007a4bed4a3: true
   audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc: true
+  audiobus-protocol@https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/2f3a83835c89ecf074d9c8214f9c541ad4bf0295: true
   phantomjs-prebuilt: false
   sharp: false
   unrs-resolver: false
@@ -153,3 +154,9 @@ minimumReleaseAgeExclude:
 # point at files the package never ships, which stops Parcel from building
 patchedDependencies:
   supersonic-scsynth: patches/supersonic-scsynth.patch
+
+# Local development overrides pointing at the sibling harmoneasy monorepo packages
+# while parity changes are integrated ahead of publishing to GitHub.
+overrides:
+  audiobus: file:../harmoneasy/packages/audiobus
+  audiobus-output-percussion: file:../harmoneasy/packages/audiobus-output-percussion
