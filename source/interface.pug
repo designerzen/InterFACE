@@ -83,124 +83,9 @@ block main
 		noscript
 			p= t('app.noscript')
 				
-	section#contact(aria-labelledby="contact-title")
-		.contact-intro
-			h4#contact-title= t('contact.title')
-			p= t('contact.prompt')
-			a.contact-email(href="mailto:radio@awesomething.co.uk") radio@awesomething.co.uk
-
-		include partials/newsletter.pug
-
-	include partials/integrations/card.pug
-
-	section#integration.connections.mixed-content(aria-labelledby="integration-title")
-		h3#integration-title= t('integration.title')
-		p= t('integration.intro')
-		p.integration-connected(data-connected-summary role="status")= t('integration.looking')
-		details#integration-hardware.accordion(open)
-			summary
-				h4= t('integration.hardwareHeading')
-			.details
-				+integrationList("hardware", true)
-		details#integration-software.accordion(open)
-			summary
-				h4= t('integration.softwareHeading')
-			.details
-				+integrationList("software", true)
-		p: a(href="./integrations.pug")= t('integration.browseAll')
-
-	section#accessibility-inclusion.mixed-content(tabindex="-1" aria-labelledby="accessibility-inclusion-title")
-		h3#accessibility-inclusion-title= t('a11y.title')
-		block community
-		p
-			= t('a11y.originBeforeRix') + ' '
-			a(href="./rix.pug") RIX Inclusive Research
-			= ' ' + t('a11y.originAfterRix')
-		p
-			= t('a11y.explorePrefix') + ' '
-			a(href="./rix.pug")= t('a11y.rixEdition')
-			= ' ' + t('a11y.exploreMiddle') + ' '
-			a(href="./purplestars.pug")= t('a11y.purpleStarsEdition')
-			| .
-		p= t('a11y.commitment')
-		h4= t('a11y.makeItWork')
-		p
-			= t('a11y.playWaysPrefix') + ' '
-			a(href="#integration")= t('a11y.playWaysLink')
-			| .
-		//- The modifier becomes Cmd on Apple devices (theme/theme.js)
-		p
-			= t('a11y.shortcutPrefix') + ' '
-			kbd#settings-shortcut-modifier Ctrl
-			|  + 
-			kbd ,
-			= ' ' + t('a11y.shortcutSuffix')
-		//- Wired immediately on load in theme/theme.js to main config, :root tokens and Settings
-		.accessibility-controls
-			.accessibility-selects
-				.accessibility-field
-					label(for="home-accessibility-preset")= t('a11y.preset')
-					select#home-accessibility-preset(aria-label=t('a11y.presetLabel'))
-						option(value="default" selected)= t('a11y.presetStandard')
-				.accessibility-field
-					label(for="home-select-theme")= t('a11y.themeColours')
-					select#home-select-theme(aria-label=t('a11y.themeColoursLabel'))
-						option(value="theme-default" selected)= t('a11y.themeDefault')
-				.accessibility-field
-					label(for="home-select-font")= t('a11y.font')
-					select#home-select-font(aria-label=t('a11y.fontLabel'))
-						option(value="default" selected)= t('a11y.fontDefault')
-						option(value="readex") ReadexPro
-						option(value="dyslexic") OpenDyslexic
-						option(value="system")= t('a11y.fontSystem')
-				.accessibility-field
-					label(for="home-select-text-size")= t('a11y.textSize')
-					select#home-select-text-size(aria-label=t('a11y.textSizeLabel'))
-						option(value="100" selected)= t('a11y.textSize100')
-						option(value="125")= t('a11y.textSize125')
-						option(value="150")= t('a11y.textSize150')
-						option(value="175")= t('a11y.textSize175')
-						option(value="200")= t('a11y.textSize200')
-			.accessibility-toggles
-				.accessibility-toggle-row
-					label(for="toggle-high-contrast")= t('a11y.highContrast')
-					input#toggle-high-contrast.switch(type="checkbox" role="switch")
-				.accessibility-toggle-row
-					label(for="toggle-photo-sensitive")= t('a11y.photoSensitiveLong')
-					input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
-				.accessibility-toggle-row
-					label(for="toggle-reduce-motion")= t('a11y.reduceMotionLong')
-					input#toggle-reduce-motion.switch(type="checkbox" role="switch")
-				.accessibility-toggle-row
-					label(for="toggle-disable-shortcuts")= t('a11y.disableShortcutsLong')
-					input#toggle-disable-shortcuts.switch(type="checkbox" role="switch")
-				.accessibility-toggle-row
-					label(for="toggle-disable-eye-gestures")= t('a11y.disableEyeGestures')
-					input#toggle-disable-eye-gestures.switch(type="checkbox" role="switch")
-			details.accessibility-more
-				summary= t('a11y.moreOptions')
-				.accessibility-toggles
-					.accessibility-toggle-row
-						label(for="toggle-text-spacing")= t('a11y.textSpacingLong')
-						input#toggle-text-spacing.switch(type="checkbox" role="switch")
-					.accessibility-toggle-row
-						label(for="toggle-large-targets")= t('a11y.largeTargetsLong')
-						input#toggle-large-targets.switch(type="checkbox" role="switch")
-					.accessibility-toggle-row
-						label(for="toggle-strong-focus")= t('a11y.strongFocusLong')
-						input#toggle-strong-focus.switch(type="checkbox" role="switch")
-					.accessibility-toggle-row
-						label(for="toggle-underline-links")= t('a11y.underlineLinks')
-						input#toggle-underline-links.switch(type="checkbox" role="switch")
-			p#accessibility-status.accessibility-status(role="status" aria-live="polite" aria-atomic="true")
-		ul.accessibility-links(role="list")
-			li: a(href="./accessibility.pug")= t('a11y.readGuide')
-			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank")= t('a11y.reportBarrier')
-			li: a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank")= t('a11y.technicalStatement')
-
 	section#supported-by.connections
 		block supported
-			h3= t('supported.title')
+			h3.section-title= t('supported.title')
 			ul.connection-list
 				li: a(href="./rix.pug")
 					figure
@@ -260,7 +145,7 @@ block main
 
 	section#affiliates.connections
 		block affiliates
-			h3= t('affiliates.title')
+			h3.section-title= t('affiliates.title')
 			ul.connection-list
 				li: a(href="https://www.bbc.co.uk/sounds/play/m002f9g1" rel="noopener noreferrer" target="_blank")
 					figure
@@ -350,6 +235,121 @@ block main
 							br
 							| Massachusetts Institute of Technology
 						img(src="./assets/logos/mit-logo.svg" alt="" aria-hidden="true")
+
+	section#contact(aria-labelledby="contact-title")
+		.contact-intro
+			h3#contact-title.section-title= t('contact.title')
+			p= t('contact.prompt')
+			a.contact-email(href="mailto:radio@awesomething.co.uk") radio@awesomething.co.uk
+
+		include partials/newsletter.pug
+
+	include partials/integrations/card.pug
+
+	section#integration.connections.mixed-content(aria-labelledby="integration-title")
+		h3#integration-title.section-title= t('integration.title')
+		p= t('integration.intro')
+		p.integration-connected(data-connected-summary role="status")= t('integration.looking')
+		details#integration-hardware.accordion(open)
+			summary
+				h4= t('integration.hardwareHeading')
+			.details
+				+integrationList("hardware", true)
+		details#integration-software.accordion(open)
+			summary
+				h4= t('integration.softwareHeading')
+			.details
+				+integrationList("software", true)
+		p: a(href="./integrations.pug")= t('integration.browseAll')
+
+	section#accessibility-inclusion.mixed-content(tabindex="-1" aria-labelledby="accessibility-inclusion-title")
+		h3#accessibility-inclusion-title.section-title= t('a11y.title')
+		block community
+		p
+			= t('a11y.originBeforeRix') + ' '
+			a(href="./rix.pug") RIX Inclusive Research
+			= ' ' + t('a11y.originAfterRix')
+		p
+			= t('a11y.explorePrefix') + ' '
+			a(href="./rix.pug")= t('a11y.rixEdition')
+			= ' ' + t('a11y.exploreMiddle') + ' '
+			a(href="./purplestars.pug")= t('a11y.purpleStarsEdition')
+			| .
+		p= t('a11y.commitment')
+		h4= t('a11y.makeItWork')
+		p
+			= t('a11y.playWaysPrefix') + ' '
+			a(href="#integration")= t('a11y.playWaysLink')
+			| .
+		//- The modifier becomes Cmd on Apple devices (theme/theme.js)
+		p
+			= t('a11y.shortcutPrefix') + ' '
+			kbd#settings-shortcut-modifier Ctrl
+			|  + 
+			kbd ,
+			= ' ' + t('a11y.shortcutSuffix')
+		//- Wired immediately on load in theme/theme.js to main config, :root tokens and Settings
+		.accessibility-controls
+			.accessibility-selects
+				.accessibility-field
+					label(for="home-accessibility-preset")= t('a11y.preset')
+					select#home-accessibility-preset(aria-label=t('a11y.presetLabel'))
+						option(value="default" selected)= t('a11y.presetStandard')
+				.accessibility-field
+					label(for="home-select-theme")= t('a11y.themeColours')
+					select#home-select-theme(aria-label=t('a11y.themeColoursLabel'))
+						option(value="theme-default" selected)= t('a11y.themeDefault')
+				.accessibility-field
+					label(for="home-select-font")= t('a11y.font')
+					select#home-select-font(aria-label=t('a11y.fontLabel'))
+						option(value="default" selected)= t('a11y.fontDefault')
+						option(value="readex") ReadexPro
+						option(value="dyslexic") OpenDyslexic
+						option(value="system")= t('a11y.fontSystem')
+				.accessibility-field
+					label(for="home-select-text-size")= t('a11y.textSize')
+					select#home-select-text-size(aria-label=t('a11y.textSizeLabel'))
+						option(value="100" selected)= t('a11y.textSize100')
+						option(value="125")= t('a11y.textSize125')
+						option(value="150")= t('a11y.textSize150')
+						option(value="175")= t('a11y.textSize175')
+						option(value="200")= t('a11y.textSize200')
+			.accessibility-toggles
+				.accessibility-toggle-row
+					label(for="toggle-high-contrast")= t('a11y.highContrast')
+					input#toggle-high-contrast.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-photo-sensitive")= t('a11y.photoSensitiveLong')
+					input#toggle-photo-sensitive.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-reduce-motion")= t('a11y.reduceMotionLong')
+					input#toggle-reduce-motion.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-disable-shortcuts")= t('a11y.disableShortcutsLong')
+					input#toggle-disable-shortcuts.switch(type="checkbox" role="switch")
+				.accessibility-toggle-row
+					label(for="toggle-disable-eye-gestures")= t('a11y.disableEyeGestures')
+					input#toggle-disable-eye-gestures.switch(type="checkbox" role="switch")
+			details.accessibility-more
+				summary= t('a11y.moreOptions')
+				.accessibility-toggles
+					.accessibility-toggle-row
+						label(for="toggle-text-spacing")= t('a11y.textSpacingLong')
+						input#toggle-text-spacing.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-large-targets")= t('a11y.largeTargetsLong')
+						input#toggle-large-targets.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-strong-focus")= t('a11y.strongFocusLong')
+						input#toggle-strong-focus.switch(type="checkbox" role="switch")
+					.accessibility-toggle-row
+						label(for="toggle-underline-links")= t('a11y.underlineLinks')
+						input#toggle-underline-links.switch(type="checkbox" role="switch")
+			p#accessibility-status.accessibility-status(role="status" aria-live="polite" aria-atomic="true")
+		ul.accessibility-links(role="list")
+			li: a(href="./accessibility.pug")= t('a11y.readGuide')
+			li: a(href="https://github.com/designerzen/InterFACE/issues/new?template=accessibility.yml" rel="noopener noreferrer" target="_blank")= t('a11y.reportBarrier')
+			li: a(href="https://github.com/designerzen/InterFACE/blob/main/.github/ACCESSIBILITY.md" rel="noopener noreferrer" target="_blank")= t('a11y.technicalStatement')
 
 	small#attributions
 		block attributions

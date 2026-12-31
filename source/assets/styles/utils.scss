@@ -8,6 +8,19 @@
 	color:transparent;
 }	
 
+// One heading style for every section of the home page
+.section-title{
+	margin: 0 0 var(--pad);
+	padding: 0;
+	color: inherit;
+	font-size: clamp(var(--s3) * 1rem, 2.5vw, var(--s5) * 1rem);
+	font-weight: 500;
+	line-height: 1.15;
+	letter-spacing: var(--letter-spacing, normal);
+	text-align: start;
+	text-shadow: none;
+}
+
 // for sections for enclosing content
 :is(section).mixed-content,
 :is(section article){

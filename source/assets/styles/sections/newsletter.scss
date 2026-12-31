@@ -6,17 +6,6 @@
 
 	.contact-intro { min-inline-size: 0; }
 
-	.contact-intro h4,
-	#newsletter-title {
-		margin: 0;
-		padding: 0;
-		font-size: clamp(1.75rem, 2.5vw, 2.5rem);
-		font-weight: 500;
-		line-height: 1.15;
-		text-align: start;
-		text-shadow: none;
-	}
-
 	.contact-intro p,
 	#newsletter-description {
 		max-inline-size: 40ch;

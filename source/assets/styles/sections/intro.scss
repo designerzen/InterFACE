@@ -211,6 +211,8 @@
 }
 
 .interface #intro {
+	// Separate panels follow, so the card is rounded on every corner
+	border-radius: var(--curve);
 
 	// height is 100% - the margins
 	// min-height: calc(100% - 2 * var(--pad));
