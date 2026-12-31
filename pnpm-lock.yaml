@@ -181,10 +181,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  audiobus: file:../harmoneasy/packages/audiobus
-  audiobus-output-percussion: file:../harmoneasy/packages/audiobus-output-percussion
-
 packageExtensionsChecksum: sha256-EHQpMpqr/ODjFBSPrM3REdtcjM78mG7yPTrkechKmNg=
 
 patchedDependencies:
@@ -285,11 +281,11 @@ importers:
         specifier: ^3.12.0
         version: 3.12.0
       audiobus:
-        specifier: file:../harmoneasy/packages/audiobus
-        version: file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0)
+        specifier: github:designerzen/audiobus
+        version: https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0)
       audiobus-output-percussion:
-        specifier: file:../harmoneasy/packages/audiobus-output-percussion
-        version: file:../harmoneasy/packages/audiobus-output-percussion
+        specifier: github:designerzen/audiobus-output-percussion
+        version: https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/91f91c34f1915bd076e8245f68faab1e1aa9f936
       audioworklet-polyfill:
         specifier: ^1.1.2
         version: 1.1.2
@@ -6953,9 +6949,9 @@ packages:
     version: 0.7.0
     engines: {node: '>=22.12'}
 
-  audiobus-output-808@https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/aa83bca43e712c9337e2252fa139c20e4a79052b:
-    resolution: {gitHosted: true, integrity: sha512-x34Jgr3Lb3ABps0bkeGzoG9f/oLfxwWijoluhS1hnoFOn1/7UCJjqGud2hHXiOCNnZx3iuCwuzppksvu93RGdg==, tarball: https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/aa83bca43e712c9337e2252fa139c20e4a79052b}
-    version: 2.0.0
+  audiobus-output-808@https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/b566568e85f86eece534ce0781b0a0be1ba41838:
+    resolution: {gitHosted: true, integrity: sha512-lGVKXqlOEJL5iCJzDSt+KQBcVa+lTYLKLSG9OjtBTao1MK1NKjRvZiXYpOljVjftWPBm6tkkvVhdEbA72IHWGg==, tarball: https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/b566568e85f86eece534ce0781b0a0be1ba41838}
+    version: 2.1.0
     engines: {node: '>=22.12'}
 
   audiobus-output-fm@https://codeload.github.com/designerzen/audiobus-output-fm/tar.gz/62f2f069e2e358c88814018bc4c0fa430fb5dca3:
@@ -6971,12 +6967,13 @@ packages:
     peerDependencies:
       audiobus: '>=3.2.2'
 
-  audiobus-output-percussion@file:../harmoneasy/packages/audiobus-output-percussion:
-    resolution: {directory: ../harmoneasy/packages/audiobus-output-percussion, type: directory}
+  audiobus-output-percussion@https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/91f91c34f1915bd076e8245f68faab1e1aa9f936:
+    resolution: {gitHosted: true, integrity: sha512-bW+K648JNI96viyvKMOWzzFZD24t5qS/nEdT3eymU/kO9H4YqgQKekjzA5I7ftT4hYs9creHXva2mL4QGmfWpg==, tarball: https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/91f91c34f1915bd076e8245f68faab1e1aa9f936}
+    version: 0.1.0
     engines: {node: '>=22.12'}
 
-  audiobus-output-tb303@https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/c5c2d0be33709478a018991031f7b4d26b5dd707:
-    resolution: {gitHosted: true, integrity: sha512-WB2o+pQVHhsOBXYqKTF50X1rORHUzx0aEsX8v5XcoIpbnhBcHrOnQPwtxvZK6Yr61l1u8BZUBhuNgFcCy4947w==, tarball: https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/c5c2d0be33709478a018991031f7b4d26b5dd707}
+  audiobus-output-tb303@https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/d5ca1de584855e7feeede30d74c0a852cea4988c:
+    resolution: {gitHosted: true, integrity: sha512-d5p20bqb0bsCr6jGXOMwK7PkFX/7cMshJWdddueduwO7zo47c8vyo4F1lSzRS/roXep7i1LyhsxqjB4ccRsATQ==, tarball: https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/d5ca1de584855e7feeede30d74c0a852cea4988c}
     version: 2.5.0
     engines: {node: '>=22.12'}
 
@@ -6989,8 +6986,9 @@ packages:
     version: 0.1.0
     engines: {node: '>=22.12'}
 
-  audiobus@file:../harmoneasy/packages/audiobus:
-    resolution: {directory: ../harmoneasy/packages/audiobus, type: directory}
+  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9:
+    resolution: {gitHosted: true, integrity: sha512-edTl8ooUM2rJnoUPUvFvRIIEduwOTdu0/HiSz5OU8dsJZrLuETjgaeUQWqdkeLvEHy78Y9OJTpxSB8r9fdGzoA==, tarball: https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9}
+    version: 3.2.2
 
   audioworklet-polyfill@1.1.2:
     resolution: {integrity: sha512-W6GpXVksUuT6/PTAFosLg98yU0wvCYBltNjgsAse3GCL8VFlZNnqTztvQ4Z0ZXg34olw/zHXjXnNX/0Q/kyapA==}
@@ -19811,22 +19809,22 @@ snapshots:
 
   audiobus-input-composer@https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/4cf1bfd3d9aef413e229ad12a731738391e91427: {}
 
-  audiobus-output-808@https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/aa83bca43e712c9337e2252fa139c20e4a79052b: {}
+  audiobus-output-808@https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/b566568e85f86eece534ce0781b0a0be1ba41838: {}
 
-  audiobus-output-fm@https://codeload.github.com/designerzen/audiobus-output-fm/tar.gz/62f2f069e2e358c88814018bc4c0fa430fb5dca3(audiobus@file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0)):
+  audiobus-output-fm@https://codeload.github.com/designerzen/audiobus-output-fm/tar.gz/62f2f069e2e358c88814018bc4c0fa430fb5dca3(audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0)):
     dependencies:
-      audiobus: file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0)
+      audiobus: https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0)
 
-  audiobus-output-pajupilli@https://codeload.github.com/designerzen/audiobus-output-pajupilli/tar.gz/072f1522df34b333617c8003adb40fddb0506138(audiobus@file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0)):
+  audiobus-output-pajupilli@https://codeload.github.com/designerzen/audiobus-output-pajupilli/tar.gz/072f1522df34b333617c8003adb40fddb0506138(audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0)):
     dependencies:
-      audiobus: file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0)
+      audiobus: https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0)
       fflate: 0.8.4
 
-  audiobus-output-percussion@file:../harmoneasy/packages/audiobus-output-percussion:
+  audiobus-output-percussion@https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/91f91c34f1915bd076e8245f68faab1e1aa9f936:
     dependencies:
       accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
 
-  audiobus-output-tb303@https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/c5c2d0be33709478a018991031f7b4d26b5dd707:
+  audiobus-output-tb303@https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/d5ca1de584855e7feeede30d74c0a852cea4988c:
     dependencies:
       accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
 
@@ -19836,7 +19834,7 @@ snapshots:
     dependencies:
       accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
 
-  audiobus@file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0):
+  audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0):
     dependencies:
       '@coderline/alphatab': 1.9.0
       '@magenta/music': 1.23.1(@tensorflow/tfjs-core@4.22.0)
@@ -19847,11 +19845,11 @@ snapshots:
       abcjs: 6.7.3
       accessible-gadgets: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
       audiobus-input-composer: https://codeload.github.com/designerzen/audiobus-input-composer/tar.gz/4cf1bfd3d9aef413e229ad12a731738391e91427
-      audiobus-output-808: https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/aa83bca43e712c9337e2252fa139c20e4a79052b
-      audiobus-output-fm: https://codeload.github.com/designerzen/audiobus-output-fm/tar.gz/62f2f069e2e358c88814018bc4c0fa430fb5dca3(audiobus@file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0))
-      audiobus-output-pajupilli: https://codeload.github.com/designerzen/audiobus-output-pajupilli/tar.gz/072f1522df34b333617c8003adb40fddb0506138(audiobus@file:../harmoneasy/packages/audiobus(@tensorflow/tfjs-core@4.22.0))
-      audiobus-output-percussion: file:../harmoneasy/packages/audiobus-output-percussion
-      audiobus-output-tb303: https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/c5c2d0be33709478a018991031f7b4d26b5dd707
+      audiobus-output-808: https://codeload.github.com/designerzen/audiobus-output-808/tar.gz/b566568e85f86eece534ce0781b0a0be1ba41838
+      audiobus-output-fm: https://codeload.github.com/designerzen/audiobus-output-fm/tar.gz/62f2f069e2e358c88814018bc4c0fa430fb5dca3(audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0))
+      audiobus-output-pajupilli: https://codeload.github.com/designerzen/audiobus-output-pajupilli/tar.gz/072f1522df34b333617c8003adb40fddb0506138(audiobus@https://codeload.github.com/designerzen/audiobus/tar.gz/86603178c3164165567e21bc5cb7f20fae18f6e9(@tensorflow/tfjs-core@4.22.0))
+      audiobus-output-percussion: https://codeload.github.com/designerzen/audiobus-output-percussion/tar.gz/91f91c34f1915bd076e8245f68faab1e1aa9f936
+      audiobus-output-tb303: https://codeload.github.com/designerzen/audiobus-output-tb303/tar.gz/d5ca1de584855e7feeede30d74c0a852cea4988c
       audiobus-protocol: https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/2f3a83835c89ecf074d9c8214f9c541ad4bf0295
       audiobus-timeline: https://codeload.github.com/designerzen/audiobus-timeline/tar.gz/d1881847322fe12b9be71461120c90a18ab4e8df
       butterchurn: 2.6.7

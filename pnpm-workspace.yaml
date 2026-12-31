@@ -154,9 +154,3 @@ minimumReleaseAgeExclude:
 # point at files the package never ships, which stops Parcel from building
 patchedDependencies:
   supersonic-scsynth: patches/supersonic-scsynth.patch
-
-# Local development overrides pointing at the sibling harmoneasy monorepo packages
-# while parity changes are integrated ahead of publishing to GitHub.
-overrides:
-  audiobus: file:../harmoneasy/packages/audiobus
-  audiobus-output-percussion: file:../harmoneasy/packages/audiobus-output-percussion

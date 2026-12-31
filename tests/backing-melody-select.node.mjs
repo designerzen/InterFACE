@@ -1,9 +1,10 @@
+import '../actions/audiobus-typescript.mjs'
 import assert from 'node:assert/strict'
 import { test, mock } from 'node:test'
 import { JSDOM } from 'jsdom'
 import pug from 'pug'
 import catalogue from '../source/locales/catalogue.cjs'
-import { faderToGain, gainToFader } from '../source/audio/volume-curve.js'
+const { faderToGain, gainToFader } = await import('../source/audio/volume-curve.js')
 
 const t = catalogue.createTranslator('en')
 

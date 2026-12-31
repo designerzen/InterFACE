@@ -1,7 +1,8 @@
+import '../actions/audiobus-typescript.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { build } from 'esbuild'
-import { faderToGain, gainToFader } from '../source/audio/volume-curve.js'
+const { faderToGain, gainToFader } = await import('../source/audio/volume-curve.js')
 
 test('audio taper reaches silence and unity and restores stored linear gains', () => {
 	assert.equal(faderToGain(0), 0)

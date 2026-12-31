@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { zipSync } from 'fflate'
 import { NOTE_FEEDBACK_COLOURS } from '../source/settings/palette.js'
-import { getStreamDeckBinding } from '../source/hardware/streamdeck/commands.js'
+import './audiobus-typescript.mjs'
+
+const { getStreamDeckBinding } = await import('../source/hardware/streamdeck/commands.js')
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const controlBarIconsRoot = join(projectRoot, 'source', 'assets', 'icons')

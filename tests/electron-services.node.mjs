@@ -1,3 +1,4 @@
+import '../actions/audiobus-typescript.mjs'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import fsp from 'node:fs/promises'
@@ -7,7 +8,7 @@ import test from 'node:test'
 import WebSocket from 'ws'
 
 import { createNodeDirectoryHandle } from '../source/electron/services/storage-fs.ts'
-import { createSessionStore } from '../source/storage/session-store.js'
+const { createSessionStore } = await import('../source/storage/session-store.js')
 import { encodeSessionEvents } from '../source/storage/session-format.js'
 import { getCacheControlForPath, getMimeTypeForPath, resolveSafeChildPath } from '../source/electron/services/protocol-utils.ts'
 import { matchesSerialFilters, NativeSerialManager } from '../source/electron/services/serial-backend.ts'

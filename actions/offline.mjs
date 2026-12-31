@@ -3,9 +3,11 @@ import { copyFile, readFile, readdir, rm, stat, writeFile } from 'node:fs/promis
 import { dirname, relative, resolve, sep } from 'node:path'
 import { injectManifest } from 'workbox-build'
 import { LOCALES } from '../source/locales/locale.js'
-import { REVERB_SPACES } from '../source/audio/effects/reverb-spaces.js'
+import './audiobus-typescript.mjs'
 import { getHTMLResourceReferences } from './offline-html.mjs'
 import { getRevision, injectValues, isOnDemand } from './offline-policy.mjs'
+
+const { REVERB_SPACES } = await import('../source/audio/effects/reverb-spaces.js')
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const outputRoot = resolve(projectRoot, 'releases', 'web')
